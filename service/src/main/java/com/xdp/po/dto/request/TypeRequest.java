@@ -18,6 +18,8 @@ public class TypeRequest {
     private Long id;
     private String name;
     private String code;
+    //thời gian chờ
+    private Long duration;
     private Map<String, Object> locale;
     private String description;
     @Builder.Default
