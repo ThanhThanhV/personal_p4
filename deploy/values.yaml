@@ -3,7 +3,7 @@ application:
   instance: sicix
   files:
     ConfigMap:
-      scm-service:
+      po-service:
         - key: application.yml
           path: config/application.yml
           mountPath: /ngs/config/application.yml
@@ -15,7 +15,7 @@ container:
       protocol: TCP
   replicaCount: 1
   image:
-    repository: scm-service
+    repository: po-service
     pullPolicy: Always
     # Overrides the image tag whose default is the chart appVersion.
     tag: ""
@@ -55,7 +55,7 @@ service:
       target: 8080
 
 imagePullSecrets:
-  - name: docker-xdp
+  - name: docker
 nameOverride: ""
 fullnameOverride: ""
 
