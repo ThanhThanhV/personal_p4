@@ -6,7 +6,6 @@ import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PurGroupRequest;
-import com.xdp.po.model.Identity;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

@@ -1,12 +1,12 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.CategoryRequest;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.request.CategoryRequest;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -32,9 +32,9 @@ import java.util.Map;
 public class Category extends PersistableEntity<Long> {
     @Id
     private Long id;
-    //ItemType, ItemOrigin
+    //DeliveryTerms
     private String type;
-    //ticket_person
+
     private String name;
     private String code;
     private Long parentId;
@@ -46,7 +46,7 @@ public class Category extends PersistableEntity<Long> {
 
 
     public static List<Category> of(RequestContext context, String type, List<CategoryRequest> requests) {
-        return requests.stream().map(request -> Category.of(context,type, request)).toList();
+        return requests.stream().map(request -> Category.of(context, type, request)).toList();
     }
 
     public static Category of(RequestContext context, String type, CategoryRequest dto) {

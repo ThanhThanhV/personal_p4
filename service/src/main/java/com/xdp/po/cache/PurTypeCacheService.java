@@ -19,7 +19,6 @@ import java.util.stream.Collectors;
 public class PurTypeCacheService {
 
     private final RedissonClient redissonClient;
-    private final PurTypeRepo typeRepo;
     private final ObjectMapper objectMapper;
 
     private static final String TYPE_CACHE_PREFIX = "type:";

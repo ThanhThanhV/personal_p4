@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/purorg")
+@RequestMapping("/purchasing/org")
 @RequiredArgsConstructor
 public class PurOrgController {
 

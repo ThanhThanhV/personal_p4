@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/category")
+@RequestMapping("/purchasing/category")
 @RequiredArgsConstructor
 public class CategoryController {
 
