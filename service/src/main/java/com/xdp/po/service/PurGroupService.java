@@ -1,0 +1,177 @@
+package com.xdp.po.service;
+
+import com.xdp.po.cache.PurGroupCacheService;
+import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.request.PurGroupRequest;
+import com.xdp.po.dto.response.BasePurGroup;
+import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.model.PurGroup;
+import com.xdp.po.repository.PurGroupRepo;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.lib.utils.StaticContextAccessor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+@Service
+@Slf4j
+public class PurGroupService {
+    @Autowired
+    private PurGroupRepo repo;
+
+    @Autowired
+    private PurGroupCacheService cacheService;
+
+    @Transactional(readOnly = true)
+    public void checkExists(RequestContext context, PurGroupRequest request) {
+        repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(purGroup -> {
+            throw new BusinessException(ApplicationConstants.ValidationCode.purgroup_type_code_exits);
+        });
+    }
+
+    private void valid(PurGroupRequest request) {
+        if (StringUtils.isEmpty(request.getType())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.purgroup_type_required);
+        }
+        if (StringUtils.isEmpty(request.getCode())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.purgroup_code_required);
+        }
+    }
+
+    @Transactional
+    public PurGroup create(RequestContext context, PurGroupRequest request) {
+        valid(request);
+        checkExists(context, request);
+        PurGroup purGroup = repo.save(PurGroup.of(context, request));
+        cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
+        return purGroup;
+    }
+
+    @Transactional
+    public PurGroup update(RequestContext context, Long id, PurGroupRequest request) throws Exception {
+        PurGroup purGroup = findById(context, id);
+        valid(request);
+        purGroup.updateFrom(context, request);
+        PurGroup updatedPurGroup = repo.save(purGroup);
+        cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
+        return updatedPurGroup;
+    }
+
+    @Transactional
+    public PurGroup disable(RequestContext context, Long id) {
+        return changeStatus(context, id, ApplicationConstants.ENTITY_INACTIVE);
+    }
+
+    @Transactional
+    public PurGroup changeStatus(RequestContext context, Long id, Integer status) {
+        PurGroup purGroup = findById(context, id);
+        purGroup.changeStatus(context, status);
+        PurGroup updatedPurGroup = repo.save(purGroup);
+        cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
+        return updatedPurGroup;
+    }
+
+    @Transactional
+    public PurGroup enable(RequestContext context, Long id) {
+        return changeStatus(context, id, ApplicationConstants.ENTITY_ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
+    public PurGroup findById(RequestContext context, Long id) {
+        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(ApplicationConstants.ValidationCode.entity_not_found));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PurGroup> search(RequestContext context, BasicSearch search, Pageable pageable) {
+        if (StringUtils.isNotEmpty(search.getType())) {
+            return repo.findByCompanyIdAndType(context.getCompanyId(), search.getType(), search.getKeyword(), search.getStatus(), pageable);
+        }
+        return repo.findByCompanyId(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PurGroup> findByParentId(RequestContext context, Long parentId) {
+        return repo.findByCompanyIdAndParentIdAndStatus(context.getCompanyId(), parentId, ApplicationConstants.ENTITY_ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BasePurGroup> findByIds(RequestContext context, Set<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return repo.findByIds(context.getCompanyId(), ids).collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> getCodes(RequestContext context, String type, Set<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return repo.getCode(context.getCompanyId(), type, codes);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PurGroup> getByCodes(RequestContext context, String type, Set<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return repo.getPurGroupByCodes(context.getCompanyId(), type, codes).collect(Collectors.toList());
+    }
+
+    @Transactional
+    public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, String type, List<PurGroupRequest> purGroupRequests) throws Exception {
+        Map<String, Object> result = new HashMap<>();
+        List<PurGroup> created = new ArrayList<>();
+        List<PurGroup> updated = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+
+        for (PurGroupRequest request : purGroupRequests) {
+            try {
+                request.setType(type);
+                if (forceUpdate) {
+                    // Try to find existing by code and type
+                    Optional<PurGroup> existing = repo.findByCompanyIdAndTypeAndCode(requestContext.getCompanyId(), type, request.getCode());
+                    if (existing.isPresent()) {
+                        PurGroup purGroup = existing.get();
+                        purGroup.updateFrom(requestContext, request);
+                        updated.add(repo.save(purGroup));
+                    } else {
+                        created.add(repo.save(PurGroup.of(requestContext, request)));
+                    }
+                } else {
+                    created.add(repo.save(PurGroup.of(requestContext, request)));
+                }
+            } catch (Exception e) {
+                log.error("Error importing purGroup: {}", request.getCode(), e);
+                errors.add("Error importing " + request.getCode() + ": " + e.getMessage());
+            }
+        }
+
+        // Update cache
+        if (!created.isEmpty()) {
+            List<BasePurGroup> basePurGroups = created.stream().map(BasePurGroup::of).collect(Collectors.toList());
+            cacheService.putMultipleToCache(requestContext.getCompanyId(), basePurGroups);
+        }
+        if (!updated.isEmpty()) {
+            List<BasePurGroup> basePurGroups = updated.stream().map(BasePurGroup::of).collect(Collectors.toList());
+            cacheService.putMultipleToCache(requestContext.getCompanyId(), basePurGroups);
+        }
+
+        result.put("created", created.size());
+        result.put("updated", updated.size());
+        result.put("errors", errors);
+        return result;
+    }
+}
