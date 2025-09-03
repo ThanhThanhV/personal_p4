@@ -3,12 +3,11 @@ package com.xdp.po.controller;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.TypeRequest;
 import com.xdp.po.dto.search.BasicSearch;
-import com.xdp.po.service.TypeService;
+import com.xdp.po.service.PurTypeService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,10 +21,10 @@ import java.util.Set;
 @RestController
 @RequestMapping("/type")
 @RequiredArgsConstructor
-public class TypeController {
+public class PurTypeController {
 
     @Autowired
-    private TypeService typeService;
+    private PurTypeService typeService;
 
     @PostMapping
     @Operation(summary = "Create new type")

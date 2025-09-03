@@ -1,6 +1,6 @@
 package com.xdp.po.dto.response;
 
-import com.xdp.po.model.Type;
+import com.xdp.po.model.PurType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,7 +19,7 @@ public class BaseType implements Serializable {
     private String description;
     private Integer status;
 
-    public static BaseType of(Type type) {
+    public static BaseType of(PurType type) {
         return BaseType.builder()
                 .id(type.getId())
                 .code(type.getCode())

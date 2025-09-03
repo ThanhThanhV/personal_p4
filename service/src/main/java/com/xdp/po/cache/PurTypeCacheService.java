@@ -2,7 +2,7 @@ package com.xdp.po.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.po.dto.response.BaseType;
-import com.xdp.po.repository.TypeRepo;
+import com.xdp.po.repository.PurTypeRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RMap;
@@ -16,10 +16,10 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class TypeCacheService {
+public class PurTypeCacheService {
 
     private final RedissonClient redissonClient;
-    private final TypeRepo typeRepo;
+    private final PurTypeRepo typeRepo;
     private final ObjectMapper objectMapper;
 
     private static final String TYPE_CACHE_PREFIX = "type:";

@@ -1,12 +1,12 @@
 package com.xdp.po.service;
 
-import com.xdp.po.cache.TypeCacheService;
+import com.xdp.po.cache.PurTypeCacheService;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.TypeRequest;
 import com.xdp.po.dto.response.BaseType;
 import com.xdp.po.dto.search.BasicSearch;
-import com.xdp.po.model.Type;
-import com.xdp.po.repository.TypeRepo;
+import com.xdp.po.model.PurType;
+import com.xdp.po.repository.PurTypeRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -20,16 +20,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Service
 @Slf4j
-public class TypeService {
+public class PurTypeService {
     @Autowired
-    private TypeRepo repo;
+    private PurTypeRepo repo;
 
     @Autowired
-    private TypeCacheService cacheService;
+    private PurTypeCacheService cacheService;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, TypeRequest request) {
@@ -45,51 +44,51 @@ public class TypeService {
     }
 
     @Transactional
-    public Type create(RequestContext context, TypeRequest request) {
+    public PurType create(RequestContext context, TypeRequest request) {
         valid(request);
         checkExists(context, request);
-        Type type = repo.save(Type.of(context, request));
+        PurType type = repo.save(PurType.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BaseType.of(type));
         return type;
     }
 
     @Transactional
-    public Type update(RequestContext context, Long id, TypeRequest request) throws Exception {
-        Type type = findById(context, id);
+    public PurType update(RequestContext context, Long id, TypeRequest request) throws Exception {
+        PurType type = findById(context, id);
         valid(request);
         type.updateFrom(context, request);
-        Type updatedType = repo.save(type);
+        PurType updatedType = repo.save(type);
         cacheService.putToCache(context.getCompanyId(), BaseType.of(updatedType));
         return updatedType;
     }
 
     @Transactional
-    public Type disable(RequestContext context, Long id) {
+    public PurType disable(RequestContext context, Long id) {
         return changeStatus(context, id, ApplicationConstants.ENTITY_INACTIVE);
     }
 
     @Transactional
-    public Type changeStatus(RequestContext context, Long id, Integer status) {
-        Type type = findById(context, id);
+    public PurType changeStatus(RequestContext context, Long id, Integer status) {
+        PurType type = findById(context, id);
         type.changeStatus(context, status);
-        Type updatedType = repo.save(type);
+        PurType updatedType = repo.save(type);
         cacheService.putToCache(context.getCompanyId(), BaseType.of(updatedType));
         return updatedType;
     }
 
     @Transactional
-    public Type enable(RequestContext context, Long id) {
+    public PurType enable(RequestContext context, Long id) {
         return changeStatus(context, id, ApplicationConstants.ENTITY_ACTIVE);
     }
 
     @Transactional(readOnly = true)
-    public Type findById(RequestContext context, Long id) {
+    public PurType findById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(ApplicationConstants.ValidationCode.entity_not_found));
     }
 
     @Transactional(readOnly = true)
-    public Page<Type> search(RequestContext context, BasicSearch search, Pageable pageable) {
+    public Page<PurType> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.findByCompanyId(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
     }
 
@@ -110,7 +109,7 @@ public class TypeService {
     }
 
     @Transactional(readOnly = true)
-    public List<Type> getByCodes(RequestContext context, Set<String> codes) {
+    public List<PurType> getByCodes(RequestContext context, Set<String> codes) {
         if (codes == null || codes.isEmpty()) {
             return Collections.emptyList();
         }
@@ -120,24 +119,24 @@ public class TypeService {
     @Transactional
     public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, List<TypeRequest> typeRequests) throws Exception {
         Map<String, Object> result = new HashMap<>();
-        List<Type> created = new ArrayList<>();
-        List<Type> updated = new ArrayList<>();
+        List<PurType> created = new ArrayList<>();
+        List<PurType> updated = new ArrayList<>();
         List<String> errors = new ArrayList<>();
 
         for (TypeRequest request : typeRequests) {
             try {
                 if (forceUpdate) {
                     // Try to find existing by code
-                    Optional<Type> existing = repo.findByCompanyIdAndCode(requestContext.getCompanyId(), request.getCode());
+                    Optional<PurType> existing = repo.findByCompanyIdAndCode(requestContext.getCompanyId(), request.getCode());
                     if (existing.isPresent()) {
-                        Type type = existing.get();
+                        PurType type = existing.get();
                         type.updateFrom(requestContext, request);
                         updated.add(repo.save(type));
                     } else {
-                        created.add(repo.save(Type.of(requestContext, request)));
+                        created.add(repo.save(PurType.of(requestContext, request)));
                     }
                 } else {
-                    created.add(repo.save(Type.of(requestContext, request)));
+                    created.add(repo.save(PurType.of(requestContext, request)));
                 }
             } catch (Exception e) {
                 log.error("Error importing type: {}", request.getCode(), e);

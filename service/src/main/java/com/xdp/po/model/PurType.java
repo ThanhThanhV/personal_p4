@@ -23,7 +23,7 @@ import lombok.experimental.SuperBuilder;
 })
 @SuperBuilder
 @IdClass(Identity.class)
-public class Type extends PersistableEntity<Long> {
+public class PurType extends PersistableEntity<Long> {
     @Id
     private Long id;
     private String code;
@@ -34,8 +34,8 @@ public class Type extends PersistableEntity<Long> {
     //loại giao dịch lấy từ MD
     private String transType;
 
-    public static Type of(RequestContext context, TypeRequest dto) {
-        return Type.builder()
+    public static PurType of(RequestContext context, TypeRequest dto) {
+        return PurType.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
