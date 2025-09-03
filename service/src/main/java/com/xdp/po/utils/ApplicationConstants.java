@@ -100,15 +100,15 @@ public class ApplicationConstants extends Constants {
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),
         category_type_required("3003", "category_type_required", "category_type_required"),
         category_code_required("3004", "category_code_required", "category_code_required"),
-        
+        category_name_required("3005", "category_name_required", "category_name_required"),
         // PurGroup validation codes
-        purgroup_type_code_exits("3005", "purgroup_type_code_exits", "purgroup_type_code_exits"),
-        purgroup_type_required("3006", "purgroup_type_required", "purgroup_type_required"),
-        purgroup_code_required("3007", "purgroup_code_required", "purgroup_code_required"),
+        purgroup_type_code_exits("3006", "purgroup_type_code_exits", "purgroup_type_code_exits"),
+        purgroup_type_required("3007", "purgroup_type_required", "purgroup_type_required"),
+        purgroup_code_required("3008", "purgroup_code_required", "purgroup_code_required"),
         
         // PurOrg validation codes
-        purorg_type_code_exits("3008", "purorg_type_code_exits", "purorg_type_code_exits"),
-        purorg_type_required("3009", "purorg_type_required", "purorg_type_required"),
+        purorg_type_code_exits("3009", "purorg_type_code_exits", "purorg_type_code_exits"),
+        purorg_type_required("3010", "purorg_type_required", "purorg_type_required"),
         purorg_code_required("3010", "purorg_code_required", "purorg_code_required"),
         
         // Type validation codes
@@ -123,7 +123,7 @@ public class ApplicationConstants extends Constants {
         not_found_config_workflow("3017", "not_found_config_workflow", "not_found_config_workflow"),
         
         // CodeGenerator validation codes
-        lot_invalid_code_pattern("3018", "lot_invalid_code_pattern", "lot_invalid_code_pattern"),
+        invalid_code_pattern("3018", "invalid_code_pattern", "invalid_code_pattern"),
         code_generator_already_exists("3019", "code_generator_already_exists", "code_generator_already_exists"),
         generator_not_found("3021", "generator_not_found", "generator_not_found"),
         dynamic_generator_exists_but_not_found("3022", "dynamic_generator_exists_but_not_found", "dynamic_generator_exists_but_not_found"),

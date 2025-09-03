@@ -100,7 +100,7 @@ public class CodeGeneratorService {
     public CodeGenerator createBaseGenerator(RequestContext context, CodeGeneratorRequest request) {
         // Validate pattern
         if (!patternProcessor.validatePattern(request.getPattern())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.lot_invalid_code_pattern);
+            throw new BusinessException(ApplicationConstants.ValidationCode.invalid_code_pattern);
         }
 
         // Check if BASE generator already exists
@@ -171,7 +171,7 @@ public class CodeGeneratorService {
         // Validate pattern if changed
         if (request.getPattern() != null && !request.getPattern().equals(generator.getPattern())) {
             if (!patternProcessor.validatePattern(request.getPattern())) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.lot_invalid_code_pattern);
+                throw new BusinessException(ApplicationConstants.ValidationCode.invalid_code_pattern);
             }
         }
 
