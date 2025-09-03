@@ -41,9 +41,9 @@ public class PurGroupService {
     }
 
     private void valid(PurGroupRequest request) {
-        if (StringUtils.isEmpty(request.getType())) {
+        /*if (StringUtils.isEmpty(request.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.purgroup_type_required);
-        }
+        }*/
         if (StringUtils.isEmpty(request.getCode())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.purgroup_code_required);
         }
