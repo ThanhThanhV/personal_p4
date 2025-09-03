@@ -39,9 +39,9 @@ public class PurOrgService {
     }
 
     private void valid(PurOrgRequest request) {
-        if (StringUtils.isEmpty(request.getType())) {
+        /*if (StringUtils.isEmpty(request.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.purorg_type_required);
-        }
+        }*/
         if (StringUtils.isEmpty(request.getCode())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.purorg_code_required);
         }
