@@ -22,6 +22,8 @@ public class TypeRequest {
     private Long duration;
     private Map<String, Object> locale;
     private String description;
+    //loại giao dịch lấy từ MD
+    private String transType;
     @Builder.Default
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
 }

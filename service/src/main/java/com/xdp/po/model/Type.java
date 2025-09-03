@@ -31,6 +31,8 @@ public class Type extends PersistableEntity<Long> {
     private String description;
     //thời gian chờ
     private Long duration;
+    //loại giao dịch lấy từ MD
+    private String transType;
 
     public static Type of(RequestContext context, TypeRequest dto) {
         return Type.builder()
@@ -40,6 +42,7 @@ public class Type extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .code(dto.getCode())
                 .name(dto.getName())
+                .transType(dto.getTransType())
                 .duration(dto.getDuration())
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
@@ -58,6 +61,7 @@ public class Type extends PersistableEntity<Long> {
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
+        this.setTransType(request.getTransType());
         this.setDuration(request.getDuration());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
