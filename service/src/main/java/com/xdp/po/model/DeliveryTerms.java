@@ -1,28 +1,109 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
+import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.request.DeliveryTermsRequest;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import lombok.RequiredArgsConstructor;
+import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+
+import java.util.List;
+import java.util.Map;
 
 @Entity
 @Data
-@RequiredArgsConstructor
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @Table(indexes = {
-        @Index(name = "po_org_idx", columnList = "companyId, parentId"),
+        @Index(name = "delivery_terms_idx", columnList = "companyId, type, code"),
 })
-@SuperBuilder
 @IdClass(Identity.class)
 public class DeliveryTerms extends PersistableEntity<Long> {
     @Id
     private Long id;
     private String code;
     private String name;
+    private String type;
     private String description;
+    @Convert(converter = HashMapConverter.class)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> locale;
 
+    public static List<DeliveryTerms> of(RequestContext context, String type, List<DeliveryTermsRequest> requests) {
+        return requests.stream().map(request -> DeliveryTerms.of(context, type, request)).toList();
+    }
+
+    public static DeliveryTerms of(RequestContext context, String type, DeliveryTermsRequest dto) {
+        return DeliveryTerms.builder()
+                .companyId(context.getCompanyId())
+                .id(SnowflakeId.getInstance().nextId())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .locale(dto.getLocale())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .status(Constants.ENTITY_ACTIVE)
+                .name(dto.getName())
+                .code(dto.getCode())
+                .type(type)
+                .description(dto.getDescription())
+                .build();
+    }
+
+    /**
+     * Factory method để tạo DeliveryTerms từ DeliveryTermsRequest
+     */
+    public static DeliveryTerms of(RequestContext context, DeliveryTermsRequest dto) {
+        return DeliveryTerms.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .locale(dto.getLocale())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .status(Constants.ENTITY_ACTIVE)
+                .name(dto.getName())
+                .code(dto.getCode())
+                .type(dto.getType())
+                .description(dto.getDescription())
+                .build();
+    }
+
+    public void changeStatus(RequestContext context, Integer status) {
+        this.setStatus(status);
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+    }
+
+    /**
+     * Cập nhật thông tin từ DeliveryTermsRequest
+     */
+    public void updateFrom(RequestContext context, DeliveryTermsRequest request) {
+        this.setName(request.getName());
+        this.setDescription(request.getDescription());
+        this.setLocale(request.getLocale());
+        this.setUpdateBy(context.getRequester());
+        this.setModifiedDate(context.getRequestTime());
+        this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
+    }
+
+    /**
+     * Kiểm tra xem delivery terms có hợp lệ không
+     */
+    public boolean isValid() {
+        return getStatus() != null && getStatus() == Constants.ENTITY_ACTIVE
+                && code != null && !code.trim().isEmpty()
+                && type != null && !type.trim().isEmpty();
+    }
 }

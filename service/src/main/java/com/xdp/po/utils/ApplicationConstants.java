@@ -137,6 +137,12 @@ public class ApplicationConstants extends Constants {
         invalid_generator_state("3025", "invalid_generator_state", "invalid_generator_state"),
         pattern_cannot_be_null("3026", "pattern_cannot_be_null", "pattern_cannot_be_null"),
         invalid_sequence_config("3027", "invalid_sequence_config", "invalid_sequence_config"),
+        
+        // DeliveryTerms validation codes
+        delivery_terms_type_code_exists("3028", "delivery_terms_type_code_exists", "delivery_terms_type_code_exists"),
+        delivery_terms_code_required("3029", "delivery_terms_code_required", "delivery_terms_code_required"),
+        delivery_terms_type_required("3030", "delivery_terms_type_required", "delivery_terms_type_required"),
+        delivery_terms_not_found("3031", "delivery_terms_not_found", "delivery_terms_not_found"),
 
         ;
 
