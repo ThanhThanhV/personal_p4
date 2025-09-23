@@ -1,0 +1,176 @@
+package com.xdp.po.controller;
+
+import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.request.PrItemRequest;
+import com.xdp.po.service.PrItemService;
+import com.xdp.po.utils.ApplicationPermission;
+import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.utils.ResponseUtils;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Set;
+
+@RestController
+@RequestMapping("/purchasing/pr/item")
+@RequiredArgsConstructor
+public class PrItemController {
+
+    @Autowired
+    private PrItemService prItemService;
+
+    @PostMapping("/header/{headerId}")
+    @Operation(summary = "Create new purchase requisition item")
+    @ActionMapping(action = ApplicationPermission.CREATE)
+    public ResponseEntity<?> create(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @PathVariable("headerId") Long headerId,
+            @Valid @RequestBody PrItemRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(prItemService.create(RequestContext.of(companyId, requester),headerId, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/batch/{headerId}")
+    @Operation(summary = "Create multiple purchase requisition items")
+    @ActionMapping(action = ApplicationPermission.CREATE)
+    public ResponseEntity<?> createBatch(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @PathVariable("headerId") Long headerId,
+            @Valid @RequestBody List<PrItemRequest> requests) {
+        try {
+            return ResponseUtils.handlerSuccess(prItemService.createBatch(RequestContext.of(companyId, requester),headerId, requests));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update purchase requisition item")
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> update(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @Parameter(description = "ID of PR item") @PathVariable Long id,
+            @Valid @RequestBody PrItemRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(prItemService.update(RequestContext.of(companyId, requester), id, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get purchase requisition item by ID")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getById(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @Parameter(description = "ID of PR item") @PathVariable Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(prItemService.findById(RequestContext.of(companyId, requester), id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/header/{prId}")
+    @Operation(summary = "Get purchase requisition items by PR ID")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByPrId(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @Parameter(description = "ID of PR header") @PathVariable Long prId) {
+        try {
+            return ResponseUtils.handlerSuccess(prItemService.findByPrId(RequestContext.of(companyId, requester), prId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/by-pr-ids")
+    @Operation(summary = "Get purchase requisition items by multiple PR IDs")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByPrIds(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @RequestBody Set<Long> prIds) {
+        try {
+            return ResponseUtils.handlerSuccess(prItemService.findByPrIds(RequestContext.of(companyId, requester), prIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Disable purchase requisition item")
+    @ActionMapping(action = ApplicationPermission.DELETE)
+    public ResponseEntity<?> delete(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @Parameter(description = "ID of PR item") @PathVariable Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(prItemService.disable(RequestContext.of(companyId, requester), id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/{id}/enable")
+    @Operation(summary = "Enable purchase requisition item")
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> enable(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @Parameter(description = "ID of PR item") @PathVariable Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(prItemService.enable(RequestContext.of(companyId, requester), id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/search")
+    @Operation(summary = "Search purchase requisition items with paging and filters")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> search(
+            @RequestHeader("cid") Long companyId,
+            @RequestHeader("uid") String requester,
+            @RequestParam(required = false) Long prId,
+            @RequestParam(required = false) String itemId,
+            @RequestParam(required = false) Integer status,
+            Pageable pageable) {
+        try {
+            return ResponseUtils.handlerSuccess(prItemService.search(RequestContext.of(companyId, requester), prId, itemId, status, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/by-ids")
+    @Operation(summary = "Get purchase requisition items by IDs")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByIds(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @RequestBody Set<Long> ids) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    prItemService.findByIds(RequestContext.of(companyId, requester), ids).toList()
+            );
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+}

@@ -1,0 +1,37 @@
+package com.xdp.po.dto.response;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.po.model.PrItem;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class BasePrItem {
+    private Long id;
+    private Long prId;
+    private String itemId;
+    private String unit;
+    private String unitCost;
+    private Double quantity;
+    private String description;
+    private Integer status;
+    
+    public static BasePrItem of(PrItem entity) {
+        return BasePrItem.builder()
+                .id(entity.getId())
+                .prId(entity.getPrId())
+                .itemId(entity.getItemId())
+                .unit(entity.getUnit())
+                .unitCost(entity.getUnitCost())
+                .quantity(entity.getQuantity())
+                .description(entity.getDescription())
+                .status(entity.getStatus())
+                .build();
+    }
+}

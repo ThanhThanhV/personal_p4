@@ -1,0 +1,47 @@
+package com.xdp.po.repository;
+
+import com.xdp.po.dto.response.BasePrHeader;
+import com.xdp.po.model.PrHeader;
+import com.xdp.lib.repo.BaseRepo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+@Repository
+public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
+    Optional<PrHeader> findByCompanyIdAndCode(Long cid, String code);
+    
+    Optional<PrHeader> findByCompanyIdAndId(Long cid, Long id);
+    
+    @Query("select h.code from PrHeader h where h.companyId = :companyId and h.code in :codes")
+    List<String> getCode(@Param("companyId") Long companyId, @Param("codes") Set<String> codes);
+    
+    @Query("select h from PrHeader h where h.companyId = :companyId and h.code in :codes")
+    Stream<PrHeader> getPrHeaderByCodes(@Param("companyId") Long companyId, @Param("codes") Set<String> codes);
+    
+    @Query("select new com.xdp.po.dto.response.BasePrHeader(h.id, h.code, h.name, h.type, h.currency, " +
+           "h.exchangeRate, h.exchangeEffectDate, h.totalAmount, h.baseAmount, h.requestDate, " +
+           "h.requester, h.orgId, h.promiseDate, h.description, h.status) " +
+           "from PrHeader h where h.companyId = :cid and h.id in :ids")
+    Stream<BasePrHeader> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+    
+    @Query("select h from PrHeader h where h.companyId = :companyId and " +
+           "(:type is null or h.type = :type) and " +
+           "(:code is null or h.code like %:code%) and " +
+           "(:name is null or h.name like %:name%) and " +
+           "(:status is null or h.status = :status)")
+    Page<PrHeader> search(
+            @Param("companyId") Long companyId,
+            @Param("type") String type,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("status") Integer status,
+            Pageable pageable);
+}

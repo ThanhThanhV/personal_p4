@@ -1,0 +1,108 @@
+package com.xdp.po.model;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
+import com.xdp.lib.models.PersistableEntity;
+import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.request.PrHeaderRequest;
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.SuperBuilder;
+
+import java.util.Date;
+import java.util.Map;
+
+
+@Entity
+@Data
+@RequiredArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+@JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
+@Table(indexes = {
+        @Index(name = "po_group_idx", columnList = "companyId, parentId"),
+})
+@SuperBuilder
+@IdClass(Identity.class)
+public class PrHeader extends PersistableEntity<Long> {
+    @Id
+    private Long id;
+    private String code;
+    private String name;
+    private String type;
+
+    private String currency;
+    //tỉ giá
+    private Double exchangeRate;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+    private Date exchangeEffectDate;
+
+    //Tổng tiền nguyên tệ
+    private Double totalAmount;
+    //tổng tiền bản tệ = totalAmount  * exchangeRate
+    private Double baseAmount;
+    private Date requestDate;
+    //người yêu cầu
+    private String requester;
+    private Long orgId;
+    //Ngày có hàng
+    private Date promiseDate;
+
+    @Column(columnDefinition = "text")
+    @Convert(converter = HashMapConverter.class)
+    private Map<String, Object> description;
+
+    public static PrHeader of(RequestContext context, PrHeaderRequest dto) {
+        return PrHeader.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .code(dto.getCode())
+                .name(dto.getName())
+                .type(dto.getType())
+                .currency(dto.getCurrency())
+                .exchangeRate(dto.getExchangeRate())
+                .exchangeEffectDate(dto.getExchangeEffectDate())
+                .totalAmount(dto.getTotalAmount())
+                .baseAmount(dto.getBaseAmount())
+                .requestDate(dto.getRequestDate())
+                .requester(dto.getRequester())
+                .orgId(dto.getOrgId())
+                .promiseDate(dto.getPromiseDate())
+                .description(dto.getDescription())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .status(Constants.ENTITY_ACTIVE)
+                .build();
+    }
+
+    public void changeStatus(RequestContext context, Integer status) {
+        this.setStatus(status);
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+    }
+
+    public void updateFrom(RequestContext context, PrHeaderRequest request) {
+        this.setName(request.getName());
+        this.setType(request.getType());
+        this.setCurrency(request.getCurrency());
+        this.setExchangeRate(request.getExchangeRate());
+        this.setExchangeEffectDate(request.getExchangeEffectDate());
+        this.setTotalAmount(request.getTotalAmount());
+        this.setBaseAmount(request.getBaseAmount());
+        this.setRequestDate(request.getRequestDate());
+        this.setRequester(request.getRequester());
+        this.setOrgId(request.getOrgId());
+        this.setPromiseDate(request.getPromiseDate());
+        this.setDescription(request.getDescription());
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+    }
+}
