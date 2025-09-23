@@ -17,7 +17,7 @@ public class BasePrItem {
     private Long prId;
     private String itemId;
     private String unit;
-    private String unitCost;
+    private Double unitCost;
     private Double quantity;
     private String description;
     private Integer status;
