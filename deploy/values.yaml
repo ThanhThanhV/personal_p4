@@ -3,7 +3,7 @@ application:
   instance: sicix
   files:
     ConfigMap:
-      po-service:
+      scm-po-service:
         - key: application.yml
           path: config/application.yml
           mountPath: /ngs/config/application.yml
@@ -15,7 +15,7 @@ container:
       protocol: TCP
   replicaCount: 1
   image:
-    repository: po-service
+    repository: scm-po-service
     pullPolicy: Always
     # Overrides the image tag whose default is the chart appVersion.
     tag: ""

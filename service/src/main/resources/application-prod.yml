@@ -1,6 +1,6 @@
 #KEYCLOAK_FRONTEND_URL=https://id.ngdox.vn/auth
-dbSchema: po_service
-applicationName: po-service
+dbSchema: scm_po_service
+applicationName: scm-po-service
 server:
   port: 8080
   compression:
