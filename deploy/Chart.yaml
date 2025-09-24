@@ -1,6 +1,6 @@
 apiVersion: v2
-name: po-service
-description: PO Service
+name: scm-po-service
+description: SCM PO Service
 home: https://sicix.vn
 keywords:
   - xdp

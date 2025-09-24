@@ -1,5 +1,5 @@
-dbschema: po_service
-applicationName: po-service
+dbschema: scm_po_service
+applicationName: scm-po-service
 server:
   port: 8093
   error:

@@ -1,4 +1,4 @@
-# TaskCenter Service
+# SCM PO Service
 
 The [Xdp Platform Helm charts](https://docker.acvn.vn:5000/acvn/chartsrepo/xdp) enable you to deploy Xdp Platform
 services on Kubernetes.
@@ -10,11 +10,11 @@ helm repo add xdp https://docker.xdp.vn/chartsrepo/sicix
 helm repo update
 ```
 
-## TaskCenter Service
+## SCM PO Service
 
 
 ## 1.0.0
-### - Initialize TaskCenter Service
+### - Initialize SCM PO Service
 
 ## Contributing
 
