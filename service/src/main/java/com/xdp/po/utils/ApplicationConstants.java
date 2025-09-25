@@ -46,10 +46,10 @@ public class ApplicationConstants extends Constants {
      * LOT
      */
     public enum TransactionType {
-        LOT,ADJUSTMENT
+        LOT, ADJUSTMENT
     }
 
-    public enum Command{
+    public enum Command {
         INCREASE, DECREASE
     }
 
@@ -174,12 +174,20 @@ public class ApplicationConstants extends Constants {
         workflow_config_not_found("2101", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
         workflow_config_not_blank_code("2102", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
         workflow_config_not_blank_type("2103", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
+        // PR Header
+        pr_header_not_found("3101", "pr_header.validate.not_found", "pr_header.validate.not_found"),
+        // PR Item
+        pr_item_not_found("4101", "pr_item.validate.not_found", "pr_item.validate.not_found"),
+        // PO Header
+        po_header_not_found("5101", "po_header.validate.not_found", "po_header.validate.not_found"),
+        // PO Item
+        po_item_not_found("6101", "po_item.validate.not_found", "po_item.validate.not_found"),
 
         // Common validation codes
         import_error("3000", "import_error", "import_error"),
         not_found("3001", "not_found", "not_found"),
         entity_not_found("3002", "entity_not_found", "entity_not_found"),
-        
+
         // Category validation codes
         category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),
         category_type_required("3003", "category_type_required", "category_type_required"),
@@ -189,39 +197,39 @@ public class ApplicationConstants extends Constants {
         purgroup_type_code_exits("3006", "purgroup_type_code_exits", "purgroup_type_code_exits"),
         purgroup_type_required("3007", "purgroup_type_required", "purgroup_type_required"),
         purgroup_code_required("3008", "purgroup_code_required", "purgroup_code_required"),
-        
+
         // PurOrg validation codes
         purorg_type_code_exits("3009", "purorg_type_code_exits", "purorg_type_code_exits"),
         purorg_type_required("3010", "purorg_type_required", "purorg_type_required"),
         purorg_code_required("3010", "purorg_code_required", "purorg_code_required"),
-        
+
         // Type validation codes
         type_code_exits("3011", "type_code_exits", "type_code_exits"),
         type_code_required("3012", "type_code_required", "type_code_required"),
-        
+
         // Workflow validation codes
         type_required("3013", "type_required", "type_required"),
         workflow_code_required("3014", "workflow_code_required", "workflow_code_required"),
         entity_required("3015", "entity_required", "entity_required"),
         config_duplicate("3016", "config_duplicate", "config_duplicate"),
         not_found_config_workflow("3017", "not_found_config_workflow", "not_found_config_workflow"),
-        
+
         // CodeGenerator validation codes
         invalid_code_pattern("3018", "invalid_code_pattern", "invalid_code_pattern"),
         code_generator_already_exists("3019", "code_generator_already_exists", "code_generator_already_exists"),
         generator_not_found("3021", "generator_not_found", "generator_not_found"),
         dynamic_generator_exists_but_not_found("3022", "dynamic_generator_exists_but_not_found", "dynamic_generator_exists_but_not_found"),
-        
+
         // Calculator validation codes
         calculator_method_not_found("3020", "calculator_method_not_found", "calculator_method_not_found"),
-        
+
         // Model validation codes
         invalid_generator_type("3023", "invalid_generator_type", "invalid_generator_type"),
         entity_cannot_be_null("3024", "entity_cannot_be_null", "entity_cannot_be_null"),
         invalid_generator_state("3025", "invalid_generator_state", "invalid_generator_state"),
         pattern_cannot_be_null("3026", "pattern_cannot_be_null", "pattern_cannot_be_null"),
         invalid_sequence_config("3027", "invalid_sequence_config", "invalid_sequence_config"),
-        
+
         // DeliveryTerms validation codes
         delivery_terms_type_code_exists("3028", "delivery_terms_type_code_exists", "delivery_terms_type_code_exists"),
         delivery_terms_code_required("3029", "delivery_terms_code_required", "delivery_terms_code_required"),
