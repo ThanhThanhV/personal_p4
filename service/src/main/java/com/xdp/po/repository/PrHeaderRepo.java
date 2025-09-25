@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.po.dto.response.BasePrHeader;
 import com.xdp.po.model.PrHeader;
+import com.xdp.po.model.PrHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -55,5 +56,16 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("status") Integer status,
             Pageable pageable
     );
+
+    @Query("""
+            SELECT prh
+            FROM PrHeader prh
+            WHERE prh.companyId = :cid
+              AND (prh.processInstanceId = :processInstanceId
+                   OR (:processInstanceId = 0L AND prh.id = :id))
+              AND (prh.id = :id
+                   OR (:id = 0 AND prh.processInstanceId = :processInstanceId))
+            """)
+    Optional<PrHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
 
 }
