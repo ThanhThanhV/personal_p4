@@ -8,6 +8,7 @@ import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrHeaderRequest;
+import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -28,7 +29,8 @@ import java.util.Map;
 })
 @SuperBuilder
 @IdClass(Identity.class)
-public class PrHeader extends PersistableEntity<Long> {
+public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess {
+
     @Id
     private Long id;
     private String code;
@@ -57,6 +59,16 @@ public class PrHeader extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     @Convert(converter = HashMapConverter.class)
     private Map<String, Object> description;
+
+    // Nguoi phu trach
+    @Column(name = "responsible_id")
+    String responsibleId;
+
+    @Column(name = "process_instance_id")
+    Long processInstanceId;
+
+    @Column(name = "state")
+    String state;
 
     public static PrHeader of(RequestContext context, PrHeaderRequest dto) {
         return PrHeader.builder()
