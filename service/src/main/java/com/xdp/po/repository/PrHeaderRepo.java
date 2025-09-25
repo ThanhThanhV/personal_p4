@@ -17,31 +17,43 @@ import java.util.stream.Stream;
 @Repository
 public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     Optional<PrHeader> findByCompanyIdAndCode(Long cid, String code);
-    
+
     Optional<PrHeader> findByCompanyIdAndId(Long cid, Long id);
-    
+
     @Query("select h.code from PrHeader h where h.companyId = :companyId and h.code in :codes")
     List<String> getCode(@Param("companyId") Long companyId, @Param("codes") Set<String> codes);
-    
+
     @Query("select h from PrHeader h where h.companyId = :companyId and h.code in :codes")
     Stream<PrHeader> getPrHeaderByCodes(@Param("companyId") Long companyId, @Param("codes") Set<String> codes);
-    
+
     @Query("select new com.xdp.po.dto.response.BasePrHeader(h.id, h.code, h.name, h.type, h.currency, " +
-           "h.exchangeRate, h.exchangeEffectDate, h.totalAmount, h.baseAmount, h.requestDate, " +
-           "h.requester, h.orgId, h.promiseDate, h.description, h.status) " +
-           "from PrHeader h where h.companyId = :cid and h.id in :ids")
+            "h.exchangeRate, h.exchangeEffectDate, h.totalAmount, h.baseAmount, h.requestDate, " +
+            "h.requester, h.orgId, h.promiseDate, h.description, h.status) " +
+            "from PrHeader h where h.companyId = :cid and h.id in :ids")
     Stream<BasePrHeader> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
-    
-    @Query("select h from PrHeader h where h.companyId = :companyId and " +
-           "(:type is null or h.type = :type) and " +
-           "(:code is null or h.code like %:code%) and " +
-           "(:name is null or h.name like %:name%) and " +
-           "(:status is null or h.status = :status)")
+
+    @Query("""
+            SELECT prh
+            FROM PrHeader prh
+            WHERE prh.companyId = :companyId
+              AND (
+                    LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND (:type = '#' OR prh.type = :type)
+              AND (:code = '#' OR prh.code LIKE %:code%)
+              AND (:name = '#' OR prh.name LIKE %:name%)
+              AND (:status = -1 OR prh.status = :status)
+            """)
     Page<PrHeader> search(
             @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
             @Param("type") String type,
             @Param("code") String code,
             @Param("name") String name,
             @Param("status") Integer status,
-            Pageable pageable);
+            Pageable pageable
+    );
+
 }

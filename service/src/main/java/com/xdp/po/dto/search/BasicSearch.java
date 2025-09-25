@@ -5,6 +5,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.Objects;
 
 @Data
 @NoArgsConstructor
@@ -12,31 +15,40 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class BasicSearch {
 
-    //tìm kiếm theo mã giao dịch, mã hóa đơn , số chứng từ
+    // Tìm kiếm theo mã giao dịch, mã hóa đơn , số chứng từ
     @Builder.Default
     private String keyword = "#";
+
     @Builder.Default
     private Integer status = -1;
-    private String type;
+
+    @Builder.Default
+    private String code = "#";
+
+    @Builder.Default
+    private String name = "#";
+
+    @Builder.Default
+    private String type = "#";
 
     public String getKeyword() {
-        if (keyword != null && !keyword.isEmpty()) {
-            return keyword.toLowerCase();
-        } else {
-            return "#";
-        }
+        return (keyword == null || keyword.isEmpty()) ? "#" : keyword.toLowerCase();
     }
 
-
     public Integer getStatus() {
-        if (status == null) {
-            return -1;
-        }
-        return status;
+        return status == null ? -1 : status;
+    }
+
+    public String getCode() {
+        return (code == null || code.isEmpty()) ? "#" : code;
+    }
+
+    public String getName() {
+        return (name == null || name.isEmpty()) ? "#" : name;
     }
 
     public String getType() {
-        return type;
+        return (type == null || type.isEmpty()) ? "#" : type;
     }
 
 }
