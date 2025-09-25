@@ -75,9 +75,10 @@ public class PrHeaderService {
     public Page<PrHeader> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
+                search.getKeyword(),
                 search.getType(),
-                search.getKeyword(),
-                search.getKeyword(),
+                search.getCode(),
+                search.getName(),
                 search.getStatus(),
                 pageable
         );
