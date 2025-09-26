@@ -3,6 +3,7 @@ package com.xdp.po.service;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrItemRequest;
 import com.xdp.po.dto.response.BasePrItem;
+import com.xdp.po.mapper.PrItemMapper;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrItem;
 import com.xdp.po.repository.PrItemRepo;
@@ -27,17 +28,17 @@ public class PrItemService {
     private final PrHeaderService prHeaderService;
 
     @Transactional
-    public PrItem create(RequestContext context,Long prId,  PrItemRequest dto) {
-        PrHeader prHeader= prHeaderService.findById(context,prId);
-        PrItem entity = PrItem.of(context, prHeader.getExchangeRate(), dto);
+    public PrItem create(RequestContext context, Long prId, PrItemRequest dto) {
+        PrHeader prHeader = prHeaderService.findById(context, prId);
+        PrItem entity = PrItemMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto);
         return repo.save(entity);
     }
 
     @Transactional
-    public List<PrItem> createBatch(RequestContext context,Long prId, List<PrItemRequest> dtos) {
-        PrHeader prHeader= prHeaderService.findById(context,prId);
+    public List<PrItem> createBatch(RequestContext context, Long prId, List<PrItemRequest> dtos) {
+        PrHeader prHeader = prHeaderService.findById(context, prId);
         List<PrItem> entities = dtos.stream()
-                .map(dto -> PrItem.of(context,prHeader.getExchangeRate(), dto))
+                .map(dto -> PrItemMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto))
                 .toList();
         return repo.saveAll(entities);
     }
@@ -45,8 +46,8 @@ public class PrItemService {
     @Transactional
     public PrItem update(RequestContext context, Long id, PrItemRequest dto) {
         PrItem entity = findById(context, id);
-        PrHeader prHeader= prHeaderService.findById(context,entity.getPrId());
-        entity.updateFrom(context,prHeader.getExchangeRate(), dto);
+        PrHeader prHeader = prHeaderService.findById(context, entity.getPrId());
+        entity.updateFrom(context, prHeader.getExchangeRate(), dto);
         return repo.save(entity);
     }
 
