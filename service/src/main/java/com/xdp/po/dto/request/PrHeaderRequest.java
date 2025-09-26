@@ -24,6 +24,10 @@ public class PrHeaderRequest {
     
     private String currency;
     private Double exchangeRate;
+    private Double exchangeType;
+
+    private String referType;
+    private String referNo;
     
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date exchangeEffectDate;

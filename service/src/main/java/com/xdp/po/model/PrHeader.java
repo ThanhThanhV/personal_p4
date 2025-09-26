@@ -40,6 +40,10 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     private String currency;
     //tỉ giá
     private Double exchangeRate;
+    private Double exchangeType;
+
+    private String referType;
+    private String referNo;
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
@@ -85,6 +89,9 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount())
                 .requestDate(dto.getRequestDate())
+                .referType(dto.getReferType())
+                .referNo(dto.getReferNo())
+                .exchangeType(dto.getExchangeType())
                 .requester(dto.getRequester())
                 .orgId(dto.getOrgId())
                 .promiseDate(dto.getPromiseDate())
@@ -110,6 +117,9 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setTotalAmount(request.getTotalAmount());
         this.setBaseAmount(request.getBaseAmount());
         this.setRequestDate(request.getRequestDate());
+        this.setReferNo(request.getReferNo());
+        this.setExchangeType(request.getExchangeType());
+        this.setReferType(request.getReferType());
         this.setRequester(request.getRequester());
         this.setOrgId(request.getOrgId());
         this.setPromiseDate(request.getPromiseDate());
