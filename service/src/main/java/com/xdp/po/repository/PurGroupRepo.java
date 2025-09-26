@@ -46,16 +46,25 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
             Pageable pageable
     );
 
-    @Query("SELECT c FROM PurGroup c" +
-            "    WHERE c.companyId = :companyId " +
-            "       AND (LOWER(CONCAT( " +
-            "               COALESCE(c.code, ''), " +
-            "               COALESCE(c.name, ''))) " +
-            "           LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status) " +
-            "    ORDER BY c.createDate DESC ")
-    Page<PurGroup> findByCompanyId(
+    @Query("""
+            SELECT pg
+            FROM PurGroup pg
+            WHERE pg.companyId = :companyId
+              AND (
+                   LOWER(CONCAT(
+                       COALESCE(pg.code, ''),
+                       COALESCE(pg.name, '')
+                   )) LIKE CONCAT('%', LOWER(:keyword), '%')
+                   OR :keyword = '#'
+              )
+              AND (:type = '#' OR pg.type = :type)
+              AND (-1 = :status OR pg.status = :status)
+            ORDER BY pg.createDate DESC
+            """)
+    Page<PurGroup> search(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
+            @Param("type") String type,
             @Param("status") Integer status,
             Pageable pageable
     );

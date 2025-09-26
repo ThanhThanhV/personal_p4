@@ -30,32 +30,25 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
             " from PurOrg c where c.companyId = :cid and c.id in :ids ")
     Stream<BasePurOrg> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
-    @Query("SELECT c FROM PurOrg c" +
-            "    WHERE c.companyId = :companyId " +
-            "       AND c.type = :type " +
-            "       AND (LOWER(CONCAT( " +
-            "               COALESCE(c.code, ''), " +
-            "               COALESCE(c.name, ''))) " +
-            "           LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status) " +
-            "    ORDER BY c.createDate DESC ")
-    Page<PurOrg> findByCompanyIdAndType(
+    @Query("""
+            SELECT po
+            FROM PurOrg po
+            WHERE po.companyId = :companyId
+              AND (
+                   LOWER(CONCAT(
+                       COALESCE(po.code, ''),
+                       COALESCE(po.name, '')
+                   )) LIKE CONCAT('%', LOWER(:keyword), '%')
+                   OR :keyword = '#'
+              )
+              AND ('#' = :type OR po.type = :type)
+              AND (-1 = :status OR po.status = :status)
+            ORDER BY po.createDate DESC
+            """)
+    Page<PurOrg> search(
             @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
             @Param("type") String type,
-            @Param("keyword") String keyword,
-            @Param("status") Integer status,
-            Pageable pageable
-    );
-
-    @Query("SELECT c FROM PurOrg c" +
-            "    WHERE c.companyId = :companyId " +
-            "       AND (LOWER(CONCAT( " +
-            "               COALESCE(c.code, ''), " +
-            "               COALESCE(c.name, ''))) " +
-            "           LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status) " +
-            "    ORDER BY c.createDate DESC ")
-    Page<PurOrg> findByCompanyId(
-            @Param("companyId") Long companyId,
-            @Param("keyword") String keyword,
             @Param("status") Integer status,
             Pageable pageable
     );

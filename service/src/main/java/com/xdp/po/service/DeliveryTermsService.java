@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -93,14 +94,16 @@ public class DeliveryTermsService {
     }
 
     @Transactional(readOnly = true)
-    public Page<DeliveryTerms> getAll(RequestContext context, BasicSearch searchRequest, Pageable pageable) {
-        return repo.search(context.getCompanyId(), searchRequest.getKeyword(),
-                searchRequest.getStatus(), searchRequest.getType(), pageable);
+    public Page<DeliveryTerms> search(RequestContext context, BasicSearch searchRequest, Pageable pageable) {
+        return repo.search(
+                context.getCompanyId(), searchRequest.getKeyword(),
+                searchRequest.getStatus(), searchRequest.getType(), pageable
+        );
     }
 
     @Transactional(readOnly = true)
-    public Page<DeliveryTerms> findByType(RequestContext context, String type, String keyword, Integer status, Pageable pageable) {
-        return repo.findByType(context.getCompanyId(), type, keyword, status, pageable);
+    public Page<DeliveryTerms> searchByType(RequestContext context, String type, String keyword, Integer status, Pageable pageable) {
+        return repo.searchByType(context.getCompanyId(), type, keyword, status, pageable);
     }
 
     @Transactional
@@ -122,7 +125,7 @@ public class DeliveryTermsService {
                 log.error("Error importing delivery terms: {}", e.getMessage());
                 return null;
             }
-        }).filter(deliveryTerms -> deliveryTerms != null).collect(Collectors.toList());
+        }).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
     // =============== Cache Management Methods ===============

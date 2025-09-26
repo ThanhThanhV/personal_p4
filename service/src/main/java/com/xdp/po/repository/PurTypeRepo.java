@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 
 @Repository
 public interface PurTypeRepo extends BaseRepo<PurType, Long> {
+
     Optional<PurType> findByCompanyIdAndCode(Long cid, String code);
 
     @Query("select c.code from PurType c where c.companyId= :companyId and c.code in :codes")
@@ -30,17 +31,25 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
             " from PurType c where c.companyId = :cid and c.id in :ids ")
     Stream<BaseType> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
-    @Query("SELECT c FROM PurType c" +
-            "    WHERE c.companyId = :companyId " +
-            "       AND (LOWER(CONCAT( " +
-            "               COALESCE(c.code, ''), " +
-            "               COALESCE(c.name, ''))) " +
-            "           LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status) " +
-            "    ORDER BY c.createDate DESC ")
-    Page<PurType> findByCompanyId(
+    @Query("""
+            SELECT pt
+            FROM PurType pt
+            WHERE pt.companyId = :companyId
+              AND (
+                   LOWER(CONCAT(
+                       COALESCE(pt.code, ''),
+                       COALESCE(pt.name, '')
+                   )) LIKE CONCAT('%', LOWER(:keyword), '%')
+                   OR :keyword = '#'
+              )
+              AND (-1 = :status OR pt.status = :status)
+            ORDER BY pt.createDate DESC
+            """)
+    Page<PurType> search(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
             @Param("status") Integer status,
             Pageable pageable
     );
+
 }
