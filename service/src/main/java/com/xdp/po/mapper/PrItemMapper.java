@@ -24,6 +24,7 @@ public class PrItemMapper {
                 .updateBy(context.getRequester())
                 .prId(prId)
                 .itemId(dto.getItemId())
+                .itemName(dto.getItemName())
                 .unitBase(dto.getUnitBase())
                 .unitRequest(dto.getUnitRequest())
                 .unitCost(dto.getUnitCost())
@@ -37,12 +38,29 @@ public class PrItemMapper {
                 .build();
     }
 
-    public static PrItem update(RequestContext context, PrItem entity, PrItemRequest dto) {
+    public static PrItem update(RequestContext context, PrItem entity, PrItemRequest dto, Double rate) {
+        entity.setPrId(dto.getPrId());
+        entity.setItemId(dto.getItemId());
+        entity.setItemName(dto.getItemName());
+        entity.setUnitBase(dto.getUnitBase());
+        entity.setUnitRequest(dto.getUnitRequest());
+        entity.setTotalAmount(dto.getTotalAmount());
+        entity.setBaseAmount(dto.getBaseAmount(rate));
+        entity.setUnitCost(dto.getUnitCost());
+        entity.setQuantity(dto.getQuantity());
+        entity.setDescription(dto.getDescription());
+
         // Audit
         entity.setModifiedDate(context.getRequestTime());
         entity.setUpdateBy(context.getRequester());
 
         return entity;
+    }
+
+    public static void changeStatus(RequestContext context, PrItem entity, Integer status) {
+        entity.setStatus(status);
+        entity.setModifiedDate(context.getRequestTime());
+        entity.setUpdateBy(context.getRequester());
     }
 
 }

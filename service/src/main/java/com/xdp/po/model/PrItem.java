@@ -40,24 +40,5 @@ public class PrItem extends PersistableEntity<Long> {
     private Double baseAmount;
 
     private String description;
-
-    public void changeStatus(RequestContext context, Integer status) {
-        this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
-        this.setUpdateBy(context.getRequester());
-    }
-
-    public void updateFrom(RequestContext context, Double rate, PrItemRequest request) {
-        this.setPrId(request.getPrId());
-        this.setItemId(request.getItemId());
-        this.setUnitBase(request.getUnitBase());
-        this.setUnitRequest(request.getUnitRequest());
-        this.setTotalAmount(request.getTotalAmount());
-        this.setBaseAmount(request.getBaseAmount(rate));
-        this.setUnitCost(request.getUnitCost());
-        this.setQuantity(request.getQuantity());
-        this.setDescription(request.getDescription());
-        this.setModifiedDate(context.getRequestTime());
-        this.setUpdateBy(context.getRequester());
-    }
+    
 }

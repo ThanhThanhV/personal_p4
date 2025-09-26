@@ -27,6 +27,9 @@ public class PoItemDTO extends XDPBaseDTO {
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
 
+    // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemName;
+
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     Long siteId;
 
