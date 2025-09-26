@@ -125,7 +125,7 @@ public class DeliveryTermsController {
             @Parameter(description = "Param Status") @RequestParam(name = "status", defaultValue = "-1") Integer status,
             Pageable pageable) {
         try {
-            return ResponseUtils.handlerSuccess(deliveryTermsService.findByType(RequestContext.of(companyId, requester), type, keyword, status, pageable));
+            return ResponseUtils.handlerSuccess(deliveryTermsService.searchByType(RequestContext.of(companyId, requester), type, keyword, status, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -134,13 +134,13 @@ public class DeliveryTermsController {
     @PostMapping("/list/search")
     @Operation(summary = "Get all delivery terms with paging and status filter")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getList(
+    public ResponseEntity<?> search(
             @RequestHeader("cid") Long companyId,
             @RequestHeader("uid") String requester,
             @RequestBody BasicSearch searchRequest,
             Pageable pageable) {
         try {
-            return ResponseUtils.handlerSuccess(deliveryTermsService.getAll(RequestContext.of(companyId, requester), searchRequest, pageable));
+            return ResponseUtils.handlerSuccess(deliveryTermsService.search(RequestContext.of(companyId, requester), searchRequest, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

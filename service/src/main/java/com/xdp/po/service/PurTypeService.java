@@ -89,7 +89,7 @@ public class PurTypeService {
 
     @Transactional(readOnly = true)
     public Page<PurType> search(RequestContext context, BasicSearch search, Pageable pageable) {
-        return repo.findByCompanyId(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
+        return repo.search(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
     }
 
     @Transactional(readOnly = true)

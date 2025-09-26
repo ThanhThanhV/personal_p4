@@ -93,10 +93,7 @@ public class PurOrgService {
 
     @Transactional(readOnly = true)
     public Page<PurOrg> search(RequestContext context, BasicSearch search, Pageable pageable) {
-        if (StringUtils.isNotEmpty(search.getType())) {
-            return repo.findByCompanyIdAndType(context.getCompanyId(), search.getType(), search.getKeyword(), search.getStatus(), pageable);
-        }
-        return repo.findByCompanyId(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
+        return repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
     }
 
     @Transactional(readOnly = true)
