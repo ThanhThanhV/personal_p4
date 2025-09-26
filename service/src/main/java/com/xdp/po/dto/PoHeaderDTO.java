@@ -44,7 +44,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     String currency;
 
     // Loai ty gia (Lay tu MD Category Loai ty gia)
-    String exchangeRateType;
+    String exchangeType;
 
     // Ngay hieu luc ty gia
     @Temporal(TemporalType.TIMESTAMP)

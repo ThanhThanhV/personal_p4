@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 public class BasePrItem {
     private Long id;
     private Long prId;
-    private String itemId;
+    private Long itemId;
     private String unit;
     private Double unitCost;
     private Double quantity;
@@ -27,7 +27,7 @@ public class BasePrItem {
                 .id(entity.getId())
                 .prId(entity.getPrId())
                 .itemId(entity.getItemId())
-                .unit(entity.getUnit())
+                .unit(entity.getUnitBase())
                 .unitCost(entity.getUnitCost())
                 .quantity(entity.getQuantity())
                 .description(entity.getDescription())

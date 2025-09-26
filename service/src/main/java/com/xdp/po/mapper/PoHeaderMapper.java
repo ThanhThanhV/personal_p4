@@ -23,7 +23,7 @@ public class PoHeaderMapper {
                 .purOrgId(dto.getPurOrgId())
                 .purGroupId(dto.getPurGroupId())
                 .currency(dto.getCurrency())
-                .exchangeRateType(dto.getExchangeRateType())
+                .exchangeType(dto.getExchangeType())
                 .exchangeRateEffectDate(dto.getExchangeRateEffectDate())
                 .exchangeRate(dto.getExchangeRate())
                 .orderRequestDate(dto.getOrderRequestDate())
@@ -59,7 +59,7 @@ public class PoHeaderMapper {
         entity.setPurOrgId(dto.getPurOrgId());
         entity.setPurGroupId(dto.getPurGroupId());
         entity.setCurrency(dto.getCurrency());
-        entity.setExchangeRateType(dto.getExchangeRateType());
+        entity.setExchangeType(dto.getExchangeType());
         entity.setExchangeRateEffectDate(dto.getExchangeRateEffectDate());
         entity.setExchangeRate(dto.getExchangeRate());
         entity.setOrderRequestDate(dto.getOrderRequestDate());
