@@ -47,6 +47,9 @@ public class PoItem extends PersistableEntity<Long> {
     @Column(nullable = false)
     Long itemId;
 
+    // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemName;
+
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     @Column(nullable = false)
     Long siteId;

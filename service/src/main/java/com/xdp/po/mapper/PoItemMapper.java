@@ -19,6 +19,7 @@ public class PoItemMapper {
                 .prHeaderId(dto.getPrHeaderId())
                 .prItemId(dto.getPrItemId())
                 .itemId(dto.getItemId())
+                .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
                 .unit(dto.getUnit())
@@ -39,6 +40,7 @@ public class PoItemMapper {
         entity.setPrHeaderId(dto.getPrHeaderId());
         entity.setPrItemId(dto.getPrItemId());
         entity.setItemId(dto.getItemId());
+        entity.setItemName(dto.getItemName());
         entity.setSiteId(dto.getSiteId());
         entity.setWarehouseId(dto.getWarehouseId());
         entity.setUnit(dto.getUnit());

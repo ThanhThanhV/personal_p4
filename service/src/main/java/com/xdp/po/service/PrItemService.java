@@ -1,5 +1,6 @@
 package com.xdp.po.service;
 
+import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrItemRequest;
 import com.xdp.po.dto.response.BasePrItem;
@@ -8,7 +9,6 @@ import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrItem;
 import com.xdp.po.repository.PrItemRepo;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
@@ -47,7 +48,7 @@ public class PrItemService {
     public PrItem update(RequestContext context, Long id, PrItemRequest dto) {
         PrItem entity = findById(context, id);
         PrHeader prHeader = prHeaderService.findById(context, entity.getPrId());
-        entity.updateFrom(context, prHeader.getExchangeRate(), dto);
+        PrItemMapper.update(context, entity, dto, prHeader.getExchangeRate());
         return repo.save(entity);
     }
 
@@ -64,7 +65,7 @@ public class PrItemService {
     @Transactional
     public PrItem changeStatus(RequestContext context, Long id, Integer status) {
         PrItem entity = findById(context, id);
-        entity.changeStatus(context, status);
+        PrItemMapper.changeStatus(context, entity, status);
         return repo.save(entity);
     }
 
@@ -76,7 +77,7 @@ public class PrItemService {
 
     @Transactional(readOnly = true)
     public List<PrItem> findByPrId(RequestContext context, Long prId) {
-        return repo.findByCompanyIdAndPrId(context.getCompanyId(), prId);
+        return repo.findByCompanyIdAndPrId(context.getCompanyId(), prId).toList();
     }
 
     @Transactional(readOnly = true)

@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 public interface PrItemRepo extends BaseRepo<PrItem, Long> {
     Optional<PrItem> findByCompanyIdAndId(Long cid, Long id);
     
-    List<PrItem> findByCompanyIdAndPrId(Long cid, Long prId);
+    Stream<PrItem> findByCompanyIdAndPrId(Long cid, Long prId);
     
     @Query("select i from PrItem i where i.companyId = :companyId and i.prId in :prIds")
     List<PrItem> findByPrIds(@Param("companyId") Long companyId, @Param("prIds") Set<Long> prIds);
