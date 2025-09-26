@@ -45,7 +45,7 @@ public class PoHeaderMapper {
                 .modifiedDate(new Date())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .status(ApplicationConstants.ENTITY_ACTIVE)
+                .status(ApplicationConstants.STATUS_NEW)
                 .build();
     }
 

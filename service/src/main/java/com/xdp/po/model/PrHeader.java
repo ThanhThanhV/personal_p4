@@ -8,6 +8,7 @@ import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrHeaderRequest;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -98,7 +99,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
-                .status(Constants.ENTITY_ACTIVE)
+                .status(ApplicationConstants.STATUS_NEW)
                 .build();
     }
 
