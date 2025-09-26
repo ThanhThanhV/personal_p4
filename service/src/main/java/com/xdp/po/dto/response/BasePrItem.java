@@ -16,7 +16,7 @@ public class BasePrItem {
     private Long id;
     private Long prId;
     private Long itemId;
-    private String unit;
+    private String unitBase;
     private Double unitCost;
     private Double quantity;
     private String description;
@@ -27,7 +27,7 @@ public class BasePrItem {
                 .id(entity.getId())
                 .prId(entity.getPrId())
                 .itemId(entity.getItemId())
-                .unit(entity.getUnitBase())
+                .unitBase(entity.getUnitBase())
                 .unitCost(entity.getUnitCost())
                 .quantity(entity.getQuantity())
                 .description(entity.getDescription())
