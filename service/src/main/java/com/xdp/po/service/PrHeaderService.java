@@ -41,12 +41,14 @@ public class PrHeaderService {
     @Transactional
     public PrHeader create(RequestContext context, PrHeaderRequest dto) {
         PrHeader entity = PrHeader.of(context, dto);
+        validate(dto);
         return repo.save(entity);
     }
 
     @Transactional
     public PrHeader update(RequestContext context, Long id, PrHeaderRequest dto) {
         PrHeader entity = findById(context, id);
+        validate(dto);
         entity.updateFrom(context, dto);
         return repo.save(entity);
     }
@@ -186,6 +188,12 @@ public class PrHeaderService {
         result.put("id", entity.getId());
 
         return result;
+    }
+
+    private void validate(PrHeaderRequest request) {
+        if (ObjectUtils.isEmpty(request.getExchangeRate())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_exchange_rate);
+        }
     }
 
 }
