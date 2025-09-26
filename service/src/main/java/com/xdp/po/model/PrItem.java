@@ -2,8 +2,6 @@ package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
-import com.xdp.lib.utils.Constants;
-import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrItemRequest;
 import jakarta.persistence.*;
@@ -43,34 +41,13 @@ public class PrItem extends PersistableEntity<Long> {
 
     private String description;
 
-    public static PrItem of(RequestContext context, Double rate, PrItemRequest dto) {
-        return PrItem.builder()
-                .id(SnowflakeId.getInstance().nextId())
-                .companyId(context.getCompanyId())
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
-                .prId(dto.getPrId())
-                .itemId(dto.getItemId())
-                .unitBase(dto.getUnitBase())
-                .unitRequest(dto.getUnitRequest())
-                .unitCost(dto.getUnitCost())
-                .totalAmount(dto.getTotalAmount())
-                .baseAmount(dto.getBaseAmount(rate))
-                .quantity(dto.getQuantity())
-                .description(dto.getDescription())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
-                .status(Constants.ENTITY_ACTIVE)
-                .build();
-    }
-
     public void changeStatus(RequestContext context, Integer status) {
         this.setStatus(status);
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
     }
 
-    public void updateFrom(RequestContext context,Double rate, PrItemRequest request) {
+    public void updateFrom(RequestContext context, Double rate, PrItemRequest request) {
         this.setPrId(request.getPrId());
         this.setItemId(request.getItemId());
         this.setUnitBase(request.getUnitBase());
