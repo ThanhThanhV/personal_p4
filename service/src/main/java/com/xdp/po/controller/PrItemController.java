@@ -148,7 +148,7 @@ public class PrItemController {
             @RequestHeader("cid") Long companyId,
             @RequestHeader("uid") String requester,
             @RequestParam(required = false) Long prId,
-            @RequestParam(required = false) String itemId,
+            @RequestParam(required = false) Long itemId,
             @RequestParam(required = false) Integer status,
             Pageable pageable) {
         try {

@@ -23,18 +23,18 @@ public interface PrItemRepo extends BaseRepo<PrItem, Long> {
     @Query("select i from PrItem i where i.companyId = :companyId and i.prId in :prIds")
     List<PrItem> findByPrIds(@Param("companyId") Long companyId, @Param("prIds") Set<Long> prIds);
     
-    @Query("select new com.xdp.po.dto.response.BasePrItem(i.id, i.prId, i.itemId, i.unit, i.unitCost, i.quantity, i.description, i.status) " +
+    @Query("select new com.xdp.po.dto.response.BasePrItem(i.id, i.prId, i.itemId, i.unitBase, i.unitCost, i.quantity, i.description, i.status) " +
            "from PrItem i where i.companyId = :cid and i.id in :ids")
     Stream<BasePrItem> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
     
     @Query("select i from PrItem i where i.companyId = :companyId and " +
            "(:prId is null or i.prId = :prId) and " +
-           "(:itemId is null or i.itemId like %:itemId%) and " +
+           "(:itemId is null or i.itemId = :itemId) and " +
            "(:status is null or i.status = :status)")
     Page<PrItem> search(
             @Param("companyId") Long companyId,
             @Param("prId") Long prId,
-            @Param("itemId") String itemId,
+            @Param("itemId") Long itemId,
             @Param("status") Integer status,
             Pageable pageable);
 }

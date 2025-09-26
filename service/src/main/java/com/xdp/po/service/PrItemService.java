@@ -89,7 +89,7 @@ public class PrItemService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PrItem> search(RequestContext context, Long prId, String itemId, Integer status, Pageable pageable) {
+    public Page<PrItem> search(RequestContext context, Long prId, Long itemId, Integer status, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
                 prId,
