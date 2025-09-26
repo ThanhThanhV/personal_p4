@@ -15,9 +15,15 @@ import lombok.NoArgsConstructor;
 public class PrItemRequest {
     private Long id;
     private Long prId;
-    private String itemId;
-    private String unit;
+    private Long itemId;
+    private String itemName;
+    //đơn vị tính mua hàng
+    private String unitRequest;
+    //đơn vị tính cơ sở
+    private String unitBase;
+
     private Double unitCost;
+
     private Double quantity;
     private String description;
 
@@ -25,7 +31,7 @@ public class PrItemRequest {
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
 
     public Double getTotalAmount() {
-        if(quantity!=null && unitCost!=null) {
+        if (quantity != null && unitCost != null) {
             return quantity * unitCost;
         }
         return 0.0;

@@ -72,7 +72,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String currency;
 
     // Loai ty gia (Lay tu MD Category Loai ty gia)
-    String exchangeRateType;
+    String exchangeType;
 
     // Ngay hieu luc ty gia
     @Temporal(TemporalType.TIMESTAMP)

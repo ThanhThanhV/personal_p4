@@ -27,19 +27,23 @@ public class PrItem extends PersistableEntity<Long> {
     @Id
     private Long id;
     private Long prId;
-    private String itemId;
-    private String unit;
+    private Long itemId;
+    private String itemName;
+
+    private String unitRequest;
+    private String unitBase;
 
     private Double unitCost;
     private Double quantity;
 
+    //Tổng tiền nguyên tệ
     private Double totalAmount;
+    //tổng tiền bản tệ = totalAmount  * exchangeRate
     private Double baseAmount;
-    
 
     private String description;
 
-    public static PrItem of(RequestContext context,Double rate, PrItemRequest dto) {
+    public static PrItem of(RequestContext context, Double rate, PrItemRequest dto) {
         return PrItem.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -47,7 +51,8 @@ public class PrItem extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .prId(dto.getPrId())
                 .itemId(dto.getItemId())
-                .unit(dto.getUnit())
+                .unitBase(dto.getUnitBase())
+                .unitRequest(dto.getUnitRequest())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount(rate))
@@ -65,10 +70,13 @@ public class PrItem extends PersistableEntity<Long> {
         this.setUpdateBy(context.getRequester());
     }
 
-    public void updateFrom(RequestContext context, PrItemRequest request) {
+    public void updateFrom(RequestContext context,Double rate, PrItemRequest request) {
         this.setPrId(request.getPrId());
         this.setItemId(request.getItemId());
-        this.setUnit(request.getUnit());
+        this.setUnitBase(request.getUnitBase());
+        this.setUnitRequest(request.getUnitRequest());
+        this.setTotalAmount(request.getTotalAmount());
+        this.setBaseAmount(request.getBaseAmount(rate));
         this.setUnitCost(request.getUnitCost());
         this.setQuantity(request.getQuantity());
         this.setDescription(request.getDescription());

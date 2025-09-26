@@ -45,7 +45,8 @@ public class PrItemService {
     @Transactional
     public PrItem update(RequestContext context, Long id, PrItemRequest dto) {
         PrItem entity = findById(context, id);
-        entity.updateFrom(context, dto);
+        PrHeader prHeader= prHeaderService.findById(context,entity.getPrId());
+        entity.updateFrom(context,prHeader.getExchangeRate(), dto);
         return repo.save(entity);
     }
 
