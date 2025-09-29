@@ -61,7 +61,7 @@ public class PoItemController {
         }
     }
 
-    @PostMapping("/header/{poHeaderId}")
+    @PostMapping("/by-header/{poHeaderId}")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
