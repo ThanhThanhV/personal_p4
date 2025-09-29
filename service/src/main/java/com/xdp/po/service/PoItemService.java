@@ -128,6 +128,12 @@ public class PoItemService {
         return repo.save(entity);
     }
 
+    @Transactional
+    public void delete(RequestContext context, Long id) {
+        PoItem entity = getById(context, id);
+        repo.delete(entity);
+    }
+
     @Transactional(readOnly = true)
     public PoItem getById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id)
@@ -140,9 +146,6 @@ public class PoItemService {
     }
 
     private void validate(PoItemDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_po_header_id);
-        }
         if (ObjectUtils.isEmpty(dto.getItemId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_item_id);
         }
