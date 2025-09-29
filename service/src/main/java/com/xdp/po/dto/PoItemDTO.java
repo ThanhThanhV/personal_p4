@@ -5,6 +5,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -48,6 +49,6 @@ public class PoItemDTO extends XDPBaseDTO {
     // Thanh tien = unitCost * quantity
     BigDecimal totalAmount;
 
-    String description;
+    Map<String,Object> description;
 
 }

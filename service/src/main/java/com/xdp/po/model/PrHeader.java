@@ -26,7 +26,7 @@ import java.util.Map;
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @Table(indexes = {
-        @Index(name = "po_group_idx", columnList = "companyId, parentId"),
+        @Index(name = "pr_header_idx", columnList = "companyId"),
 })
 @SuperBuilder
 @IdClass(Identity.class)

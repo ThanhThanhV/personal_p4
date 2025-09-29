@@ -7,6 +7,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -19,7 +21,8 @@ public class BasePrItem {
     private String unitBase;
     private Double unitCost;
     private Double quantity;
-    private String description;
+
+    private Map<String,Object> description;
     private Integer status;
     
     public static BasePrItem of(PrItem entity) {

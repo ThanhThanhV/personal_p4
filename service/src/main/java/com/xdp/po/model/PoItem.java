@@ -1,6 +1,7 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
 import jakarta.persistence.*;
 import lombok.*;
@@ -8,6 +9,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 @Entity
 @Setter
@@ -71,8 +73,8 @@ public class PoItem extends PersistableEntity<Long> {
 
     // Thanh tien = unitCost * quantity
     BigDecimal totalAmount;
-
     @Column(columnDefinition = "text")
-    String description;
+    @Convert(converter = HashMapConverter.class)
+    Map<String,Object> description;
 
 }

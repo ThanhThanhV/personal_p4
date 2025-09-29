@@ -7,6 +7,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -25,7 +27,7 @@ public class PrItemRequest {
     private Double unitCost;
 
     private Double quantity;
-    private String description;
+    private Map<String,Object> description;
 
     @Builder.Default
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
