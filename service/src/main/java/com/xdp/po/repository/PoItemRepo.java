@@ -37,6 +37,8 @@ public interface PoItemRepo extends BaseRepo<PoItem, Long> {
 
     Optional<PoItem> findByCompanyIdAndId(Long cid, Long id);
 
+    Stream<PoItem> findByCompanyIdAndPoHeaderId(Long cid, Long poHeaderId);
+
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
 
     @Query("""

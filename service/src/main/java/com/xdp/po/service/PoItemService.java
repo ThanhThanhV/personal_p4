@@ -1,6 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.PoItemDTO;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PoItemRequest;
@@ -8,6 +9,7 @@ import com.xdp.po.dto.response.BasePrHeader;
 import com.xdp.po.dto.response.BasePrItem;
 import com.xdp.po.dto.search.PoItemSearch;
 import com.xdp.po.mapper.PoItemMapper;
+import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoItem;
 import com.xdp.po.repository.PoItemRepo;
 import com.xdp.po.repository.PrHeaderRepo;
@@ -107,6 +109,55 @@ public class PoItemService {
         });
 
         return repo.saveAll(processEntities);
+    }
+
+    @Transactional
+    public PoItem create(RequestContext context, Long poHeaderId, PoItemDTO dto) {
+        validate(dto);
+        PoHeader poHeader = poHeaderService.getById(context, poHeaderId);
+        PoItem entity = PoItemMapper.create(context, poHeader.getId(), dto);
+        return repo.save(entity);
+    }
+
+    @Transactional
+    public PoItem update(RequestContext context, Long id, PoItemDTO dto) {
+        validate(dto);
+        PoItem entity = getById(context, id);
+        poHeaderService.getById(context, dto.getPrHeaderId());
+        PoItemMapper.update(context, entity, dto);
+        return repo.save(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public PoItem getById(RequestContext context, Long id) {
+        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PoItem.class, id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoItem> getByPoHeaderId(RequestContext context, Long poHeaderId) {
+        return repo.findByCompanyIdAndPoHeaderId(context.getCompanyId(), poHeaderId).toList();
+    }
+
+    private void validate(PoItemDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_po_header_id);
+        }
+        if (ObjectUtils.isEmpty(dto.getItemId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_item_id);
+        }
+        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_site_id);
+        }
+        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_warehouse_id);
+        }
+        if (ObjectUtils.isEmpty(dto.getUnit())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_unit);
+        }
+        if (ObjectUtils.isEmpty(dto.getQuantity())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_quantity);
+        }
     }
 
 }

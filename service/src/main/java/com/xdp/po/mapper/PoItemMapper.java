@@ -1,6 +1,7 @@
 package com.xdp.po.mapper;
 
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoItemDTO;
 import com.xdp.po.dto.RequestContext;
@@ -15,6 +16,7 @@ public class PoItemMapper {
 
     public static PoItem create(RequestContext context, Long poHeaderId, PoItemDTO dto) {
         return PoItem.builder()
+                .id(SnowflakeId.getInstance().nextId())
                 .poHeaderId(poHeaderId)
                 .prHeaderId(dto.getPrHeaderId())
                 .prItemId(dto.getPrItemId())

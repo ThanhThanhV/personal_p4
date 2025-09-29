@@ -182,7 +182,13 @@ public class ApplicationConstants extends Constants {
         // PO Header
         po_header_not_found("5101", "po_header.validate.not_found", "po_header.validate.not_found"),
         // PO Item
-        po_item_not_found("6101", "po_item.validate.not_found", "po_item.validate.not_found"),
+        po_item_not_found("6100", "po_item.validate.not_found", "po_item.validate.not_found"),
+        po_item_not_blank_po_header_id("6201", "po_item.validate.not_blank.po_header_id", "po_item.validate.not_blank.po_header_id"),
+        po_item_not_blank_item_id("6202", "po_item.validate.not_blank.item_id", "po_item.validate.not_blank.item_id"),
+        po_item_not_blank_site_id("6203", "po_item.validate.not_blank.site_id", "po_item.validate.not_blank.site_id"),
+        po_item_not_blank_warehouse_id("6204", "po_item.validate.not_blank.site_id", "po_item.validate.not_blank.site_id"),
+        po_item_not_blank_unit("6205", "po_item.validate.not_blank.unit", "po_item.validate.not_blank.unit"),
+        po_item_not_blank_quantity("6206", "po_item.validate.not_blank.quantity", "po_item.validate.not_blank.quantity"),
 
         // Common validation codes
         import_error("3000", "import_error", "import_error"),

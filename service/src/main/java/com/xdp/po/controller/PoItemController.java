@@ -2,9 +2,10 @@ package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoItemDTO;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PoItemRequest;
+import com.xdp.po.dto.request.PrItemRequest;
 import com.xdp.po.dto.search.PoItemSearch;
 import com.xdp.po.service.PoItemService;
 import com.xdp.po.utils.ApplicationPermission;
@@ -54,6 +55,63 @@ public class PoItemController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(poItemService.processSave(RequestContext.of(cid, uid), poHeaderId, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/header/{poHeaderId}")
+    @ActionMapping(action = ApplicationPermission.CREATE)
+    public ResponseEntity<?> create(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable PoHeaderID") @PathVariable("poHeaderId") Long poHeaderId,
+            @Parameter(description = "Payload DTO") @Valid @RequestBody PoItemDTO dto
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poItemService.create(RequestContext.of(cid, uid), poHeaderId, dto));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/{id}")
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> update(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
+            @Parameter(description = "Payload DTO") @Valid @RequestBody PoItemDTO dto
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poItemService.update(RequestContext.of(cid, uid), id, dto));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/{id}")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getById(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(poItemService.getById(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/header/{poHeaderId}")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByPoHeaderId(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable PoHeaderID") @PathVariable("poHeaderId") Long poHeaderId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poItemService.getByPoHeaderId(RequestContext.of(cid, uid), poHeaderId));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
