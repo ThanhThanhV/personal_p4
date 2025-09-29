@@ -1,6 +1,7 @@
 package com.xdp.po.mapper;
 
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.model.PoHeader;
@@ -14,6 +15,7 @@ public class PoHeaderMapper {
 
     public static PoHeader create(RequestContext context, PoHeaderDTO dto) {
         return PoHeader.builder()
+                .id(SnowflakeId.getInstance().nextId())
                 .code(dto.getCode())
                 .name(dto.getName())
                 .type(dto.getType())

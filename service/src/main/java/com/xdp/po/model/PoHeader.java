@@ -41,7 +41,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Id
     Long id;
 
-    @Column(unique = true, nullable = false, length = 30)
+    @Column(nullable = false, length = 30)
     String code;
 
     String name;
