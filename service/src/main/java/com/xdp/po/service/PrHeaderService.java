@@ -2,14 +2,18 @@ package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrItemDTO;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.response.BasePrHeader;
 import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.dto.search.PrItemSearch;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
+import com.xdp.po.repository.PrItemRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
@@ -18,11 +22,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -34,6 +40,7 @@ import java.util.stream.Stream;
 public class PrHeaderService {
 
     final PrHeaderRepo repo;
+    final PrItemRepo prItemRepo;
 
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
@@ -87,6 +94,11 @@ public class PrHeaderService {
     }
 
     @Transactional(readOnly = true)
+    public Stream<PrHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+        return repo.getByIds(context.getCompanyId(), ids);
+    }
+
+    @Transactional(readOnly = true)
     public Page<PrHeader> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
@@ -97,6 +109,42 @@ public class PrHeaderService {
                 search.getStatus(),
                 pageable
         );
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PrHeaderDTO> searchBy(RequestContext context, PrItemSearch search, Pageable pageable) {
+        Page<PrItemDTO> page = prItemRepo.searchBy(
+                context.getCompanyId(),
+                search.getKeyword(),
+                search.getItemId(),
+                pageable
+        );
+
+        if (page.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        // Group item theo prId
+        Map<Long, List<PrItemDTO>> itemsByPrId = page.getContent().stream()
+                .collect(Collectors.groupingBy(PrItemDTO::getPrId));
+
+        // Lay header va build map
+        Map<Long, PrHeaderDTO> headerMap = getByIds(context, itemsByPrId.keySet())
+                .collect(Collectors.toMap(PrHeaderDTO::getId, Function.identity()));
+
+        // Ghep header + items, giu nguyen thu theo goc
+        List<PrHeaderDTO> results = itemsByPrId.keySet().stream()
+                .map(prId -> {
+                    PrHeaderDTO header = headerMap.get(prId);
+                    if (ObjectUtils.isNotEmpty(header)) {
+                        header.setPrItemDTOs(itemsByPrId.getOrDefault(prId, List.of()));
+                    }
+                    return header;
+                })
+                .filter(Objects::nonNull)
+                .toList();
+
+        return new PageImpl<>(results, pageable, page.getTotalElements());
     }
 
     @Transactional

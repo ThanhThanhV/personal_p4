@@ -4,6 +4,7 @@ import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.dto.search.PrItemSearch;
 import com.xdp.po.service.PrHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.lib.annotation.ActionMapping;
@@ -111,6 +112,21 @@ public class PrHeaderController {
             return ResponseUtils.handlerSuccess(prHeaderService.search(RequestContext.of(companyId, requester), searchRequest, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search-by")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchBy(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody PrItemSearch search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(prHeaderService.searchBy(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 

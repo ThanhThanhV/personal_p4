@@ -1,0 +1,58 @@
+package com.xdp.po.dto;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.SuperBuilder;
+
+import java.util.Date;
+import java.util.Map;
+
+@Setter
+@Getter
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+// Hang hoa trong Chi tiet yeu cau mua hang
+public class PrItemDTO extends XDPBaseDTO {
+
+    Long prId;
+
+    Long itemId;
+
+    String itemName;
+
+    String unitRequest;
+
+    String unitBase;
+
+    Double unitCost;
+
+    Double quantity;
+
+    // Tong tien nguyen te
+    Double totalAmount;
+
+    // Tong tien ban te = totalAmount * exchangeRate
+    Double baseAmount;
+
+    Map<String, Object> description;
+
+    public PrItemDTO(Long id, Long prId, Long itemId, String itemName, String unitRequest, String unitBase,
+                     Double unitCost, Double quantity, Double totalAmount, Double baseAmount,
+                     Long companyId, Date createDate, String createBy, Date modifiedDate,
+                     String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.prId = prId;
+        this.itemId = itemId;
+        this.itemName = itemName;
+        this.unitRequest = unitRequest;
+        this.unitBase = unitBase;
+        this.unitCost = unitCost;
+        this.quantity = quantity;
+        this.totalAmount = totalAmount;
+        this.baseAmount = baseAmount;
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+}
