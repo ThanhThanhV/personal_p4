@@ -5,6 +5,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.Date;
 import java.util.Map;
 
 @Setter
@@ -49,6 +50,25 @@ public class PoItemDTO extends XDPBaseDTO {
     // Thanh tien = unitCost * quantity
     BigDecimal totalAmount;
 
-    Map<String,Object> description;
+    Map<String, Object> description;
+
+    public PoItemDTO(Long id, Long poHeaderId, Long prHeaderId, Long prItemId, Long itemId, String itemName,
+                     Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost, BigDecimal totalAmount,
+                     Long companyId, Date createDate, String createBy, Date modifiedDate,
+                     String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.poHeaderId = poHeaderId;
+        this.prHeaderId = prHeaderId;
+        this.prItemId = prItemId;
+        this.itemId = itemId;
+        this.itemName = itemName;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.unit = unit;
+        this.quantity = quantity;
+        this.unitCost = unitCost;
+        this.totalAmount = totalAmount;
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
 
 }

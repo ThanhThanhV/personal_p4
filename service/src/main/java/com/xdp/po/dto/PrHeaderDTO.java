@@ -1,0 +1,110 @@
+package com.xdp.po.dto;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.SuperBuilder;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+
+@Setter
+@Getter
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+// Yeu cau mua hang
+public class PrHeaderDTO extends XDPBaseDTO {
+
+    String code;
+
+    String name;
+
+    String type;
+
+    String currency;
+
+    // Ty gia
+    Double exchangeRate;
+
+    // Loai ty gia
+    Double exchangeType;
+
+    String referType;
+
+    String referNo;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date exchangeEffectDate;
+
+    // Tong tien nguyen te
+    Double totalAmount;
+
+    // Tong tien ban te = totalAmount * exchangeRate
+    Double baseAmount;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date requestDate;
+
+    // Nguoi yeu cau
+    String requester;
+
+    Long orgId;
+
+    // Ngay co hang
+    Date promiseDate;
+
+    Map<String, Object> description;
+
+    // Nguoi phu trach
+    String responsibleId;
+
+    Long processInstanceId;
+
+    String state;
+
+    List<PrItemDTO> prItemDTOs;
+
+    public PrHeaderDTO(Long id, String code, String name, String type, String currency, Double exchangeRate, Double exchangeType,
+                       String referType, String referNo, Date exchangeEffectDate, Double totalAmount, Double baseAmount,
+                       Date requestDate, String requester, Long orgId, Date promiseDate,
+                       String responsibleId, Long processInstanceId, String state,
+                       Long companyId, Date createDate, String createBy, Date modifiedDate,
+                       String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.code = code;
+        this.name = name;
+        this.type = type;
+        this.currency = currency;
+        this.exchangeRate = exchangeRate;
+        this.exchangeType = exchangeType;
+        this.referType = referType;
+        this.referNo = referNo;
+        this.exchangeEffectDate = exchangeEffectDate;
+        this.totalAmount = totalAmount;
+        this.baseAmount = baseAmount;
+        this.requestDate = requestDate;
+        this.requester = requester;
+        this.orgId = orgId;
+        this.promiseDate = promiseDate;
+        this.responsibleId = responsibleId;
+        this.processInstanceId = processInstanceId;
+        this.state = state;
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+}
