@@ -64,7 +64,7 @@ public class PoItemService {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
         }
 
-        if (ObjectUtils.isNotEmpty(deleteIds)) {
+        if (ObjectUtils.isNotEmpty(deleteIds) && deleteIds.contains(-1L)) {
             repo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
         }
 
@@ -95,6 +95,9 @@ public class PoItemService {
         DTOs.forEach(dto -> {
             ValidateUtils.checkExists(prHeaderByMap, dto.getPrHeaderId(), ApplicationConstants.ValidationCode.pr_header_not_found);
             ValidateUtils.checkExists(prItemByMap, dto.getPrItemId(), ApplicationConstants.ValidationCode.pr_item_not_found);
+
+            // Validate du lieu
+            validate(dto);
 
             if (ObjectUtils.isEmpty(dto.getId())) {
                 processEntities.add(PoItemMapper.create(context, poHeaderId, dto));
