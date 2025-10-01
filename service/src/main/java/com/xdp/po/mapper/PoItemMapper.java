@@ -2,10 +2,8 @@ package com.xdp.po.mapper;
 
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoItemDTO;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoItem;
 import com.xdp.po.utils.ApplicationConstants;
 
@@ -18,6 +16,7 @@ public class PoItemMapper {
         return PoItem.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .poHeaderId(poHeaderId)
+                .prCode(dto.getPrCode())
                 .prHeaderId(dto.getPrHeaderId())
                 .prItemId(dto.getPrItemId())
                 .itemId(dto.getItemId())
@@ -39,6 +38,7 @@ public class PoItemMapper {
     }
 
     public static PoItem update(RequestContext context, PoItem entity, PoItemDTO dto) {
+        entity.setPrCode(dto.getPrCode());
         entity.setPrHeaderId(dto.getPrHeaderId());
         entity.setPrItemId(dto.getPrItemId());
         entity.setItemId(dto.getItemId());
