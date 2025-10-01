@@ -46,7 +46,7 @@ public interface PoItemRepo extends BaseRepo<PoItem, Long> {
             FROM PoItem poi
             WHERE poi.companyId = :companyId
               AND (poi.poHeaderId = :poHeaderId)
-              AND (:ignoreIds = -1L OR poi.id NOT IN :ignoreIds)
+              AND (-1 IN :ignoreIds OR poi.id NOT IN :ignoreIds)
             """)
     Stream<PoItem> getPoItemsBy(
             @Param("companyId") Long companyId,
