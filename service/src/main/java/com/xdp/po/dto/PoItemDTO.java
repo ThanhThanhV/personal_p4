@@ -20,6 +20,9 @@ public class PoItemDTO extends XDPBaseDTO {
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     Long poHeaderId;
 
+    // Ma yeu cau mua hang
+    String prCode;
+
     // ID yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
     Long prHeaderId;
 
@@ -50,14 +53,15 @@ public class PoItemDTO extends XDPBaseDTO {
     // Thanh tien = unitCost * quantity
     BigDecimal totalAmount;
 
-    Map<String, Object> description;
+    String description;
 
-    public PoItemDTO(Long id, Long poHeaderId, Long prHeaderId, Long prItemId, Long itemId, String itemName,
+    public PoItemDTO(Long id, Long poHeaderId, String prCode, Long prHeaderId, Long prItemId, Long itemId, String itemName,
                      Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost, BigDecimal totalAmount,
                      Long companyId, Date createDate, String createBy, Date modifiedDate,
                      String updateBy, Long version, Integer status) {
         this.id = id;
         this.poHeaderId = poHeaderId;
+        this.prCode = prCode;
         this.prHeaderId = prHeaderId;
         this.prItemId = prItemId;
         this.itemId = itemId;

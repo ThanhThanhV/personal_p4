@@ -1,7 +1,6 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
 import jakarta.persistence.*;
 import lombok.*;
@@ -9,7 +8,6 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Map;
 
 @Entity
 @Setter
@@ -39,6 +37,9 @@ public class PoItem extends PersistableEntity<Long> {
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     @Column(nullable = false)
     Long poHeaderId;
+
+    // Ma yeu cau mua hang
+    String prCode;
 
     // ID yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
     Long prHeaderId;
@@ -74,8 +75,8 @@ public class PoItem extends PersistableEntity<Long> {
 
     // Thanh tien = unitCost * quantity
     BigDecimal totalAmount;
+
     @Column(columnDefinition = "text")
-    @Convert(converter = HashMapConverter.class)
-    Map<String,Object> description;
+    String description;
 
 }
