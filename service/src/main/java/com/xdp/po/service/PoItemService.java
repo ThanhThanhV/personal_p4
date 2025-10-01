@@ -64,7 +64,7 @@ public class PoItemService {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
         }
 
-        if (ObjectUtils.isNotEmpty(deleteIds) && deleteIds.contains(-1L)) {
+        if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
             repo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
         }
 
