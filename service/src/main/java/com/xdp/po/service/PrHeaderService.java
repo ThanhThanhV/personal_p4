@@ -2,8 +2,6 @@ package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.po.dto.PrHeaderDTO;
-import com.xdp.po.dto.PrItemDTO;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
@@ -13,8 +11,10 @@ import com.xdp.po.dto.search.PrItemSearch;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
-import com.xdp.po.repository.PrItemRepo;
+import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
+import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -40,7 +40,7 @@ import java.util.stream.Stream;
 public class PrHeaderService {
 
     final PrHeaderRepo repo;
-    final PrItemRepo prItemRepo;
+    final PrTransactionRepo prTransactionRepo;
 
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
@@ -113,7 +113,7 @@ public class PrHeaderService {
 
     @Transactional(readOnly = true)
     public Page<PrHeaderDTO> searchBy(RequestContext context, PrItemSearch search, Pageable pageable) {
-        Page<PrItemDTO> page = prItemRepo.searchBy(
+        Page<PrTransactionDTO> page = prTransactionRepo.searchBy(
                 context.getCompanyId(),
                 search.getKeyword(),
                 search.getItemId(),
@@ -125,8 +125,8 @@ public class PrHeaderService {
         }
 
         // Group item theo prId
-        Map<Long, List<PrItemDTO>> itemsByPrId = page.getContent().stream()
-                .collect(Collectors.groupingBy(PrItemDTO::getPrId));
+        Map<Long, List<PrTransactionDTO>> itemsByPrId = page.getContent().stream()
+                .collect(Collectors.groupingBy(PrTransactionDTO::getPrId));
 
         // Lay header va build map
         Map<Long, PrHeaderDTO> headerMap = getByIds(context, itemsByPrId.keySet())

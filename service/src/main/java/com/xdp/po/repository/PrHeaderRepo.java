@@ -1,16 +1,15 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.response.BasePrHeader;
 import com.xdp.po.model.PrHeader;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -35,7 +34,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     Stream<BasePrHeader> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
                 ph.id, ph.code, ph.name, ph.type, ph.currency, ph.exchangeRate, ph.exchangeType,
                 ph.referType, ph.referNo, ph.exchangeEffectDate, ph.totalAmount, ph.baseAmount,
                 ph.requestDate, ph.requester, ph.orgId, ph.promiseDate,

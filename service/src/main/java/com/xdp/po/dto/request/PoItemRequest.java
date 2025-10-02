@@ -1,6 +1,6 @@
 package com.xdp.po.dto.request;
 
-import com.xdp.po.dto.PoItemDTO;
+import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -20,7 +20,7 @@ public class PoItemRequest {
     @Builder.Default
     Set<Long> deleteIds = Set.of(-1L);
 
-    List<PoItemDTO> items;
+    List<PoTransactionDTO> items;
 
     public Set<Long> getDeleteIds() {
         return ObjectUtils.isEmpty(deleteIds) ? Set.of(-1L) : deleteIds;

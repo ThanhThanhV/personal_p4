@@ -1,9 +1,9 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.dto.PrItemDTO;
 import com.xdp.po.dto.response.BasePrItem;
-import com.xdp.po.model.PrItem;
+import com.xdp.po.model.PrTransaction;
+import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -16,23 +16,24 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 @Repository
-public interface PrItemRepo extends BaseRepo<PrItem, Long> {
-    Optional<PrItem> findByCompanyIdAndId(Long cid, Long id);
+public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
-    Stream<PrItem> findByCompanyIdAndPrId(Long cid, Long prId);
+    Optional<PrTransaction> findByCompanyIdAndId(Long cid, Long id);
 
-    @Query("select pi from PrItem pi where pi.companyId = :companyId and pi.prId in :prIds")
-    List<PrItem> findByPrIds(@Param("companyId") Long companyId, @Param("prIds") Set<Long> prIds);
+    Stream<PrTransaction> findByCompanyIdAndPrId(Long cid, Long prId);
+
+    @Query("select pi from PrTransaction pi where pi.companyId = :companyId and pi.prId in :prIds")
+    List<PrTransaction> findByPrIds(@Param("companyId") Long companyId, @Param("prIds") Set<Long> prIds);
 
     @Query("select new com.xdp.po.dto.response.BasePrItem(pi.id, pi.prId, pi.itemId, pi.unitBase, pi.unitCost, pi.quantity, pi.description, pi.status) " +
-            "from PrItem pi where pi.companyId = :cid and pi.id in :ids")
+            "from PrTransaction pi where pi.companyId = :cid and pi.id in :ids")
     Stream<BasePrItem> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
-    @Query("select pi from PrItem pi where pi.companyId = :companyId and " +
+    @Query("select pi from PrTransaction pi where pi.companyId = :companyId and " +
             "(:prId is null or pi.prId = :prId) and " +
             "(:itemId is null or pi.itemId = :itemId) and " +
             "(:status is null or pi.status = :status)")
-    Page<PrItem> search(
+    Page<PrTransaction> search(
             @Param("companyId") Long companyId,
             @Param("prId") Long prId,
             @Param("itemId") Long itemId,
@@ -40,13 +41,13 @@ public interface PrItemRepo extends BaseRepo<PrItem, Long> {
             Pageable pageable);
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PrItemDTO(
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
                 pi.id, pi.prId, pi.itemId, pi.itemName, pi.unitRequest, pi.unitBase,
                 pi.unitCost, pi.quantity, pi.totalAmount, pi.baseAmount,
                 pi.companyId, pi.createDate, pi.createBy, pi.modifiedDate,
                 pi.updateBy, pi.version, pi.status
             )
-            FROM PrItem pi
+            FROM PrTransaction pi
             JOIN PrHeader ph ON pi.prId = ph.id
             WHERE ph.companyId = :companyId
               AND ph.status = 5
@@ -57,7 +58,7 @@ public interface PrItemRepo extends BaseRepo<PrItem, Long> {
               )
               AND (:itemId = -1L OR pi.itemId = :itemId)
             """)
-    Page<PrItemDTO> searchBy(
+    Page<PrTransactionDTO> searchBy(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
             @Param("itemId") Long itemId,

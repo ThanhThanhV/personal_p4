@@ -2,13 +2,13 @@ package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.service.PoHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
+import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

@@ -1,4 +1,4 @@
-package com.xdp.po.dto;
+package com.xdp.scm_po.sdk.dto;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -6,7 +6,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.Map;
 
 @Setter
 @Getter
@@ -15,7 +14,7 @@ import java.util.Map;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Hang hoa trong Chi tiet don dat hang
-public class PoItemDTO extends XDPBaseDTO {
+public class PoTransactionDTO extends XDPBaseDTO {
 
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     Long poHeaderId;
@@ -55,10 +54,10 @@ public class PoItemDTO extends XDPBaseDTO {
 
     String description;
 
-    public PoItemDTO(Long id, Long poHeaderId, String prCode, Long prHeaderId, Long prItemId, Long itemId, String itemName,
-                     Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost, BigDecimal totalAmount,
-                     Long companyId, Date createDate, String createBy, Date modifiedDate,
-                     String updateBy, Long version, Integer status) {
+    public PoTransactionDTO(Long id, Long poHeaderId, String prCode, Long prHeaderId, Long prItemId, Long itemId, String itemName,
+                            Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost, BigDecimal totalAmount,
+                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            String updateBy, Long version, Integer status) {
         this.id = id;
         this.poHeaderId = poHeaderId;
         this.prCode = prCode;

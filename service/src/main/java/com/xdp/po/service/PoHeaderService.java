@@ -2,7 +2,6 @@ package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.BasicSearch;
@@ -11,6 +10,7 @@ import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

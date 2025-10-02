@@ -1,4 +1,4 @@
-package com.xdp.po.dto;
+package com.xdp.scm_po.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.Temporal;
@@ -77,7 +77,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     String state;
 
-    List<PrItemDTO> prItemDTOs;
+    List<PrTransactionDTO> prItemDTOs;
 
     public PrHeaderDTO(Long id, String code, String name, String type, String currency, Double exchangeRate, Double exchangeType,
                        String referType, String referNo, Date exchangeEffectDate, Double totalAmount, Double baseAmount,

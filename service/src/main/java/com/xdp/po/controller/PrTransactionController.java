@@ -4,7 +4,7 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrItemRequest;
-import com.xdp.po.service.PrItemService;
+import com.xdp.po.service.PrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -21,10 +21,10 @@ import java.util.Set;
 @RestController
 @RequestMapping("/purchasing/pr/item")
 @RequiredArgsConstructor
-public class PrItemController {
+public class PrTransactionController {
 
     @Autowired
-    private PrItemService prItemService;
+    private PrTransactionService prTransactionService;
 
     @PostMapping("/header/{headerId}")
     @Operation(summary = "Create new purchase requisition item")
@@ -35,7 +35,7 @@ public class PrItemController {
             @PathVariable("headerId") Long headerId,
             @Valid @RequestBody PrItemRequest request) {
         try {
-            return ResponseUtils.handlerSuccess(prItemService.create(RequestContext.of(companyId, requester), headerId, request));
+            return ResponseUtils.handlerSuccess(prTransactionService.create(RequestContext.of(companyId, requester), headerId, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -50,7 +50,7 @@ public class PrItemController {
             @PathVariable("headerId") Long headerId,
             @Valid @RequestBody List<PrItemRequest> requests) {
         try {
-            return ResponseUtils.handlerSuccess(prItemService.createBatch(RequestContext.of(companyId, requester), headerId, requests));
+            return ResponseUtils.handlerSuccess(prTransactionService.createBatch(RequestContext.of(companyId, requester), headerId, requests));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -65,7 +65,7 @@ public class PrItemController {
             @Parameter(description = "ID of PR item") @PathVariable Long id,
             @Valid @RequestBody PrItemRequest request) {
         try {
-            return ResponseUtils.handlerSuccess(prItemService.update(RequestContext.of(companyId, requester), id, request));
+            return ResponseUtils.handlerSuccess(prTransactionService.update(RequestContext.of(companyId, requester), id, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -79,7 +79,7 @@ public class PrItemController {
             @RequestHeader("uid") String requester,
             @Parameter(description = "ID of PR item") @PathVariable Long id) {
         try {
-            return ResponseUtils.handlerSuccess(prItemService.findById(RequestContext.of(companyId, requester), id));
+            return ResponseUtils.handlerSuccess(prTransactionService.findById(RequestContext.of(companyId, requester), id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -93,7 +93,7 @@ public class PrItemController {
             @RequestHeader("uid") String requester,
             @Parameter(description = "ID of PR header") @PathVariable Long prId) {
         try {
-            return ResponseUtils.handlerSuccess(prItemService.findByPrId(RequestContext.of(companyId, requester), prId));
+            return ResponseUtils.handlerSuccess(prTransactionService.findByPrId(RequestContext.of(companyId, requester), prId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -107,7 +107,7 @@ public class PrItemController {
             @RequestHeader("uid") String requester,
             @RequestBody Set<Long> prIds) {
         try {
-            return ResponseUtils.handlerSuccess(prItemService.findByPrIds(RequestContext.of(companyId, requester), prIds));
+            return ResponseUtils.handlerSuccess(prTransactionService.findByPrIds(RequestContext.of(companyId, requester), prIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -121,7 +121,7 @@ public class PrItemController {
             @RequestHeader("uid") String requester,
             @Parameter(description = "ID of PR item") @PathVariable Long id) {
         try {
-            return ResponseUtils.handlerSuccess(prItemService.disable(RequestContext.of(companyId, requester), id));
+            return ResponseUtils.handlerSuccess(prTransactionService.disable(RequestContext.of(companyId, requester), id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -135,7 +135,7 @@ public class PrItemController {
             @RequestHeader("uid") String requester,
             @Parameter(description = "ID of PR item") @PathVariable Long id) {
         try {
-            return ResponseUtils.handlerSuccess(prItemService.enable(RequestContext.of(companyId, requester), id));
+            return ResponseUtils.handlerSuccess(prTransactionService.enable(RequestContext.of(companyId, requester), id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -152,7 +152,7 @@ public class PrItemController {
             @RequestParam(required = false) Integer status,
             Pageable pageable) {
         try {
-            return ResponseUtils.handlerSuccess(prItemService.search(RequestContext.of(companyId, requester), prId, itemId, status, pageable));
+            return ResponseUtils.handlerSuccess(prTransactionService.search(RequestContext.of(companyId, requester), prId, itemId, status, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -167,7 +167,7 @@ public class PrItemController {
             @RequestBody Set<Long> ids) {
         try {
             return ResponseUtils.handlerSuccess(
-                    prItemService.findByIds(RequestContext.of(companyId, requester), ids).toList()
+                    prTransactionService.findByIds(RequestContext.of(companyId, requester), ids).toList()
             );
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

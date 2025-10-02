@@ -1,7 +1,8 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.model.PoItem;
+import com.xdp.po.model.PoTransaction;
+import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -13,11 +14,11 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 @Repository
-public interface PoItemRepo extends BaseRepo<PoItem, Long> {
+public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
             SELECT poi
-            FROM PoItem poi
+            FROM PoTransaction poi
             WHERE poi.companyId = :companyId
               AND (poi.poHeaderId = :poHeaderId)
               AND (:itemId = -1L OR poi.itemId = :itemId)
@@ -25,7 +26,7 @@ public interface PoItemRepo extends BaseRepo<PoItem, Long> {
               AND (:warehouseId = -1L OR poi.warehouseId = :warehouseId)
               AND (:status = -1 OR poi.status = :status)
             """)
-    Page<PoItem> search(
+    Page<PoTransaction> search(
             @Param("companyId") Long companyId,
             @Param("poHeaderId") Long poHeaderId,
             @Param("itemId") Long itemId,
@@ -35,23 +36,39 @@ public interface PoItemRepo extends BaseRepo<PoItem, Long> {
             Pageable pageable
     );
 
-    Optional<PoItem> findByCompanyIdAndId(Long cid, Long id);
+    Optional<PoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
-    Stream<PoItem> findByCompanyIdAndPoHeaderId(Long cid, Long poHeaderId);
+    Stream<PoTransaction> findByCompanyIdAndPoHeaderId(Long cid, Long poHeaderId);
 
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
 
     @Query("""
             SELECT poi
-            FROM PoItem poi
+            FROM PoTransaction poi
             WHERE poi.companyId = :companyId
               AND (poi.poHeaderId = :poHeaderId)
               AND (-1 IN :ignoreIds OR poi.id NOT IN :ignoreIds)
             """)
-    Stream<PoItem> getPoItemsBy(
+    Stream<PoTransaction> getPoTransactionBy(
             @Param("companyId") Long companyId,
             @Param("poHeaderId") Long poHeaderId,
             @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
+                poi.id, poi.poHeaderId, poi.prCode, poi.prHeaderId, poi.prItemId, poi.itemId, poi.itemName,
+                poi.siteId, poi.warehouseId, poi.unit, poi.quantity, poi.unitCost, poi.totalAmount,
+                poi.companyId, poi.createDate, poi.createBy, poi.modifiedDate,
+                poi.updateBy, poi.version, poi.status
+            )
+            FROM PoTransaction poi
+            WHERE poi.companyId = :companyId
+              AND (poi.poHeaderId = :poHeaderId)
+            """)
+    Stream<PoTransactionDTO> getPoTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("poHeaderId") Long poHeaderId
     );
 
 }
