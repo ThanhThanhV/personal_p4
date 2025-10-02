@@ -50,7 +50,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                   )
               AND (poh.status = 1)
             """)
-    Page<PoHeader> searchBy(
+    Page<PoHeader> searchForRef(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
             Pageable pageable
