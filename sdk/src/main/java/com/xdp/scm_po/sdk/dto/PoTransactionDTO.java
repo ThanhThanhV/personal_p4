@@ -19,6 +19,9 @@ public class PoTransactionDTO extends XDPBaseDTO {
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     Long poHeaderId;
 
+    // Code don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
+    String poHeaderCode;
+
     // Ma yeu cau mua hang
     String prCode;
 
@@ -54,12 +57,13 @@ public class PoTransactionDTO extends XDPBaseDTO {
 
     String description;
 
-    public PoTransactionDTO(Long id, Long poHeaderId, String prCode, Long prHeaderId, Long prItemId, Long itemId, String itemName,
+    public PoTransactionDTO(Long id, Long poHeaderId, String poHeaderCode, String prCode, Long prHeaderId, Long prItemId, Long itemId, String itemName,
                             Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost, BigDecimal totalAmount,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.poHeaderId = poHeaderId;
+        this.poHeaderCode = poHeaderCode;
         this.prCode = prCode;
         this.prHeaderId = prHeaderId;
         this.prItemId = prItemId;

@@ -57,7 +57,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                poi.id, poi.poHeaderId, poi.prCode, poi.prHeaderId, poi.prItemId, poi.itemId, poi.itemName,
+                poi.id, poi.poHeaderId, poh.code, poi.prCode, poi.prHeaderId, poi.prItemId, poi.itemId, poi.itemName,
                 poi.siteId, poi.warehouseId, poi.unit, poi.quantity, poi.unitCost, poi.totalAmount,
                 poi.companyId, poi.createDate, poi.createBy, poi.modifiedDate,
                 poi.updateBy, poi.version, poi.status
@@ -76,12 +76,13 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                poi.id, poi.poHeaderId, poi.prCode, poi.prHeaderId, poi.prItemId, poi.itemId, poi.itemName,
+                poi.id, poi.poHeaderId, poh.code, poi.prCode, poi.prHeaderId, poi.prItemId, poi.itemId, poi.itemName,
                 poi.siteId, poi.warehouseId, poi.unit, poi.quantity, poi.unitCost, poi.totalAmount,
                 poi.companyId, poi.createDate, poi.createBy, poi.modifiedDate,
                 poi.updateBy, poi.version, poi.status
             )
             FROM PoTransaction poi
+            JOIN PoHeader poh ON poi.poHeaderId = poh.id
             WHERE poi.companyId = :companyId
               AND (-1 = :poHeaderId OR poi.poHeaderId = :poHeaderId)
               AND (-1 IN :ids OR poi.id IN :ids)
