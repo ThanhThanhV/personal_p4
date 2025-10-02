@@ -18,6 +18,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.util.Date;
 import java.util.Map;
+import java.util.Optional;
 
 
 @Entity
@@ -76,12 +77,10 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     String state;
 
     public static PrHeader of(RequestContext context, PrHeaderRequest dto) {
+        Long id = SnowflakeId.getInstance().nextId();
         return PrHeader.builder()
-                .id(SnowflakeId.getInstance().nextId())
-                .companyId(context.getCompanyId())
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
-                .code(dto.getCode())
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
                 .name(dto.getName())
                 .type(dto.getType())
                 .currency(dto.getCurrency())
@@ -97,6 +96,9 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .orgId(dto.getOrgId())
                 .promiseDate(dto.getPromiseDate())
                 .description(dto.getDescription())
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
                 .status(ApplicationConstants.STATUS_NEW)

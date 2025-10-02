@@ -8,14 +8,16 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class PoHeaderMapper {
 
     public static PoHeader create(RequestContext context, PoHeaderDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
         return PoHeader.builder()
-                .id(SnowflakeId.getInstance().nextId())
-                .code(dto.getCode())
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
                 .name(dto.getName())
                 .type(dto.getType())
                 .transType(dto.getTransType())
