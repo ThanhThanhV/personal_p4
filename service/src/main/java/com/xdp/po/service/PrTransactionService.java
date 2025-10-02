@@ -3,7 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrTransactionRequest;
-import com.xdp.po.dto.response.BasePrItem;
+import com.xdp.po.dto.response.BasePrTransaction;
 import com.xdp.po.mapper.PrTransactionMapper;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
@@ -85,7 +85,7 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BasePrItem> findByIds(RequestContext context, Set<Long> ids) {
+    public Stream<BasePrTransaction> findByIds(RequestContext context, Set<Long> ids) {
         return repo.findByIds(context.getCompanyId(), ids);
     }
 

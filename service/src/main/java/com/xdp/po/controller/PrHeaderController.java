@@ -4,7 +4,7 @@ import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.BasicSearch;
-import com.xdp.po.dto.search.PrItemSearch;
+import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.service.PrHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.lib.annotation.ActionMapping;
@@ -120,7 +120,7 @@ public class PrHeaderController {
     public ResponseEntity<?> searchBy(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody PrItemSearch search,
+            @Parameter(description = "Payload Search") @RequestBody PrTransactionSearch search,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {

@@ -14,7 +14,8 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class BasePrItem {
+public class BasePrTransaction {
+
     private Long id;
     private Long prHeaderId;
     private Long itemId;
@@ -25,8 +26,8 @@ public class BasePrItem {
     private Map<String, Object> description;
     private Integer status;
 
-    public static BasePrItem of(PrTransaction entity) {
-        return BasePrItem.builder()
+    public static BasePrTransaction of(PrTransaction entity) {
+        return BasePrTransaction.builder()
                 .id(entity.getId())
                 .prHeaderId(entity.getPrHeaderId())
                 .itemId(entity.getItemId())

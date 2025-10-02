@@ -8,7 +8,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class PrItemSearch extends BasicSearch {
+public class PrTransactionSearch extends BasicSearch {
 
     Long ppHeaderId;
 
