@@ -29,24 +29,24 @@ public class SharedPoTransactionAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
-    public List<PoTransactionDTO> getByPoHeaderId(RequestContext context, Long poHeaderId) {
+    public List<PoTransactionDTO> getByPoHeaderId(Long cid, String uid, Long poHeaderId) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .pathSegment("purchasing/po/item", "header", String.valueOf(poHeaderId))
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
 
-    public List<PoTransactionDTO> getByPoHeaderCode(RequestContext context, String poHeaderCode) {
+    public List<PoTransactionDTO> getByPoHeaderCode(Long cid, String uid, String poHeaderCode) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .pathSegment("purchasing/po/item", "header", String.valueOf(poHeaderCode))
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
