@@ -1,7 +1,7 @@
 package com.xdp.po.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.po.model.PrItem;
+import com.xdp.po.model.PrTransaction;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,7 +25,7 @@ public class BasePrItem {
     private Map<String,Object> description;
     private Integer status;
     
-    public static BasePrItem of(PrItem entity) {
+    public static BasePrItem of(PrTransaction entity) {
         return BasePrItem.builder()
                 .id(entity.getId())
                 .prId(entity.getPrId())

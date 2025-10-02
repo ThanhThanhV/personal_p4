@@ -2,7 +2,6 @@ package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.po.dto.PoItemDTO;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PoItemRequest;
 import com.xdp.po.dto.response.BasePrHeader;
@@ -10,12 +9,13 @@ import com.xdp.po.dto.response.BasePrItem;
 import com.xdp.po.dto.search.PoItemSearch;
 import com.xdp.po.mapper.PoItemMapper;
 import com.xdp.po.model.PoHeader;
-import com.xdp.po.model.PoItem;
-import com.xdp.po.repository.PoItemRepo;
+import com.xdp.po.model.PoTransaction;
+import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
-import com.xdp.po.repository.PrItemRepo;
+import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -32,16 +32,16 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class PoItemService {
+public class PoTransactionService {
 
-    final PoItemRepo repo;
+    final PoTransactionRepo repo;
     final PrHeaderRepo prHeaderRepo;
-    final PrItemRepo prItemRepo;
+    final PrTransactionRepo prTransactionRepo;
 
     final PoHeaderService poHeaderService;
 
     @Transactional(readOnly = true)
-    public Page<PoItem> search(RequestContext context, PoItemSearch search, Pageable pageable) {
+    public Page<PoTransaction> search(RequestContext context, PoItemSearch search, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
@@ -54,11 +54,11 @@ public class PoItemService {
     }
 
     @Transactional
-    public List<PoItem> processSave(RequestContext context, Long poHeaderId, PoItemRequest request) {
+    public List<PoTransaction> processSave(RequestContext context, Long poHeaderId, PoItemRequest request) {
         poHeaderService.getById(context, poHeaderId);
 
         Set<Long> deleteIds = request.getDeleteIds();
-        List<PoItemDTO> DTOs = request.getItems();
+        List<PoTransactionDTO> DTOs = request.getItems();
 
         if (ObjectUtils.isEmpty(DTOs)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
@@ -68,7 +68,7 @@ public class PoItemService {
             repo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
         }
 
-        List<PoItem> processEntities = new ArrayList<>();
+        List<PoTransaction> processEntities = new ArrayList<>();
         Set<Long> prHeaderIds = new HashSet<>();
         Set<Long> prItemIds = new HashSet<>();
 
@@ -79,15 +79,15 @@ public class PoItemService {
         });
 
         // Lay du lieu cu de cap nhap
-        Map<Long, PoItem> existingByMap = repo.getPoItemsBy(context.getCompanyId(), poHeaderId, deleteIds)
-                .collect(Collectors.toMap(PoItem::getId, poItem -> poItem));
+        Map<Long, PoTransaction> existingByMap = repo.getPoTransactionBy(context.getCompanyId(), poHeaderId, deleteIds)
+                .collect(Collectors.toMap(PoTransaction::getId, poTransaction -> poTransaction));
 
         // Lay du lieu PrHeader theo prHeaderIds
         Map<Long, BasePrHeader> prHeaderByMap = prHeaderRepo.findByIds(context.getCompanyId(), prHeaderIds)
                 .collect(Collectors.toMap(BasePrHeader::getId, prHeader -> prHeader));
 
         // Lay du lieu PrItem theo prItemIds
-        Map<Long, BasePrItem> prItemByMap = prItemRepo.findByIds(context.getCompanyId(), prItemIds)
+        Map<Long, BasePrItem> prItemByMap = prTransactionRepo.findByIds(context.getCompanyId(), prItemIds)
                 .collect(Collectors.toMap(BasePrItem::getId, prItem -> prItem));
 
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
@@ -102,7 +102,7 @@ public class PoItemService {
             if (ObjectUtils.isEmpty(dto.getId())) {
                 processEntities.add(PoItemMapper.create(context, poHeaderId, dto));
             } else {
-                PoItem existing = existingByMap.get(dto.getId());
+                PoTransaction existing = existingByMap.get(dto.getId());
                 if (ObjectUtils.isEmpty(existing)) {
                     throw new BusinessException(ApplicationConstants.ValidationCode.not_found);
                 }
@@ -115,17 +115,17 @@ public class PoItemService {
     }
 
     @Transactional
-    public PoItem create(RequestContext context, Long poHeaderId, PoItemDTO dto) {
+    public PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
         validate(dto);
         PoHeader poHeader = poHeaderService.getById(context, poHeaderId);
-        PoItem entity = PoItemMapper.create(context, poHeader.getId(), dto);
+        PoTransaction entity = PoItemMapper.create(context, poHeader.getId(), dto);
         return repo.save(entity);
     }
 
     @Transactional
-    public PoItem update(RequestContext context, Long id, PoItemDTO dto) {
+    public PoTransaction update(RequestContext context, Long id, PoTransactionDTO dto) {
         validate(dto);
-        PoItem entity = getById(context, id);
+        PoTransaction entity = getById(context, id);
         poHeaderService.getById(context, dto.getPrHeaderId());
         PoItemMapper.update(context, entity, dto);
         return repo.save(entity);
@@ -133,22 +133,22 @@ public class PoItemService {
 
     @Transactional
     public void delete(RequestContext context, Long id) {
-        PoItem entity = getById(context, id);
+        PoTransaction entity = getById(context, id);
         repo.delete(entity);
     }
 
     @Transactional(readOnly = true)
-    public PoItem getById(RequestContext context, Long id) {
+    public PoTransaction getById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new EntityNotFoundException(PoItem.class, id));
+                .orElseThrow(() -> new EntityNotFoundException(PoTransaction.class, id));
     }
 
     @Transactional(readOnly = true)
-    public List<PoItem> getByPoHeaderId(RequestContext context, Long poHeaderId) {
-        return repo.findByCompanyIdAndPoHeaderId(context.getCompanyId(), poHeaderId).toList();
+    public List<PoTransactionDTO> getByPoHeaderId(RequestContext context, Long poHeaderId) {
+        return repo.getPoTransactionBy(context.getCompanyId(), poHeaderId).toList();
     }
 
-    private void validate(PoItemDTO dto) {
+    private void validate(PoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_item_id);
         }

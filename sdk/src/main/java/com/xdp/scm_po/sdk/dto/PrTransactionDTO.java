@@ -1,4 +1,4 @@
-package com.xdp.po.dto;
+package com.xdp.scm_po.sdk.dto;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -14,7 +14,7 @@ import java.util.Map;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Hang hoa trong Chi tiet yeu cau mua hang
-public class PrItemDTO extends XDPBaseDTO {
+public class PrTransactionDTO extends XDPBaseDTO {
 
     Long prId;
 
@@ -38,10 +38,10 @@ public class PrItemDTO extends XDPBaseDTO {
 
     Map<String, Object> description;
 
-    public PrItemDTO(Long id, Long prId, Long itemId, String itemName, String unitRequest, String unitBase,
-                     Double unitCost, Double quantity, Double totalAmount, Double baseAmount,
-                     Long companyId, Date createDate, String createBy, Date modifiedDate,
-                     String updateBy, Long version, Integer status) {
+    public PrTransactionDTO(Long id, Long prId, Long itemId, String itemName, String unitRequest, String unitBase,
+                            Double unitCost, Double quantity, Double totalAmount, Double baseAmount,
+                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            String updateBy, Long version, Integer status) {
         this.id = id;
         this.prId = prId;
         this.itemId = itemId;

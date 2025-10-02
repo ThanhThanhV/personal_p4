@@ -2,18 +2,18 @@ package com.xdp.po.mapper;
 
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.PoItemDTO;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.model.PoItem;
+import com.xdp.po.model.PoTransaction;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
 public class PoItemMapper {
 
-    public static PoItem create(RequestContext context, Long poHeaderId, PoItemDTO dto) {
-        return PoItem.builder()
+    public static PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
+        return PoTransaction.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .poHeaderId(poHeaderId)
                 .prCode(dto.getPrCode())
@@ -37,7 +37,7 @@ public class PoItemMapper {
                 .build();
     }
 
-    public static PoItem update(RequestContext context, PoItem entity, PoItemDTO dto) {
+    public static PoTransaction update(RequestContext context, PoTransaction entity, PoTransactionDTO dto) {
         entity.setPrCode(dto.getPrCode());
         entity.setPrHeaderId(dto.getPrHeaderId());
         entity.setPrItemId(dto.getPrItemId());
@@ -58,11 +58,11 @@ public class PoItemMapper {
         return entity;
     }
 
-    public static PoItemDTO toDTO(PoItem entity) {
-        return MapperUtils.map(entity, new PoItemDTO());
+    public static PoTransactionDTO toDTO(PoTransaction entity) {
+        return MapperUtils.map(entity, new PoTransactionDTO());
     }
 
-    public static List<PoItemDTO> toDTOs(List<PoItem> entities) {
+    public static List<PoTransactionDTO> toDTOs(List<PoTransaction> entities) {
         return entities.stream().map(PoItemMapper::toDTO).collect(Collectors.toList());
     }
 

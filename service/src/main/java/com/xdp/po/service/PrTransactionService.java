@@ -6,8 +6,8 @@ import com.xdp.po.dto.request.PrItemRequest;
 import com.xdp.po.dto.response.BasePrItem;
 import com.xdp.po.mapper.PrItemMapper;
 import com.xdp.po.model.PrHeader;
-import com.xdp.po.model.PrItem;
-import com.xdp.po.repository.PrItemRepo;
+import com.xdp.po.model.PrTransaction;
+import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,64 +23,64 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class PrItemService {
-    private final PrItemRepo repo;
+public class PrTransactionService {
+    private final PrTransactionRepo repo;
     private final PrHeaderService prHeaderService;
 
     @Transactional
-    public PrItem create(RequestContext context, Long prId, PrItemRequest dto) {
+    public PrTransaction create(RequestContext context, Long prId, PrItemRequest dto) {
         PrHeader prHeader = prHeaderService.findById(context, prId);
-        PrItem entity = PrItemMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto);
+        PrTransaction entity = PrItemMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto);
         return repo.save(entity);
     }
 
     @Transactional
-    public List<PrItem> createBatch(RequestContext context, Long prId, List<PrItemRequest> dtos) {
+    public List<PrTransaction> createBatch(RequestContext context, Long prId, List<PrItemRequest> dtos) {
         PrHeader prHeader = prHeaderService.findById(context, prId);
-        List<PrItem> entities = dtos.stream()
+        List<PrTransaction> entities = dtos.stream()
                 .map(dto -> PrItemMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto))
                 .toList();
         return repo.saveAll(entities);
     }
 
     @Transactional
-    public PrItem update(RequestContext context, Long id, PrItemRequest dto) {
-        PrItem entity = findById(context, id);
+    public PrTransaction update(RequestContext context, Long id, PrItemRequest dto) {
+        PrTransaction entity = findById(context, id);
         PrHeader prHeader = prHeaderService.findById(context, entity.getPrId());
         PrItemMapper.update(context, entity, dto, prHeader.getExchangeRate());
         return repo.save(entity);
     }
 
     @Transactional
-    public PrItem disable(RequestContext context, Long id) {
+    public PrTransaction disable(RequestContext context, Long id) {
         return changeStatus(context, id, ApplicationConstants.ENTITY_INACTIVE);
     }
 
     @Transactional
-    public PrItem enable(RequestContext context, Long id) {
+    public PrTransaction enable(RequestContext context, Long id) {
         return changeStatus(context, id, ApplicationConstants.ENTITY_ACTIVE);
     }
 
     @Transactional
-    public PrItem changeStatus(RequestContext context, Long id, Integer status) {
-        PrItem entity = findById(context, id);
+    public PrTransaction changeStatus(RequestContext context, Long id, Integer status) {
+        PrTransaction entity = findById(context, id);
         PrItemMapper.changeStatus(context, entity, status);
         return repo.save(entity);
     }
 
     @Transactional(readOnly = true)
-    public PrItem findById(RequestContext context, Long id) {
+    public PrTransaction findById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new EntityNotFoundException(PrItem.class, id));
+                .orElseThrow(() -> new EntityNotFoundException(PrTransaction.class, id));
     }
 
     @Transactional(readOnly = true)
-    public List<PrItem> findByPrId(RequestContext context, Long prId) {
+    public List<PrTransaction> findByPrId(RequestContext context, Long prId) {
         return repo.findByCompanyIdAndPrId(context.getCompanyId(), prId).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<PrItem> findByPrIds(RequestContext context, Set<Long> prIds) {
+    public List<PrTransaction> findByPrIds(RequestContext context, Set<Long> prIds) {
         return repo.findByPrIds(context.getCompanyId(), prIds);
     }
 
@@ -90,7 +90,7 @@ public class PrItemService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PrItem> search(RequestContext context, Long prId, Long itemId, Integer status, Pageable pageable) {
+    public Page<PrTransaction> search(RequestContext context, Long prId, Long itemId, Integer status, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
                 prId,

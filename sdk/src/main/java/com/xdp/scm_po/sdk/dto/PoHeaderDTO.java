@@ -1,4 +1,4 @@
-package com.xdp.po.dto;
+package com.xdp.scm_po.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.Temporal;

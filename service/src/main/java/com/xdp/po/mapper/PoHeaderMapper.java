@@ -2,12 +2,11 @@ package com.xdp.po.mapper;
 
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 
-import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
