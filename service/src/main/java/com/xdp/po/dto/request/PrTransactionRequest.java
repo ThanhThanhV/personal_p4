@@ -14,7 +14,7 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class PrItemRequest {
+public class PrTransactionRequest {
     private Long id;
     private Long prId;
     private Long itemId;
