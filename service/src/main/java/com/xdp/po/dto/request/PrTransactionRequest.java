@@ -15,13 +15,14 @@ import java.util.Map;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class PrTransactionRequest {
+
     private Long id;
-    private Long prId;
+    private Long prHeaderId;
     private Long itemId;
     private String itemName;
-    //đơn vị tính mua hàng
+    // Don vi tinh mua hang
     private String unitRequest;
-    //đơn vị tính cơ sở
+    // Don vi tinh co so
     private String unitBase;
 
     private Double unitCost;

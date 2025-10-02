@@ -18,7 +18,7 @@ import java.util.Map;
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @Table(indexes = {
-        @Index(name = "pr_transaction_idx", columnList = "companyId, prId"),
+        @Index(name = "pr_transaction_idx", columnList = "companyId, prHeaderId"),
 })
 @SuperBuilder
 @IdClass(Identity.class)
@@ -27,7 +27,7 @@ public class PrTransaction extends PersistableEntity<Long> {
 
     @Id
     Long id;
-    Long prId;
+    Long prHeaderId;
     Long itemId;
     String itemName;
 

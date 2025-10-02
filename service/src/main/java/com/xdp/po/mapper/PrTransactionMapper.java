@@ -6,23 +6,23 @@ import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrTransactionRequest;
 import com.xdp.po.model.PrTransaction;
 
-public class PrItemMapper {
+public class PrTransactionMapper {
 
     public static PrTransaction create(RequestContext context, Double rate, PrTransactionRequest dto) {
-        return of(context, dto.getPrId(), rate, dto);
+        return of(context, dto.getPrHeaderId(), rate, dto);
     }
 
     public static PrTransaction create(RequestContext context, Long invHeaderId, Double rate, PrTransactionRequest dto) {
         return of(context, invHeaderId, rate, dto);
     }
 
-    private static PrTransaction of(RequestContext context, Long prId, Double rate, PrTransactionRequest dto) {
+    private static PrTransaction of(RequestContext context, Long prHeaderId, Double rate, PrTransactionRequest dto) {
         return PrTransaction.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .prId(prId)
+                .prHeaderId(prHeaderId)
                 .itemId(dto.getItemId())
                 .itemName(dto.getItemName())
                 .unitBase(dto.getUnitBase())
@@ -39,7 +39,7 @@ public class PrItemMapper {
     }
 
     public static PrTransaction update(RequestContext context, PrTransaction entity, PrTransactionRequest dto, Double rate) {
-        entity.setPrId(dto.getPrId());
+        entity.setPrHeaderId(dto.getPrHeaderId());
         entity.setItemId(dto.getItemId());
         entity.setItemName(dto.getItemName());
         entity.setUnitBase(dto.getUnitBase());

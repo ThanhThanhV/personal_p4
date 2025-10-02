@@ -16,19 +16,19 @@ import java.util.Map;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class BasePrItem {
     private Long id;
-    private Long prId;
+    private Long prHeaderId;
     private Long itemId;
     private String unitBase;
     private Double unitCost;
     private Double quantity;
 
-    private Map<String,Object> description;
+    private Map<String, Object> description;
     private Integer status;
-    
+
     public static BasePrItem of(PrTransaction entity) {
         return BasePrItem.builder()
                 .id(entity.getId())
-                .prId(entity.getPrId())
+                .prHeaderId(entity.getPrHeaderId())
                 .itemId(entity.getItemId())
                 .unitBase(entity.getUnitBase())
                 .unitCost(entity.getUnitCost())

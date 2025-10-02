@@ -77,7 +77,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     String state;
 
-    List<PrTransactionDTO> prItemDTOs;
+    List<PrTransactionDTO> prTransactionDTOs;
 
     public PrHeaderDTO(Long id, String code, String name, String type, String currency, Double exchangeRate, Double exchangeType,
                        String referType, String referNo, Date exchangeEffectDate, Double totalAmount, Double baseAmount,

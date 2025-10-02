@@ -125,19 +125,19 @@ public class PrHeaderService {
         }
 
         // Group item theo prId
-        Map<Long, List<PrTransactionDTO>> itemsByPrId = page.getContent().stream()
+        Map<Long, List<PrTransactionDTO>> transactionsByPrHeaderId = page.getContent().stream()
                 .collect(Collectors.groupingBy(PrTransactionDTO::getPrId));
 
         // Lay header va build map
-        Map<Long, PrHeaderDTO> headerMap = getByIds(context, itemsByPrId.keySet())
+        Map<Long, PrHeaderDTO> headerMap = getByIds(context, transactionsByPrHeaderId.keySet())
                 .collect(Collectors.toMap(PrHeaderDTO::getId, Function.identity()));
 
         // Ghep header + items, giu nguyen thu theo goc
-        List<PrHeaderDTO> results = itemsByPrId.keySet().stream()
-                .map(prId -> {
-                    PrHeaderDTO header = headerMap.get(prId);
+        List<PrHeaderDTO> results = transactionsByPrHeaderId.keySet().stream()
+                .map(prHeaderId -> {
+                    PrHeaderDTO header = headerMap.get(prHeaderId);
                     if (ObjectUtils.isNotEmpty(header)) {
-                        header.setPrItemDTOs(itemsByPrId.getOrDefault(prId, List.of()));
+                        header.setPrTransactionDTOs(transactionsByPrHeaderId.getOrDefault(prHeaderId, List.of()));
                     }
                     return header;
                 })

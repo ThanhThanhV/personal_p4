@@ -20,35 +20,35 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     Optional<PrTransaction> findByCompanyIdAndId(Long cid, Long id);
 
-    Stream<PrTransaction> findByCompanyIdAndPrId(Long cid, Long prId);
+    Stream<PrTransaction> findByCompanyIdAndPrHeaderId(Long cid, Long prHeaderId);
 
-    @Query("select pi from PrTransaction pi where pi.companyId = :companyId and pi.prId in :prIds")
-    List<PrTransaction> findByPrIds(@Param("companyId") Long companyId, @Param("prIds") Set<Long> prIds);
+    @Query("select pi from PrTransaction pi where pi.companyId = :companyId and pi.prHeaderId in :prHeaderIds")
+    List<PrTransaction> findByPrIds(@Param("companyId") Long companyId, @Param("prHeaderIds") Set<Long> prHeaderIds);
 
-    @Query("select new com.xdp.po.dto.response.BasePrItem(pi.id, pi.prId, pi.itemId, pi.unitBase, pi.unitCost, pi.quantity, pi.description, pi.status) " +
+    @Query("select new com.xdp.po.dto.response.BasePrItem(pi.id, pi.prHeaderId, pi.itemId, pi.unitBase, pi.unitCost, pi.quantity, pi.description, pi.status) " +
             "from PrTransaction pi where pi.companyId = :cid and pi.id in :ids")
     Stream<BasePrItem> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("select pi from PrTransaction pi where pi.companyId = :companyId and " +
-            "(:prId is null or pi.prId = :prId) and " +
+            "(:prId is null or pi.prHeaderId = :prHeaderId) and " +
             "(:itemId is null or pi.itemId = :itemId) and " +
             "(:status is null or pi.status = :status)")
     Page<PrTransaction> search(
             @Param("companyId") Long companyId,
-            @Param("prId") Long prId,
+            @Param("prHeaderId") Long prHeaderId,
             @Param("itemId") Long itemId,
             @Param("status") Integer status,
             Pageable pageable);
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                pi.id, pi.prId, pi.itemId, pi.itemName, pi.unitRequest, pi.unitBase,
+                pi.id, pi.prHeaderId, pi.itemId, pi.itemName, pi.unitRequest, pi.unitBase,
                 pi.unitCost, pi.quantity, pi.totalAmount, pi.baseAmount,
                 pi.companyId, pi.createDate, pi.createBy, pi.modifiedDate,
                 pi.updateBy, pi.version, pi.status
             )
             FROM PrTransaction pi
-            JOIN PrHeader ph ON pi.prId = ph.id
+            JOIN PrHeader ph ON pi.prHeaderId = ph.id
             WHERE ph.companyId = :companyId
               AND ph.status = 5
               AND (
