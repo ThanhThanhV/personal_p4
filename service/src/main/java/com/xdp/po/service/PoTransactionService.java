@@ -148,6 +148,11 @@ public class PoTransactionService {
         return repo.getPoTransactionBy(context.getCompanyId(), poHeaderId).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<PoTransactionDTO> getByPoHeaderCode(RequestContext context, String poHeaderCode) {
+        return repo.getPoTransactionBy(context.getCompanyId(), poHeaderCode).toList();
+    }
+
     private void validate(PoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_item_id);

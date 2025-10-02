@@ -40,4 +40,15 @@ public class SharedPoTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
+    public List<PoTransactionDTO> getByPoHeaderCode(RequestContext context, String poHeaderCode) {
+        String URI = UriComponentsBuilder
+                .fromHttpUrl(this.scmPoServiceURL)
+                .pathSegment("purchasing/po/item", "header", String.valueOf(poHeaderCode))
+                .toUriString();
+
+        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
 }

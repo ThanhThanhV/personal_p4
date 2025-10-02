@@ -131,4 +131,18 @@ public class PoTransactionController {
         }
     }
 
+    @GetMapping("/header/{poHeaderCode}")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByPoHeaderCode(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable PoHeaderCode") @PathVariable("poHeaderCode") String poHeaderCode
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poTransactionService.getByPoHeaderCode(RequestContext.of(cid, uid), poHeaderCode));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

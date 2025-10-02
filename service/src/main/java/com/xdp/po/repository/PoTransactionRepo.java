@@ -71,4 +71,21 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("poHeaderId") Long poHeaderId
     );
 
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
+                poi.id, poi.poHeaderId, poi.prCode, poi.prHeaderId, poi.prItemId, poi.itemId, poi.itemName,
+                poi.siteId, poi.warehouseId, poi.unit, poi.quantity, poi.unitCost, poi.totalAmount,
+                poi.companyId, poi.createDate, poi.createBy, poi.modifiedDate,
+                poi.updateBy, poi.version, poi.status
+            )
+            FROM PoTransaction poi
+            JOIN PoHeader poh ON poi.poHeaderId = poh.id
+            WHERE poi.companyId = :companyId
+              AND (poh.code = :poHeaderCode)
+            """)
+    Stream<PoTransactionDTO> getPoTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("poHeaderCode") String poHeaderCode
+    );
+
 }
