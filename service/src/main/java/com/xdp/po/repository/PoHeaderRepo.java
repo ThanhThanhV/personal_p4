@@ -39,6 +39,23 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             Pageable pageable
     );
 
+    @Query("""
+            SELECT poh
+            FROM PoHeader poh
+            WHERE poh.companyId = :companyId
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND (poh.status = 1)
+            """)
+    Page<PoHeader> searchBy(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
     Optional<PoHeader> findByCompanyIdAndCode(Long cid, String code);
 
     Optional<PoHeader> findByCompanyIdAndId(Long cid, Long id);
