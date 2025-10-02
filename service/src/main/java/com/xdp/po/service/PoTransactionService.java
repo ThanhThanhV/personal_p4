@@ -7,7 +7,7 @@ import com.xdp.po.dto.request.PoTransactionRequest;
 import com.xdp.po.dto.response.BasePrHeader;
 import com.xdp.po.dto.response.BasePrItem;
 import com.xdp.po.dto.search.PoItemSearch;
-import com.xdp.po.mapper.PoItemMapper;
+import com.xdp.po.mapper.PoTransactionMapper;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.PoTransactionRepo;
@@ -70,12 +70,12 @@ public class PoTransactionService {
 
         List<PoTransaction> processEntities = new ArrayList<>();
         Set<Long> prHeaderIds = new HashSet<>();
-        Set<Long> prItemIds = new HashSet<>();
+        Set<Long> prTransactionIds = new HashSet<>();
 
         // Lay ra tat ca PrHeaderId, PrItemId de validate
         DTOs.forEach(dto -> {
             Optional.ofNullable(dto.getPrHeaderId()).ifPresent(prHeaderIds::add);
-            Optional.ofNullable(dto.getPrItemId()).ifPresent(prItemIds::add);
+            Optional.ofNullable(dto.getPrTransactionId()).ifPresent(prTransactionIds::add);
         });
 
         // Lay du lieu cu de cap nhap
@@ -87,26 +87,26 @@ public class PoTransactionService {
                 .collect(Collectors.toMap(BasePrHeader::getId, prHeader -> prHeader));
 
         // Lay du lieu PrItem theo prItemIds
-        Map<Long, BasePrItem> prItemByMap = prTransactionRepo.findByIds(context.getCompanyId(), prItemIds)
+        Map<Long, BasePrItem> prItemByMap = prTransactionRepo.findByIds(context.getCompanyId(), prTransactionIds)
                 .collect(Collectors.toMap(BasePrItem::getId, prItem -> prItem));
 
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
         DTOs.forEach(dto -> {
             ValidateUtils.checkExists(prHeaderByMap, dto.getPrHeaderId(), ApplicationConstants.ValidationCode.pr_header_not_found);
-            ValidateUtils.checkExists(prItemByMap, dto.getPrItemId(), ApplicationConstants.ValidationCode.pr_item_not_found);
+            ValidateUtils.checkExists(prItemByMap, dto.getPrTransactionId(), ApplicationConstants.ValidationCode.pr_item_not_found);
 
             // Validate du lieu
             validate(dto);
 
             if (ObjectUtils.isEmpty(dto.getId())) {
-                processEntities.add(PoItemMapper.create(context, poHeaderId, dto));
+                processEntities.add(PoTransactionMapper.create(context, poHeaderId, dto));
             } else {
                 PoTransaction existing = existingByMap.get(dto.getId());
                 if (ObjectUtils.isEmpty(existing)) {
                     throw new BusinessException(ApplicationConstants.ValidationCode.not_found);
                 }
-                PoItemMapper.update(context, existing, dto);
+                PoTransactionMapper.update(context, existing, dto);
                 processEntities.add(existing);
             }
         });
@@ -118,7 +118,7 @@ public class PoTransactionService {
     public PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
         validate(dto);
         PoHeader poHeader = poHeaderService.getById(context, poHeaderId);
-        PoTransaction entity = PoItemMapper.create(context, poHeader.getId(), dto);
+        PoTransaction entity = PoTransactionMapper.create(context, poHeader.getId(), dto);
         return repo.save(entity);
     }
 
@@ -127,7 +127,7 @@ public class PoTransactionService {
         validate(dto);
         PoTransaction entity = getById(context, id);
         poHeaderService.getById(context, dto.getPrHeaderId());
-        PoItemMapper.update(context, entity, dto);
+        PoTransactionMapper.update(context, entity, dto);
         return repo.save(entity);
     }
 

@@ -21,7 +21,7 @@ import java.math.BigDecimal;
                 @Index(name = "po_transaction_idx_status", columnList = "companyId, status"),
                 @Index(name = "po_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
                 @Index(name = "po_transaction_idx_po_header", columnList = "companyId, poHeaderId"),
-                @Index(name = "po_transaction_idx_pr_header", columnList = "companyId, prHeaderId, prItemId"),
+                @Index(name = "po_transaction_idx_pr_header", columnList = "companyId, prHeaderId, prTransactionId"),
         }
 )
 @IdClass(Identity.class)
@@ -45,7 +45,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     Long prHeaderId;
 
     // ID chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_item)
-    Long prItemId; // prTransactionId
+    Long prTransactionId;
 
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     @Column(nullable = false)

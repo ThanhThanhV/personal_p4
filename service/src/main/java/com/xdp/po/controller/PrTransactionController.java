@@ -85,15 +85,15 @@ public class PrTransactionController {
         }
     }
 
-    @GetMapping("/header/{prId}")
+    @GetMapping("/header/{prHeaderId}")
     @Operation(summary = "Get purchase requisition items by PR ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByPrId(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
-            @Parameter(description = "ID of PR header") @PathVariable Long prId) {
+            @Parameter(description = "ID of PR header") @PathVariable Long prHeaderId) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.findByPrId(RequestContext.of(companyId, requester), prId));
+            return ResponseUtils.handlerSuccess(prTransactionService.findByPrHeaderId(RequestContext.of(companyId, requester), prHeaderId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

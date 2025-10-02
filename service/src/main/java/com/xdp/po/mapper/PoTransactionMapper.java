@@ -10,7 +10,7 @@ import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class PoItemMapper {
+public class PoTransactionMapper {
 
     public static PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
         return PoTransaction.builder()
@@ -18,7 +18,7 @@ public class PoItemMapper {
                 .poHeaderId(poHeaderId)
                 .prCode(dto.getPrCode())
                 .prHeaderId(dto.getPrHeaderId())
-                .prItemId(dto.getPrItemId())
+                .prTransactionId(dto.getPrTransactionId())
                 .itemId(dto.getItemId())
                 .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())
@@ -40,7 +40,7 @@ public class PoItemMapper {
     public static PoTransaction update(RequestContext context, PoTransaction entity, PoTransactionDTO dto) {
         entity.setPrCode(dto.getPrCode());
         entity.setPrHeaderId(dto.getPrHeaderId());
-        entity.setPrItemId(dto.getPrItemId());
+        entity.setPrTransactionId(dto.getPrTransactionId());
         entity.setItemId(dto.getItemId());
         entity.setItemName(dto.getItemName());
         entity.setSiteId(dto.getSiteId());
@@ -63,7 +63,7 @@ public class PoItemMapper {
     }
 
     public static List<PoTransactionDTO> toDTOs(List<PoTransaction> entities) {
-        return entities.stream().map(PoItemMapper::toDTO).collect(Collectors.toList());
+        return entities.stream().map(PoTransactionMapper::toDTO).collect(Collectors.toList());
     }
 
 }
