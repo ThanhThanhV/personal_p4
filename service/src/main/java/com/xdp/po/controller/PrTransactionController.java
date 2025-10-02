@@ -3,7 +3,7 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PrItemRequest;
+import com.xdp.po.dto.request.PrTransactionRequest;
 import com.xdp.po.service.PrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,7 +33,7 @@ public class PrTransactionController {
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @PathVariable("headerId") Long headerId,
-            @Valid @RequestBody PrItemRequest request) {
+            @Valid @RequestBody PrTransactionRequest request) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.create(RequestContext.of(companyId, requester), headerId, request));
         } catch (Exception ex) {
@@ -48,7 +48,7 @@ public class PrTransactionController {
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @PathVariable("headerId") Long headerId,
-            @Valid @RequestBody List<PrItemRequest> requests) {
+            @Valid @RequestBody List<PrTransactionRequest> requests) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.createBatch(RequestContext.of(companyId, requester), headerId, requests));
         } catch (Exception ex) {
@@ -63,7 +63,7 @@ public class PrTransactionController {
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @Parameter(description = "ID of PR item") @PathVariable Long id,
-            @Valid @RequestBody PrItemRequest request) {
+            @Valid @RequestBody PrTransactionRequest request) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.update(RequestContext.of(companyId, requester), id, request));
         } catch (Exception ex) {

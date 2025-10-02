@@ -3,7 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PoItemRequest;
+import com.xdp.po.dto.request.PoTransactionRequest;
 import com.xdp.po.dto.response.BasePrHeader;
 import com.xdp.po.dto.response.BasePrItem;
 import com.xdp.po.dto.search.PoItemSearch;
@@ -54,7 +54,7 @@ public class PoTransactionService {
     }
 
     @Transactional
-    public List<PoTransaction> processSave(RequestContext context, Long poHeaderId, PoItemRequest request) {
+    public List<PoTransaction> processSave(RequestContext context, Long poHeaderId, PoTransactionRequest request) {
         poHeaderService.getById(context, poHeaderId);
 
         Set<Long> deleteIds = request.getDeleteIds();
@@ -145,12 +145,12 @@ public class PoTransactionService {
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByPoHeaderId(RequestContext context, Long poHeaderId) {
-        return repo.getPoTransactionBy(context.getCompanyId(), poHeaderId).toList();
+        return repo.getPoTransactionBy(context.getCompanyId(), poHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
     }
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByPoHeaderCode(RequestContext context, String poHeaderCode) {
-        return repo.getPoTransactionBy(context.getCompanyId(), poHeaderCode).toList();
+        return repo.getPoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
     private void validate(PoTransactionDTO dto) {

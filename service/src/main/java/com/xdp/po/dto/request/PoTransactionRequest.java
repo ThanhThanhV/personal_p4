@@ -15,7 +15,7 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class PoItemRequest {
+public class PoTransactionRequest {
 
     @Builder.Default
     Set<Long> deleteIds = Set.of(-1L);

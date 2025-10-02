@@ -3,20 +3,20 @@ package com.xdp.po.mapper;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PrItemRequest;
+import com.xdp.po.dto.request.PrTransactionRequest;
 import com.xdp.po.model.PrTransaction;
 
 public class PrItemMapper {
 
-    public static PrTransaction create(RequestContext context, Double rate, PrItemRequest dto) {
+    public static PrTransaction create(RequestContext context, Double rate, PrTransactionRequest dto) {
         return of(context, dto.getPrId(), rate, dto);
     }
 
-    public static PrTransaction create(RequestContext context, Long invHeaderId, Double rate, PrItemRequest dto) {
+    public static PrTransaction create(RequestContext context, Long invHeaderId, Double rate, PrTransactionRequest dto) {
         return of(context, invHeaderId, rate, dto);
     }
 
-    private static PrTransaction of(RequestContext context, Long prId, Double rate, PrItemRequest dto) {
+    private static PrTransaction of(RequestContext context, Long prId, Double rate, PrTransactionRequest dto) {
         return PrTransaction.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -38,7 +38,7 @@ public class PrItemMapper {
                 .build();
     }
 
-    public static PrTransaction update(RequestContext context, PrTransaction entity, PrItemRequest dto, Double rate) {
+    public static PrTransaction update(RequestContext context, PrTransaction entity, PrTransactionRequest dto, Double rate) {
         entity.setPrId(dto.getPrId());
         entity.setItemId(dto.getItemId());
         entity.setItemName(dto.getItemName());

@@ -63,12 +63,15 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 poi.updateBy, poi.version, poi.status
             )
             FROM PoTransaction poi
+            JOIN PoHeader poh ON poi.poHeaderId = poh.id
             WHERE poi.companyId = :companyId
-              AND (poi.poHeaderId = :poHeaderId)
+              AND (poh.code = :poHeaderCode)
+              AND (-1 = :status OR poi.status = :status)
             """)
     Stream<PoTransactionDTO> getPoTransactionBy(
             @Param("companyId") Long companyId,
-            @Param("poHeaderId") Long poHeaderId
+            @Param("poHeaderCode") String poHeaderCode,
+            @Param("status") Integer status
     );
 
     @Query("""
@@ -79,13 +82,18 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 poi.updateBy, poi.version, poi.status
             )
             FROM PoTransaction poi
-            JOIN PoHeader poh ON poi.poHeaderId = poh.id
             WHERE poi.companyId = :companyId
-              AND (poh.code = :poHeaderCode)
+              AND (-1 = :poHeaderId OR poi.poHeaderId = :poHeaderId)
+              AND (-1 IN :ids OR poi.id IN :ids)
+              AND (-1 IN :poHeaderIds OR poi.poHeaderId IN :poHeaderIds)
+              AND (-1 = :status OR poi.status = :status)
             """)
     Stream<PoTransactionDTO> getPoTransactionBy(
             @Param("companyId") Long companyId,
-            @Param("poHeaderCode") String poHeaderCode
+            @Param("poHeaderId") Long poHeaderId,
+            @Param("ids") Set<Long> ids,
+            @Param("poHeaderIds") Set<Long> poHeaderIds,
+            @Param("status") Integer status
     );
 
 }

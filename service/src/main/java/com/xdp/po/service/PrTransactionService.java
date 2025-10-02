@@ -2,7 +2,7 @@ package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PrItemRequest;
+import com.xdp.po.dto.request.PrTransactionRequest;
 import com.xdp.po.dto.response.BasePrItem;
 import com.xdp.po.mapper.PrItemMapper;
 import com.xdp.po.model.PrHeader;
@@ -28,14 +28,14 @@ public class PrTransactionService {
     private final PrHeaderService prHeaderService;
 
     @Transactional
-    public PrTransaction create(RequestContext context, Long prId, PrItemRequest dto) {
+    public PrTransaction create(RequestContext context, Long prId, PrTransactionRequest dto) {
         PrHeader prHeader = prHeaderService.findById(context, prId);
         PrTransaction entity = PrItemMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto);
         return repo.save(entity);
     }
 
     @Transactional
-    public List<PrTransaction> createBatch(RequestContext context, Long prId, List<PrItemRequest> dtos) {
+    public List<PrTransaction> createBatch(RequestContext context, Long prId, List<PrTransactionRequest> dtos) {
         PrHeader prHeader = prHeaderService.findById(context, prId);
         List<PrTransaction> entities = dtos.stream()
                 .map(dto -> PrItemMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto))
@@ -44,7 +44,7 @@ public class PrTransactionService {
     }
 
     @Transactional
-    public PrTransaction update(RequestContext context, Long id, PrItemRequest dto) {
+    public PrTransaction update(RequestContext context, Long id, PrTransactionRequest dto) {
         PrTransaction entity = findById(context, id);
         PrHeader prHeader = prHeaderService.findById(context, entity.getPrId());
         PrItemMapper.update(context, entity, dto, prHeader.getExchangeRate());
