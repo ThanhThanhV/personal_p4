@@ -1,7 +1,7 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.dto.response.BasePrItem;
+import com.xdp.po.dto.response.BasePrTransaction;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import org.springframework.data.domain.Page;
@@ -25,9 +25,9 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     @Query("select pi from PrTransaction pi where pi.companyId = :companyId and pi.prHeaderId in :prHeaderIds")
     List<PrTransaction> findByPrIds(@Param("companyId") Long companyId, @Param("prHeaderIds") Set<Long> prHeaderIds);
 
-    @Query("select new com.xdp.po.dto.response.BasePrItem(pi.id, pi.prHeaderId, pi.itemId, pi.unitBase, pi.unitCost, pi.quantity, pi.description, pi.status) " +
+    @Query("select new com.xdp.po.dto.response.BasePrTransaction(pi.id, pi.prHeaderId, pi.itemId, pi.unitBase, pi.unitCost, pi.quantity, pi.description, pi.status) " +
             "from PrTransaction pi where pi.companyId = :cid and pi.id in :ids")
-    Stream<BasePrItem> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+    Stream<BasePrTransaction> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("select pi from PrTransaction pi where pi.companyId = :companyId and " +
             "(:prId is null or pi.prHeaderId = :prHeaderId) and " +

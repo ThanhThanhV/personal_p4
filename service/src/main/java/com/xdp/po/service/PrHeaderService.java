@@ -7,7 +7,7 @@ import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.response.BasePrHeader;
 import com.xdp.po.dto.search.BasicSearch;
-import com.xdp.po.dto.search.PrItemSearch;
+import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
@@ -112,7 +112,7 @@ public class PrHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PrHeaderDTO> searchBy(RequestContext context, PrItemSearch search, Pageable pageable) {
+    public Page<PrHeaderDTO> searchBy(RequestContext context, PrTransactionSearch search, Pageable pageable) {
         Page<PrTransactionDTO> page = prTransactionRepo.searchBy(
                 context.getCompanyId(),
                 search.getKeyword(),

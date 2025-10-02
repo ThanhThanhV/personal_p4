@@ -5,7 +5,7 @@ import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.cache.PoTransactionCacheService;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PoTransactionRequest;
-import com.xdp.po.dto.search.PoItemSearch;
+import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.service.PoTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
@@ -37,7 +37,7 @@ public class PoTransactionController {
     public ResponseEntity<?> search(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody PoItemSearch search,
+            @Parameter(description = "Payload Search") @RequestBody PoTransactionSearch search,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {

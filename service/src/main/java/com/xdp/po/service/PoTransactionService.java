@@ -5,8 +5,8 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PoTransactionRequest;
 import com.xdp.po.dto.response.BasePrHeader;
-import com.xdp.po.dto.response.BasePrItem;
-import com.xdp.po.dto.search.PoItemSearch;
+import com.xdp.po.dto.response.BasePrTransaction;
+import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.mapper.PoTransactionMapper;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
@@ -41,7 +41,7 @@ public class PoTransactionService {
     final PoHeaderService poHeaderService;
 
     @Transactional(readOnly = true)
-    public Page<PoTransaction> search(RequestContext context, PoItemSearch search, Pageable pageable) {
+    public Page<PoTransaction> search(RequestContext context, PoTransactionSearch search, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
@@ -72,7 +72,7 @@ public class PoTransactionService {
         Set<Long> prHeaderIds = new HashSet<>();
         Set<Long> prTransactionIds = new HashSet<>();
 
-        // Lay ra tat ca PrHeaderId, PrItemId de validate
+        // Lay ra tat ca PrHeaderId, PrTransactionId de validate
         DTOs.forEach(dto -> {
             Optional.ofNullable(dto.getPrHeaderId()).ifPresent(prHeaderIds::add);
             Optional.ofNullable(dto.getPrTransactionId()).ifPresent(prTransactionIds::add);
@@ -86,15 +86,15 @@ public class PoTransactionService {
         Map<Long, BasePrHeader> prHeaderByMap = prHeaderRepo.findByIds(context.getCompanyId(), prHeaderIds)
                 .collect(Collectors.toMap(BasePrHeader::getId, prHeader -> prHeader));
 
-        // Lay du lieu PrItem theo prItemIds
-        Map<Long, BasePrItem> prItemByMap = prTransactionRepo.findByIds(context.getCompanyId(), prTransactionIds)
-                .collect(Collectors.toMap(BasePrItem::getId, prItem -> prItem));
+        // Lay du lieu PrTransaction theo prTransactionIds
+        Map<Long, BasePrTransaction> prTransactionByMap = prTransactionRepo.findByIds(context.getCompanyId(), prTransactionIds)
+                .collect(Collectors.toMap(BasePrTransaction::getId, prTransaction -> prTransaction));
 
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
         DTOs.forEach(dto -> {
             ValidateUtils.checkExists(prHeaderByMap, dto.getPrHeaderId(), ApplicationConstants.ValidationCode.pr_header_not_found);
-            ValidateUtils.checkExists(prItemByMap, dto.getPrTransactionId(), ApplicationConstants.ValidationCode.pr_item_not_found);
+            ValidateUtils.checkExists(prTransactionByMap, dto.getPrTransactionId(), ApplicationConstants.ValidationCode.pr_item_not_found);
 
             // Validate du lieu
             validate(dto);

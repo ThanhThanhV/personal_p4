@@ -8,7 +8,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class PoItemSearch extends BasicSearch {
+public class PoTransactionSearch extends BasicSearch {
 
     Long poHeaderId;
 
