@@ -47,16 +47,16 @@ public class PoHeaderController {
         }
     }
 
-    @GetMapping("/search-by")
+    @GetMapping("/search-for-ref")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> searchBy(
+    public ResponseEntity<?> searchForRef(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Keyword") @RequestParam(defaultValue = "#") String keyword,
+            @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poHeaderService.searchBy(RequestContext.of(cid, uid), keyword, pageable));
+            return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

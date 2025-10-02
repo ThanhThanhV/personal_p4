@@ -52,9 +52,9 @@ public class PoHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PoHeader> searchBy(RequestContext context, String keyword, Pageable pageable) {
+    public Page<PoHeader> searchForRef(RequestContext context, String keyword, Pageable pageable) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        return repo.searchBy(
+        return repo.searchForRef(
                 context.getCompanyId(),
                 keyword,
                 pageable
