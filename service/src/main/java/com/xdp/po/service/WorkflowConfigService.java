@@ -1,13 +1,13 @@
 package com.xdp.po.service;
 
-import com.xdp.po.dto.RequestContext;
-import com.xdp.po.model.WorkflowConfig;
-import com.xdp.po.repository.WorkflowConfigRepo;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.Constants;
+import com.xdp.po.dto.RequestContext;
+import com.xdp.po.model.WorkflowConfig;
+import com.xdp.po.repository.WorkflowConfigRepo;
+import com.xdp.po.utils.ApplicationConstants;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,6 +18,7 @@ import java.util.List;
 
 @Service
 public class WorkflowConfigService {
+
     @Autowired
     private WorkflowConfigRepo repo;
 
@@ -47,7 +48,7 @@ public class WorkflowConfigService {
             exists.setUpdateBy(context.getRequester());
             exists.setModifiedDate(new Date());
         } else {
-            exists =WorkflowConfig.of(context, config);
+            exists = WorkflowConfig.of(context, config);
         }
         return repo.save(exists);
     }
@@ -83,8 +84,9 @@ public class WorkflowConfigService {
                 return exists;
             }
             throw new BusinessException(ApplicationConstants.ValidationCode.not_found_config_workflow);
-        }else {
+        } else {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_found_config_workflow);
         }
     }
+
 }
