@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import lombok.extern.log4j.Log4j2;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.slf4j.LoggerFactory;
@@ -21,7 +21,7 @@ import org.springframework.web.client.RestTemplate;
 import java.util.Collections;
 import java.util.List;
 
-@Log4j2
+@Slf4j
 public abstract class XDPAbstractApiClient {
 
     protected final RestTemplate restTemplate;
@@ -101,7 +101,7 @@ public abstract class XDPAbstractApiClient {
     }
 
     protected void logError(String url, Exception e) {
-        LoggerFactory.getLogger(this.getClass()).error("---> [XDPAbstractApiClient] ---> Call API: [{}], Message Error: [{}]", url, e.getMessage(), e);
+        LoggerFactory.getLogger(this.getClass()).error("---> [SCM-PO-Service] - [XDPAbstractApiClient] ---> Call API: [{}], Message Error: [{}]", url, e.getMessage(), e);
     }
 
     protected String getErrorMessage(String message) {
