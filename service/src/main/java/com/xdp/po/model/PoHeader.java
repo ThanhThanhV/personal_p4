@@ -104,7 +104,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    @Column(nullable = false)
+    // @Column(nullable = false)
     Date orderDate;
 
     // Ngay nhan hang
@@ -114,7 +114,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    @Column(nullable = false)
+    // @Column(nullable = false)
     Date deliveryDate;
 
     // Ngay nhap hang gan nhat
