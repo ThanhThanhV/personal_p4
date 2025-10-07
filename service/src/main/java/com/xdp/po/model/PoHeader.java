@@ -54,7 +54,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String transType;
 
     // Nha cung cap (Lay tu MD Category Nha cung cap)
-    @Column(nullable = false)
+    // @Column(nullable = false)
     String supplier;
 
     String address;
