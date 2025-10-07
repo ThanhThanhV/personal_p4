@@ -1,5 +1,6 @@
 package com.xdp.po.service;
 
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrTransactionRequest;
@@ -11,6 +12,7 @@ import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -30,16 +32,23 @@ public class PrTransactionService {
     @Transactional
     public PrTransaction create(RequestContext context, Long prId, PrTransactionRequest dto) {
         PrHeader prHeader = prHeaderService.findById(context, prId);
+        validate(dto);
         PrTransaction entity = PrTransactionMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto);
         return repo.save(entity);
     }
 
     @Transactional
-    public List<PrTransaction> createBatch(RequestContext context, Long prId, List<PrTransactionRequest> dtos) {
+    public List<PrTransaction> createBatch(RequestContext context, Long prId, List<PrTransactionRequest> DTOs) {
         PrHeader prHeader = prHeaderService.findById(context, prId);
-        List<PrTransaction> entities = dtos.stream()
+
+        if (ObjectUtils.isEmpty(DTOs)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_transaction);
+        }
+
+        List<PrTransaction> entities = DTOs.stream()
                 .map(dto -> PrTransactionMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto))
                 .toList();
+
         return repo.saveAll(entities);
     }
 
@@ -47,6 +56,7 @@ public class PrTransactionService {
     public PrTransaction update(RequestContext context, Long id, PrTransactionRequest dto) {
         PrTransaction entity = findById(context, id);
         PrHeader prHeader = prHeaderService.findById(context, entity.getPrHeaderId());
+        validate(dto);
         PrTransactionMapper.update(context, entity, dto, prHeader.getExchangeRate());
         return repo.save(entity);
     }
@@ -98,6 +108,15 @@ public class PrTransactionService {
                 status,
                 pageable
         );
+    }
+
+    private void validate(PrTransactionRequest dto) {
+        if (ObjectUtils.isEmpty(dto.getItemId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_transaction_not_blank_item_id);
+        }
+        if (ObjectUtils.isEmpty(dto.getQuantity())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_transaction_not_blank_quantity);
+        }
     }
 
 }

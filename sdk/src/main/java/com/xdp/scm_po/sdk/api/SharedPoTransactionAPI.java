@@ -9,10 +9,12 @@ import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 
+@Service
 public class SharedPoTransactionAPI extends XDPAbstractApiClient {
 
     @Value("${nspace.service.scm-po.URL:nothing}")
