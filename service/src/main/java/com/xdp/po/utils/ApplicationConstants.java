@@ -78,6 +78,28 @@ public class ApplicationConstants extends Constants {
         daily, none, over_max_sequence
     }
 
+    @Getter
+    public enum EntityType {
+        pr_header("pr_header"), // Phieu nhap Yeu cau mua hang
+        pr_transaction("pr_transaction"), // Giao dich Yeu cau mua hang
+        po_header("po_header"), // Phieu nhap Yeu cau dat hang
+        po_transaction("po_transaction"); // Giao dich Yeu cau dat hang
+
+        private final String value;
+
+        EntityType(String value) {
+            this.value = value;
+        }
+
+        public static EntityType fromValue(String value) {
+            for (EntityType entityType : EntityType.values()) {
+                if (entityType.getValue().equalsIgnoreCase(value)) {
+                    return entityType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Entity Type cho giá trị: " + value);
+        }
+    }
 
     @Getter
     public enum KeyMapper {
@@ -100,11 +122,12 @@ public class ApplicationConstants extends Constants {
         data_not_found("0001", "common.data.not_found", "common.data.not_found"),
         data_call_not_found("0002", "common.data.call.not_found", "common.data.call.not_found"),
         data_error_when_query("0003", "common.data.error.when_query", "common.data.error.when_query"),
-        data_save_error("0004", "common.data.save.error", "common.data.save.error"),
-        data_save_error_when_delete("0005", "common.data.error.when_delete", "common.data.error.when_delete"),
-        data_refresh_table_view("0006", "common.data.error.refresh.table_view", "common.data.error.refresh.table_view"),
-        data_approved("0007", "common.data.approved", "common.data.approved"),
-        data_has_closed("0008", "common.data.has_closed", "common.data.has_closed"),
+        data_error_when_call_service("0004", "common.data.error.call_service", "common.data.error.call_service"),
+        data_save_error("0005", "common.data.save.error", "common.data.save.error"),
+        data_save_error_when_delete("0006", "common.data.error.when_delete", "common.data.error.when_delete"),
+        data_refresh_table_view("0007", "common.data.error.refresh.table_view", "common.data.error.refresh.table_view"),
+        data_approved("0008", "common.data.approved", "common.data.approved"),
+        data_has_closed("0009", "common.data.has_closed", "common.data.has_closed"),
         // Not Change
         not_change_application("1001", "common.validate.not_change.application", "common.validate.not_change.application"),
         not_change_module("1002", "common.validate.not_change.module", "common.validate.not_change.module"),
@@ -175,20 +198,32 @@ public class ApplicationConstants extends Constants {
         workflow_config_not_blank_code("2102", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
         workflow_config_not_blank_type("2103", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
         // PR Header
-        pr_header_not_found("3101", "pr_header.validate.not_found", "pr_header.validate.not_found"),
+        pr_header_not_found("3000", "pr_header.validate.not_found", "pr_header.validate.not_found"),
+        pr_header_not_blank_transaction("3100", "pr_header.validate.not_blank.transaction", "pr_header.validate.not_blank.transaction"),
+        pr_header_not_blank_type("3101", "pr_header.validate.not_blank.type", "pr_header.validate.not_blank.type"),
         pr_header_not_blank_exchange_rate("3102", "pr_header.validate.not_blank.exchange_rate", "pr_header.validate.not_blank.exchange_rate"),
-        // PR Item
-        pr_item_not_found("4101", "pr_item.validate.not_found", "pr_item.validate.not_found"),
+        pr_header_not_blank_currency("3103", "pr_header.validate.not_blank.currency", "pr_header.validate.not_blank.currency"),
+        pr_header_not_change_code("3200", "pr_header.validate.not_change.code", "pr_header.validate.not_change.code"),
+        // PR Transaction
+        pr_transaction_not_found("4000", "pr_transaction.validate.not_found", "pr_transaction.validate.not_found"),
+        pr_transaction_not_blank_item_id("4100", "pr_transaction.validate.not_blank.item_id", "pr_transaction.validate.not_blank.item_id"),
+        pr_transaction_not_blank_quantity("4101", "pr_transaction.validate.not_blank.quantity", "pr_transaction.validate.not_blank.quantity"),
         // PO Header
-        po_header_not_found("5101", "po_header.validate.not_found", "po_header.validate.not_found"),
-        // PO Item
-        po_item_not_found("6100", "po_item.validate.not_found", "po_item.validate.not_found"),
-        po_item_not_blank_po_header_id("6201", "po_item.validate.not_blank.po_header_id", "po_item.validate.not_blank.po_header_id"),
-        po_item_not_blank_item_id("6202", "po_item.validate.not_blank.item_id", "po_item.validate.not_blank.item_id"),
-        po_item_not_blank_site_id("6203", "po_item.validate.not_blank.site_id", "po_item.validate.not_blank.site_id"),
-        po_item_not_blank_warehouse_id("6204", "po_item.validate.not_blank.site_id", "po_item.validate.not_blank.site_id"),
-        po_item_not_blank_unit("6205", "po_item.validate.not_blank.unit", "po_item.validate.not_blank.unit"),
-        po_item_not_blank_quantity("6206", "po_item.validate.not_blank.quantity", "po_item.validate.not_blank.quantity"),
+        po_header_not_found("3000", "po_header.validate.not_found", "po_header.validate.not_found"),
+        po_header_not_blank_transaction("3100", "po_header.validate.not_blank.transaction", "po_header.validate.not_blank.transaction"),
+        po_header_not_blank_type("3101", "po_header.validate.not_blank.type", "po_header.validate.not_blank.type"),
+        po_header_not_blank_trans_type("3102", "po_header.validate.not_blank.trans_type", "po_header.validate.not_blank.trans_type"),
+        po_header_not_blank_exchange_rate("3103", "po_header.validate.not_blank.exchange_rate", "po_header.validate.not_blank.exchange_rate"),
+        po_header_not_blank_currency("3104", "po_header.validate.not_blank.currency", "po_header.validate.not_blank.currency"),
+        po_header_not_change_code("3200", "po_header.validate.not_change.code", "po_header.validate.not_change.code"),
+        // PO Transaction
+        po_transaction_not_found("6100", "po_transaction.validate.not_found", "po_transaction.validate.not_found"),
+        po_transaction_not_blank_po_header_id("6201", "po_transaction.validate.not_blank.po_header_id", "po_transaction.validate.not_blank.po_header_id"),
+        po_transaction_not_blank_item_id("6202", "po_transaction.validate.not_blank.item_id", "po_transaction.validate.not_blank.item_id"),
+        po_transaction_not_blank_site_id("6203", "po_transaction.validate.not_blank.site_id", "po_transaction.validate.not_blank.site_id"),
+        po_transaction_not_blank_warehouse_id("6204", "po_transaction.validate.not_blank.site_id", "po_transaction.validate.not_blank.site_id"),
+        po_transaction_not_blank_unit("6205", "po_transaction.validate.not_blank.unit", "po_transaction.validate.not_blank.unit"),
+        po_transaction_not_blank_quantity("6206", "po_transaction.validate.not_blank.quantity", "po_transaction.validate.not_blank.quantity"),
 
         // Common validation codes
         import_error("3000", "import_error", "import_error"),

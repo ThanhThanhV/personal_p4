@@ -12,6 +12,7 @@ import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
@@ -42,20 +43,22 @@ public class PrHeaderService {
     final PrHeaderRepo repo;
     final PrTransactionRepo prTransactionRepo;
 
+    final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
 
     @Transactional
     public PrHeader create(RequestContext context, PrHeaderRequest dto) {
-        PrHeader entity = PrHeader.of(context, dto);
         validate(dto);
+        dto.setCode(generateCode(context, dto));
+        PrHeader entity = PrHeader.of(context, dto);
         return repo.save(entity);
     }
 
     @Transactional
     public PrHeader update(RequestContext context, Long id, PrHeaderRequest dto) {
         PrHeader entity = findById(context, id);
-        validate(dto);
+        validate(dto, entity);
         entity.updateFrom(context, dto);
         return repo.save(entity);
     }
@@ -238,10 +241,34 @@ public class PrHeaderService {
         return result;
     }
 
-    private void validate(PrHeaderRequest request) {
-        if (ObjectUtils.isEmpty(request.getExchangeRate())) {
+    private void validate(PrHeaderRequest dto) {
+        validateRequired(dto.getType(), dto.getCurrency(), dto.getExchangeRate());
+    }
+
+    private void validate(PrHeaderRequest dto, PrHeader entity) {
+        validateRequired(dto.getType(), dto.getCurrency(), dto.getExchangeRate());
+
+        if (ObjectUtils.isNotEmpty(entity)) {
+            if (!Objects.equals(dto.getCode(), entity.getCode())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_change_code);
+            }
+        }
+    }
+
+    private void validateRequired(Object type, Object currency, Object exchangeRate) {
+        if (ObjectUtils.isEmpty(type)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_type);
+        }
+        if (ObjectUtils.isEmpty(currency)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_currency);
+        }
+        if (ObjectUtils.isEmpty(exchangeRate)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_exchange_rate);
         }
+    }
+
+    public String generateCode(RequestContext context, PrHeaderRequest dto) {
+        return supportService.generateCode(context, ApplicationConstants.EntityType.pr_header);
     }
 
 }

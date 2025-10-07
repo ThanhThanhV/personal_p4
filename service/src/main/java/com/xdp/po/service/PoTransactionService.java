@@ -94,7 +94,7 @@ public class PoTransactionService {
 
         DTOs.forEach(dto -> {
             ValidateUtils.checkExists(prHeaderByMap, dto.getPrHeaderId(), ApplicationConstants.ValidationCode.pr_header_not_found);
-            ValidateUtils.checkExists(prTransactionByMap, dto.getPrTransactionId(), ApplicationConstants.ValidationCode.pr_item_not_found);
+            ValidateUtils.checkExists(prTransactionByMap, dto.getPrTransactionId(), ApplicationConstants.ValidationCode.pr_transaction_not_found);
 
             // Validate du lieu
             validate(dto);
@@ -155,19 +155,19 @@ public class PoTransactionService {
 
     private void validate(PoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_item_id);
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_item_id);
         }
         if (ObjectUtils.isEmpty(dto.getSiteId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_site_id);
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_site_id);
         }
         if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_warehouse_id);
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_warehouse_id);
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_unit);
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_unit);
         }
         if (ObjectUtils.isEmpty(dto.getQuantity())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_item_not_blank_quantity);
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_quantity);
         }
     }
 

@@ -3,12 +3,15 @@ package com.xdp.po.service;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.mapper.PoHeaderMapper;
 import com.xdp.po.model.PoHeader;
+import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PoHeaderRepo;
+import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -34,8 +37,9 @@ import java.util.stream.Stream;
 public class PoHeaderService {
 
     final PoHeaderRepo repo;
-    final WorkflowConfigService workflowConfigService;
 
+    final SupportService supportService;
+    final WorkflowConfigService workflowConfigService;
     final WorkflowService<PoHeader> workflowService;
 
     @Transactional(readOnly = true)
@@ -63,6 +67,8 @@ public class PoHeaderService {
 
     @Transactional
     public PoHeader create(RequestContext context, PoHeaderDTO dto) {
+        validate(dto);
+        dto.setCode(generateCode(context, dto));
         PoHeader entity = PoHeaderMapper.create(context, dto);
         return repo.save(entity);
     }
@@ -70,6 +76,7 @@ public class PoHeaderService {
     @Transactional
     public PoHeader update(RequestContext context, Long id, PoHeaderDTO dto) {
         PoHeader entity = getById(context, id);
+        validate(dto, entity);
         PoHeaderMapper.update(context, entity, dto);
         return repo.save(entity);
     }
@@ -186,6 +193,39 @@ public class PoHeaderService {
         result.put("id", entity.getId());
 
         return result;
+    }
+
+    private void validate(PoHeaderDTO dto) {
+        validateRequired(dto.getType(), dto.getTransType(), dto.getCurrency(), dto.getExchangeRate());
+    }
+
+    private void validate(PoHeaderDTO dto, PoHeader entity) {
+        validateRequired(dto.getType(), dto.getTransType(), dto.getCurrency(), dto.getExchangeRate());
+
+        if (ObjectUtils.isNotEmpty(entity)) {
+            if (!Objects.equals(dto.getCode(), entity.getCode())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_change_code);
+            }
+        }
+    }
+
+    private void validateRequired(Object type, Object transType, Object currency, Object exchangeRate) {
+        if (ObjectUtils.isEmpty(type)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_type);
+        }
+        if (ObjectUtils.isEmpty(transType)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_trans_type);
+        }
+        if (ObjectUtils.isEmpty(currency)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_currency);
+        }
+        if (ObjectUtils.isEmpty(exchangeRate)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_exchange_rate);
+        }
+    }
+
+    public String generateCode(RequestContext context, PoHeaderDTO dto) {
+        return supportService.generateCode(context, ApplicationConstants.EntityType.po_header);
     }
 
 }

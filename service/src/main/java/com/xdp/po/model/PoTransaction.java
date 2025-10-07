@@ -44,7 +44,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     // ID yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
     Long prHeaderId;
 
-    // ID chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_item)
+    // ID chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_transaction)
     Long prTransactionId;
 
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
