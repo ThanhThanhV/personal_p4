@@ -4,10 +4,11 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
-import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PrHeaderRequest;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
@@ -16,7 +17,10 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Entity
 @Setter
@@ -105,7 +109,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
             timezone = "Asia/Ho_Chi_Minh"
     )
     // @Column(nullable = false)
-    Date orderDate;
+            Date orderDate;
 
     // Ngay nhan hang
     @Temporal(TemporalType.TIMESTAMP)
@@ -115,7 +119,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
             timezone = "Asia/Ho_Chi_Minh"
     )
     // @Column(nullable = false)
-    Date deliveryDate;
+            Date deliveryDate;
 
     // Ngay nhap hang gan nhat
     @Temporal(TemporalType.TIMESTAMP)
@@ -158,5 +162,88 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     @Column(name = "state")
     String state;
+
+    public static PoHeader create(RequestContext context, PoHeaderDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
+        return PoHeader.builder()
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
+                .name(dto.getName())
+                .type(dto.getType())
+                .transType(dto.getTransType())
+                .supplier(dto.getSupplier())
+                .address(dto.getAddress())
+                .purOrgId(dto.getPurOrgId())
+                .purGroupId(dto.getPurGroupId())
+                .currency(dto.getCurrency())
+                .exchangeType(dto.getExchangeType())
+                .exchangeRateEffectDate(dto.getExchangeRateEffectDate())
+                .exchangeRate(dto.getExchangeRate())
+                .orderRequestDate(dto.getOrderRequestDate())
+                .orderDate(dto.getOrderDate())
+                .deliveryDate(dto.getDeliveryDate())
+                .latestGoodsReceiptDate(dto.getLatestGoodsReceiptDate())
+                .paymentTerm(dto.getPaymentTerm())
+                .deliveryTerms(dto.getDeliveryTerms())
+                .totalGoodsReceiptValue(dto.getTotalGoodsReceiptValue())
+                .totalAmount(dto.getTotalAmount())
+                .baseAmount(dto.getBaseAmount())
+                .requester(dto.getRequester())
+                .description(dto.getDescription())
+                .responsibleId(dto.getResponsibleId())
+                .processInstanceId(dto.getProcessInstanceId())
+                .state(dto.getState())
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.STATUS_NEW)
+                .build();
+    }
+
+    public void update(RequestContext context, PoHeaderDTO dto) {
+        this.setCode(dto.getCode());
+        this.setName(dto.getName());
+        this.setType(dto.getType());
+        this.setTransType(dto.getTransType());
+        this.setSupplier(dto.getSupplier());
+        this.setAddress(dto.getAddress());
+        this.setPurOrgId(dto.getPurOrgId());
+        this.setPurGroupId(dto.getPurGroupId());
+        this.setCurrency(dto.getCurrency());
+        this.setExchangeType(dto.getExchangeType());
+        this.setExchangeRateEffectDate(dto.getExchangeRateEffectDate());
+        this.setExchangeRate(dto.getExchangeRate());
+        this.setOrderRequestDate(dto.getOrderRequestDate());
+        this.setOrderDate(dto.getOrderDate());
+        this.setDeliveryDate(dto.getDeliveryDate());
+        this.setLatestGoodsReceiptDate(dto.getLatestGoodsReceiptDate());
+        this.setPaymentTerm(dto.getPaymentTerm());
+        this.setDeliveryTerms(dto.getDeliveryTerms());
+        this.setTotalGoodsReceiptValue(dto.getTotalGoodsReceiptValue());
+        this.setTotalAmount(dto.getTotalAmount());
+        this.setBaseAmount(dto.getBaseAmount());
+        this.setRequester(dto.getRequester());
+        this.setDescription(dto.getDescription());
+
+        // Audit
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+    }
+
+    public void changeStatus(RequestContext context, Integer status) {
+        this.setStatus(status);
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+    }
+
+    public static PoHeaderDTO toDTO(PoHeader entity) {
+        return MapperUtils.map(entity, new PoHeaderDTO());
+    }
+
+    public static List<PoHeaderDTO> toDTOs(List<PoHeader> entities) {
+        return entities.stream().map(PoHeader::toDTO).collect(Collectors.toList());
+    }
 
 }

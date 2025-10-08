@@ -5,7 +5,6 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrTransactionRequest;
 import com.xdp.po.dto.response.BasePrTransaction;
-import com.xdp.po.mapper.PrTransactionMapper;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrTransactionRepo;
@@ -30,23 +29,23 @@ public class PrTransactionService {
     private final PrHeaderService prHeaderService;
 
     @Transactional
-    public PrTransaction create(RequestContext context, Long prId, PrTransactionRequest dto) {
-        PrHeader prHeader = prHeaderService.findById(context, prId);
+    public PrTransaction create(RequestContext context, Long prHeaderId, PrTransactionRequest dto) {
+        PrHeader prHeader = prHeaderService.findById(context, prHeaderId);
         validate(dto);
-        PrTransaction entity = PrTransactionMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto);
+        PrTransaction entity = PrTransaction.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto);
         return repo.save(entity);
     }
 
     @Transactional
-    public List<PrTransaction> createBatch(RequestContext context, Long prId, List<PrTransactionRequest> DTOs) {
-        PrHeader prHeader = prHeaderService.findById(context, prId);
+    public List<PrTransaction> createBatch(RequestContext context, Long prHeaderId, List<PrTransactionRequest> DTOs) {
+        PrHeader prHeader = prHeaderService.findById(context, prHeaderId);
 
         if (ObjectUtils.isEmpty(DTOs)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_transaction);
         }
 
         List<PrTransaction> entities = DTOs.stream()
-                .map(dto -> PrTransactionMapper.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto))
+                .map(dto -> PrTransaction.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto))
                 .toList();
 
         return repo.saveAll(entities);
@@ -57,7 +56,7 @@ public class PrTransactionService {
         PrTransaction entity = findById(context, id);
         PrHeader prHeader = prHeaderService.findById(context, entity.getPrHeaderId());
         validate(dto);
-        PrTransactionMapper.update(context, entity, dto, prHeader.getExchangeRate());
+        entity.update(context, dto, prHeader.getExchangeRate());
         return repo.save(entity);
     }
 
@@ -74,7 +73,7 @@ public class PrTransactionService {
     @Transactional
     public PrTransaction changeStatus(RequestContext context, Long id, Integer status) {
         PrTransaction entity = findById(context, id);
-        PrTransactionMapper.changeStatus(context, entity, status);
+        entity.changeStatus(context, status);
         return repo.save(entity);
     }
 
@@ -90,8 +89,8 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<PrTransaction> findByPrIds(RequestContext context, Set<Long> prIds) {
-        return repo.findByPrIds(context.getCompanyId(), prIds);
+    public List<PrTransaction> findByPrHeaderIds(RequestContext context, Set<Long> prHeaderIds) {
+        return repo.findByPrHeaderIds(context.getCompanyId(), prHeaderIds);
     }
 
     @Transactional(readOnly = true)
@@ -100,10 +99,10 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PrTransaction> search(RequestContext context, Long prId, Long itemId, Integer status, Pageable pageable) {
+    public Page<PrTransaction> search(RequestContext context, Long prHeaderId, Long itemId, Integer status, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
-                prId,
+                prHeaderId,
                 itemId,
                 status,
                 pageable

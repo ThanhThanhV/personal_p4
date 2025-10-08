@@ -127,9 +127,9 @@ public class PrHeaderService {
             return Page.empty(pageable);
         }
 
-        // Group item theo prId
+        // Group item theo prHeaderId
         Map<Long, List<PrTransactionDTO>> transactionsByPrHeaderId = page.getContent().stream()
-                .collect(Collectors.groupingBy(PrTransactionDTO::getPrId));
+                .collect(Collectors.groupingBy(PrTransactionDTO::getPrHeaderId));
 
         // Lay header va build map
         Map<Long, PrHeaderDTO> headerMap = getByIds(context, transactionsByPrHeaderId.keySet())
