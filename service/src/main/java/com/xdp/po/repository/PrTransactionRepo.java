@@ -23,14 +23,14 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     Stream<PrTransaction> findByCompanyIdAndPrHeaderId(Long cid, Long prHeaderId);
 
     @Query("select pi from PrTransaction pi where pi.companyId = :companyId and pi.prHeaderId in :prHeaderIds")
-    List<PrTransaction> findByPrIds(@Param("companyId") Long companyId, @Param("prHeaderIds") Set<Long> prHeaderIds);
+    List<PrTransaction> findByPrHeaderIds(@Param("companyId") Long companyId, @Param("prHeaderIds") Set<Long> prHeaderIds);
 
     @Query("select new com.xdp.po.dto.response.BasePrTransaction(pi.id, pi.prHeaderId, pi.itemId, pi.unitBase, pi.unitCost, pi.quantity, pi.description, pi.status) " +
             "from PrTransaction pi where pi.companyId = :cid and pi.id in :ids")
     Stream<BasePrTransaction> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("select pi from PrTransaction pi where pi.companyId = :companyId and " +
-            "(:prId is null or pi.prHeaderId = :prHeaderId) and " +
+            "(:prHeaderId is null or pi.prHeaderId = :prHeaderId) and " +
             "(:itemId is null or pi.itemId = :itemId) and " +
             "(:status is null or pi.status = :status)")
     Page<PrTransaction> search(

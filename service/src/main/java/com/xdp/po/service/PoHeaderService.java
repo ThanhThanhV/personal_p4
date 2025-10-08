@@ -3,12 +3,9 @@ package com.xdp.po.service;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.BasicSearch;
-import com.xdp.po.mapper.PoHeaderMapper;
 import com.xdp.po.model.PoHeader;
-import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.service.support.SupportService;
@@ -69,7 +66,7 @@ public class PoHeaderService {
     public PoHeader create(RequestContext context, PoHeaderDTO dto) {
         validate(dto);
         dto.setCode(generateCode(context, dto));
-        PoHeader entity = PoHeaderMapper.create(context, dto);
+        PoHeader entity = PoHeader.create(context, dto);
         return repo.save(entity);
     }
 
@@ -77,14 +74,14 @@ public class PoHeaderService {
     public PoHeader update(RequestContext context, Long id, PoHeaderDTO dto) {
         PoHeader entity = getById(context, id);
         validate(dto, entity);
-        PoHeaderMapper.update(context, entity, dto);
+        entity.update(context, dto);
         return repo.save(entity);
     }
 
     @Transactional
     public PoHeader changeStatus(RequestContext context, Long id, Integer status) {
         PoHeader entity = getById(context, id);
-        PoHeaderMapper.changeStatus(context, entity, status);
+        entity.changeStatus(context, status);
         return repo.save(entity);
     }
 

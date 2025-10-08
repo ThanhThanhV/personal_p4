@@ -16,7 +16,7 @@ import java.util.Map;
 // Hang hoa trong Chi tiet yeu cau mua hang
 public class PrTransactionDTO extends XDPBaseDTO {
 
-    Long prId;
+    Long prHeaderId;
 
     Long itemId;
 
@@ -38,12 +38,12 @@ public class PrTransactionDTO extends XDPBaseDTO {
 
     Map<String, Object> description;
 
-    public PrTransactionDTO(Long id, Long prId, Long itemId, String itemName, String unitRequest, String unitBase,
+    public PrTransactionDTO(Long id, Long prHeaderId, Long itemId, String itemName, String unitRequest, String unitBase,
                             Double unitCost, Double quantity, Double totalAmount, Double baseAmount,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
-        this.prId = prId;
+        this.prHeaderId = prHeaderId;
         this.itemId = itemId;
         this.itemName = itemName;
         this.unitRequest = unitRequest;

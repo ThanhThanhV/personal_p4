@@ -88,7 +88,7 @@ public class PrTransactionController {
     @GetMapping("/header/{prHeaderId}")
     @Operation(summary = "Get purchase requisition items by PR ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByPrId(
+    public ResponseEntity<?> getByPrHeaderId(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @Parameter(description = "ID of PR header") @PathVariable Long prHeaderId) {
@@ -102,12 +102,12 @@ public class PrTransactionController {
     @PostMapping("/by-pr-ids")
     @Operation(summary = "Get purchase requisition items by multiple PR IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByPrIds(
+    public ResponseEntity<?> getByPrHeaderIds(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
-            @RequestBody Set<Long> prIds) {
+            @RequestBody Set<Long> prHeaderIds) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.findByPrIds(RequestContext.of(companyId, requester), prIds));
+            return ResponseUtils.handlerSuccess(prTransactionService.findByPrHeaderIds(RequestContext.of(companyId, requester), prHeaderIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -147,12 +147,12 @@ public class PrTransactionController {
     public ResponseEntity<?> search(
             @RequestHeader("cid") Long companyId,
             @RequestHeader("uid") String requester,
-            @RequestParam(required = false) Long prId,
+            @RequestParam(required = false) Long prHeaderId,
             @RequestParam(required = false) Long itemId,
             @RequestParam(required = false) Integer status,
             Pageable pageable) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.search(RequestContext.of(companyId, requester), prId, itemId, status, pageable));
+            return ResponseUtils.handlerSuccess(prTransactionService.search(RequestContext.of(companyId, requester), prHeaderId, itemId, status, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

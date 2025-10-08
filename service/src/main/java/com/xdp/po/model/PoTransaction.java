@@ -2,12 +2,19 @@ package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
+import com.xdp.lib.utils.MapperUtils;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.RequestContext;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Entity
 @Setter
@@ -78,5 +85,57 @@ public class PoTransaction extends PersistableEntity<Long> {
 
     @Column(columnDefinition = "text")
     String description;
+
+    public static PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
+        return PoTransaction.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                .poHeaderId(poHeaderId)
+                .prCode(dto.getPrCode())
+                .prHeaderId(dto.getPrHeaderId())
+                .prTransactionId(dto.getPrTransactionId())
+                .itemId(dto.getItemId())
+                .itemName(dto.getItemName())
+                .siteId(dto.getSiteId())
+                .warehouseId(dto.getWarehouseId())
+                .unit(dto.getUnit())
+                .quantity(dto.getQuantity())
+                .unitCost(dto.getUnitCost())
+                .totalAmount(dto.getTotalAmount())
+                .description(dto.getDescription())
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.ENTITY_ACTIVE)
+                .build();
+    }
+
+    public void update(RequestContext context, PoTransactionDTO dto) {
+        this.setPrCode(dto.getPrCode());
+        this.setPrHeaderId(dto.getPrHeaderId());
+        this.setPrTransactionId(dto.getPrTransactionId());
+        this.setItemId(dto.getItemId());
+        this.setItemName(dto.getItemName());
+        this.setSiteId(dto.getSiteId());
+        this.setWarehouseId(dto.getWarehouseId());
+        this.setUnit(dto.getUnit());
+        this.setQuantity(dto.getQuantity());
+        this.setUnitCost(dto.getUnitCost());
+        this.setTotalAmount(dto.getTotalAmount());
+        this.setDescription(dto.getDescription());
+
+        // Audit
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+    }
+
+    public static PoTransactionDTO toDTO(PoTransaction entity) {
+        return MapperUtils.map(entity, new PoTransactionDTO());
+    }
+
+    public static List<PoTransactionDTO> toDTOs(List<PoTransaction> entities) {
+        return entities.stream().map(PoTransaction::toDTO).collect(Collectors.toList());
+    }
 
 }

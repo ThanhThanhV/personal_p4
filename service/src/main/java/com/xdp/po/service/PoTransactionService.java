@@ -7,7 +7,6 @@ import com.xdp.po.dto.request.PoTransactionRequest;
 import com.xdp.po.dto.response.BasePrHeader;
 import com.xdp.po.dto.response.BasePrTransaction;
 import com.xdp.po.dto.search.PoTransactionSearch;
-import com.xdp.po.mapper.PoTransactionMapper;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.PoTransactionRepo;
@@ -55,7 +54,12 @@ public class PoTransactionService {
 
     @Transactional
     public List<PoTransaction> processSave(RequestContext context, Long poHeaderId, PoTransactionRequest request) {
-        poHeaderService.getById(context, poHeaderId);
+        PoHeader poHeader = poHeaderService.getById(context, poHeaderId);
+
+        // Chi xoa duoc khi PO Header o trang thai MOI
+        if (!Objects.equals(poHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
 
         Set<Long> deleteIds = request.getDeleteIds();
         List<PoTransactionDTO> DTOs = request.getItems();
@@ -100,13 +104,13 @@ public class PoTransactionService {
             validate(dto);
 
             if (ObjectUtils.isEmpty(dto.getId())) {
-                processEntities.add(PoTransactionMapper.create(context, poHeaderId, dto));
+                processEntities.add(PoTransaction.create(context, poHeaderId, dto));
             } else {
                 PoTransaction existing = existingByMap.get(dto.getId());
                 if (ObjectUtils.isEmpty(existing)) {
                     throw new BusinessException(ApplicationConstants.ValidationCode.not_found);
                 }
-                PoTransactionMapper.update(context, existing, dto);
+                existing.update(context, dto);
                 processEntities.add(existing);
             }
         });
@@ -118,7 +122,7 @@ public class PoTransactionService {
     public PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
         validate(dto);
         PoHeader poHeader = poHeaderService.getById(context, poHeaderId);
-        PoTransaction entity = PoTransactionMapper.create(context, poHeader.getId(), dto);
+        PoTransaction entity = PoTransaction.create(context, poHeader.getId(), dto);
         return repo.save(entity);
     }
 
@@ -127,13 +131,20 @@ public class PoTransactionService {
         validate(dto);
         PoTransaction entity = getById(context, id);
         poHeaderService.getById(context, dto.getPrHeaderId());
-        PoTransactionMapper.update(context, entity, dto);
+        entity.update(context, dto);
         return repo.save(entity);
     }
 
     @Transactional
     public void delete(RequestContext context, Long id) {
         PoTransaction entity = getById(context, id);
+        PoHeader poHeader = poHeaderService.getById(context, entity.getPoHeaderId());
+
+        // Chi xoa duoc khi PO Header o trang thai MOI
+        if (!Objects.equals(poHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+
         repo.delete(entity);
     }
 

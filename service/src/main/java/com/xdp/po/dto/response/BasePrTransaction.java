@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 import java.util.Map;
 
@@ -14,17 +15,24 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
+@FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class BasePrTransaction {
 
-    private Long id;
-    private Long prHeaderId;
-    private Long itemId;
-    private String unitBase;
-    private Double unitCost;
-    private Double quantity;
+    Long id;
 
-    private Map<String, Object> description;
-    private Integer status;
+    Long prHeaderId;
+
+    Long itemId;
+
+    String unitBase;
+
+    Double unitCost;
+
+    Double quantity;
+
+    String description;
+
+    Integer status;
 
     public static BasePrTransaction of(PrTransaction entity) {
         return BasePrTransaction.builder()
