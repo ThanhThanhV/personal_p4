@@ -52,8 +52,6 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
     @Column(nullable = false, length = 30)
     String code;
 
-    Long refId;
-
     @Column(length = 30)
     String refCode;
 
@@ -127,12 +125,11 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
         return GrnHeader.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refType(dto.getRefType())
                 .transCode(dto.getTransCode())
                 .transDate(dto.getTransDate())
-                .transaction(dto.getType().toUpperCase().split("-")[0])
+                .transaction(dto.getTransCode().toUpperCase().split("-")[0])
                 .type(dto.getType())
                 .period(dto.getPeriod())
                 .currency(dto.getCurrency())
@@ -157,7 +154,6 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
 
     public void update(RequestContext context, GrnHeaderDTO dto) {
         this.code = dto.getCode();
-        this.refId = dto.getRefId();
         this.refCode = dto.getRefCode();
         this.refType = dto.getRefType();
         this.transCode = dto.getTransCode();

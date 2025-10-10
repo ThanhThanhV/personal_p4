@@ -1,0 +1,100 @@
+package com.xdp.po.repository;
+
+import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.model.GrnTransaction;
+import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+@Repository
+public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
+
+    @Query("""
+            SELECT grnt
+            FROM GrnTransaction grnt
+            WHERE grnt.companyId = :companyId
+              AND (grnt.grnHeaderId = :grnHeaderId)
+              AND (:itemId = -1L OR grnt.itemId = :itemId)
+              AND (:siteId = -1L OR grnt.siteId = :siteId)
+              AND (:warehouseId = -1L OR grnt.warehouseId = :warehouseId)
+              AND (:status = -1 OR grnt.status = :status)
+            """)
+    Page<GrnTransaction> search(
+            @Param("companyId") Long companyId,
+            @Param("grnHeaderId") Long grnHeaderId,
+            @Param("itemId") Long itemId,
+            @Param("siteId") Long siteId,
+            @Param("warehouseId") Long warehouseId,
+            @Param("status") Integer status,
+            Pageable pageable
+    );
+
+    Optional<GrnTransaction> findByCompanyIdAndId(Long cid, Long id);
+
+    Stream<GrnTransaction> findByCompanyIdAndGrnHeaderId(Long cid, Long grnHeaderId);
+
+    void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
+
+    @Query("""
+            SELECT grnt
+            FROM GrnTransaction grnt
+            WHERE grnt.companyId = :companyId
+              AND (grnt.grnHeaderId = :grnHeaderId)
+              AND (-1 IN :ignoreIds OR grnt.id NOT IN :ignoreIds)
+            """)
+    Stream<GrnTransaction> getGrnTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("grnHeaderId") Long grnHeaderId,
+            @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
+                grnt.id, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poTransactionId,
+                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit,
+                grnt.location, grnt.quantity, grnt.unitCost, grnt.totalAmount,
+                grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,
+                grnt.updateBy, grnt.version, grnt.status
+            )
+            FROM GrnTransaction grnt
+            WHERE grnt.companyId = :companyId
+              AND (grnt.grnHeaderCode = :grnHeaderCode)
+              AND (-1 = :status OR grnt.status = :status)
+            """)
+    Stream<GrnTransactionDTO> getGrnTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("grnHeaderCode") String grnHeaderCode,
+            @Param("status") Integer status
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
+                grnt.id, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poTransactionId,
+                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit,
+                grnt.location, grnt.quantity, grnt.unitCost, grnt.totalAmount,
+                grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,
+                grnt.updateBy, grnt.version, grnt.status
+            )
+            FROM GrnTransaction grnt
+            WHERE grnt.companyId = :companyId
+              AND (-1 = :grnHeaderId OR grnt.grnHeaderId = :grnHeaderId)
+              AND (-1 IN :ids OR grnt.id IN :ids)
+              AND (-1 IN :grnHeaderIds OR grnt.grnHeaderId IN :grnHeaderIds)
+              AND (-1 = :status OR grnt.status = :status)
+            """)
+    Stream<GrnTransactionDTO> getGrnTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("grnHeaderId") Long grnHeaderId,
+            @Param("ids") Set<Long> ids,
+            @Param("grnHeaderIds") Set<Long> grnHeaderIds,
+            @Param("status") Integer status
+    );
+
+}

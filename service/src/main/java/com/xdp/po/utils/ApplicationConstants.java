@@ -79,6 +79,27 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum GenCodeType {
+        TRANSCODE("TRANSCODE"),
+        GRN_HEADER("GRN_HEADER");
+
+        private final String value;
+
+        GenCodeType(String value) {
+            this.value = value;
+        }
+
+        public static GenCodeType fromValue(String value) {
+            for (GenCodeType genCodeType : GenCodeType.values()) {
+                if (genCodeType.getValue().equalsIgnoreCase(value)) {
+                    return genCodeType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Gen Code Type cho giá trị: " + value);
+        }
+    }
+
+    @Getter
     public enum EntityType {
         pr_header("pr_header"), // Phieu nhap Yeu cau mua hang
         pr_transaction("pr_transaction"), // Giao dich Yeu cau mua hang
@@ -234,7 +255,16 @@ public class ApplicationConstants extends Constants {
         grn_header_not_blank_exchange_rate("7103", "grn_header.validate.not_blank.exchange_rate", "grn_header.validate.not_blank.exchange_rate"),
         grn_header_not_blank_currency("7104", "grn_header.validate.not_blank.currency", "grn_header.validate.not_blank.currency"),
         grn_header_not_change_code("7200", "grn_header.validate.not_change.code", "grn_header.validate.not_change.code"),
-
+        // PO Transaction
+        grn_transaction_not_found("6100", "grn_transaction.validate.not_found", "grn_transaction.validate.not_found"),
+        grn_transaction_not_blank_id("6200", "grn_transaction.validate.not_blank.id", "grn_transaction.validate.not_blank.id"),
+        grn_transaction_not_blank_grn_header_id("6201", "grn_transaction.validate.not_blank.grn_header_id", "grn_transaction.validate.not_blank.grn_header_id"),
+        grn_transaction_not_blank_type("6202", "grn_transaction.validate.not_blank.type", "grn_transaction.validate.not_blank.type"),
+        grn_transaction_not_blank_item_id("6203", "grn_transaction.validate.not_blank.item_id", "grn_transaction.validate.not_blank.item_id"),
+        grn_transaction_not_blank_site_id("6204", "grn_transaction.validate.not_blank.site_id", "grn_transaction.validate.not_blank.site_id"),
+        grn_transaction_not_blank_warehouse_id("6205", "grn_transaction.validate.not_blank.warehouse_id", "grn_transaction.validate.not_blank.warehouse_id"),
+        grn_transaction_not_blank_unit("6206", "grn_transaction.validate.not_blank.unit", "grn_transaction.validate.not_blank.unit"),
+        grn_transaction_not_blank_quantity("6207", "grn_transaction.validate.not_blank.quantity", "grn_transaction.validate.not_blank.quantity"),
         // Common validation codes
         import_error("3000", "import_error", "import_error"),
         not_found("3001", "not_found", "not_found"),

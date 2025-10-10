@@ -9,7 +9,6 @@ import com.xdp.po.model.GrnHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.GrnHeaderRepo;
 import com.xdp.po.service.support.SupportService;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.GrnHeaderDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +25,8 @@ import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static com.xdp.po.utils.ApplicationConstants.*;
 
 @Slf4j
 @Service
@@ -110,11 +111,11 @@ public class GrnHeaderService {
                 .orElseThrow(() -> new EntityNotFoundException(GrnHeader.class, id));
 
         Set<Integer> statusAllows = Set.of(
-                ApplicationConstants.STATUS_NEW,
-                ApplicationConstants.STATUS_RE_OPEN
+                STATUS_NEW,
+                STATUS_RE_OPEN
         );
         if (!statusAllows.contains(entity.getStatus())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
+            throw new BusinessException(ValidationCode.not_change_record);
         }
 
         String entityName = Pattern
@@ -133,7 +134,7 @@ public class GrnHeaderService {
                 workflowConfig.getWorkflowCode(), entity.getCode(), context.getLocale()
         );
 
-        result.setStatus(ApplicationConstants.STATUS_PENDING);
+        result.setStatus(STATUS_PENDING);
         repo.save(result);
 
         return result;
@@ -147,14 +148,14 @@ public class GrnHeaderService {
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(GrnHeader.class, rootId));
 
-        if (Objects.equals(rootEntity.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            rootEntity.setStatus(ApplicationConstants.STATUS_CANCELLED);
+        if (Objects.equals(rootEntity.getStatus(), STATUS_NEW)) {
+            rootEntity.setStatus(STATUS_CANCELLED);
             repo.save(rootEntity);
             return rootEntity;
         }
 
         GrnHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
-        result.setStatus(ApplicationConstants.STATUS_CANCELLED);
+        result.setStatus(STATUS_CANCELLED);
         repo.save(result);
 
         return result;
@@ -167,7 +168,7 @@ public class GrnHeaderService {
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
 
         if (Objects.equals(rootId, 0L) && Objects.equals(processInstanceId, 0L)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+            throw new BusinessException(ValidationCode.request_invalid);
         }
 
         GrnHeader rootEntity = repo
@@ -195,36 +196,33 @@ public class GrnHeaderService {
     }
 
     private void validate(GrnHeaderDTO dto) {
-        validateRequired(dto.getType(), dto.getTransCode(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getTransCode(), dto.getCurrency(), dto.getExchangeRate());
     }
 
     private void validate(GrnHeaderDTO dto, GrnHeader entity) {
-        validateRequired(dto.getType(), dto.getTransCode(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getTransCode(), dto.getCurrency(), dto.getExchangeRate());
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.grn_header_not_change_code);
+                throw new BusinessException(ValidationCode.grn_header_not_change_code);
             }
         }
     }
 
-    private void validateRequired(Object type, Object transCode, Object currency, Object exchangeRate) {
-        if (ObjectUtils.isEmpty(type)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.grn_header_not_blank_type);
-        }
+    private void validateRequired(Object transCode, Object currency, Object exchangeRate) {
         if (ObjectUtils.isEmpty(transCode)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.grn_header_not_blank_trans_code);
+            throw new BusinessException(ValidationCode.grn_header_not_blank_trans_code);
         }
         if (ObjectUtils.isEmpty(currency)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.grn_header_not_blank_currency);
+            throw new BusinessException(ValidationCode.grn_header_not_blank_currency);
         }
         if (ObjectUtils.isEmpty(exchangeRate)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.grn_header_not_blank_exchange_rate);
+            throw new BusinessException(ValidationCode.grn_header_not_blank_exchange_rate);
         }
     }
 
     public String generateCode(RequestContext context, GrnHeaderDTO dto) {
-        return supportService.generateCode(context, ApplicationConstants.EntityType.grn_header, Map.of("{TRANSCODE}", dto.getTransCode()));
+        return supportService.generateCode(context, EntityType.grn_header, Map.of(GenCodeType.TRANSCODE.getValue(), dto.getTransCode()));
     }
 
 }

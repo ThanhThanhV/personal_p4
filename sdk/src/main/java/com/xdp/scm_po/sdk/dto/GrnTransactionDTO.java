@@ -1,0 +1,88 @@
+package com.xdp.scm_po.sdk.dto;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.SuperBuilder;
+
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Setter
+@Getter
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+// Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
+public class GrnTransactionDTO extends XDPBaseDTO {
+
+    String code;
+
+    // ID phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.grn_header)
+    Long grnHeaderId;
+
+    // Ma phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.grn_header)
+    String grnHeaderCode;
+
+    // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
+    Long poHeaderId;
+
+    // ID chi tiet giao dich don dat hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.po_transaction)
+    Long poTransactionId;
+
+    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    Long itemId;
+
+    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemCode;
+
+    // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemName;
+
+    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    Long siteId;
+
+    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    Long warehouseId;
+
+    // Don vi tinh
+    String unit;
+
+    // Vi tri trong kho (Ke...)
+    String location;
+
+    // So luong
+    Double quantity;
+
+    // Don gia
+    BigDecimal unitCost;
+
+    // Thanh tien = unitCost * quantity
+    BigDecimal totalAmount;
+
+    String description;
+
+    public GrnTransactionDTO(Long id, Long grnHeaderId, String grnHeaderCode, Long poHeaderId, Long poTransactionId,
+                             Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
+                             String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount,
+                             Long companyId, Date createDate, String createBy, Date modifiedDate,
+                             String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.grnHeaderId = grnHeaderId;
+        this.grnHeaderCode = grnHeaderCode;
+        this.poHeaderId = poHeaderId;
+        this.poTransactionId = poTransactionId;
+        this.itemId = itemId;
+        this.itemCode = itemCode;
+        this.itemName = itemName;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.unit = unit;
+        this.location = location;
+        this.quantity = quantity;
+        this.unitCost = unitCost;
+        this.totalAmount = totalAmount;
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+}

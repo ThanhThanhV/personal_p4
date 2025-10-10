@@ -22,8 +22,6 @@ public class GrnHeaderDTO extends XDPBaseDTO {
     // Ma giao dich (La so chung tu)
     String code;
 
-    Long refId;
-
     String refCode;
 
     String refType;
