@@ -15,8 +15,8 @@ public class PrTransactionSearch extends BasicSearch {
     @Builder.Default
     Long itemId = -1L;
 
-    public Long getItemId() {
-        return itemId == null ? -1L : itemId;
+    public void setItemId(Long itemId) {
+        this.itemId = itemId == null ? -1L : itemId;
     }
 
 }
