@@ -62,7 +62,7 @@ public class PoTransactionService {
         }
 
         Set<Long> deleteIds = request.getDeleteIds();
-        List<PoTransactionDTO> DTOs = request.getItems();
+        List<PoTransactionDTO> DTOs = request.getTransactions();
 
         if (ObjectUtils.isEmpty(DTOs)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_required);

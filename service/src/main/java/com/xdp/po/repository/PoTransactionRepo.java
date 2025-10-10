@@ -38,6 +38,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     Optional<PoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
+    Stream<PoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
     Stream<PoTransaction> findByCompanyIdAndPoHeaderId(Long cid, Long poHeaderId);
 
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);

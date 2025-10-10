@@ -31,7 +31,7 @@ public class GrnHeaderDTO extends XDPBaseDTO {
 
     String transaction;
 
-    // Loai IN/OUT/TRANSFER
+    // Loai IN/OUT
     String type;
 
     // Ky hach toan

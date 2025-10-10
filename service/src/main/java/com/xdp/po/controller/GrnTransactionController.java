@@ -3,11 +3,11 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.request.GrnTransactionRequest;
 import com.xdp.po.dto.search.GrnTransactionSearch;
 import com.xdp.po.service.GrnTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.GrnTransactionRequest;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -18,8 +18,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @Slf4j
 @RestController
@@ -52,10 +50,9 @@ public class GrnTransactionController {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable InvHeaderID") @PathVariable(value = "grnHeaderId") Long grnHeaderId,
-            @Parameter(description = "Payload Requests") @Valid @RequestBody List<GrnTransactionRequest> requests) {
+            @Parameter(description = "Payload Request") @Valid @RequestBody GrnTransactionRequest request) {
         try {
-            grnTransactionService.processSave(RequestContext.of(cid, uid), grnHeaderId, requests);
-            return ResponseUtils.handlerSuccess();
+            return ResponseUtils.handlerSuccess(grnTransactionService.processSave(RequestContext.of(cid, uid), grnHeaderId, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

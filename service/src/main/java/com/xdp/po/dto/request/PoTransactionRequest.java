@@ -20,7 +20,7 @@ public class PoTransactionRequest {
     @Builder.Default
     Set<Long> deleteIds = Set.of(-1L);
 
-    List<PoTransactionDTO> items;
+    List<PoTransactionDTO> transactions;
 
     public Set<Long> getDeleteIds() {
         return ObjectUtils.isEmpty(deleteIds) ? Set.of(-1L) : deleteIds;

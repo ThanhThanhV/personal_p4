@@ -196,11 +196,11 @@ public class GrnHeaderService {
     }
 
     private void validate(GrnHeaderDTO dto) {
-        validateRequired(dto.getTransCode(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getType(), dto.getTransCode(), dto.getCurrency(), dto.getExchangeRate());
     }
 
     private void validate(GrnHeaderDTO dto, GrnHeader entity) {
-        validateRequired(dto.getTransCode(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getType(), dto.getTransCode(), dto.getCurrency(), dto.getExchangeRate());
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -209,7 +209,10 @@ public class GrnHeaderService {
         }
     }
 
-    private void validateRequired(Object transCode, Object currency, Object exchangeRate) {
+    private void validateRequired(Object type, Object transCode, Object currency, Object exchangeRate) {
+        if (ObjectUtils.isEmpty(type)) {
+            throw new BusinessException(ValidationCode.grn_header_not_blank_type);
+        }
         if (ObjectUtils.isEmpty(transCode)) {
             throw new BusinessException(ValidationCode.grn_header_not_blank_trans_code);
         }
