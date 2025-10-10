@@ -2,10 +2,10 @@ package com.xdp.po.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.repository.PoTransactionRepo;
-import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.PoRequest;
-import com.xdp.scm_po.sdk.dto.response.PoResponse;
+import com.xdp.po.repository.GrnTransactionRepo;
+import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
+import com.xdp.scm_po.sdk.dto.request.GrnRequest;
+import com.xdp.scm_po.sdk.dto.response.GrnResponse;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.redisson.api.RBucket;
@@ -21,13 +21,13 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class PoTransactionCacheService {
+public class GrnTransactionCacheService {
 
     private final RedissonClient redissonClient;
-    private final PoTransactionRepo repo;
+    private final GrnTransactionRepo repo;
     private final ObjectMapper objectMapper;
 
-    private static final String PO_CACHE_PREFIX = "scm-po:";
+    private static final String GRN_TRANSACTION_CACHE_PREFIX = "scm-po:grn:";
     private static final long CACHE_TTL_HOURS = 6;
 
     // =========================
@@ -48,7 +48,7 @@ public class PoTransactionCacheService {
     }
 
     private String genCacheKeyForResponse(Long companyId, Set<Long> headerIds, Set<Long> transactionIds) {
-        return PO_CACHE_PREFIX + "response:" + companyId + ":"
+        return GRN_TRANSACTION_CACHE_PREFIX + "response:" + companyId + ":"
                 + genCacheKeyForHeaders(companyId, headerIds) + ":"
                 + genCacheKeyForTransactions(companyId, transactionIds);
     }
@@ -57,9 +57,9 @@ public class PoTransactionCacheService {
     // Get List By (Cache + DB)
     // =========================
     @Transactional(readOnly = true)
-    public PoResponse getListBy(RequestContext context, PoRequest request) {
+    public GrnResponse getListBy(RequestContext context, GrnRequest request) {
         if (ObjectUtils.isEmpty(request)) {
-            return PoResponse.builder().build();
+            return GrnResponse.builder().build();
         }
 
         String cacheKey = genCacheKeyForResponse(
@@ -73,26 +73,26 @@ public class PoTransactionCacheService {
         try {
             // 1. Check cache
             if (bucket.isExists()) {
-                return objectMapper.readValue(bucket.get(), PoResponse.class);
+                return objectMapper.readValue(bucket.get(), GrnResponse.class);
             }
 
             // 2. Query DB
             Set<Long> headerIds = request.getHeaderIds();
             Set<Long> transactionIds = request.getTransactionIds();
 
-            List<PoTransactionDTO> byHeaderDTOs = repo
-                    .getPoTransactionBy(context.getCompanyId(), -1L, Set.of(-1L), headerIds, -1)
+            List<GrnTransactionDTO> byHeaderDTOs = repo
+                    .getGrnTransactionBy(context.getCompanyId(), -1L, Set.of(-1L), headerIds, -1)
                     .toList();
 
-            List<PoTransactionDTO> byTransactionDTOs;
+            List<GrnTransactionDTO> byTransactionDTOs;
 
             if (!byHeaderDTOs.isEmpty() && ObjectUtils.isNotEmpty(transactionIds)) {
                 // Lay transaction tu byHeader truoc
                 Set<Long> existingIds = byHeaderDTOs.stream()
-                        .map(PoTransactionDTO::getId)
+                        .map(GrnTransactionDTO::getId)
                         .collect(Collectors.toSet());
 
-                List<PoTransactionDTO> foundDTOs = byHeaderDTOs.stream()
+                List<GrnTransactionDTO> foundDTOs = byHeaderDTOs.stream()
                         .filter(dto -> transactionIds.contains(dto.getId()))
                         .toList();
 
@@ -101,20 +101,20 @@ public class PoTransactionCacheService {
                         .filter(id -> !existingIds.contains(id))
                         .collect(Collectors.toSet());
 
-                List<PoTransactionDTO> missingDTOs = missingIds.isEmpty()
+                List<GrnTransactionDTO> missingDTOs = missingIds.isEmpty()
                         ? List.of()
-                        : repo.getPoTransactionBy(context.getCompanyId(), -1L, missingIds, Set.of(-1L), -1).toList();
+                        : repo.getGrnTransactionBy(context.getCompanyId(), -1L, missingIds, Set.of(-1L), -1).toList();
 
                 byTransactionDTOs = new ArrayList<>(foundDTOs);
                 byTransactionDTOs.addAll(missingDTOs);
             } else {
                 byTransactionDTOs = (transactionIds == null || transactionIds.isEmpty())
                         ? List.of()
-                        : repo.getPoTransactionBy(context.getCompanyId(), -1L, transactionIds, Set.of(-1L), -1).toList();
+                        : repo.getGrnTransactionBy(context.getCompanyId(), -1L, transactionIds, Set.of(-1L), -1).toList();
             }
 
             // 3. Build response
-            PoResponse response = PoResponse.builder()
+            GrnResponse response = GrnResponse.builder()
                     .listByHeaderIds(byHeaderDTOs)
                     .listByTransactionIds(byTransactionDTOs)
                     .build();
@@ -126,7 +126,7 @@ public class PoTransactionCacheService {
 
         } catch (Exception e) {
             // Fallback: loi cache thi tra rong (hoac log + fallback DB)
-            return PoResponse.builder().build();
+            return GrnResponse.builder().build();
         }
     }
 
@@ -134,8 +134,9 @@ public class PoTransactionCacheService {
     // Clear cache when update/delete
     // =========================
     public void clearPoCache(Long companyId) {
-        String pattern = PO_CACHE_PREFIX + "response:" + companyId + ":*";
+        String pattern = GRN_TRANSACTION_CACHE_PREFIX + "response:" + companyId + ":*";
         redissonClient.getKeys().getKeysByPattern(pattern)
                 .forEach(k -> redissonClient.getBucket(k).delete());
     }
+
 }

@@ -2,14 +2,13 @@ package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.cache.PoTransactionCacheService;
+import com.xdp.po.cache.GrnTransactionCacheService;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PoTransactionRequest;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.service.PoTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.PoRequest;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -30,7 +29,7 @@ import org.springframework.web.bind.annotation.*;
 public class PoTransactionController {
 
     final PoTransactionService poTransactionService;
-    final PoTransactionCacheService poTransactionCacheService;
+    final GrnTransactionCacheService grnTransactionCacheService;
 
     @PostMapping("/search")
     @ActionMapping(action = ApplicationPermission.VIEW)
@@ -143,20 +142,6 @@ public class PoTransactionController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(poTransactionService.getByPoHeaderCode(RequestContext.of(cid, uid), poHeaderCode));
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @PostMapping("/header/list-by")
-    @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getListBy(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody PoRequest request
-    ) {
-        try {
-            return ResponseUtils.handlerSuccess(poTransactionCacheService.getListBy(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
