@@ -57,7 +57,7 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
-                grnt.id, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poTransactionId,
+                grnt.id, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poHeaderCode, grnt.poTransactionId,
                 grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit,
                 grnt.location, grnt.quantity, grnt.unitCost, grnt.totalAmount,
                 grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,
@@ -76,7 +76,7 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
-                grnt.id, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poTransactionId,
+                grnt.id, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poHeaderCode, grnt.poTransactionId,
                 grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit,
                 grnt.location, grnt.quantity, grnt.unitCost, grnt.totalAmount,
                 grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,

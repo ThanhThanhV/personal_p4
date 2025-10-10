@@ -31,7 +31,8 @@ import java.util.stream.Collectors;
         name = "grn_header",
         indexes = {
                 @Index(name = "grn_header_unique", columnList = "companyId, code", unique = true),
-                @Index(name = "grn_header_idx_ref", columnList = "companyId, refId, refCode, refType"),
+                @Index(name = "grn_header_idx_type", columnList = "companyId, type"),
+                @Index(name = "grn_header_idx_ref", columnList = "companyId, refCode, refType"),
                 @Index(name = "grn_header_idx_document_date", columnList = "companyId, documentDate"),
                 @Index(name = "grn_header_idx_trans_date", columnList = "companyId, transDate"),
                 @Index(name = "grn_header_idx_trans_code", columnList = "companyId, transCode"),
@@ -65,7 +66,8 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
     @Column(nullable = false, length = 15)
     String transaction;
 
-    // Loai IN/OUT/TRANSFER
+    // Loai IN/OUT
+    @Column(nullable = false, length = 15)
     String type;
 
     // Ky hach toan

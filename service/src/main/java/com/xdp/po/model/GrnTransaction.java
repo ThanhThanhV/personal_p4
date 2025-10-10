@@ -54,6 +54,9 @@ public class GrnTransaction extends PersistableEntity<Long> {
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     Long poHeaderId;
 
+    // Ma don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
+    String poHeaderCode;
+
     // ID chi tiet giao dich don dat hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.po_transaction)
     Long poTransactionId;
 
@@ -103,6 +106,7 @@ public class GrnTransaction extends PersistableEntity<Long> {
                 .grnHeaderId(grnHeader.getId())
                 .grnHeaderCode(grnHeader.getCode())
                 .poHeaderId(dto.getPoHeaderId())
+                .poHeaderCode(dto.getPoHeaderCode())
                 .poTransactionId(dto.getPoTransactionId())
                 .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
@@ -139,6 +143,7 @@ public class GrnTransaction extends PersistableEntity<Long> {
                 .grnHeaderId(header.getId())
                 .grnHeaderCode(header.getCode())
                 .poHeaderId(poDTO.getPoHeaderId())
+                .poHeaderCode(poDTO.getPoHeaderCode())
                 .poTransactionId(poDTO.getId())
                 .code(code)
                 .itemId(poDTO.getItemId())

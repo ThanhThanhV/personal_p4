@@ -13,14 +13,14 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Thong tin yeu cau lien quan den Po
-public class PoRequest {
+// Thong tin Nhap kho tu PO
+public class GrnRequest {
 
-    // Danh sach Po ID
+    // Danh sach Header ID
     @Builder.Default
     Set<Long> headerIds = new HashSet<>();
 
-    // Danh sach PoTransaction ID
+    // Danh sach Transaction ID
     @Builder.Default
     Set<Long> transactionIds = new HashSet<>();
 
