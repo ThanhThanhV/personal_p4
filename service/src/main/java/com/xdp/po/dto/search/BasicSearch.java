@@ -51,4 +51,12 @@ public class BasicSearch {
         return (type == null || type.isEmpty()) ? "#" : type;
     }
 
+    public void setKeyword(String keyword) {
+        this.keyword = keyword == null ? "#" : keyword;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status == null ? -1 : status;
+    }
+
 }
