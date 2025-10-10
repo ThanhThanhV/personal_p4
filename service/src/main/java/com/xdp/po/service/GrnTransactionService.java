@@ -44,6 +44,8 @@ public class GrnTransactionService {
 
     final SupportService supportService;
     final GrnHeaderService grnHeaderService;
+    final PoHeaderService poHeaderService;
+    final PoTransactionService poTransactionService;
     final PoTransactionCacheService poTransactionCacheService;
 
     final SharedItemAPI sharedItemAPI;
@@ -164,15 +166,16 @@ public class GrnTransactionService {
 
     @Transactional
     public GrnTransaction create(RequestContext context, Long grnHeaderId, GrnTransactionDTO dto) {
-        validate(dto);
+        validate(context, dto);
         GrnHeader grnHeader = grnHeaderService.getById(context, grnHeaderId);
+        dto.setCode(generateCode(context, grnHeader));
         GrnTransaction entity = GrnTransaction.create(context, grnHeader, dto);
         return repo.save(entity);
     }
 
     @Transactional
     public GrnTransaction update(RequestContext context, Long id, GrnTransactionDTO dto) {
-        validate(dto);
+        validate(context, dto);
         GrnTransaction entity = getById(context, id);
         grnHeaderService.getById(context, dto.getGrnHeaderId());
         entity.update(context, dto);
@@ -208,7 +211,10 @@ public class GrnTransactionService {
         return repo.getGrnTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
-    private void validate(GrnTransactionDTO dto) {
+    private void validate(RequestContext context, GrnTransactionDTO dto) {
+        poHeaderService.getById(context, dto.getPoHeaderId());
+        poTransactionService.getById(context, dto.getPoTransactionId());
+
         if (ObjectUtils.isEmpty(dto.getItemId())) {
             throw new BusinessException(ValidationCode.grn_transaction_not_blank_item_id);
         }
