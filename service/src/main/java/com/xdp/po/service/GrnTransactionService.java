@@ -178,13 +178,6 @@ public class GrnTransactionService {
     }
 
     private void validate(RequestContext context, GrnTransaction entity, GrnTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getGrnHeaderId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_blank_grn_header_id);
-        } else {
-            GrnHeader header = grnHeaderService.getById(context, dto.getGrnHeaderId());
-            dto.setGrnHeaderCode(header.getCode());
-        }
-
         if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_blank_po_header_id);
         } else {
@@ -197,6 +190,13 @@ public class GrnTransactionService {
         }
 
         if (ObjectUtils.isNotEmpty(entity)) {
+            if (ObjectUtils.isEmpty(dto.getGrnHeaderId())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_blank_grn_header_id);
+            } else {
+                GrnHeader header = grnHeaderService.getById(context, dto.getGrnHeaderId());
+                dto.setGrnHeaderCode(header.getCode());
+            }
+
             if (!Objects.equals(entity.getGrnHeaderId(), dto.getGrnHeaderId())) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_change_grn_header_id);
             }
