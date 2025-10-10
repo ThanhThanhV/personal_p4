@@ -25,7 +25,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -44,7 +43,6 @@ public class GrnTransactionService {
     final SupportService supportService;
     final GrnHeaderService grnHeaderService;
     final PoHeaderService poHeaderService;
-    final PoTransactionService poTransactionService;
 
     @Transactional(readOnly = true)
     public Page<GrnTransaction> search(RequestContext context, GrnTransactionSearch search, Pageable pageable) {
@@ -135,7 +133,7 @@ public class GrnTransactionService {
 
     @Transactional
     public GrnTransaction create(RequestContext context, Long grnHeaderId, GrnTransactionDTO dto) {
-        validate(context, dto);
+        validate(context, null, dto);
         GrnHeader grnHeader = grnHeaderService.getById(context, grnHeaderId);
         dto.setCode(generateCode(context, grnHeader));
         GrnTransaction entity = GrnTransaction.create(context, grnHeader, dto);
@@ -144,9 +142,8 @@ public class GrnTransactionService {
 
     @Transactional
     public GrnTransaction update(RequestContext context, Long id, GrnTransactionDTO dto) {
-        validate(context, dto);
         GrnTransaction entity = getById(context, id);
-        grnHeaderService.getById(context, dto.getGrnHeaderId());
+        validate(context, entity, dto);
         entity.update(context, dto);
         return repo.save(entity);
     }
@@ -180,9 +177,36 @@ public class GrnTransactionService {
         return repo.getGrnTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
-    private void validate(RequestContext context, GrnTransactionDTO dto) {
-        poHeaderService.getById(context, dto.getPoHeaderId());
-        poTransactionService.getById(context, dto.getPoTransactionId());
+    private void validate(RequestContext context, GrnTransaction entity, GrnTransactionDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getGrnHeaderId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_blank_grn_header_id);
+        } else {
+            GrnHeader header = grnHeaderService.getById(context, dto.getGrnHeaderId());
+            dto.setGrnHeaderCode(header.getCode());
+        }
+
+        if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_blank_po_header_id);
+        } else {
+            PoHeader header = poHeaderService.getById(context, dto.getPoHeaderId());
+            dto.setPoHeaderCode(header.getCode());
+        }
+
+        if (ObjectUtils.isEmpty(dto.getPoTransactionId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_blank_po_transaction_id);
+        }
+
+        if (ObjectUtils.isNotEmpty(entity)) {
+            if (!Objects.equals(entity.getGrnHeaderId(), dto.getGrnHeaderId())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_change_grn_header_id);
+            }
+            if (!Objects.equals(entity.getPoHeaderId(), dto.getPoHeaderId())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_change_po_header_id);
+            }
+            if (!Objects.equals(entity.getPoTransactionId(), dto.getPoTransactionId())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_change_po_transaction_id);
+            }
+        }
 
         validateBase(dto);
     }
@@ -207,31 +231,6 @@ public class GrnTransactionService {
         if (ObjectUtils.isEmpty(dto.getQuantity())) {
             throw new BusinessException(ValidationCode.grn_transaction_not_blank_quantity);
         }
-    }
-
-    private void validate(GrnTransaction entity) {
-        if (ObjectUtils.isEmpty(entity.getGrnHeaderId())) {
-            throw new BusinessException(ValidationCode.grn_transaction_not_blank_grn_header_id);
-        }
-        if (ObjectUtils.isEmpty(entity.getItemId())) {
-            throw new BusinessException(ValidationCode.grn_transaction_not_blank_item_id);
-        }
-        if (ObjectUtils.isEmpty(entity.getWarehouseId())) {
-            throw new BusinessException(ValidationCode.grn_transaction_not_blank_warehouse_id);
-        }
-        if (ObjectUtils.isEmpty(entity.getSiteId())) {
-            throw new BusinessException(ValidationCode.grn_transaction_not_blank_site_id);
-        }
-    }
-
-    private BigDecimal getTotalAmount(List<GrnTransaction> transactions) {
-        BigDecimal invTotalAmount = BigDecimal.ZERO;
-        for (GrnTransaction transaction : transactions) {
-            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
-                invTotalAmount = invTotalAmount.add(transaction.getTotalAmount());
-            }
-        }
-        return invTotalAmount;
     }
 
     public String generateCode(RequestContext context, GrnHeader header) {
