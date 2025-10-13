@@ -50,7 +50,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             FROM PrTransaction pi
             JOIN PrHeader ph ON pi.prHeaderId = ph.id
             WHERE ph.companyId = :companyId
-              AND ph.status = 5
+              AND (-1L = :status OR ph.status = :status)
               AND (
                 LOWER(CONCAT(COALESCE(ph.code, ''), COALESCE(ph.name, ''), COALESCE(pi.itemName, '')))
                 LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -62,6 +62,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
             @Param("itemId") Long itemId,
+            @Param("status") Integer status,
             Pageable pageable
     );
 
