@@ -116,10 +116,15 @@ public class PrHeaderService {
 
     @Transactional(readOnly = true)
     public Page<PrHeaderDTO> searchBy(RequestContext context, PrTransactionSearch search, Pageable pageable) {
+        Integer status = ObjectUtils.isEmpty(search.getStatus()) || search.getStatus() == -1
+                ? ApplicationConstants.STATUS_APPROVED
+                : search.getStatus();
+
         Page<PrTransactionDTO> page = prTransactionRepo.searchBy(
                 context.getCompanyId(),
                 search.getKeyword(),
                 search.getItemId(),
+                status,
                 pageable
         );
 
