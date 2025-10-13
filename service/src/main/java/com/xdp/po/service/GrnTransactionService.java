@@ -14,7 +14,6 @@ import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -43,9 +42,10 @@ public class GrnTransactionService {
     final SupportService supportService;
     final GrnHeaderService grnHeaderService;
     final PoHeaderService poHeaderService;
+    final PoTransactionService poTransactionService;
 
     @Transactional(readOnly = true)
-    public Page<GrnTransaction> search(RequestContext context, GrnTransactionSearch search, Pageable pageable) {
+    public Page<GrnTransactionDTO> search(RequestContext context, GrnTransactionSearch search, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
                 search.getGrnHeaderId(),
@@ -78,11 +78,16 @@ public class GrnTransactionService {
         }
 
         List<GrnTransaction> processEntities = new ArrayList<>();
+        List<PoTransaction> poTransactions = new ArrayList<>();
         Set<Long> poHeaderIds = new HashSet<>();
         Set<Long> poTransactionIds = new HashSet<>();
+        var ref = new Object() {
+            Set<Long> ignoreIds = new HashSet<>();
+        };
 
         // Lay ra tat ca PoHeaderId, PoTransactionId de validate
         DTOs.forEach(dto -> {
+            Optional.ofNullable(dto.getId()).ifPresent(ref.ignoreIds::add);
             Optional.ofNullable(dto.getPoHeaderId()).ifPresent(poHeaderIds::add);
             Optional.ofNullable(dto.getPoTransactionId()).ifPresent(poTransactionIds::add);
         });
@@ -99,19 +104,33 @@ public class GrnTransactionService {
         Map<Long, PoTransaction> poTransactionByMap = poTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), poTransactionIds)
                 .collect(Collectors.toMap(PoTransaction::getId, transaction -> transaction));
 
+        // Lay du lieu GrnTransaction theo PoTransactionId de tinh so luong da nhan
+        if (ObjectUtils.isEmpty(ref.ignoreIds)) {
+            ref.ignoreIds = Set.of(-1L);
+        }
+        Map<Long, Double> currentQuantityReceivedByMap = repo.sumQuantityReceivedByPoTransactionIds(context.getCompanyId(), ref.ignoreIds, poTransactionIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        row -> (Long) row[0],
+                        row -> (Double) row[1]
+                ));
+
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
         DTOs.forEach(dto -> {
             // Validate du lieu
             validate(dto);
 
-            // Kiem tra SoTransaction co ton tai khong
-            ValidateUtils.checkExists(poTransactionByMap, dto.getPoTransactionId(), ApplicationConstants.ValidationCode.po_transaction_not_found);
-
             // Kiem tra PoHeader co ton tai khong
             PoHeader poHeader = poHeaderByMap.get(dto.getPoHeaderId());
             if (ObjectUtils.isEmpty(poHeader)) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_found);
+            }
+
+            // Kiem tra PoTransaction co ton tai khong
+            PoTransaction poTransaction = poTransactionByMap.get(dto.getPoTransactionId());
+            if (ObjectUtils.isEmpty(poTransaction)) {
+                throw new BusinessException(ValidationCode.po_transaction_not_found);
             }
 
             if (ObjectUtils.isEmpty(dto.getId())) {
@@ -126,7 +145,21 @@ public class GrnTransactionService {
                 existing.update(context, dto);
                 processEntities.add(existing);
             }
+
+            // Cap nhat lai so luong da nhan tren PoTransaction
+            Double currentQuantityReceived = currentQuantityReceivedByMap.getOrDefault(dto.getPoTransactionId(), 0.0);
+            Double quantityReceived = Optional.ofNullable(dto.getQuantity()).orElse(0.0) + currentQuantityReceived;
+            poTransaction.setQuantityReceived(quantityReceived);
+            if (poTransaction.getQuantity() - poTransaction.getQuantityReceived() < 0) {
+                throw new BusinessException(ValidationCode.po_transaction_check_exceed_received_quantity);
+            }
+            poTransactions.add(poTransaction);
         });
+
+        // Luu du lieu PoTransaction da thuc hien cap nhat so luong nhan
+        if (ObjectUtils.isNotEmpty(poTransactions)) {
+            poTransactionRepo.saveAll(poTransactions);
+        }
 
         return repo.saveAll(processEntities);
     }
@@ -134,6 +167,7 @@ public class GrnTransactionService {
     @Transactional
     public GrnTransaction create(RequestContext context, Long grnHeaderId, GrnTransactionDTO dto) {
         validate(context, null, dto);
+        poTransactionService.updateTransactionReceivedQuantity(context, dto);
         GrnHeader grnHeader = grnHeaderService.getById(context, grnHeaderId);
         dto.setCode(generateCode(context, grnHeader));
         GrnTransaction entity = GrnTransaction.create(context, grnHeader, dto);
@@ -144,6 +178,7 @@ public class GrnTransactionService {
     public GrnTransaction update(RequestContext context, Long id, GrnTransactionDTO dto) {
         GrnTransaction entity = getById(context, id);
         validate(context, entity, dto);
+        poTransactionService.updateTransactionReceivedQuantity(context, dto);
         entity.update(context, dto);
         return repo.save(entity);
     }
@@ -185,11 +220,9 @@ public class GrnTransactionService {
             dto.setPoHeaderCode(header.getCode());
         }
 
-        if (ObjectUtils.isEmpty(dto.getPoTransactionId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_blank_po_transaction_id);
-        }
-
         if (ObjectUtils.isNotEmpty(entity)) {
+            dto.setId(entity.getId());
+
             if (ObjectUtils.isEmpty(dto.getGrnHeaderId())) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.grn_transaction_not_blank_grn_header_id);
             } else {

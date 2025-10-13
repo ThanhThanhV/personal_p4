@@ -9,11 +9,13 @@ import com.xdp.po.dto.response.BasePrTransaction;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
+import com.xdp.po.repository.GrnTransactionRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -36,6 +38,7 @@ public class PoTransactionService {
     final PoTransactionRepo repo;
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
+    final GrnTransactionRepo grnTransactionRepo;
 
     final PoHeaderService poHeaderService;
 
@@ -162,6 +165,22 @@ public class PoTransactionService {
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByPoHeaderCode(RequestContext context, String poHeaderCode) {
         return repo.getPoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
+    }
+
+    @Transactional
+    public void updateTransactionReceivedQuantity(RequestContext context, GrnTransactionDTO dto) {
+        Long ignoreId = Optional.ofNullable(dto.getId()).orElse(-1L);
+        Long poTransactionId = dto.getPoTransactionId();
+        // Lay tong so luong da nhap tu GrnTransaction de check voi PoTransaction
+        Double currentQuantity = grnTransactionRepo.sumQuantityReceivedByPoTransactionId(context.getCompanyId(), ignoreId, poTransactionId);
+        Double receivedQuantity = (ObjectUtils.isEmpty(currentQuantity) ? 0D : currentQuantity) + dto.getQuantity();
+
+        PoTransaction entity = getById(context, poTransactionId);
+        entity.setQuantityReceived(receivedQuantity);
+        if (entity.getQuantity() - entity.getQuantityReceived() < 0) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_check_exceed_received_quantity);
+        }
+        repo.save(entity);
     }
 
     private void validate(PoTransactionDTO dto) {

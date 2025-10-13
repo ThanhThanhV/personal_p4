@@ -49,6 +49,9 @@ public class PoTransactionDTO extends XDPBaseDTO {
     // So luong
     Double quantity;
 
+    // So luong da nhan
+    Double quantityReceived;
+
     // Don gia
     BigDecimal unitCost;
 
@@ -57,8 +60,9 @@ public class PoTransactionDTO extends XDPBaseDTO {
 
     String description;
 
-    public PoTransactionDTO(Long id, Long poHeaderId, String poHeaderCode, String prCode, Long prHeaderId, Long prTransactionId, Long itemId, String itemName,
-                            Long siteId, Long warehouseId, String unit, Double quantity, BigDecimal unitCost, BigDecimal totalAmount,
+    public PoTransactionDTO(Long id, Long poHeaderId, String poHeaderCode, String prCode, Long prHeaderId,
+                            Long prTransactionId, Long itemId, String itemName, Long siteId, Long warehouseId,
+                            String unit, Double quantity, Double quantityReceived, BigDecimal unitCost, BigDecimal totalAmount,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -73,6 +77,7 @@ public class PoTransactionDTO extends XDPBaseDTO {
         this.warehouseId = warehouseId;
         this.unit = unit;
         this.quantity = quantity;
+        this.quantityReceived = quantityReceived;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);

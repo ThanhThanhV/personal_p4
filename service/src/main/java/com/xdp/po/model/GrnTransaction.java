@@ -52,12 +52,14 @@ public class GrnTransaction extends PersistableEntity<Long> {
     String grnHeaderCode;
 
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
+    @Column(nullable = false)
     Long poHeaderId;
 
     // Ma don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     String poHeaderCode;
 
     // ID chi tiet giao dich don dat hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.po_transaction)
+    @Column(nullable = false)
     Long poTransactionId;
 
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
