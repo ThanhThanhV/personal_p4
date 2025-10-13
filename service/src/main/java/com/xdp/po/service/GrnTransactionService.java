@@ -193,6 +193,8 @@ public class GrnTransactionService {
             throw new BusinessException(ValidationCode.not_support_state);
         }
 
+        poTransactionService.updateTransactionReceivedQuantity(context, entity);
+
         repo.delete(entity);
     }
 

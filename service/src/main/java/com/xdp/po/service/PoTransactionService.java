@@ -7,6 +7,7 @@ import com.xdp.po.dto.request.PoTransactionRequest;
 import com.xdp.po.dto.response.BasePrHeader;
 import com.xdp.po.dto.response.BasePrTransaction;
 import com.xdp.po.dto.search.PoTransactionSearch;
+import com.xdp.po.model.GrnTransaction;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.GrnTransactionRepo;
@@ -169,17 +170,49 @@ public class PoTransactionService {
 
     @Transactional
     public void updateTransactionReceivedQuantity(RequestContext context, GrnTransactionDTO dto) {
-        Long ignoreId = Optional.ofNullable(dto.getId()).orElse(-1L);
-        Long poTransactionId = dto.getPoTransactionId();
-        // Lay tong so luong da nhap tu GrnTransaction de check voi PoTransaction
-        Double currentQuantity = grnTransactionRepo.sumQuantityReceivedByPoTransactionId(context.getCompanyId(), ignoreId, poTransactionId);
-        Double receivedQuantity = (ObjectUtils.isEmpty(currentQuantity) ? 0D : currentQuantity) + dto.getQuantity();
+        updateTransactionReceivedQuantityInternal(
+                context,
+                dto.getId(),
+                dto.getPoTransactionId(),
+                dto.getQuantity(),
+                true // Cong them (Khi thuc hien them moi hoac cap nhat)
+        );
+    }
 
-        PoTransaction entity = getById(context, poTransactionId);
-        entity.setQuantityReceived(receivedQuantity);
-        if (entity.getQuantity() - entity.getQuantityReceived() < 0) {
+    @Transactional
+    public void updateTransactionReceivedQuantity(RequestContext context, GrnTransaction grnTransaction) {
+        updateTransactionReceivedQuantityInternal(
+                context,
+                grnTransaction.getId(),
+                grnTransaction.getPoTransactionId(),
+                grnTransaction.getQuantity(),
+                false // Khong cong them (Khi thuc hien xoa)
+        );
+    }
+
+    private void updateTransactionReceivedQuantityInternal(RequestContext context,
+                                                           Long id,
+                                                           Long poTransactionId,
+                                                           Double quantity,
+                                                           boolean includeCurrent) {
+        Long ignoreId = Optional.ofNullable(id).orElse(-1L);
+
+        Double currentQuantity = grnTransactionRepo.sumQuantityReceivedByPoTransactionId(
+                context.getCompanyId(), ignoreId, poTransactionId
+        );
+        double totalReceived = (currentQuantity == null ? 0D : currentQuantity);
+        if (includeCurrent) {
+            totalReceived += (quantity == null ? 0D : quantity);
+        }
+
+        PoTransaction entity = repo.findByCompanyIdAndId(context.getCompanyId(), poTransactionId)
+                .orElseThrow(() -> new EntityNotFoundException(PoTransaction.class, poTransactionId));
+        entity.setQuantityReceived(totalReceived);
+
+        if (entity.getQuantity() < entity.getQuantityReceived()) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_check_exceed_received_quantity);
         }
+
         repo.save(entity);
     }
 
