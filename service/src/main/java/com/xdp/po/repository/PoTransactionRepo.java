@@ -60,7 +60,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 poi.id, poi.poHeaderId, poh.code, poi.prCode, poi.prHeaderId, poi.prTransactionId, poi.itemId, poi.itemName,
-                poi.siteId, poi.warehouseId, poi.unit, poi.quantity, poi.unitCost, poi.totalAmount,
+                poi.siteId, poi.warehouseId, poi.unit, poi.quantity, poi.quantityReceived, poi.unitCost, poi.totalAmount,
                 poi.companyId, poi.createDate, poi.createBy, poi.modifiedDate,
                 poi.updateBy, poi.version, poi.status
             )
@@ -79,7 +79,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 poi.id, poi.poHeaderId, poh.code, poi.prCode, poi.prHeaderId, poi.prTransactionId, poi.itemId, poi.itemName,
-                poi.siteId, poi.warehouseId, poi.unit, poi.quantity, poi.unitCost, poi.totalAmount,
+                poi.siteId, poi.warehouseId, poi.unit, poi.quantity, poi.quantityReceived, poi.unitCost, poi.totalAmount,
                 poi.companyId, poi.createDate, poi.createBy, poi.modifiedDate,
                 poi.updateBy, poi.version, poi.status
             )

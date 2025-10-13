@@ -8,6 +8,7 @@ import com.xdp.po.dto.search.GrnHeaderSearch;
 import com.xdp.po.model.GrnHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.GrnHeaderRepo;
+import com.xdp.po.repository.GrnTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.scm_po.sdk.dto.GrnHeaderDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -35,6 +36,7 @@ import static com.xdp.po.utils.ApplicationConstants.*;
 public class GrnHeaderService {
 
     final GrnHeaderRepo repo;
+    final GrnTransactionRepo grnTransactionRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
