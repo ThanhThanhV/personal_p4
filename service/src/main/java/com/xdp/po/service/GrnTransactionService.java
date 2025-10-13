@@ -105,6 +105,7 @@ public class GrnTransactionService {
                 .collect(Collectors.toMap(PoTransaction::getId, transaction -> transaction));
 
         // Lay du lieu GrnTransaction theo PoTransactionId de tinh so luong da nhan
+        ref.ignoreIds.addAll(existingByMap.keySet());
         if (ObjectUtils.isEmpty(ref.ignoreIds)) {
             ref.ignoreIds = Set.of(-1L);
         }
