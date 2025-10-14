@@ -44,13 +44,14 @@ public class PoTransactionService {
     final PoHeaderService poHeaderService;
 
     @Transactional(readOnly = true)
-    public Page<PoTransaction> search(RequestContext context, PoTransactionSearch search, Pageable pageable) {
+    public Page<PoTransactionDTO> search(RequestContext context, PoTransactionSearch search, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
                 search.getItemId(),
                 search.getSiteId(),
                 search.getWarehouseId(),
+                search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );

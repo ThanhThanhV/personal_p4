@@ -52,6 +52,9 @@ public class PoTransactionDTO extends XDPBaseDTO {
     // So luong da nhan
     Double quantityReceived;
 
+    // So luong con lai = quantity - quantityReceived
+    Double quantityRemain;
+
     // Don gia
     BigDecimal unitCost;
 
@@ -78,6 +81,7 @@ public class PoTransactionDTO extends XDPBaseDTO {
         this.unit = unit;
         this.quantity = quantity;
         this.quantityReceived = quantityReceived;
+        this.quantityRemain = (quantity != null ? quantity : 0.0) - (quantityReceived != null ? quantityReceived : 0.0);
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);

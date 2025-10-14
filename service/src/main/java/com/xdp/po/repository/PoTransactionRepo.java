@@ -17,21 +17,29 @@ import java.util.stream.Stream;
 public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
-            SELECT poi
-            FROM PoTransaction poi
-            WHERE poi.companyId = :companyId
-              AND (poi.poHeaderId = :poHeaderId)
-              AND (:itemId = -1L OR poi.itemId = :itemId)
-              AND (:siteId = -1L OR poi.siteId = :siteId)
-              AND (:warehouseId = -1L OR poi.warehouseId = :warehouseId)
-              AND (:status = -1 OR poi.status = :status)
+             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
+                pot.id, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount,
+                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                pot.updateBy, pot.version, pot.status
+            )
+            FROM PoTransaction pot
+            JOIN PoHeader poh ON pot.poHeaderId = poh.id
+            WHERE pot.companyId = :companyId
+              AND (pot.poHeaderId = :poHeaderId)
+              AND (:itemId = -1L OR pot.itemId = :itemId)
+              AND (:siteId = -1L OR pot.siteId = :siteId)
+              AND (:warehouseId = -1L OR pot.warehouseId = :warehouseId)
+              AND (:remainingStock = false OR (pot.quantity - COALESCE(pot.quantityReceived, 0) > 0))
+              AND (:status = -1 OR pot.status = :status)
             """)
-    Page<PoTransaction> search(
+    Page<PoTransactionDTO> search(
             @Param("companyId") Long companyId,
             @Param("poHeaderId") Long poHeaderId,
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
             @Param("warehouseId") Long warehouseId,
+            @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
     );
@@ -45,11 +53,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
 
     @Query("""
-            SELECT poi
-            FROM PoTransaction poi
-            WHERE poi.companyId = :companyId
-              AND (poi.poHeaderId = :poHeaderId)
-              AND (-1 IN :ignoreIds OR poi.id NOT IN :ignoreIds)
+            SELECT pot
+            FROM PoTransaction pot
+            WHERE pot.companyId = :companyId
+              AND (pot.poHeaderId = :poHeaderId)
+              AND (-1 IN :ignoreIds OR pot.id NOT IN :ignoreIds)
             """)
     Stream<PoTransaction> getPoTransactionBy(
             @Param("companyId") Long companyId,
@@ -59,16 +67,16 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                poi.id, poi.poHeaderId, poh.code, poi.prCode, poi.prHeaderId, poi.prTransactionId, poi.itemId, poi.itemName,
-                poi.siteId, poi.warehouseId, poi.unit, poi.quantity, poi.quantityReceived, poi.unitCost, poi.totalAmount,
-                poi.companyId, poi.createDate, poi.createBy, poi.modifiedDate,
-                poi.updateBy, poi.version, poi.status
+                pot.id, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount,
+                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                pot.updateBy, pot.version, pot.status
             )
-            FROM PoTransaction poi
-            JOIN PoHeader poh ON poi.poHeaderId = poh.id
-            WHERE poi.companyId = :companyId
+            FROM PoTransaction pot
+            JOIN PoHeader poh ON pot.poHeaderId = poh.id
+            WHERE pot.companyId = :companyId
               AND (poh.code = :poHeaderCode)
-              AND (-1 = :status OR poi.status = :status)
+              AND (-1 = :status OR pot.status = :status)
             """)
     Stream<PoTransactionDTO> getPoTransactionBy(
             @Param("companyId") Long companyId,
@@ -78,18 +86,18 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                poi.id, poi.poHeaderId, poh.code, poi.prCode, poi.prHeaderId, poi.prTransactionId, poi.itemId, poi.itemName,
-                poi.siteId, poi.warehouseId, poi.unit, poi.quantity, poi.quantityReceived, poi.unitCost, poi.totalAmount,
-                poi.companyId, poi.createDate, poi.createBy, poi.modifiedDate,
-                poi.updateBy, poi.version, poi.status
+                pot.id, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount,
+                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                pot.updateBy, pot.version, pot.status
             )
-            FROM PoTransaction poi
-            JOIN PoHeader poh ON poi.poHeaderId = poh.id
-            WHERE poi.companyId = :companyId
-              AND (-1 = :poHeaderId OR poi.poHeaderId = :poHeaderId)
-              AND (-1 IN :ids OR poi.id IN :ids)
-              AND (-1 IN :poHeaderIds OR poi.poHeaderId IN :poHeaderIds)
-              AND (-1 = :status OR poi.status = :status)
+            FROM PoTransaction pot
+            JOIN PoHeader poh ON pot.poHeaderId = poh.id
+            WHERE pot.companyId = :companyId
+              AND (-1 = :poHeaderId OR pot.poHeaderId = :poHeaderId)
+              AND (-1 IN :ids OR pot.id IN :ids)
+              AND (-1 IN :poHeaderIds OR pot.poHeaderId IN :poHeaderIds)
+              AND (-1 = :status OR pot.status = :status)
             """)
     Stream<PoTransactionDTO> getPoTransactionBy(
             @Param("companyId") Long companyId,
