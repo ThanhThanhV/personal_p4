@@ -9,6 +9,7 @@ import com.xdp.po.dto.response.BasePrHeader;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.model.PrHeader;
+import com.xdp.po.model.PurType;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
@@ -43,6 +44,7 @@ public class PrHeaderService {
     final PrHeaderRepo repo;
     final PrTransactionRepo prTransactionRepo;
 
+    final PurTypeService purTypeService;
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
@@ -169,13 +171,16 @@ public class PrHeaderService {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
         }
 
+        String type = Optional.ofNullable(entity.getType()).orElse(StringUtils.EMPTY);
+        PurType purType = purTypeService.findByCode(context, type);
+
         String entityName = Pattern
                 .compile("(?=\\p{Upper})")
                 .splitAsStream(PrHeader.class.getSimpleName())
                 .map(String::toLowerCase)
                 .collect(Collectors.joining("_"));
 
-        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
+        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, purType.getTransType());
 
         log.info("---> PrHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);

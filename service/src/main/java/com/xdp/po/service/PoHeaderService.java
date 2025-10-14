@@ -193,11 +193,11 @@ public class PoHeaderService {
     }
 
     private void validate(PoHeaderDTO dto) {
-        validateRequired(dto.getType(), dto.getTransType(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getType(), dto.getTransType(), dto.getCurrency(), dto.getExchangeRate(), dto.getPaymentTerm());
     }
 
     private void validate(PoHeaderDTO dto, PoHeader entity) {
-        validateRequired(dto.getType(), dto.getTransType(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto.getType(), dto.getTransType(), dto.getCurrency(), dto.getExchangeRate(), dto.getPaymentTerm());
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -206,7 +206,7 @@ public class PoHeaderService {
         }
     }
 
-    private void validateRequired(Object type, Object transType, Object currency, Object exchangeRate) {
+    private void validateRequired(Object type, Object transType, Object currency, Object exchangeRate, Object paymentTerm) {
         if (ObjectUtils.isEmpty(type)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_type);
         }
@@ -218,6 +218,9 @@ public class PoHeaderService {
         }
         if (ObjectUtils.isEmpty(exchangeRate)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_exchange_rate);
+        }
+        if (ObjectUtils.isEmpty(paymentTerm)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_payment_term);
         }
     }
 

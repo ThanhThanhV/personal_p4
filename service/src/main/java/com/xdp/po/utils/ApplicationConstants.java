@@ -238,6 +238,7 @@ public class ApplicationConstants extends Constants {
         po_header_not_blank_trans_type("3102", "po_header.validate.not_blank.trans_type", "po_header.validate.not_blank.trans_type"),
         po_header_not_blank_exchange_rate("3103", "po_header.validate.not_blank.exchange_rate", "po_header.validate.not_blank.exchange_rate"),
         po_header_not_blank_currency("3104", "po_header.validate.not_blank.currency", "po_header.validate.not_blank.currency"),
+        po_header_not_blank_payment_term("3104", "po_header.validate.not_blank.payment_term", "po_header.validate.not_blank.payment_term"),
         po_header_not_change_code("3200", "po_header.validate.not_change.code", "po_header.validate.not_change.code"),
         // PO Transaction
         po_transaction_not_found("6100", "po_transaction.validate.not_found", "po_transaction.validate.not_found"),
