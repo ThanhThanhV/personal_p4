@@ -49,6 +49,9 @@ public class GrnHeaderDTO extends XDPBaseDTO {
     // Loai tien te
     String currency;
 
+    // Loai ty gia (Lay tu MD Category Loai ty gia)
+    String exchangeType;
+
     // Ty gia
     Double exchangeRate;
 

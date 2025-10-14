@@ -83,6 +83,9 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
     @Column(nullable = false, length = 15)
     String currency;
 
+    // Loai ty gia (Lay tu MD Category Loai ty gia)
+    String exchangeType;
+
     // Ty gia
     Double exchangeRate;
 
@@ -135,6 +138,7 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
                 .type(dto.getType())
                 .period(dto.getPeriod())
                 .currency(dto.getCurrency())
+                .exchangeType(dto.getExchangeType())
                 .exchangeRate(dto.getExchangeRate())
                 .exchangeEffectDate(dto.getExchangeEffectDate())
                 .documentNo(dto.getDocumentNo())
@@ -163,6 +167,7 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
         this.type = dto.getType();
         this.period = dto.getPeriod();
         this.currency = dto.getCurrency();
+        this.exchangeType = dto.getExchangeType();
         this.exchangeRate = dto.getExchangeRate();
         this.exchangeEffectDate = dto.getExchangeEffectDate();
         this.documentNo = dto.getDocumentNo();
