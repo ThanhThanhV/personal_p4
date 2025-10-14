@@ -2,7 +2,6 @@ package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.cache.GrnTransactionCacheService;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PoTransactionRequest;
 import com.xdp.po.dto.search.PoTransactionSearch;
@@ -29,7 +28,6 @@ import org.springframework.web.bind.annotation.*;
 public class PoTransactionController {
 
     final PoTransactionService poTransactionService;
-    final GrnTransactionCacheService grnTransactionCacheService;
 
     @PostMapping("/search")
     @ActionMapping(action = ApplicationPermission.VIEW)

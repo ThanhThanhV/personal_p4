@@ -42,17 +42,20 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT poh
             FROM PoHeader poh
+            JOIN PoTransaction pot ON pot.poHeaderId = poh.id
             WHERE poh.companyId = :companyId
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
+              AND (:remainingStock = false OR (pot.quantity - COALESCE(pot.quantityReceived, 0) > 0))
               AND (poh.status = 1)
             """)
     Page<PoHeader> searchForRef(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
+            @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 
