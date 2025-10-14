@@ -88,6 +88,12 @@ public class PurTypeService {
     }
 
     @Transactional(readOnly = true)
+    public PurType findByCode(RequestContext context, String code) {
+        return repo.findByCompanyIdAndCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(ApplicationConstants.ValidationCode.entity_not_found));
+    }
+
+    @Transactional(readOnly = true)
     public Page<PurType> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
     }
