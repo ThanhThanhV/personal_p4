@@ -156,7 +156,7 @@ public class GrnHeaderController {
             @Parameter(description = "Payload Codes") @RequestBody Set<String> codes
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grnHeaderService.getByCodes(RequestContext.of(cid, uid), codes).toList());
+            return ResponseUtils.handlerSuccess(grnHeaderService.getByCodes(RequestContext.of(cid, uid), codes));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

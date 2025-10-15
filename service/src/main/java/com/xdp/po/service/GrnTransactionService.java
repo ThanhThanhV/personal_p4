@@ -214,8 +214,10 @@ public class GrnTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<GrnTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
-        return repo.getByCodes(context.getCompanyId(), codes);
+    public List<GrnTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
+        try (Stream<GrnTransactionDTO> stream = repo.getByCodes(context.getCompanyId(), codes)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
