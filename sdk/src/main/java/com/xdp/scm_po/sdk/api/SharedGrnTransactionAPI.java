@@ -57,7 +57,7 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
     public GrnTransactionDTO getByCode(Long cid, String uid, String code) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .pathSegment("purchasing/grn/item", code)
+                .pathSegment("purchasing/grn/item", "get-by-code", code)
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {

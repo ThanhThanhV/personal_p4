@@ -2,9 +2,6 @@ package com.xdp.scm_po.sdk.api;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_po.sdk.dto.GrnHeaderDTO;
-import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.GrnRequest;
-import com.xdp.scm_po.sdk.dto.response.GrnResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.ParameterizedTypeReference;
@@ -36,7 +33,7 @@ public class SharedGrnHeaderAPI extends XDPAbstractApiClient {
     public GrnHeaderDTO getByCode(Long cid, String uid, String code) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .pathSegment("purchasing/grn", code)
+                .pathSegment("purchasing/grn", "get-by-code", code)
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
