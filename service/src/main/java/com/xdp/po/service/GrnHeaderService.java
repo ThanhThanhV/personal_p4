@@ -108,8 +108,10 @@ public class GrnHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<GrnHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
-        return repo.getByCodes(context.getCompanyId(), codes);
+    public List<GrnHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
+        try (Stream<GrnHeaderDTO> stream = repo.getByCodes(context.getCompanyId(), codes)) {
+            return stream.toList();
+        }
     }
 
     @Transactional
