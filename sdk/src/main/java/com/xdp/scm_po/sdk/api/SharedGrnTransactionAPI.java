@@ -35,7 +35,7 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
     public List<GrnTransactionDTO> getByHeaderId(Long cid, String uid, Long headerId) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .pathSegment("purchasing/grn/item", "header", String.valueOf(headerId))
+                .pathSegment("purchasing", "grn", "item", "header", String.valueOf(headerId))
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
@@ -46,7 +46,7 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
     public List<GrnTransactionDTO> getByHeaderCode(Long cid, String uid, String headerCode) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .pathSegment("purchasing/grn/item", "header", headerCode)
+                .pathSegment("purchasing", "grn", "item", "header", headerCode)
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
@@ -57,7 +57,7 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
     public GrnTransactionDTO getByCode(Long cid, String uid, String code) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .pathSegment("purchasing/grn/item", code)
+                .pathSegment("purchasing", "grn", "item", "get-by-code", code)
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {

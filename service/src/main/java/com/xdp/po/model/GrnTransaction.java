@@ -43,6 +43,7 @@ public class GrnTransaction extends PersistableEntity<Long> {
     @Id
     Long id;
 
+    @Column(nullable = false, length = 30)
     String code;
 
     // ID phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.grn_header)

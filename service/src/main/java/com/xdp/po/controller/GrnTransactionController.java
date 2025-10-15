@@ -122,7 +122,7 @@ public class GrnTransactionController {
         }
     }
 
-    @GetMapping("/{code}")
+    @GetMapping("/get-by-code/{code}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByCode(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
