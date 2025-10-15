@@ -15,6 +15,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Entity
@@ -103,8 +104,10 @@ public class GrnTransaction extends PersistableEntity<Long> {
     String description;
 
     public static GrnTransaction create(RequestContext context, GrnHeader grnHeader, GrnTransactionDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
         return GrnTransaction.builder()
-                .id(SnowflakeId.getInstance().nextId())
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .grnHeaderId(grnHeader.getId())
                 .grnHeaderCode(grnHeader.getCode())
                 .poHeaderId(dto.getPoHeaderId())
@@ -140,14 +143,15 @@ public class GrnTransaction extends PersistableEntity<Long> {
             BigDecimal totalAmount,
             String code
     ) {
+        Long id = SnowflakeId.getInstance().nextId();
         return GrnTransaction.builder()
-                .id(SnowflakeId.getInstance().nextId())
+                .id(id)
+                .code(Optional.ofNullable(code).orElse(String.valueOf(id)))
                 .grnHeaderId(header.getId())
                 .grnHeaderCode(header.getCode())
                 .poHeaderId(poDTO.getPoHeaderId())
                 .poHeaderCode(poDTO.getPoHeaderCode())
                 .poTransactionId(poDTO.getId())
-                .code(code)
                 .itemId(poDTO.getItemId())
                 .itemCode(itemCode)
                 .unit(poDTO.getUnit())

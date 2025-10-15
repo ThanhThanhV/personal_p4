@@ -105,6 +105,20 @@ public class GrnHeaderController {
         }
     }
 
+    @GetMapping("/{code}")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByCode(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable Code") @PathVariable("code") String code
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grnHeaderService.getByCode(RequestContext.of(cid, uid), code));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/change-status/{id}/{status}")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> changeStatus(
@@ -129,6 +143,20 @@ public class GrnHeaderController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(grnHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/get-by-codes")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByCodes(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Codes") @RequestBody Set<String> codes
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grnHeaderService.getByCodes(RequestContext.of(cid, uid), codes).toList());
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
