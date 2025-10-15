@@ -8,9 +8,11 @@ import com.xdp.po.service.PrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,23 +23,25 @@ import java.util.Set;
 @RestController
 @RequestMapping("/purchasing/pr/item")
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+@Tag(name = "PrTransactionController", description = "Pr Transaction Controller")
 public class PrTransactionController {
 
-    @Autowired
-    private PrTransactionService prTransactionService;
+    final PrTransactionService prTransactionService;
 
     @PostMapping("/header/{headerId}")
     @Operation(summary = "Create new purchase requisition item")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable("headerId") Long headerId,
-            @Valid @RequestBody PrTransactionRequest request) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable HeaderID") @PathVariable(value = "headerId") Long headerId,
+            @Parameter(description = "Payload Request") @Valid @RequestBody PrTransactionRequest request
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.create(RequestContext.of(companyId, requester), headerId, request));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(prTransactionService.create(RequestContext.of(cid, uid), headerId, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -45,14 +49,15 @@ public class PrTransactionController {
     @Operation(summary = "Create multiple purchase requisition items")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> createBatch(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @PathVariable("headerId") Long headerId,
-            @Valid @RequestBody List<PrTransactionRequest> requests) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable HeaderID") @PathVariable(value = "headerId") Long headerId,
+            @Parameter(description = "Payload Requests") @Valid @RequestBody List<PrTransactionRequest> requests
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.createBatch(RequestContext.of(companyId, requester), headerId, requests));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(prTransactionService.createBatch(RequestContext.of(cid, uid), headerId, requests));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -60,14 +65,15 @@ public class PrTransactionController {
     @Operation(summary = "Update purchase requisition item")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Parameter(description = "ID of PR item") @PathVariable Long id,
-            @Valid @RequestBody PrTransactionRequest request) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id,
+            @Parameter(description = "Payload Request") @Valid @RequestBody PrTransactionRequest request
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.update(RequestContext.of(companyId, requester), id, request));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(prTransactionService.update(RequestContext.of(cid, uid), id, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -75,13 +81,14 @@ public class PrTransactionController {
     @Operation(summary = "Get purchase requisition item by ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getById(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Parameter(description = "ID of PR item") @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.findById(RequestContext.of(companyId, requester), id));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(prTransactionService.findById(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -89,13 +96,14 @@ public class PrTransactionController {
     @Operation(summary = "Get purchase requisition items by PR ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByPrHeaderId(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Parameter(description = "ID of PR header") @PathVariable Long prHeaderId) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable PrHeaderID") @PathVariable(value = "prHeaderId") Long prHeaderId
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.findByPrHeaderId(RequestContext.of(companyId, requester), prHeaderId));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(prTransactionService.findByPrHeaderId(RequestContext.of(cid, uid), prHeaderId));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -103,13 +111,14 @@ public class PrTransactionController {
     @Operation(summary = "Get purchase requisition items by multiple PR IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByPrHeaderIds(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @RequestBody Set<Long> prHeaderIds) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload PrHeaderIds") @RequestBody Set<Long> prHeaderIds
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.findByPrHeaderIds(RequestContext.of(companyId, requester), prHeaderIds));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(prTransactionService.findByPrHeaderIds(RequestContext.of(cid, uid), prHeaderIds));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -117,13 +126,14 @@ public class PrTransactionController {
     @Operation(summary = "Disable purchase requisition item")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> delete(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Parameter(description = "ID of PR item") @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.disable(RequestContext.of(companyId, requester), id));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(prTransactionService.disable(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -131,13 +141,14 @@ public class PrTransactionController {
     @Operation(summary = "Enable purchase requisition item")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Parameter(description = "ID of PR item") @PathVariable Long id) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.enable(RequestContext.of(companyId, requester), id));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(prTransactionService.enable(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -145,16 +156,17 @@ public class PrTransactionController {
     @Operation(summary = "Search purchase requisition items with paging and filters")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @RequestHeader("cid") Long companyId,
-            @RequestHeader("uid") String requester,
-            @RequestParam(required = false) Long prHeaderId,
-            @RequestParam(required = false) Long itemId,
-            @RequestParam(required = false) Integer status,
-            Pageable pageable) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Param PrHeaderId") @RequestParam(required = false) Long prHeaderId,
+            @Parameter(description = "Param ItemId") @RequestParam(required = false) Long itemId,
+            @Parameter(description = "Param Status") @RequestParam(required = false) Integer status,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.search(RequestContext.of(companyId, requester), prHeaderId, itemId, status, pageable));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(prTransactionService.search(RequestContext.of(cid, uid), prHeaderId, itemId, status, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -162,15 +174,15 @@ public class PrTransactionController {
     @Operation(summary = "Get purchase requisition items by IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @RequestBody Set<Long> ids) {
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(
-                    prTransactionService.findByIds(RequestContext.of(companyId, requester), ids).toList()
-            );
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+            return ResponseUtils.handlerSuccess(prTransactionService.getByIds(RequestContext.of(cid, uid), ids).toList());
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
+
 }
