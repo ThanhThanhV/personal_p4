@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.model.GrnHeader;
+import com.xdp.scm_po.sdk.dto.GrnHeaderDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -17,11 +18,18 @@ import java.util.stream.Stream;
 public interface GrnHeaderRepo extends BaseRepo<GrnHeader, Long> {
 
     @Query("""
-            SELECT grnh
+            SELECT NEW com.xdp.scm_po.sdk.dto.GrnHeaderDTO(
+                grnh.id, grnh.code, grnh.name, grnh.type, grnh.refCode, grnh.refType, grnh.transCode, grnh.period,
+                grnh.transaction, grnh.currency, grnh.exchangeType, grnh.exchangeRate, grnh.exchangeEffectDate,
+                grnh.documentDate, grnh.expiredDate, grnh.totalAmount,
+                grnh.responsibleId, grnh.processInstanceId, grnh.state,
+                grnh.companyId, grnh.createDate, grnh.createBy, grnh.modifiedDate,
+                grnh.updateBy, grnh.version, grnh.status
+            )
             FROM GrnHeader grnh
-            WHERE grnh.companyId = :companyId
+            WHERE grnh.companyId = :cid
               AND (
-                    LOWER(CONCAT(COALESCE(grnh.code, ''), COALESCE(grnh.documentNo, '')))
+                    LOWER(CONCAT(COALESCE(grnh.code, ''), COALESCE(grnh.transCode, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
@@ -32,8 +40,8 @@ public interface GrnHeaderRepo extends BaseRepo<GrnHeader, Long> {
                AND (grnh.documentDate <= COALESCE(:toDocumentDate, grnh.documentDate))
                AND (:status = -1 OR grnh.status = :status)
             """)
-    Page<GrnHeader> search(
-            @Param("companyId") Long companyId,
+    Page<GrnHeaderDTO> search(
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("transCode") String transCode,
             @Param("fromDate") Date fromDate,
@@ -45,18 +53,25 @@ public interface GrnHeaderRepo extends BaseRepo<GrnHeader, Long> {
     );
 
     @Query("""
-            SELECT grnh
+            SELECT NEW com.xdp.scm_po.sdk.dto.GrnHeaderDTO(
+                grnh.id, grnh.code, grnh.name, grnh.type, grnh.refCode, grnh.refType, grnh.transCode, grnh.period,
+                grnh.transaction, grnh.currency, grnh.exchangeType, grnh.exchangeRate, grnh.exchangeEffectDate,
+                grnh.documentDate, grnh.expiredDate, grnh.totalAmount,
+                grnh.responsibleId, grnh.processInstanceId, grnh.state,
+                grnh.companyId, grnh.createDate, grnh.createBy, grnh.modifiedDate,
+                grnh.updateBy, grnh.version, grnh.status
+            )
             FROM GrnHeader grnh
-            WHERE grnh.companyId = :companyId
+            WHERE grnh.companyId = :cid
               AND (
-                    LOWER(CONCAT(COALESCE(grnh.code, ''), COALESCE(grnh.documentNo, '')))
+                    LOWER(CONCAT(COALESCE(grnh.code, ''), COALESCE(grnh.transCode, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
               AND (grnh.status = 1)
             """)
-    Page<GrnHeader> searchForRef(
-            @Param("companyId") Long companyId,
+    Page<GrnHeaderDTO> searchForRef(
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             Pageable pageable
     );
@@ -66,6 +81,38 @@ public interface GrnHeaderRepo extends BaseRepo<GrnHeader, Long> {
     Optional<GrnHeader> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<GrnHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.GrnHeaderDTO(
+                grnh.id, grnh.code, grnh.name, grnh.type, grnh.refCode, grnh.refType, grnh.transCode, grnh.period,
+                grnh.transaction, grnh.currency, grnh.exchangeType, grnh.exchangeRate, grnh.exchangeEffectDate,
+                grnh.documentDate, grnh.expiredDate, grnh.totalAmount,
+                grnh.responsibleId, grnh.processInstanceId, grnh.state,
+                grnh.companyId, grnh.createDate, grnh.createBy, grnh.modifiedDate,
+                grnh.updateBy, grnh.version, grnh.status
+            )
+            FROM GrnHeader grnh
+            WHERE grnh.companyId = :cid
+                AND (grnh.code = :code)
+                AND (grnh.status IN (1, 2, 5))
+            """)
+    Optional<GrnHeaderDTO> getByCode(Long cid, String code);
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.GrnHeaderDTO(
+                grnh.id, grnh.code, grnh.name, grnh.type, grnh.refCode, grnh.refType, grnh.transCode, grnh.period,
+                grnh.transaction, grnh.currency, grnh.exchangeType, grnh.exchangeRate, grnh.exchangeEffectDate,
+                grnh.documentDate, grnh.expiredDate, grnh.totalAmount,
+                grnh.responsibleId, grnh.processInstanceId, grnh.state,
+                grnh.companyId, grnh.createDate, grnh.createBy, grnh.modifiedDate,
+                grnh.updateBy, grnh.version, grnh.status
+            )
+            FROM GrnHeader grnh
+            WHERE grnh.companyId = :cid
+                AND (grnh.code IN :codes)
+                AND (grnh.status IN (1, 2, 5))
+            """)
+    Stream<GrnHeaderDTO> getByCodes(Long cid, Set<String> codes);
 
     @Query("""
             SELECT grnh

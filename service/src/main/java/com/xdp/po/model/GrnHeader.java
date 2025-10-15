@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
-import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
@@ -15,11 +14,10 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.util.Date;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Entity
 @Setter
@@ -52,6 +50,8 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
     // Ma giao dich (La so chung tu)
     @Column(nullable = false, length = 30)
     String code;
+
+    String name;
 
     @Column(length = 30)
     String refCode;
@@ -94,9 +94,6 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     Date exchangeEffectDate;
 
-    // So chung tu
-    String documentNo;
-
     // Ngay chung tu
     @Column(nullable = false)
     @Temporal(TemporalType.TIMESTAMP)
@@ -109,7 +106,7 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
     Date expiredDate;
 
     // Tong gia von hang hoa
-    Double totalAmount;
+    BigDecimal totalAmount;
 
     @Column(columnDefinition = "text")
     @Convert(converter = HashMapConverter.class)
@@ -130,6 +127,7 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
         return GrnHeader.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .name(dto.getName())
                 .refCode(dto.getRefCode())
                 .refType(dto.getRefType())
                 .transCode(dto.getTransCode())
@@ -141,7 +139,6 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
                 .exchangeType(dto.getExchangeType())
                 .exchangeRate(dto.getExchangeRate())
                 .exchangeEffectDate(dto.getExchangeEffectDate())
-                .documentNo(dto.getDocumentNo())
                 .documentDate(dto.getDocumentDate())
                 .expiredDate(dto.getExpiredDate())
                 .totalAmount(dto.getTotalAmount())
@@ -160,6 +157,7 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
 
     public void update(RequestContext context, GrnHeaderDTO dto) {
         this.code = dto.getCode();
+        this.name = dto.getName();
         this.refCode = dto.getRefCode();
         this.refType = dto.getRefType();
         this.transCode = dto.getTransCode();
@@ -170,7 +168,6 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
         this.exchangeType = dto.getExchangeType();
         this.exchangeRate = dto.getExchangeRate();
         this.exchangeEffectDate = dto.getExchangeEffectDate();
-        this.documentNo = dto.getDocumentNo();
         this.documentDate = dto.getDocumentDate();
         this.expiredDate = dto.getExpiredDate();
         this.totalAmount = dto.getTotalAmount();
@@ -185,14 +182,6 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
         this.setStatus(status);
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
-    }
-
-    public static GrnHeaderDTO toDTO(GrnHeader entity) {
-        return MapperUtils.map(entity, new GrnHeaderDTO());
-    }
-
-    public static List<GrnHeaderDTO> toDTOs(List<GrnHeader> entities) {
-        return entities.stream().map(GrnHeader::toDTO).collect(Collectors.toList());
     }
 
 }

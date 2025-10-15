@@ -71,12 +71,13 @@ public class GrnTransactionDTO extends XDPBaseDTO {
 
     String description;
 
-    public GrnTransactionDTO(Long id, Long grnHeaderId, String grnHeaderCode, Long poHeaderId, String poHeaderCode, Long poTransactionId,
+    public GrnTransactionDTO(Long id, String code, Long grnHeaderId, String grnHeaderCode, Long poHeaderId, String poHeaderCode, Long poTransactionId,
                              Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
                              String location, Double poQuantity, Double poQuantityReceived, Double quantity, BigDecimal unitCost, BigDecimal totalAmount,
                              Long companyId, Date createDate, String createBy, Date modifiedDate,
                              String updateBy, Long version, Integer status) {
         this.id = id;
+        this.code = code;
         this.grnHeaderId = grnHeaderId;
         this.grnHeaderCode = grnHeaderCode;
         this.poHeaderId = poHeaderId;

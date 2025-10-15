@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
@@ -45,10 +46,32 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
     public List<GrnTransactionDTO> getByHeaderCode(Long cid, String uid, String headerCode) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .pathSegment("purchasing/grn/item", "header", String.valueOf(headerCode))
+                .pathSegment("purchasing/grn/item", "header", headerCode)
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
+    public GrnTransactionDTO getByCode(Long cid, String uid, String code) {
+        String URI = UriComponentsBuilder
+                .fromHttpUrl(this.scmPoServiceURL)
+                .pathSegment("purchasing/grn/item", code)
+                .toUriString();
+
+        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
+    public List<GrnTransactionDTO> getByCodes(Long cid, String uid, Set<String> codes) {
+        String URI = UriComponentsBuilder
+                .fromHttpUrl(this.scmPoServiceURL)
+                .path("/purchasing/grn/item/get-by-codes")
+                .toUriString();
+
+        return exchange(URI, HttpMethod.POST, codes, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
                 }, false
         );
     }

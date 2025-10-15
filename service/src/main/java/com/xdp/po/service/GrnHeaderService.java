@@ -43,7 +43,7 @@ public class GrnHeaderService {
     final WorkflowService<GrnHeader> workflowService;
 
     @Transactional(readOnly = true)
-    public Page<GrnHeader> search(RequestContext context, GrnHeaderSearch search, Pageable pageable) {
+    public Page<GrnHeaderDTO> search(RequestContext context, GrnHeaderSearch search, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
@@ -58,7 +58,7 @@ public class GrnHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<GrnHeader> searchForRef(RequestContext context, String keyword, Pageable pageable) {
+    public Page<GrnHeaderDTO> searchForRef(RequestContext context, String keyword, Pageable pageable) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         return repo.searchForRef(
                 context.getCompanyId(),
@@ -97,13 +97,19 @@ public class GrnHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<GrnHeader> getByCode(RequestContext context, String code) {
-        return repo.findByCompanyIdAndCode(context.getCompanyId(), code);
+    public GrnHeaderDTO getByCode(RequestContext context, String code) {
+        return repo.getByCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(GrnHeader.class, code));
     }
 
     @Transactional(readOnly = true)
     public Stream<GrnHeader> getByIds(RequestContext context, Set<Long> ids) {
         return repo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
+    }
+
+    @Transactional(readOnly = true)
+    public Stream<GrnHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
+        return repo.getByCodes(context.getCompanyId(), codes);
     }
 
     @Transactional

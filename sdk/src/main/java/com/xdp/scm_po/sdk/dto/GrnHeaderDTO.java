@@ -7,6 +7,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.Map;
 
@@ -22,20 +23,17 @@ public class GrnHeaderDTO extends XDPBaseDTO {
     // Ma giao dich (La so chung tu)
     String code;
 
+    String name;
+
+    // Loai IN/OUT
+    String type;
+
     String refCode;
 
     String refType;
 
     // Ma loai giao dich (Lay tu Category loai giao dich)
     String transCode;
-
-    String transaction;
-
-    // Loai IN/OUT
-    String type;
-
-    // Ky hach toan
-    String period;
 
     // Ngay giao dich
     @Temporal(TemporalType.TIMESTAMP)
@@ -45,6 +43,11 @@ public class GrnHeaderDTO extends XDPBaseDTO {
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date transDate;
+
+    // Ky hach toan
+    String period;
+
+    String transaction;
 
     // Loai tien te
     String currency;
@@ -63,9 +66,6 @@ public class GrnHeaderDTO extends XDPBaseDTO {
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date exchangeEffectDate;
-
-    // So chung tu
-    String documentNo;
 
     // Ngay chung tu
     @Temporal(TemporalType.TIMESTAMP)
@@ -86,7 +86,7 @@ public class GrnHeaderDTO extends XDPBaseDTO {
     Date expiredDate;
 
     // Tong gia von hang hoa
-    Double totalAmount;
+    BigDecimal totalAmount;
 
     Map<String, Object> description;
 
@@ -96,5 +96,35 @@ public class GrnHeaderDTO extends XDPBaseDTO {
     Long processInstanceId;
 
     String state;
+
+    public GrnHeaderDTO(
+            Long id, String code, String name, String type, String refCode, String refType, String transCode,
+            String period, String transaction, String currency, String exchangeType, Double exchangeRate,
+            Date exchangeEffectDate, Date documentDate, Date expiredDate, BigDecimal totalAmount,
+            String responsibleId, Long processInstanceId, String state,
+            Long companyId, Date createDate, String createBy, Date modifiedDate,
+            String updateBy, Long version, Integer status
+    ) {
+        this.id = id;
+        this.code = code;
+        this.name = name;
+        this.type = type;
+        this.refCode = refCode;
+        this.refType = refType;
+        this.transCode = transCode;
+        this.period = period;
+        this.transaction = transaction;
+        this.currency = currency;
+        this.exchangeType = exchangeType;
+        this.exchangeRate = exchangeRate;
+        this.exchangeEffectDate = exchangeEffectDate;
+        this.documentDate = documentDate;
+        this.expiredDate = expiredDate;
+        this.totalAmount = totalAmount;
+        this.responsibleId = responsibleId;
+        this.processInstanceId = processInstanceId;
+        this.state = state;
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
 
 }

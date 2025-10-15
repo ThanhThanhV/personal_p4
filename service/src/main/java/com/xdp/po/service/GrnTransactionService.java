@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.xdp.po.utils.ApplicationConstants.*;
 
@@ -137,6 +138,7 @@ public class GrnTransactionService {
             if (ObjectUtils.isEmpty(dto.getId())) {
                 dto.setPoHeaderId(poHeader.getId());
                 dto.setPoHeaderCode(poHeader.getCode());
+                dto.setCode(generateCode(context, grnHeader));
                 processEntities.add(GrnTransaction.create(context, grnHeader, dto));
             } else {
                 GrnTransaction existing = existingByMap.get(dto.getId());
@@ -203,6 +205,17 @@ public class GrnTransactionService {
     public GrnTransaction getById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(GrnTransaction.class, id));
+    }
+
+    @Transactional(readOnly = true)
+    public GrnTransactionDTO getByCode(RequestContext context, String code) {
+        return repo.getByCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(GrnTransaction.class, code));
+    }
+
+    @Transactional(readOnly = true)
+    public Stream<GrnTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
+        return repo.getByCodes(context.getCompanyId(), codes);
     }
 
     @Transactional(readOnly = true)
