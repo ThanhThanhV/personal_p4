@@ -9,6 +9,7 @@ import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -94,12 +95,12 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BasePrTransaction> findByIds(RequestContext context, Set<Long> ids) {
-        return repo.findByIds(context.getCompanyId(), ids);
+    public Stream<PrTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
+        return repo.getByIds(context.getCompanyId(), ids);
     }
 
     @Transactional(readOnly = true)
-    public Page<PrTransaction> search(RequestContext context, Long prHeaderId, Long itemId, Integer status, Pageable pageable) {
+    public Page<PrTransactionDTO> search(RequestContext context, Long prHeaderId, Long itemId, Integer status, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
                 prHeaderId,

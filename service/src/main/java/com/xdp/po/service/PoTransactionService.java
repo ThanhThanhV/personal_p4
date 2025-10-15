@@ -4,8 +4,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PoTransactionRequest;
-import com.xdp.po.dto.response.BasePrHeader;
-import com.xdp.po.dto.response.BasePrTransaction;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.model.GrnTransaction;
 import com.xdp.po.model.PoHeader;
@@ -18,6 +16,8 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
+import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -92,18 +92,18 @@ public class PoTransactionService {
                 .collect(Collectors.toMap(PoTransaction::getId, poTransaction -> poTransaction));
 
         // Lay du lieu PrHeader theo prHeaderIds
-        Map<Long, BasePrHeader> prHeaderByMap = prHeaderRepo.findByIds(context.getCompanyId(), prHeaderIds)
-                .collect(Collectors.toMap(BasePrHeader::getId, prHeader -> prHeader));
+        Map<Long, PrHeaderDTO> prHeaderDTOByMap = prHeaderRepo.getByIds(context.getCompanyId(), prHeaderIds)
+                .collect(Collectors.toMap(PrHeaderDTO::getId, header -> header));
 
         // Lay du lieu PrTransaction theo prTransactionIds
-        Map<Long, BasePrTransaction> prTransactionByMap = prTransactionRepo.findByIds(context.getCompanyId(), prTransactionIds)
-                .collect(Collectors.toMap(BasePrTransaction::getId, prTransaction -> prTransaction));
+        Map<Long, PrTransactionDTO> prTransactionDTOByMap = prTransactionRepo.getByIds(context.getCompanyId(), prTransactionIds)
+                .collect(Collectors.toMap(PrTransactionDTO::getId, transaction -> transaction));
 
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
         DTOs.forEach(dto -> {
-            ValidateUtils.checkExists(prHeaderByMap, dto.getPrHeaderId(), ApplicationConstants.ValidationCode.pr_header_not_found);
-            ValidateUtils.checkExists(prTransactionByMap, dto.getPrTransactionId(), ApplicationConstants.ValidationCode.pr_transaction_not_found);
+            ValidateUtils.checkExists(prHeaderDTOByMap, dto.getPrHeaderId(), ApplicationConstants.ValidationCode.pr_header_not_found);
+            ValidateUtils.checkExists(prTransactionDTOByMap, dto.getPrTransactionId(), ApplicationConstants.ValidationCode.pr_transaction_not_found);
 
             // Validate du lieu
             validate(dto);

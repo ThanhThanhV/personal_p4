@@ -1,7 +1,6 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.dto.response.BasePrTransaction;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import org.springframework.data.domain.Page;
@@ -10,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -22,18 +22,36 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     Stream<PrTransaction> findByCompanyIdAndPrHeaderId(Long cid, Long prHeaderId);
 
-    @Query("select pi from PrTransaction pi where pi.companyId = :companyId and pi.prHeaderId in :prHeaderIds")
+    @Query("SELECT prt FROM PrTransaction prt WHERE prt.companyId = :companyId AND prt.prHeaderId IN :prHeaderIds")
     List<PrTransaction> findByPrHeaderIds(@Param("companyId") Long companyId, @Param("prHeaderIds") Set<Long> prHeaderIds);
 
-    @Query("select new com.xdp.po.dto.response.BasePrTransaction(pi.id, pi.prHeaderId, pi.itemId, pi.unitBase, pi.unitCost, pi.quantity, pi.description, pi.status) " +
-            "from PrTransaction pi where pi.companyId = :cid and pi.id in :ids")
-    Stream<BasePrTransaction> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+                prt.id, prt.prHeaderId, prt.itemId, prt.itemName, prt.unitRequest, prt.unitBase,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount,
+                prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
+                prt.updateBy, prt.version, prt.status
+            )
+            FROM PrTransaction prt
+            WHERE prt.companyId = :cid
+              AND (prt.id IN (:ids))
+            """)
+    Stream<PrTransactionDTO> getByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
-    @Query("select pi from PrTransaction pi where pi.companyId = :companyId and " +
-            "(:prHeaderId is null or pi.prHeaderId = :prHeaderId) and " +
-            "(:itemId is null or pi.itemId = :itemId) and " +
-            "(:status is null or pi.status = :status)")
-    Page<PrTransaction> search(
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+                prt.id, prt.prHeaderId, prt.itemId, prt.itemName, prt.unitRequest, prt.unitBase,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount,
+                prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
+                prt.updateBy, prt.version, prt.status
+            )
+            FROM PrTransaction prt
+            WHERE prt.companyId = :companyId
+              AND (:prHeaderId IS NULL OR prt.prHeaderId = :prHeaderId)
+              AND (:itemId IS NULL OR prt.itemId = :itemId)
+              AND (:status IS NULL OR prt.status = :status)
+            """)
+    Page<PrTransactionDTO> search(
             @Param("companyId") Long companyId,
             @Param("prHeaderId") Long prHeaderId,
             @Param("itemId") Long itemId,
@@ -42,26 +60,36 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                pi.id, pi.prHeaderId, pi.itemId, pi.itemName, pi.unitRequest, pi.unitBase,
-                pi.unitCost, pi.quantity, pi.totalAmount, pi.baseAmount,
-                pi.companyId, pi.createDate, pi.createBy, pi.modifiedDate,
-                pi.updateBy, pi.version, pi.status
+                prt.id, prt.prHeaderId, prt.itemId, prt.itemName, prt.unitRequest, prt.unitBase,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount,
+                prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
+                prt.updateBy, prt.version, prt.status
             )
-            FROM PrTransaction pi
-            JOIN PrHeader ph ON pi.prHeaderId = ph.id
-            WHERE ph.companyId = :companyId
-              AND (-1L = :status OR ph.status = :status)
+            FROM PrTransaction prt
+            JOIN PrHeader prh ON prt.prHeaderId = prh.id
+            WHERE prt.companyId = :companyId
+              AND (-1L = :status OR prh.status = :status)
               AND (
-                LOWER(CONCAT(COALESCE(ph.code, ''), COALESCE(ph.name, ''), COALESCE(pi.itemName, '')))
+                LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, ''), COALESCE(prt.itemName, '')))
                 LIKE CONCAT('%', LOWER(:keyword), '%')
                 OR :keyword = '#'
               )
-              AND (:itemId = -1L OR pi.itemId = :itemId)
+              AND (:type = '#' OR prh.type = :type)
+              AND (:itemId = -1L OR prt.itemId = :itemId)
+              AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
+              AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+              AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
+              AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
             """)
     Page<PrTransactionDTO> searchBy(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
+            @Param("type") String type,
             @Param("itemId") Long itemId,
+            @Param("fromRequestDate") Date fromRequestDate,
+            @Param("toRequestDate") Date toRequestDate,
+            @Param("fromPromiseDate") Date fromPromiseDate,
+            @Param("toPromiseDate") Date toPromiseDate,
             @Param("status") Integer status,
             Pageable pageable
     );

@@ -5,8 +5,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
-import com.xdp.po.dto.response.BasePrHeader;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PurType;
@@ -94,23 +93,22 @@ public class PrHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BasePrHeader> findByIds(RequestContext context, Set<Long> ids) {
-        return repo.findByIds(context.getCompanyId(), ids);
-    }
-
-    @Transactional(readOnly = true)
     public Stream<PrHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
         return repo.getByIds(context.getCompanyId(), ids);
     }
 
     @Transactional(readOnly = true)
-    public Page<PrHeader> search(RequestContext context, BasicSearch search, Pageable pageable) {
+    public Page<PrHeader> search(RequestContext context, PrHeaderSearch search, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
                 search.getType(),
                 search.getCode(),
                 search.getName(),
+                search.getFromRequestDate(),
+                search.getToRequestDate(),
+                search.getFromPromiseDate(),
+                search.getToPromiseDate(),
                 search.getStatus(),
                 pageable
         );
@@ -125,7 +123,12 @@ public class PrHeaderService {
         Page<PrTransactionDTO> page = prTransactionRepo.searchBy(
                 context.getCompanyId(),
                 search.getKeyword(),
+                search.getType(),
                 search.getItemId(),
+                search.getFromRequestDate(),
+                search.getToRequestDate(),
+                search.getFromPromiseDate(),
+                search.getToPromiseDate(),
                 status,
                 pageable
         );
