@@ -2,10 +2,10 @@ package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
-import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import jakarta.persistence.*;
@@ -14,9 +14,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Entity
 @Setter
@@ -134,41 +132,54 @@ public class GrnTransaction extends PersistableEntity<Long> {
                 .build();
     }
 
-    public static GrnTransaction build(
-            RequestContext context,
-            GrnHeader header,
-            PoTransactionDTO poDTO,
-            String itemCode,
-            BigDecimal quantity,
-            BigDecimal unitCost,
-            BigDecimal totalAmount,
-            String code
-    ) {
+    public static GrnTransaction create(RequestContext context, GrnHeader grnHeader, GrnTransactionDTO dto, PoTransaction poTransaction) {
         Long id = SnowflakeId.getInstance().nextId();
         return GrnTransaction.builder()
                 .id(id)
-                .code(Optional.ofNullable(code).orElse(String.valueOf(id)))
-                .grnHeaderId(header.getId())
-                .grnHeaderCode(header.getCode())
-                .poHeaderId(poDTO.getPoHeaderId())
-                .poHeaderCode(poDTO.getPoHeaderCode())
-                .poTransactionId(poDTO.getId())
-                .itemId(poDTO.getItemId())
-                .itemCode(itemCode)
-                .unit(poDTO.getUnit())
-                .warehouseId(poDTO.getWarehouseId())
-                .siteId(poDTO.getSiteId())
-                .quantity(quantity.doubleValue())
-                .unitCost(unitCost)
-                .totalAmount(totalAmount)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .grnHeaderId(grnHeader.getId())
+                .grnHeaderCode(grnHeader.getCode())
+                .poHeaderId(dto.getPoHeaderId())
+                .poHeaderCode(dto.getPoHeaderCode())
+                .poTransactionId(Optional.ofNullable(dto.getPoTransactionId()).orElse(poTransaction.getId()))
+                .itemId(Optional.ofNullable(dto.getItemId()).orElse(poTransaction.getItemId()))
+                .itemName(Optional.ofNullable(dto.getItemName()).orElse(poTransaction.getItemName()))
+                .siteId(Optional.ofNullable(dto.getSiteId()).orElse(poTransaction.getSiteId()))
+                .warehouseId(Optional.ofNullable(dto.getWarehouseId()).orElse(poTransaction.getWarehouseId()))
+                .unit(Optional.ofNullable(dto.getUnit()).orElse(poTransaction.getUnit()))
+                .location(dto.getLocation())
+                .quantity(Optional.ofNullable(dto.getQuantity()).orElse(poTransaction.getQuantity()))
+                .unitCost(dto.getUnitCost())
+                .totalAmount(dto.getTotalAmount())
+                .description(dto.getDescription())
                 .companyId(context.getCompanyId())
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
-                .status(poDTO.getStatus())
-                .version(0L)
-                .isNew(true)
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.ENTITY_ACTIVE)
+                .build();
+    }
+
+    public static GrnTransactionDTO create(RequestContext context, PoTransactionDTO poTransactionDTO) {
+        return GrnTransactionDTO.builder()
+                .poHeaderId(poTransactionDTO.getPoHeaderId())
+                .poTransactionId(poTransactionDTO.getId())
+                .itemId(poTransactionDTO.getItemId())
+                .itemName(poTransactionDTO.getItemName())
+                .siteId(poTransactionDTO.getSiteId())
+                .warehouseId(poTransactionDTO.getWarehouseId())
+                .unit(poTransactionDTO.getUnit())
+                .quantity(poTransactionDTO.getQuantity())
+                .unitCost(poTransactionDTO.getUnitCost())
+                .totalAmount(poTransactionDTO.getTotalAmount())
+                .key(StringUtils.buildMultiKey(poTransactionDTO.getPoHeaderId(), poTransactionDTO.getId()))
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.ENTITY_ACTIVE)
                 .build();
     }
 
@@ -190,14 +201,6 @@ public class GrnTransaction extends PersistableEntity<Long> {
         // Audit
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
-    }
-
-    public static PoTransactionDTO toDTO(GrnTransaction entity) {
-        return MapperUtils.map(entity, new PoTransactionDTO());
-    }
-
-    public static List<PoTransactionDTO> toDTOs(List<GrnTransaction> entities) {
-        return entities.stream().map(GrnTransaction::toDTO).collect(Collectors.toList());
     }
 
 }

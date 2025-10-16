@@ -13,6 +13,7 @@ import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
@@ -63,18 +64,22 @@ public class PoTransactionService {
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(poHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+            throw new BusinessException(ValidationCode.not_support_state);
         }
 
         Set<Long> deleteIds = request.getDeleteIds();
         List<PoTransactionDTO> DTOs = request.getTransactions();
 
-        if (ObjectUtils.isEmpty(DTOs)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        if (ObjectUtils.isEmpty(DTOs) && ObjectUtils.isEmpty(deleteIds)) {
+            throw new BusinessException(ValidationCode.request_required);
         }
 
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
             repo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
+        }
+
+        if (ObjectUtils.isEmpty(DTOs)) {
+            return Collections.emptyList();
         }
 
         List<PoTransaction> processEntities = new ArrayList<>();
@@ -102,8 +107,8 @@ public class PoTransactionService {
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
         DTOs.forEach(dto -> {
-            ValidateUtils.checkExists(prHeaderDTOByMap, dto.getPrHeaderId(), ApplicationConstants.ValidationCode.pr_header_not_found);
-            ValidateUtils.checkExists(prTransactionDTOByMap, dto.getPrTransactionId(), ApplicationConstants.ValidationCode.pr_transaction_not_found);
+            ValidateUtils.checkExists(prHeaderDTOByMap, dto.getPrHeaderId(), ValidationCode.pr_header_not_found);
+            ValidateUtils.checkExists(prTransactionDTOByMap, dto.getPrTransactionId(), ValidationCode.pr_transaction_not_found);
 
             // Validate du lieu
             validate(dto);
@@ -113,7 +118,7 @@ public class PoTransactionService {
             } else {
                 PoTransaction existing = existingByMap.get(dto.getId());
                 if (ObjectUtils.isEmpty(existing)) {
-                    throw new BusinessException(ApplicationConstants.ValidationCode.not_found);
+                    throw new BusinessException(ValidationCode.not_found);
                 }
                 existing.update(context, dto);
                 processEntities.add(existing);
@@ -147,7 +152,7 @@ public class PoTransactionService {
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(poHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+            throw new BusinessException(ValidationCode.not_support_state);
         }
 
         repo.delete(entity);
@@ -161,7 +166,7 @@ public class PoTransactionService {
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByPoHeaderId(RequestContext context, Long poHeaderId) {
-        return repo.getPoTransactionBy(context.getCompanyId(), poHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        return repo.getPoTransactionDTOsBy(context.getCompanyId(), poHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
     }
 
     @Transactional(readOnly = true)
@@ -211,7 +216,7 @@ public class PoTransactionService {
         entity.setQuantityReceived(totalReceived);
 
         if (entity.getQuantity() < entity.getQuantityReceived()) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_check_exceed_received_quantity);
+            throw new BusinessException(ValidationCode.po_transaction_check_exceed_received_quantity);
         }
 
         repo.save(entity);
@@ -219,19 +224,19 @@ public class PoTransactionService {
 
     private void validate(PoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_item_id);
+            throw new BusinessException(ValidationCode.po_transaction_not_blank_item_id);
         }
         if (ObjectUtils.isEmpty(dto.getSiteId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_site_id);
+            throw new BusinessException(ValidationCode.po_transaction_not_blank_site_id);
         }
         if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_warehouse_id);
+            throw new BusinessException(ValidationCode.po_transaction_not_blank_warehouse_id);
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_unit);
+            throw new BusinessException(ValidationCode.po_transaction_not_blank_unit);
         }
         if (ObjectUtils.isEmpty(dto.getQuantity())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_quantity);
+            throw new BusinessException(ValidationCode.po_transaction_not_blank_quantity);
         }
     }
 

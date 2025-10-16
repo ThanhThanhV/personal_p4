@@ -100,6 +100,30 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum Symbol {
+        SLASH("/", "slash"),
+        COLON(":", "colon"),
+        DOT(".", "dot"),
+        COMMA(",", "comma"),
+        HASHTAG("#", "hashtag");
+
+        private final String value;
+        private final String name;
+
+        Symbol(String value, String name) {
+            this.value = value;
+            this.name = name;
+        }
+
+        public static Symbol fromValue(String value) {
+            for (Symbol s : values()) {
+                if (s.value.equals(value)) return s;
+            }
+            throw new IllegalArgumentException("Không tìm thấy Symbol cho giá trị: " + value);
+        }
+    }
+
+    @Getter
     public enum EntityType {
         pr_header("pr_header"), // Phieu nhap Yeu cau mua hang
         pr_transaction("pr_transaction"), // Giao dich Yeu cau mua hang
@@ -326,7 +350,6 @@ public class ApplicationConstants extends Constants {
         delivery_terms_not_found("3031", "delivery_terms_not_found", "delivery_terms_not_found"),
 
         ;
-
 
         String code;
         String title;

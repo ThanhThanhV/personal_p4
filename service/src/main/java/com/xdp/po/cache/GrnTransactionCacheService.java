@@ -81,7 +81,7 @@ public class GrnTransactionCacheService {
             Set<Long> transactionIds = request.getTransactionIds();
 
             List<GrnTransactionDTO> byHeaderDTOs = repo
-                    .getGrnTransactionBy(context.getCompanyId(), -1L, Set.of(-1L), headerIds, -1)
+                    .getGrnTransactionDTOsBy(context.getCompanyId(), -1L, Set.of(-1L), headerIds, -1)
                     .toList();
 
             List<GrnTransactionDTO> byTransactionDTOs;
@@ -103,14 +103,14 @@ public class GrnTransactionCacheService {
 
                 List<GrnTransactionDTO> missingDTOs = missingIds.isEmpty()
                         ? List.of()
-                        : repo.getGrnTransactionBy(context.getCompanyId(), -1L, missingIds, Set.of(-1L), -1).toList();
+                        : repo.getGrnTransactionDTOsBy(context.getCompanyId(), -1L, missingIds, Set.of(-1L), -1).toList();
 
                 byTransactionDTOs = new ArrayList<>(foundDTOs);
                 byTransactionDTOs.addAll(missingDTOs);
             } else {
                 byTransactionDTOs = (transactionIds == null || transactionIds.isEmpty())
                         ? List.of()
-                        : repo.getGrnTransactionBy(context.getCompanyId(), -1L, transactionIds, Set.of(-1L), -1).toList();
+                        : repo.getGrnTransactionDTOsBy(context.getCompanyId(), -1L, transactionIds, Set.of(-1L), -1).toList();
             }
 
             // 3. Build response
