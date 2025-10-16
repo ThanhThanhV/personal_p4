@@ -16,6 +16,8 @@ import java.util.Date;
 // Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrnTransactionDTO extends XDPBaseDTO {
 
+    String type;
+
     String code;
 
     // ID phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.grn_header)
@@ -71,9 +73,12 @@ public class GrnTransactionDTO extends XDPBaseDTO {
 
     String description;
 
-    public GrnTransactionDTO(Long id, String code, Long grnHeaderId, String grnHeaderCode, Long poHeaderId, String poHeaderCode, Long poTransactionId,
-                             Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
-                             String location, Double poQuantity, Double poQuantityReceived, Double quantity, BigDecimal unitCost, BigDecimal totalAmount,
+    String key;
+
+    public GrnTransactionDTO(Long id, String code, Long grnHeaderId, String grnHeaderCode, Long poHeaderId, String poHeaderCode,
+                             Long poTransactionId, Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
+                             String unit, String location, Double poQuantity, Double poQuantityReceived, Double quantity,
+                             BigDecimal unitCost, BigDecimal totalAmount, String description,
                              Long companyId, Date createDate, String createBy, Date modifiedDate,
                              String updateBy, Long version, Integer status) {
         this.id = id;
@@ -95,6 +100,7 @@ public class GrnTransactionDTO extends XDPBaseDTO {
         this.quantity = quantity;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
+        this.description = description;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 

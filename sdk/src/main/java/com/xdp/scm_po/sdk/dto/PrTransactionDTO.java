@@ -36,10 +36,10 @@ public class PrTransactionDTO extends XDPBaseDTO {
     // Tong tien ban te = totalAmount * exchangeRate
     Double baseAmount;
 
-    Map<String, Object> description;
+    String description;
 
     public PrTransactionDTO(Long id, Long prHeaderId, Long itemId, String itemName, String unitRequest, String unitBase,
-                            Double unitCost, Double quantity, Double totalAmount, Double baseAmount,
+                            Double unitCost, Double quantity, Double totalAmount, Double baseAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -52,6 +52,7 @@ public class PrTransactionDTO extends XDPBaseDTO {
         this.quantity = quantity;
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;
+        this.description = description;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 

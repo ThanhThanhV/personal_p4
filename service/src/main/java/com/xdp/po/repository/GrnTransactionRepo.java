@@ -20,8 +20,8 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
                 grnt.id, grnt.code, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poHeaderCode, grnt.poTransactionId,
-                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit,
-                grnt.location, pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount,
+                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit, grnt.location,
+                pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount, grnt.description,
                 grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,
                 grnt.updateBy, grnt.version, grnt.status
             )
@@ -66,8 +66,8 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
                 grnt.id, grnt.code, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poHeaderCode, grnt.poTransactionId,
-                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit,
-                grnt.location, pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount,
+                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit, grnt.location,
+                pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount, grnt.description,
                 grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,
                 grnt.updateBy, grnt.version, grnt.status
             )
@@ -85,8 +85,8 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
                 grnt.id, grnt.code, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poHeaderCode, grnt.poTransactionId,
-                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit,
-                grnt.location, pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount,
+                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit, grnt.location,
+                pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount, grnt.description,
                 grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,
                 grnt.updateBy, grnt.version, grnt.status
             )
@@ -104,8 +104,8 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
                 grnt.id, grnt.code, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poHeaderCode, grnt.poTransactionId,
-                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit,
-                grnt.location, pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount,
+                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit, grnt.location,
+                pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount, grnt.description,
                 grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,
                 grnt.updateBy, grnt.version, grnt.status
             )
@@ -115,7 +115,7 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
               AND (grnt.grnHeaderCode = :grnHeaderCode)
               AND (-1 = :status OR grnt.status = :status)
             """)
-    Stream<GrnTransactionDTO> getGrnTransactionBy(
+    Stream<GrnTransactionDTO> getGrnTransactionDTOsBy(
             @Param("cid") Long cid,
             @Param("grnHeaderCode") String grnHeaderCode,
             @Param("status") Integer status
@@ -124,8 +124,8 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
                 grnt.id, grnt.code, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poHeaderCode, grnt.poTransactionId,
-                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit,
-                grnt.location, pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount,
+                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit, grnt.location,
+                pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount, grnt.description,
                 grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,
                 grnt.updateBy, grnt.version, grnt.status
             )
@@ -137,7 +137,7 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
               AND (-1 IN :grnHeaderIds OR grnt.grnHeaderId IN :grnHeaderIds)
               AND (-1 = :status OR grnt.status = :status)
             """)
-    Stream<GrnTransactionDTO> getGrnTransactionBy(
+    Stream<GrnTransactionDTO> getGrnTransactionDTOsBy(
             @Param("cid") Long cid,
             @Param("grnHeaderId") Long grnHeaderId,
             @Param("ids") Set<Long> ids,
@@ -146,21 +146,21 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
     );
 
     @Query("""
-                SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
-                    grnt.id, grnt.code, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poHeaderCode, grnt.poTransactionId,
-                    grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit,
-                    grnt.location, pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount,
-                    grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,
-                    grnt.updateBy, grnt.version, grnt.status
-                )
-                FROM GrnTransaction grnt
-                JOIN GrnHeader grnh ON grnh.id = grnt.grnHeaderId
-                LEFT JOIN PoTransaction pot ON grnt.poTransactionId = pot.id
-                WHERE grnt.companyId = :cid
-                  AND grnt.poTransactionId IN :poTransactionIds
-                  AND grnh.status NOT IN (0, 3, 4)
+            SELECT NEW com.xdp.scm_po.sdk.dto.GrnTransactionDTO(
+                grnt.id, grnt.code, grnt.grnHeaderId, grnt.grnHeaderCode, grnt.poHeaderId, grnt.poHeaderCode, grnt.poTransactionId,
+                grnt.itemId, grnt.itemCode, grnt.itemName, grnt.siteId, grnt.warehouseId, grnt.unit, grnt.location,
+                pot.quantity, pot.quantityReceived, grnt.quantity, grnt.unitCost, grnt.totalAmount, grnt.description,
+                grnt.companyId, grnt.createDate, grnt.createBy, grnt.modifiedDate,
+                grnt.updateBy, grnt.version, grnt.status
+            )
+            FROM GrnTransaction grnt
+            JOIN GrnHeader grnh ON grnh.id = grnt.grnHeaderId
+            LEFT JOIN PoTransaction pot ON grnt.poTransactionId = pot.id
+            WHERE grnt.companyId = :cid
+              AND grnt.poTransactionId IN :poTransactionIds
+              AND grnh.status NOT IN (0, 3, 4)
             """)
-    Stream<GrnTransactionDTO> getGrnTransactionBy(
+    Stream<GrnTransactionDTO> getGrnTransactionDTOsBy(
             @Param("cid") Long cid,
             @Param("poTransactionIds") Set<Long> poTransactionIds
     );
@@ -201,13 +201,11 @@ public interface GrnTransactionRepo extends BaseRepo<GrnTransaction, Long> {
                 JOIN GrnHeader grnh ON grnh.id = grnt.grnHeaderId
                 WHERE grnt.companyId = :cid
                   AND (grnt.poTransactionId IN :poTransactionIds)
-                  AND (-1 IN :ignoreIds OR grnt.id NOT IN (:ignoreIds))
                   AND (grnh.status NOT IN (0, 3, 4))
                 GROUP BY grnt.poTransactionId
             """)
     List<Object[]> sumQuantityReceivedByPoTransactionIds(
             @Param("cid") Long cid,
-            @Param("ignoreIds") Set<Long> ignoreIds,
             @Param("poTransactionIds") Set<Long> poTransactionIds
     );
 

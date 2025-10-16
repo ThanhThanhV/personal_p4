@@ -2,7 +2,6 @@ package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
-import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
@@ -13,8 +12,6 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Entity
 @Setter
@@ -132,14 +129,6 @@ public class PoTransaction extends PersistableEntity<Long> {
         // Audit
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
-    }
-
-    public static PoTransactionDTO toDTO(PoTransaction entity) {
-        return MapperUtils.map(entity, new PoTransactionDTO());
-    }
-
-    public static List<PoTransactionDTO> toDTOs(List<PoTransaction> entities) {
-        return entities.stream().map(PoTransaction::toDTO).collect(Collectors.toList());
     }
 
 }

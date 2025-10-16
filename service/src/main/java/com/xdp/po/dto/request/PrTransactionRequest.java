@@ -48,7 +48,6 @@ public class PrTransactionRequest {
         return 0.0;
     }
 
-
     public Double getBaseAmount(Double rate) {
         if (rate != null & rate != 0.0) {
             return getTotalAmount() * rate;

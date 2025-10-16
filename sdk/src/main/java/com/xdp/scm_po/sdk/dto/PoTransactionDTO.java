@@ -64,8 +64,8 @@ public class PoTransactionDTO extends XDPBaseDTO {
     String description;
 
     public PoTransactionDTO(Long id, Long poHeaderId, String poHeaderCode, String prCode, Long prHeaderId,
-                            Long prTransactionId, Long itemId, String itemName, Long siteId, Long warehouseId,
-                            String unit, Double quantity, Double quantityReceived, BigDecimal unitCost, BigDecimal totalAmount,
+                            Long prTransactionId, Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
+                            Double quantity, Double quantityReceived, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -84,6 +84,7 @@ public class PoTransactionDTO extends XDPBaseDTO {
         this.quantityRemain = (quantity != null ? quantity : 0.0) - (quantityReceived != null ? quantityReceived : 0.0);
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
+        this.description = description;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
