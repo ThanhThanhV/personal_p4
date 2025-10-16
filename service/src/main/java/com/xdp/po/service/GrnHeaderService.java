@@ -36,7 +36,6 @@ import static com.xdp.po.utils.ApplicationConstants.*;
 public class GrnHeaderService {
 
     final GrnHeaderRepo repo;
-    final GrnTransactionRepo grnTransactionRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
