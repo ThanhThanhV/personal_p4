@@ -48,7 +48,7 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
     Long id;
 
     // Ma giao dich (La so chung tu)
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false, length = 50)
     String code;
 
     String name;
