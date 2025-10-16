@@ -18,7 +18,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
              SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                pot.id, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
+                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
                 pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
@@ -67,7 +67,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                pot.id, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
+                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
                 pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
@@ -86,7 +86,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                pot.id, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
+                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
                 pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
@@ -109,7 +109,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                pot.id, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
+                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
                 pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status

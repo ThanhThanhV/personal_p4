@@ -81,6 +81,7 @@ public class ApplicationConstants extends Constants {
     @Getter
     public enum GenCodeType {
         TRANSCODE("TRANSCODE"),
+        PO_HEADER("PO_HEADER"),
         GRN_HEADER("GRN_HEADER");
 
         private final String value;
@@ -267,12 +268,16 @@ public class ApplicationConstants extends Constants {
         // PO Transaction
         po_transaction_not_found("6100", "po_transaction.validate.not_found", "po_transaction.validate.not_found"),
         po_transaction_not_blank_po_header_id("6201", "po_transaction.validate.not_blank.po_header_id", "po_transaction.validate.not_blank.po_header_id"),
-        po_transaction_not_blank_item_id("6202", "po_transaction.validate.not_blank.item_id", "po_transaction.validate.not_blank.item_id"),
-        po_transaction_not_blank_site_id("6203", "po_transaction.validate.not_blank.site_id", "po_transaction.validate.not_blank.site_id"),
-        po_transaction_not_blank_warehouse_id("6204", "po_transaction.validate.not_blank.site_id", "po_transaction.validate.not_blank.site_id"),
-        po_transaction_not_blank_unit("6205", "po_transaction.validate.not_blank.unit", "po_transaction.validate.not_blank.unit"),
-        po_transaction_not_blank_quantity("6206", "po_transaction.validate.not_blank.quantity", "po_transaction.validate.not_blank.quantity"),
-        po_transaction_check_exceed_received_quantity("6300", "po_transaction.validate.check_exceed.received_quantity", "po_transaction.validate.check_exceed.received_quantity"),
+        po_transaction_not_blank_pr_header_id("6202", "po_transaction.validate.not_blank.po_header_id", "po_transaction.validate.not_blank.po_header_id"),
+        po_transaction_not_blank_item_id("6203", "po_transaction.validate.not_blank.item_id", "po_transaction.validate.not_blank.item_id"),
+        po_transaction_not_blank_site_id("6204", "po_transaction.validate.not_blank.site_id", "po_transaction.validate.not_blank.site_id"),
+        po_transaction_not_blank_warehouse_id("6205", "po_transaction.validate.not_blank.warehouse_id", "po_transaction.validate.not_blank.warehouse_id"),
+        po_transaction_not_blank_unit("6206", "po_transaction.validate.not_blank.unit", "po_transaction.validate.not_blank.unit"),
+        po_transaction_not_blank_quantity("6207", "po_transaction.validate.not_blank.quantity", "po_transaction.validate.not_blank.quantity"),
+        po_transaction_not_change_po_header_id("6300", "po_transaction.validate.not_change.po_header_id", "po_transaction.validate.not_change.po_header_id"),
+        po_transaction_not_change_pr_header_id("6301", "po_transaction.validate.not_change.pr_header_id", "po_transaction.validate.not_change.pr_header_id"),
+        po_transaction_not_change_pr_transaction_id("6302", "po_transaction.validate.not_change.pr_transaction_id", "po_transaction.validate.not_change.pr_transaction_id"),
+        po_transaction_check_exceed_received_quantity("6400", "po_transaction.validate.check_exceed.received_quantity", "po_transaction.validate.check_exceed.received_quantity"),
         // GRN Header
         grn_header_not_found("7000", "grn_header.validate.not_found", "grn_header.validate.not_found"),
         grn_header_not_blank_transaction("7100", "grn_header.validate.not_blank.transaction", "grn_header.validate.not_blank.transaction"),

@@ -12,6 +12,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 @Entity
 @Setter
@@ -37,6 +38,9 @@ public class PoTransaction extends PersistableEntity<Long> {
 
     @Id
     Long id;
+
+    @Column(nullable = false, length = 50)
+    String code;
 
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     @Column(nullable = false)
@@ -87,8 +91,10 @@ public class PoTransaction extends PersistableEntity<Long> {
     String description;
 
     public static PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
         return PoTransaction.builder()
-                .id(SnowflakeId.getInstance().nextId())
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .poHeaderId(poHeaderId)
                 .prCode(dto.getPrCode())
                 .prHeaderId(dto.getPrHeaderId())
