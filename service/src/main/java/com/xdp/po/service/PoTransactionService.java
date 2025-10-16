@@ -8,10 +8,12 @@ import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.model.GrnTransaction;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
+import com.xdp.po.model.PrHeader;
 import com.xdp.po.repository.GrnTransactionRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.ValidateUtils;
@@ -37,16 +39,18 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PoTransactionService {
 
-    final PoTransactionRepo repo;
+    final PoTransactionRepo poTransactionRepo;
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
     final GrnTransactionRepo grnTransactionRepo;
 
+    final SupportService supportService;
+    final PrHeaderService prHeaderService;
     final PoHeaderService poHeaderService;
 
     @Transactional(readOnly = true)
     public Page<PoTransactionDTO> search(RequestContext context, PoTransactionSearch search, Pageable pageable) {
-        return repo.search(
+        return poTransactionRepo.search(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
                 search.getItemId(),
@@ -75,7 +79,7 @@ public class PoTransactionService {
         }
 
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
-            repo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
+            poTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
         }
 
         if (ObjectUtils.isEmpty(DTOs)) {
@@ -93,8 +97,8 @@ public class PoTransactionService {
         });
 
         // Lay du lieu cu de cap nhap
-        Map<Long, PoTransaction> existingByMap = repo.getPoTransactionBy(context.getCompanyId(), poHeaderId, deleteIds)
-                .collect(Collectors.toMap(PoTransaction::getId, poTransaction -> poTransaction));
+        Map<Long, PoTransaction> existingByMap = poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderId, deleteIds)
+                .collect(Collectors.toMap(PoTransaction::getId, transaction -> transaction));
 
         // Lay du lieu PrHeader theo prHeaderIds
         Map<Long, PrHeaderDTO> prHeaderDTOByMap = prHeaderRepo.getByIds(context.getCompanyId(), prHeaderIds)
@@ -125,24 +129,24 @@ public class PoTransactionService {
             }
         });
 
-        return repo.saveAll(processEntities);
+        return poTransactionRepo.saveAll(processEntities);
     }
 
     @Transactional
     public PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
-        validate(dto);
+        validate(context, null, dto);
         PoHeader poHeader = poHeaderService.getById(context, poHeaderId);
+        dto.setCode(generateCode(context, poHeader));
         PoTransaction entity = PoTransaction.create(context, poHeader.getId(), dto);
-        return repo.save(entity);
+        return poTransactionRepo.save(entity);
     }
 
     @Transactional
     public PoTransaction update(RequestContext context, Long id, PoTransactionDTO dto) {
-        validate(dto);
         PoTransaction entity = getById(context, id);
-        poHeaderService.getById(context, dto.getPrHeaderId());
+        validate(context, entity, dto);
         entity.update(context, dto);
-        return repo.save(entity);
+        return poTransactionRepo.save(entity);
     }
 
     @Transactional
@@ -155,23 +159,23 @@ public class PoTransactionService {
             throw new BusinessException(ValidationCode.not_support_state);
         }
 
-        repo.delete(entity);
+        poTransactionRepo.delete(entity);
     }
 
     @Transactional(readOnly = true)
     public PoTransaction getById(RequestContext context, Long id) {
-        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+        return poTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoTransaction.class, id));
     }
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByPoHeaderId(RequestContext context, Long poHeaderId) {
-        return repo.getPoTransactionDTOsBy(context.getCompanyId(), poHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        return poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), poHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
     }
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByPoHeaderCode(RequestContext context, String poHeaderCode) {
-        return repo.getPoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        return poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
     @Transactional
@@ -211,7 +215,7 @@ public class PoTransactionService {
             totalReceived += (quantity == null ? 0D : quantity);
         }
 
-        PoTransaction entity = repo.findByCompanyIdAndId(context.getCompanyId(), poTransactionId)
+        PoTransaction entity = poTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), poTransactionId)
                 .orElseThrow(() -> new EntityNotFoundException(PoTransaction.class, poTransactionId));
         entity.setQuantityReceived(totalReceived);
 
@@ -219,10 +223,46 @@ public class PoTransactionService {
             throw new BusinessException(ValidationCode.po_transaction_check_exceed_received_quantity);
         }
 
-        repo.save(entity);
+        poTransactionRepo.save(entity);
+    }
+
+    private void validate(RequestContext context, PoTransaction entity, PoTransactionDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getPrHeaderId())) {
+            throw new BusinessException(ValidationCode.po_transaction_not_blank_pr_header_id);
+        } else {
+            PrHeader header = prHeaderService.findById(context, dto.getPrHeaderId());
+            dto.setPrCode(header.getCode());
+        }
+
+        if (ObjectUtils.isNotEmpty(entity)) {
+            dto.setId(entity.getId());
+
+            if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
+                throw new BusinessException(ValidationCode.po_transaction_not_blank_po_header_id);
+            } else {
+                PoHeader header = poHeaderService.getById(context, dto.getPoHeaderId());
+                dto.setPoHeaderCode(header.getCode());
+            }
+
+            if (!Objects.equals(entity.getPoHeaderId(), dto.getPoHeaderId())) {
+                throw new BusinessException(ValidationCode.po_transaction_not_change_po_header_id);
+            }
+            if (!Objects.equals(entity.getPrHeaderId(), dto.getPrHeaderId())) {
+                throw new BusinessException(ValidationCode.po_transaction_not_change_pr_header_id);
+            }
+            if (!Objects.equals(entity.getPrTransactionId(), dto.getPrTransactionId())) {
+                throw new BusinessException(ValidationCode.po_transaction_not_change_pr_transaction_id);
+            }
+        }
+
+        validateBase(dto);
     }
 
     private void validate(PoTransactionDTO dto) {
+        validateBase(dto);
+    }
+
+    private void validateBase(PoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
             throw new BusinessException(ValidationCode.po_transaction_not_blank_item_id);
         }
@@ -238,6 +278,14 @@ public class PoTransactionService {
         if (ObjectUtils.isEmpty(dto.getQuantity())) {
             throw new BusinessException(ValidationCode.po_transaction_not_blank_quantity);
         }
+    }
+
+    public String generateCode(RequestContext context, PoHeader header) {
+        return supportService.generateCode(
+                context,
+                ApplicationConstants.EntityType.po_transaction,
+                Map.of(ApplicationConstants.GenCodeType.PO_HEADER.getValue(), header.getCode())
+        );
     }
 
 }

@@ -16,6 +16,8 @@ import java.util.Date;
 // Hang hoa trong Chi tiet don dat hang
 public class PoTransactionDTO extends XDPBaseDTO {
 
+    String code;
+
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     Long poHeaderId;
 
@@ -63,12 +65,13 @@ public class PoTransactionDTO extends XDPBaseDTO {
 
     String description;
 
-    public PoTransactionDTO(Long id, Long poHeaderId, String poHeaderCode, String prCode, Long prHeaderId,
+    public PoTransactionDTO(Long id, String code, Long poHeaderId, String poHeaderCode, String prCode, Long prHeaderId,
                             Long prTransactionId, Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
                             Double quantity, Double quantityReceived, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
+        this.code = code;
         this.poHeaderId = poHeaderId;
         this.poHeaderCode = poHeaderCode;
         this.prCode = prCode;
