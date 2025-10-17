@@ -7,7 +7,7 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_po.sdk.dto.GrnHeaderDTO;
+import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
@@ -26,15 +26,15 @@ import java.util.Optional;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-        name = "grn_header",
+        name = "gr_header",
         indexes = {
-                @Index(name = "grn_header_unique", columnList = "companyId, code", unique = true),
-                @Index(name = "grn_header_idx_type", columnList = "companyId, type"),
-                @Index(name = "grn_header_idx_ref", columnList = "companyId, refCode, refType"),
-                @Index(name = "grn_header_idx_document_date", columnList = "companyId, documentDate"),
-                @Index(name = "grn_header_idx_trans_date", columnList = "companyId, transDate"),
-                @Index(name = "grn_header_idx_trans_code", columnList = "companyId, transCode"),
-                @Index(name = "grn_header_idx_status", columnList = "companyId, status"),
+                @Index(name = "gr_header_unique", columnList = "companyId, code", unique = true),
+                @Index(name = "gr_header_idx_type", columnList = "companyId, type"),
+                @Index(name = "gr_header_idx_ref", columnList = "companyId, refCode, refType"),
+                @Index(name = "gr_header_idx_document_date", columnList = "companyId, documentDate"),
+                @Index(name = "gr_header_idx_trans_date", columnList = "companyId, transDate"),
+                @Index(name = "gr_header_idx_trans_code", columnList = "companyId, transCode"),
+                @Index(name = "gr_header_idx_status", columnList = "companyId, status"),
         }
 )
 @IdClass(Identity.class)
@@ -42,7 +42,7 @@ import java.util.Optional;
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Phieu nhap kho tu PO (Goods Receipt Header)
-public class GrnHeader extends PersistableEntity<Long> implements WorkflowProcess {
+public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess {
 
     @Id
     Long id;
@@ -91,18 +91,30 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
 
     // Ngay hieu luc ty gia
     @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     Date exchangeEffectDate;
 
     // Ngay chung tu
     @Column(nullable = false)
     @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     Date documentDate;
 
     // Ngay het han giao dich
     @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     Date expiredDate;
 
     // Tong gia von hang hoa
@@ -122,9 +134,9 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
     @Column(name = "state")
     String state;
 
-    public static GrnHeader of(RequestContext context, GrnHeaderDTO dto) {
+    public static GrHeader of(RequestContext context, GrHeaderDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
-        return GrnHeader.builder()
+        return GrHeader.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .name(dto.getName())
@@ -155,7 +167,7 @@ public class GrnHeader extends PersistableEntity<Long> implements WorkflowProces
                 .build();
     }
 
-    public void update(RequestContext context, GrnHeaderDTO dto) {
+    public void update(RequestContext context, GrHeaderDTO dto) {
         this.code = dto.getCode();
         this.name = dto.getName();
         this.refCode = dto.getRefCode();

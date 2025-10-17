@@ -15,7 +15,7 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class GrnHeaderSearch extends BasicSearch {
+public class GrHeaderSearch extends BasicSearch {
 
     @Builder.Default
     String transCode = "#";

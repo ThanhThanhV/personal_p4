@@ -14,7 +14,7 @@ import java.util.Set;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Thong tin Nhap kho tu PO
-public class GrnRequest {
+public class GrRequest {
 
     // Danh sach Header ID
     @Builder.Default

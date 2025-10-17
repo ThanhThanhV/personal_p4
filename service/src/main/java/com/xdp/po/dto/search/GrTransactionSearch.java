@@ -8,9 +8,9 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class GrnTransactionSearch extends BasicSearch {
+public class GrTransactionSearch extends BasicSearch {
 
-    Long grnHeaderId;
+    Long grHeaderId;
 
     @Builder.Default
     Long itemId = -1L;
