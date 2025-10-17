@@ -18,7 +18,7 @@ import java.util.Map;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Phieu nhap kho tu PO (Goods Receipt Header)
-public class GrnHeaderDTO extends XDPBaseDTO {
+public class GrHeaderDTO extends XDPBaseDTO {
 
     // Ma giao dich (La so chung tu)
     String code;
@@ -97,7 +97,7 @@ public class GrnHeaderDTO extends XDPBaseDTO {
 
     String state;
 
-    public GrnHeaderDTO(
+    public GrHeaderDTO(
             Long id, String code, String name, String type, String refCode, String refType, String transCode,
             String period, String transaction, String currency, String exchangeType, Double exchangeRate,
             Date exchangeEffectDate, Date documentDate, Date expiredDate, BigDecimal totalAmount,

@@ -1,6 +1,6 @@
 package com.xdp.scm_po.sdk.dto.response;
 
-import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
+import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -15,12 +15,12 @@ import java.util.List;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Thong tin Nhap kho tu PO
-public class GrnResponse {
+public class GrResponse {
 
     @Builder.Default
-    List<GrnTransactionDTO> listByHeaderIds = new ArrayList<>();
+    List<GrTransactionDTO> listByHeaderIds = new ArrayList<>();
 
     @Builder.Default
-    List<GrnTransactionDTO> listByTransactionIds = new ArrayList<>();
+    List<GrTransactionDTO> listByTransactionIds = new ArrayList<>();
 
 }

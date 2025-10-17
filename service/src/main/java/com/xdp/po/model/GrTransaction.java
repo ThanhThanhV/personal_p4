@@ -6,7 +6,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
+import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import jakarta.persistence.*;
 import lombok.*;
@@ -23,12 +23,13 @@ import java.util.Optional;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-        name = "grn_transaction",
+        name = "gr_transaction",
         indexes = {
-                @Index(name = "grn_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "grn_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
-                @Index(name = "grn_transaction_idx_grn_header", columnList = "companyId, grnHeaderId, grnHeaderCode"),
-                @Index(name = "grn_transaction_idx_po_header", columnList = "companyId, poHeaderId, poTransactionId"),
+                @Index(name = "gr_transaction_idx_code", columnList = "companyId, code"),
+                @Index(name = "gr_transaction_idx_status", columnList = "companyId, status"),
+                @Index(name = "gr_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
+                @Index(name = "gr_transaction_idx_gr_header", columnList = "companyId, grHeaderId, grHeaderCode"),
+                @Index(name = "gr_transaction_idx_po_header", columnList = "companyId, poHeaderId, poTransactionId"),
         }
 )
 @IdClass(Identity.class)
@@ -36,7 +37,7 @@ import java.util.Optional;
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
-public class GrnTransaction extends PersistableEntity<Long> {
+public class GrTransaction extends PersistableEntity<Long> {
 
     @Id
     Long id;
@@ -44,12 +45,12 @@ public class GrnTransaction extends PersistableEntity<Long> {
     @Column(nullable = false, length = 50)
     String code;
 
-    // ID phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.grn_header)
+    // ID phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.gr_header)
     @Column(nullable = false)
-    Long grnHeaderId;
+    Long grHeaderId;
 
-    // Ma phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.grn_header)
-    String grnHeaderCode;
+    // Ma phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.gr_header)
+    String grHeaderCode;
 
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     @Column(nullable = false)
@@ -102,13 +103,13 @@ public class GrnTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
-    public static GrnTransaction create(RequestContext context, GrnHeader grnHeader, GrnTransactionDTO dto) {
+    public static GrTransaction create(RequestContext context, GrHeader grHeader, GrTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
-        return GrnTransaction.builder()
+        return GrTransaction.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .grnHeaderId(grnHeader.getId())
-                .grnHeaderCode(grnHeader.getCode())
+                .grHeaderId(grHeader.getId())
+                .grHeaderCode(grHeader.getCode())
                 .poHeaderId(dto.getPoHeaderId())
                 .poHeaderCode(dto.getPoHeaderCode())
                 .poTransactionId(dto.getPoTransactionId())
@@ -132,13 +133,13 @@ public class GrnTransaction extends PersistableEntity<Long> {
                 .build();
     }
 
-    public static GrnTransaction create(RequestContext context, GrnHeader grnHeader, GrnTransactionDTO dto, PoTransaction poTransaction) {
+    public static GrTransaction create(RequestContext context, GrHeader grHeader, GrTransactionDTO dto, PoTransaction poTransaction) {
         Long id = SnowflakeId.getInstance().nextId();
-        return GrnTransaction.builder()
+        return GrTransaction.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .grnHeaderId(grnHeader.getId())
-                .grnHeaderCode(grnHeader.getCode())
+                .grHeaderId(grHeader.getId())
+                .grHeaderCode(grHeader.getCode())
                 .poHeaderId(dto.getPoHeaderId())
                 .poHeaderCode(dto.getPoHeaderCode())
                 .poTransactionId(Optional.ofNullable(dto.getPoTransactionId()).orElse(poTransaction.getId()))
@@ -161,8 +162,8 @@ public class GrnTransaction extends PersistableEntity<Long> {
                 .build();
     }
 
-    public static GrnTransactionDTO create(RequestContext context, PoTransactionDTO poTransactionDTO) {
-        return GrnTransactionDTO.builder()
+    public static GrTransactionDTO create(RequestContext context, PoTransactionDTO poTransactionDTO) {
+        return GrTransactionDTO.builder()
                 .poHeaderId(poTransactionDTO.getPoHeaderId())
                 .poTransactionId(poTransactionDTO.getId())
                 .itemId(poTransactionDTO.getItemId())
@@ -183,7 +184,7 @@ public class GrnTransaction extends PersistableEntity<Long> {
                 .build();
     }
 
-    public void update(RequestContext context, GrnTransactionDTO dto) {
+    public void update(RequestContext context, GrTransactionDTO dto) {
         this.setPoHeaderId(dto.getPoHeaderId());
         this.setPoTransactionId(dto.getPoTransactionId());
         this.setItemId(dto.getItemId());

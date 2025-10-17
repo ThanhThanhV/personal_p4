@@ -3,13 +3,13 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.service.PrHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/purchasing/pr")
+@RequestMapping("/pr-header")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "PrHeaderController", description = "Pr Header Controller")
@@ -38,7 +38,7 @@ public class PrHeaderController {
     public ResponseEntity<?> create(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @Valid @RequestBody PrHeaderRequest request
+            @Parameter(description = "Payload Request") @Valid @RequestBody PrHeaderDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(prHeaderService.create(RequestContext.of(cid, uid), request));
@@ -54,7 +54,7 @@ public class PrHeaderController {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id,
-            @Parameter(description = "Payload Request") @Valid @RequestBody PrHeaderRequest request
+            @Parameter(description = "Payload Request") @Valid @RequestBody PrHeaderDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(prHeaderService.update(RequestContext.of(cid, uid), id, request));

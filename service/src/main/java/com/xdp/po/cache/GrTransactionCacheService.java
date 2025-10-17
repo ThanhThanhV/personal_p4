@@ -2,10 +2,10 @@ package com.xdp.po.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.repository.GrnTransactionRepo;
-import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.GrnRequest;
-import com.xdp.scm_po.sdk.dto.response.GrnResponse;
+import com.xdp.po.repository.GrTransactionRepo;
+import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.request.GrRequest;
+import com.xdp.scm_po.sdk.dto.response.GrResponse;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.redisson.api.RBucket;
@@ -21,13 +21,13 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class GrnTransactionCacheService {
+public class GrTransactionCacheService {
 
     private final RedissonClient redissonClient;
-    private final GrnTransactionRepo repo;
+    private final GrTransactionRepo repo;
     private final ObjectMapper objectMapper;
 
-    private static final String GRN_TRANSACTION_CACHE_PREFIX = "scm-po:grn:";
+    private static final String GRN_TRANSACTION_CACHE_PREFIX = "scm-po:gr-transaction:";
     private static final long CACHE_TTL_HOURS = 6;
 
     // =========================
@@ -57,9 +57,9 @@ public class GrnTransactionCacheService {
     // Get List By (Cache + DB)
     // =========================
     @Transactional(readOnly = true)
-    public GrnResponse getListBy(RequestContext context, GrnRequest request) {
+    public GrResponse getListBy(RequestContext context, GrRequest request) {
         if (ObjectUtils.isEmpty(request)) {
-            return GrnResponse.builder().build();
+            return GrResponse.builder().build();
         }
 
         String cacheKey = genCacheKeyForResponse(
@@ -73,26 +73,26 @@ public class GrnTransactionCacheService {
         try {
             // 1. Check cache
             if (bucket.isExists()) {
-                return objectMapper.readValue(bucket.get(), GrnResponse.class);
+                return objectMapper.readValue(bucket.get(), GrResponse.class);
             }
 
             // 2. Query DB
             Set<Long> headerIds = request.getHeaderIds();
             Set<Long> transactionIds = request.getTransactionIds();
 
-            List<GrnTransactionDTO> byHeaderDTOs = repo
+            List<GrTransactionDTO> byHeaderDTOs = repo
                     .getGrnTransactionDTOsBy(context.getCompanyId(), -1L, Set.of(-1L), headerIds, -1)
                     .toList();
 
-            List<GrnTransactionDTO> byTransactionDTOs;
+            List<GrTransactionDTO> byTransactionDTOs;
 
             if (!byHeaderDTOs.isEmpty() && ObjectUtils.isNotEmpty(transactionIds)) {
                 // Lay transaction tu byHeader truoc
                 Set<Long> existingIds = byHeaderDTOs.stream()
-                        .map(GrnTransactionDTO::getId)
+                        .map(GrTransactionDTO::getId)
                         .collect(Collectors.toSet());
 
-                List<GrnTransactionDTO> foundDTOs = byHeaderDTOs.stream()
+                List<GrTransactionDTO> foundDTOs = byHeaderDTOs.stream()
                         .filter(dto -> transactionIds.contains(dto.getId()))
                         .toList();
 
@@ -101,7 +101,7 @@ public class GrnTransactionCacheService {
                         .filter(id -> !existingIds.contains(id))
                         .collect(Collectors.toSet());
 
-                List<GrnTransactionDTO> missingDTOs = missingIds.isEmpty()
+                List<GrTransactionDTO> missingDTOs = missingIds.isEmpty()
                         ? List.of()
                         : repo.getGrnTransactionDTOsBy(context.getCompanyId(), -1L, missingIds, Set.of(-1L), -1).toList();
 
@@ -114,7 +114,7 @@ public class GrnTransactionCacheService {
             }
 
             // 3. Build response
-            GrnResponse response = GrnResponse.builder()
+            GrResponse response = GrResponse.builder()
                     .listByHeaderIds(byHeaderDTOs)
                     .listByTransactionIds(byTransactionDTOs)
                     .build();
@@ -126,7 +126,7 @@ public class GrnTransactionCacheService {
 
         } catch (Exception e) {
             // Fallback: loi cache thi tra rong (hoac log + fallback DB)
-            return GrnResponse.builder().build();
+            return GrResponse.builder().build();
         }
     }
 

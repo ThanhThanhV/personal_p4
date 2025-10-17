@@ -81,8 +81,9 @@ public class ApplicationConstants extends Constants {
     @Getter
     public enum GenCodeType {
         TRANSCODE("TRANSCODE"),
+        PR_HEADER("PR_HEADER"),
         PO_HEADER("PO_HEADER"),
-        GRN_HEADER("GRN_HEADER");
+        GR_HEADER("GR_HEADER");
 
         private final String value;
 
@@ -130,8 +131,8 @@ public class ApplicationConstants extends Constants {
         pr_transaction("pr_transaction"), // Giao dich Yeu cau mua hang
         po_header("po_header"), // Phieu nhap Yeu cau dat hang
         po_transaction("po_transaction"), // Giao dich Yeu cau dat hang
-        grn_header("grn_header"), // Phieu nhap Yeu cau dat hang
-        grn_transaction("grn_transaction"); // Giao dich Yeu cau dat hang
+        gr_header("gr_header"), // Phieu nhap Yeu cau dat hang
+        gr_transaction("gr_transaction"); // Giao dich Yeu cau dat hang
 
         private final String value;
 
@@ -279,28 +280,28 @@ public class ApplicationConstants extends Constants {
         po_transaction_not_change_pr_transaction_id("6302", "po_transaction.validate.not_change.pr_transaction_id", "po_transaction.validate.not_change.pr_transaction_id"),
         po_transaction_check_exceed_received_quantity("6400", "po_transaction.validate.check_exceed.received_quantity", "po_transaction.validate.check_exceed.received_quantity"),
         // GRN Header
-        grn_header_not_found("7000", "grn_header.validate.not_found", "grn_header.validate.not_found"),
-        grn_header_not_blank_transaction("7100", "grn_header.validate.not_blank.transaction", "grn_header.validate.not_blank.transaction"),
-        grn_header_not_blank_type("7101", "grn_header.validate.not_blank.type", "grn_header.validate.not_blank.type"),
-        grn_header_not_blank_trans_code("7102", "grn_header.validate.not_blank.trans_code", "grn_header.validate.not_blank.trans_code"),
-        grn_header_not_blank_exchange_rate("7103", "grn_header.validate.not_blank.exchange_rate", "grn_header.validate.not_blank.exchange_rate"),
-        grn_header_not_blank_currency("7104", "grn_header.validate.not_blank.currency", "grn_header.validate.not_blank.currency"),
-        grn_header_not_change_code("7200", "grn_header.validate.not_change.code", "grn_header.validate.not_change.code"),
+        gr_header_not_found("7000", "gr_header.validate.not_found", "gr_header.validate.not_found"),
+        gr_header_not_blank_transaction("7100", "gr_header.validate.not_blank.transaction", "gr_header.validate.not_blank.transaction"),
+        gr_header_not_blank_type("7101", "gr_header.validate.not_blank.type", "gr_header.validate.not_blank.type"),
+        gr_header_not_blank_trans_code("7102", "gr_header.validate.not_blank.trans_code", "gr_header.validate.not_blank.trans_code"),
+        gr_header_not_blank_exchange_rate("7103", "gr_header.validate.not_blank.exchange_rate", "gr_header.validate.not_blank.exchange_rate"),
+        gr_header_not_blank_currency("7104", "gr_header.validate.not_blank.currency", "gr_header.validate.not_blank.currency"),
+        gr_header_not_change_code("7200", "gr_header.validate.not_change.code", "gr_header.validate.not_change.code"),
         // PO Transaction
-        grn_transaction_not_found("6100", "grn_transaction.validate.not_found", "grn_transaction.validate.not_found"),
-        grn_transaction_not_blank_id("6200", "grn_transaction.validate.not_blank.id", "grn_transaction.validate.not_blank.id"),
-        grn_transaction_not_blank_grn_header_id("6201", "grn_transaction.validate.not_blank.grn_header_id", "grn_transaction.validate.not_blank.grn_header_id"),
-        grn_transaction_not_blank_po_header_id("6201", "grn_transaction.validate.not_blank.po_header_id", "grn_transaction.validate.not_blank.po_header_id"),
-        grn_transaction_not_blank_po_transaction_id("6201", "grn_transaction.validate.not_blank.po_transaction_id", "grn_transaction.validate.not_blank.po_transaction_id"),
-        grn_transaction_not_blank_type("6202", "grn_transaction.validate.not_blank.type", "grn_transaction.validate.not_blank.type"),
-        grn_transaction_not_blank_item_id("6203", "grn_transaction.validate.not_blank.item_id", "grn_transaction.validate.not_blank.item_id"),
-        grn_transaction_not_blank_site_id("6204", "grn_transaction.validate.not_blank.site_id", "grn_transaction.validate.not_blank.site_id"),
-        grn_transaction_not_blank_warehouse_id("6205", "grn_transaction.validate.not_blank.warehouse_id", "grn_transaction.validate.not_blank.warehouse_id"),
-        grn_transaction_not_blank_unit("6206", "grn_transaction.validate.not_blank.unit", "grn_transaction.validate.not_blank.unit"),
-        grn_transaction_not_blank_quantity("6207", "grn_transaction.validate.not_blank.quantity", "grn_transaction.validate.not_blank.quantity"),
-        grn_transaction_not_change_grn_header_id("6300", "grn_transaction.validate.not_change.grn_header_id", "grn_transaction.validate.not_change.grn_header_id"),
-        grn_transaction_not_change_po_header_id("6300", "grn_transaction.validate.not_change.po_header_id", "grn_transaction.validate.not_change.po_header_id"),
-        grn_transaction_not_change_po_transaction_id("6300", "grn_transaction.validate.not_change.po_transaction_id", "grn_transaction.validate.not_change.po_transaction_id"),
+        gr_transaction_not_found("6100", "gr_transaction.validate.not_found", "gr_transaction.validate.not_found"),
+        gr_transaction_not_blank_id("6200", "gr_transaction.validate.not_blank.id", "gr_transaction.validate.not_blank.id"),
+        gr_transaction_not_blank_gr_header_id("6201", "gr_transaction.validate.not_blank.gr_header_id", "gr_transaction.validate.not_blank.gr_header_id"),
+        gr_transaction_not_blank_po_header_id("6201", "gr_transaction.validate.not_blank.po_header_id", "gr_transaction.validate.not_blank.po_header_id"),
+        gr_transaction_not_blank_po_transaction_id("6201", "gr_transaction.validate.not_blank.po_transaction_id", "gr_transaction.validate.not_blank.po_transaction_id"),
+        gr_transaction_not_blank_type("6202", "gr_transaction.validate.not_blank.type", "gr_transaction.validate.not_blank.type"),
+        gr_transaction_not_blank_item_id("6203", "gr_transaction.validate.not_blank.item_id", "gr_transaction.validate.not_blank.item_id"),
+        gr_transaction_not_blank_site_id("6204", "gr_transaction.validate.not_blank.site_id", "gr_transaction.validate.not_blank.site_id"),
+        gr_transaction_not_blank_warehouse_id("6205", "gr_transaction.validate.not_blank.warehouse_id", "gr_transaction.validate.not_blank.warehouse_id"),
+        gr_transaction_not_blank_unit("6206", "gr_transaction.validate.not_blank.unit", "gr_transaction.validate.not_blank.unit"),
+        gr_transaction_not_blank_quantity("6207", "gr_transaction.validate.not_blank.quantity", "gr_transaction.validate.not_blank.quantity"),
+        gr_transaction_not_change_gr_header_id("6300", "gr_transaction.validate.not_change.gr_header_id", "gr_transaction.validate.not_change.gr_header_id"),
+        gr_transaction_not_change_po_header_id("6300", "gr_transaction.validate.not_change.po_header_id", "gr_transaction.validate.not_change.po_header_id"),
+        gr_transaction_not_change_po_transaction_id("6300", "gr_transaction.validate.not_change.po_transaction_id", "gr_transaction.validate.not_change.po_transaction_id"),
         // Common validation codes
         import_error("3000", "import_error", "import_error"),
         not_found("3001", "not_found", "not_found"),

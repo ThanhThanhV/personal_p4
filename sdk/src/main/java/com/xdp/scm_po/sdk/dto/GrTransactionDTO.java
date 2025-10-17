@@ -14,17 +14,17 @@ import java.util.Date;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
-public class GrnTransactionDTO extends XDPBaseDTO {
+public class GrTransactionDTO extends XDPBaseDTO {
 
     String type;
 
     String code;
 
-    // ID phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.grn_header)
-    Long grnHeaderId;
+    // ID phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.gr_header)
+    Long grHeaderId;
 
-    // Ma phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.grn_header)
-    String grnHeaderCode;
+    // Ma phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.gr_header)
+    String grHeaderCode;
 
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     Long poHeaderId;
@@ -75,16 +75,16 @@ public class GrnTransactionDTO extends XDPBaseDTO {
 
     String key;
 
-    public GrnTransactionDTO(Long id, String code, Long grnHeaderId, String grnHeaderCode, Long poHeaderId, String poHeaderCode,
-                             Long poTransactionId, Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
-                             String unit, String location, Double poQuantity, Double poQuantityReceived, Double quantity,
-                             BigDecimal unitCost, BigDecimal totalAmount, String description,
-                             Long companyId, Date createDate, String createBy, Date modifiedDate,
-                             String updateBy, Long version, Integer status) {
+    public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, Long poHeaderId, String poHeaderCode,
+                            Long poTransactionId, Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
+                            String unit, String location, Double poQuantity, Double poQuantityReceived, Double quantity,
+                            BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
-        this.grnHeaderId = grnHeaderId;
-        this.grnHeaderCode = grnHeaderCode;
+        this.grHeaderId = grHeaderId;
+        this.grHeaderCode = grHeaderCode;
         this.poHeaderId = poHeaderId;
         this.poHeaderCode = poHeaderCode;
         this.poTransactionId = poTransactionId;

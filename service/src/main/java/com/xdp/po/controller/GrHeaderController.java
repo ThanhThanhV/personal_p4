@@ -2,14 +2,13 @@ package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.cache.GrnTransactionCacheService;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.GrnTransactionRequest;
-import com.xdp.po.dto.search.GrnTransactionSearch;
-import com.xdp.po.service.GrnTransactionService;
+import com.xdp.po.dto.request.WorkflowRequest;
+import com.xdp.po.dto.search.GrHeaderSearch;
+import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
-import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.GrnRequest;
+import com.xdp.policy.utils.Permission;
+import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -25,54 +24,53 @@ import java.util.Set;
 
 @Slf4j
 @RestController
-@RequestMapping("purchasing/grn/item")
+@RequestMapping("/gr-header")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "GrnTransactionController", description = "Grn Transaction Controller")
-public class GrnTransactionController {
+@Tag(name = "GrHeaderController", description = "Gr Header Controller")
+public class GrHeaderController {
 
-    final GrnTransactionService grnTransactionService;
-    final GrnTransactionCacheService grnTransactionCacheService;
+    final GrHeaderService grHeaderService;
 
     @PostMapping("/search")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody GrnTransactionSearch search,
+            @Parameter(description = "Payload Search") @RequestBody GrHeaderSearch search,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grnTransactionService.search(RequestContext.of(cid, uid), search, pageable));
+            return ResponseUtils.handlerSuccess(grHeaderService.search(RequestContext.of(cid, uid), search, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
     }
 
-    @PutMapping("/process-save/{grnHeaderId}")
-    @ActionMapping(action = ApplicationPermission.UPDATE)
-    public ResponseEntity<?> processSave(
+    @GetMapping("/search-for-ref")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchForRef(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable InvHeaderID") @PathVariable(value = "grnHeaderId") Long grnHeaderId,
-            @Parameter(description = "Payload Request") @Valid @RequestBody GrnTransactionRequest request) {
+            @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(grnTransactionService.processSave(RequestContext.of(cid, uid), grnHeaderId, request));
+            return ResponseUtils.handlerSuccess(grHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
     }
 
-    @PostMapping("/by-header/{grnHeaderId}")
+    @PostMapping
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable PoHeaderID") @PathVariable("grnHeaderId") Long grnHeaderId,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody GrnTransactionDTO dto
+            @Parameter(description = "Payload DTO") @Valid @RequestBody GrHeaderDTO dto
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grnTransactionService.create(RequestContext.of(cid, uid), grnHeaderId, dto));
+            return ResponseUtils.handlerSuccess(grHeaderService.create(RequestContext.of(cid, uid), dto));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -84,25 +82,10 @@ public class GrnTransactionController {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody GrnTransactionDTO dto
+            @Parameter(description = "Payload DTO") @Valid @RequestBody GrHeaderDTO dto
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grnTransactionService.update(RequestContext.of(cid, uid), id, dto));
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @DeleteMapping("/{id}")
-    @ActionMapping(action = ApplicationPermission.DELETE)
-    public ResponseEntity<?> delete(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id
-    ) {
-        try {
-            grnTransactionService.delete(RequestContext.of(cid, uid), id);
-            return ResponseUtils.handlerSuccess();
+            return ResponseUtils.handlerSuccess(grHeaderService.update(RequestContext.of(cid, uid), id, dto));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -113,10 +96,10 @@ public class GrnTransactionController {
     public ResponseEntity<?> getById(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable Long id
+            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grnTransactionService.getById(RequestContext.of(cid, uid), id));
+            return ResponseUtils.handlerSuccess(grHeaderService.getById(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -127,10 +110,39 @@ public class GrnTransactionController {
     public ResponseEntity<?> getByCode(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable Code") @PathVariable String code
+            @Parameter(description = "Path Variable Code") @PathVariable("code") String code
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grnTransactionService.getByCode(RequestContext.of(cid, uid), code));
+            return ResponseUtils.handlerSuccess(grHeaderService.getByCode(RequestContext.of(cid, uid), code));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/change-status/{id}/{status}")
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> changeStatus(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
+            @Parameter(description = "Path Variable Status") @PathVariable("status") Integer status
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.changeStatus(RequestContext.of(cid, uid), id, status));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/get-by-ids")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByIds(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload IDs") @RequestBody Set<Long> ids
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -144,49 +156,66 @@ public class GrnTransactionController {
             @Parameter(description = "Payload Codes") @RequestBody Set<String> codes
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grnTransactionService.getByCodes(RequestContext.of(cid, uid), codes));
+            return ResponseUtils.handlerSuccess(grHeaderService.getByCodes(RequestContext.of(cid, uid), codes));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
     }
 
-    @GetMapping("/header/{grnHeaderId}")
-    @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByPoHeaderId(
+    @PutMapping("/start-request/{id}")
+    @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
+    ResponseEntity<?> startRequest(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable PoHeaderID") @PathVariable("grnHeaderId") Long grnHeaderId
+            @Parameter(description = "Id of Locate") @RequestHeader(value = "Accept-Language", defaultValue = "vi") String locale,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grnTransactionService.getByGrnHeaderId(RequestContext.of(cid, uid), grnHeaderId));
+            return ResponseUtils.handlerSuccess(grHeaderService.startRequest(RequestContext.of(cid, uid, locale), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
     }
 
-    @GetMapping("/header/{poHeaderCode}")
-    @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByPoHeaderCode(
+    @PutMapping("/cancel-request")
+    @ActionMapping(action = {Permission.CANCEL, Permission.ADMIN})
+    ResponseEntity<?> cancelRequest(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable PoHeaderCode") @PathVariable("poHeaderCode") String poHeaderCode
+            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grnTransactionService.getByGrnHeaderCode(RequestContext.of(cid, uid), poHeaderCode));
+            return ResponseUtils.handlerSuccess(grHeaderService.cancelRequest(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
     }
 
-    @PostMapping("/header/list-by")
-    @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getListBy(
+    @PostMapping("/finish-request")
+    @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
+    ResponseEntity<?> finishRequest(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody GrnRequest request
+            @Parameter(description = "Param Status") @RequestParam(value = "status") Integer status,
+            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grnTransactionCacheService.getListBy(RequestContext.of(cid, uid), request));
+            grHeaderService.finishRequest(RequestContext.of(cid, uid), status, request);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/process-instance/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    ResponseEntity<?> getByProcessInstanceId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.getByProcessInstanceId(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

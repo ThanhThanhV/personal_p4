@@ -5,11 +5,11 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PoTransactionRequest;
 import com.xdp.po.dto.search.PoTransactionSearch;
-import com.xdp.po.model.GrnTransaction;
+import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
-import com.xdp.po.repository.GrnTransactionRepo;
+import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
@@ -17,7 +17,7 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.ValidateUtils;
-import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
+import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
@@ -42,7 +42,7 @@ public class PoTransactionService {
     final PoTransactionRepo poTransactionRepo;
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
-    final GrnTransactionRepo grnTransactionRepo;
+    final GrTransactionRepo grTransactionRepo;
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
@@ -169,17 +169,17 @@ public class PoTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<PoTransactionDTO> getByPoHeaderId(RequestContext context, Long poHeaderId) {
+    public List<PoTransactionDTO> getByHeaderId(RequestContext context, Long poHeaderId) {
         return poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), poHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<PoTransactionDTO> getByPoHeaderCode(RequestContext context, String poHeaderCode) {
+    public List<PoTransactionDTO> getByHeaderCode(RequestContext context, String poHeaderCode) {
         return poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
     @Transactional
-    public void updateTransactionReceivedQuantity(RequestContext context, GrnTransactionDTO dto) {
+    public void updateTransactionReceivedQuantity(RequestContext context, GrTransactionDTO dto) {
         updateTransactionReceivedQuantityInternal(
                 context,
                 dto.getId(),
@@ -190,12 +190,12 @@ public class PoTransactionService {
     }
 
     @Transactional
-    public void updateTransactionReceivedQuantity(RequestContext context, GrnTransaction grnTransaction) {
+    public void updateTransactionReceivedQuantity(RequestContext context, GrTransaction grTransaction) {
         updateTransactionReceivedQuantityInternal(
                 context,
-                grnTransaction.getId(),
-                grnTransaction.getPoTransactionId(),
-                grnTransaction.getQuantity(),
+                grTransaction.getId(),
+                grTransaction.getPoTransactionId(),
+                grTransaction.getQuantity(),
                 false // Khong cong them (Khi thuc hien xoa)
         );
     }
@@ -207,7 +207,7 @@ public class PoTransactionService {
                                                            boolean includeCurrent) {
         Long ignoreId = Optional.ofNullable(id).orElse(-1L);
 
-        Double currentQuantity = grnTransactionRepo.sumQuantityReceivedByPoTransactionId(
+        Double currentQuantity = grTransactionRepo.sumQuantityReceivedByPoTransactionId(
                 context.getCompanyId(), ignoreId, poTransactionId
         );
         double totalReceived = (currentQuantity == null ? 0D : currentQuantity);

@@ -5,29 +5,41 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PrTransactionRequest;
+import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.util.Optional;
+
 @Entity
-@Data
-@RequiredArgsConstructor
+@Setter
+@Getter
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(
+        name = "pr_transaction",
+        indexes = {
+                @Index(name = "pr_transaction_idx_code", columnList = "companyId, code"),
+                @Index(name = "pr_transaction_idx_status", columnList = "companyId, status"),
+                @Index(name = "pr_transaction_idx_item", columnList = "companyId, itemId"),
+                @Index(name = "pr_transaction_idx_pr_header", columnList = "companyId, prHeaderId"),
+        }
+)
+@IdClass(Identity.class)
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
-@Table(indexes = {
-        @Index(name = "pr_transaction_idx", columnList = "companyId, prHeaderId"),
-})
-@SuperBuilder
-@IdClass(Identity.class)
-@FieldDefaults(level = lombok.AccessLevel.PRIVATE)
+@FieldDefaults(level = AccessLevel.PRIVATE)
+// Giao dich trong Yeu cau mua hang (Purchase Requisition Transaction)
 public class PrTransaction extends PersistableEntity<Long> {
 
     @Id
     Long id;
+
+    @Column(nullable = false, length = 50)
+    String code;
 
     Long prHeaderId;
 
@@ -52,15 +64,15 @@ public class PrTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
-    public static PrTransaction create(RequestContext context, Double rate, PrTransactionRequest dto) {
+    public static PrTransaction create(RequestContext context, Double rate, PrTransactionDTO dto) {
         return of(context, dto.getPrHeaderId(), rate, dto);
     }
 
-    public static PrTransaction create(RequestContext context, Long invHeaderId, Double rate, PrTransactionRequest dto) {
+    public static PrTransaction create(RequestContext context, Long invHeaderId, Double rate, PrTransactionDTO dto) {
         return of(context, invHeaderId, rate, dto);
     }
 
-    public void update(RequestContext context, PrTransactionRequest dto, Double rate) {
+    public void update(RequestContext context, PrTransactionDTO dto, Double rate) {
         this.setPrHeaderId(dto.getPrHeaderId());
         this.setItemId(dto.getItemId());
         this.setItemName(dto.getItemName());
@@ -83,9 +95,11 @@ public class PrTransaction extends PersistableEntity<Long> {
         this.setUpdateBy(context.getRequester());
     }
 
-    private static PrTransaction of(RequestContext context, Long prHeaderId, Double rate, PrTransactionRequest dto) {
+    private static PrTransaction of(RequestContext context, Long prHeaderId, Double rate, PrTransactionDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
         return PrTransaction.builder()
-                .id(SnowflakeId.getInstance().nextId())
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())

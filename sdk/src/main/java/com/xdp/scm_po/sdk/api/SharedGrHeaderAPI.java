@@ -1,7 +1,7 @@
 package com.xdp.scm_po.sdk.api;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_po.sdk.dto.GrnHeaderDTO;
+import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.ParameterizedTypeReference;
@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 @Service
-public class SharedGrnHeaderAPI extends XDPAbstractApiClient {
+public class SharedGrHeaderAPI extends XDPAbstractApiClient {
 
     @Value("${nspace.service.scm-po.URL:nothing}")
     private String scmPoServiceURL;
@@ -22,7 +22,7 @@ public class SharedGrnHeaderAPI extends XDPAbstractApiClient {
     @Value("${nspace.service.scm-po.key:nothing}")
     private String scmPoServiceKey;
 
-    public SharedGrnHeaderAPI(RestTemplateBuilder builder) {
+    public SharedGrHeaderAPI(RestTemplateBuilder builder) {
         super(builder);
     }
 
@@ -30,10 +30,10 @@ public class SharedGrnHeaderAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
-    public GrnHeaderDTO getByCode(Long cid, String uid, String code) {
+    public GrHeaderDTO getByCode(Long cid, String uid, String code) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .pathSegment("purchasing", "grn", "get-by-code", code)
+                .pathSegment("gr-header", "get-by-code", code)
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
@@ -41,10 +41,10 @@ public class SharedGrnHeaderAPI extends XDPAbstractApiClient {
         );
     }
 
-    public List<GrnHeaderDTO> getByCodes(Long cid, String uid, Set<String> codes) {
+    public List<GrHeaderDTO> getByCodes(Long cid, String uid, Set<String> codes) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .path("/purchasing/grn/get-by-codes")
+                .path("/gr-header/get-by-codes")
                 .toUriString();
 
         return exchange(URI, HttpMethod.POST, codes, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {

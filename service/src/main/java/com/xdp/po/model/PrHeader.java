@@ -4,67 +4,87 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
-import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.util.Date;
 import java.util.Map;
 import java.util.Optional;
 
-
 @Entity
-@Data
-@RequiredArgsConstructor
+@Setter
+@Getter
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(
+        name = "pr_header",
+        indexes = {
+                @Index(name = "pr_header_unique", columnList = "companyId, code", unique = true),
+                @Index(name = "pr_header_idx_status", columnList = "companyId, status"),
+        }
+)
+@IdClass(Identity.class)
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
-@Table(indexes = {
-        @Index(name = "pr_header_idx", columnList = "companyId"),
-})
-@SuperBuilder
-@IdClass(Identity.class)
+@FieldDefaults(level = lombok.AccessLevel.PRIVATE)
+// Yeu cau mua hang (Purchase Requisition Header)
 public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess {
 
     @Id
-    private Long id;
-    private String code;
-    private String name;
-    private String type;
+    Long id;
 
-    private String currency;
-    //tỉ giá
-    private Double exchangeRate;
-    private Double exchangeType;
+    String code;
 
-    private String referType;
-    private String referNo;
+    String name;
+
+    String type;
+
+    String currency;
+
+    // Ti gia
+    Double exchangeRate;
+
+    Double exchangeType;
+
+    String referType;
+
+    String referNo;
 
     @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    private Date exchangeEffectDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date exchangeEffectDate;
 
-    //Tổng tiền nguyên tệ
-    private Double totalAmount;
-    //tổng tiền bản tệ = totalAmount  * exchangeRate
-    private Double baseAmount;
-    private Date requestDate;
-    //người yêu cầu
-    private String requester;
-    private Long orgId;
-    //Ngày có hàng
-    private Date promiseDate;
+    // Tong tien nguyen te
+    Double totalAmount;
+
+    // Tong tien ban te = totalAmount  * exchangeRate
+    Double baseAmount;
+
+    Date requestDate;
+
+    // Nguoi yeu cau
+    String requester;
+
+    Long orgId;
+
+    // Ngay co hang
+    Date promiseDate;
 
     @Column(columnDefinition = "text")
     @Convert(converter = HashMapConverter.class)
-    private Map<String, Object> description;
+    Map<String, Object> description;
 
     // Nguoi phu trach
     @Column(name = "responsible_id")
@@ -76,11 +96,11 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(name = "state")
     String state;
 
-    public static PrHeader of(RequestContext context, PrHeaderRequest dto) {
+    public static PrHeader of(RequestContext context, PrHeaderDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return PrHeader.builder()
                 .id(id)
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .name(dto.getName())
                 .type(dto.getType())
                 .currency(dto.getCurrency())
@@ -111,7 +131,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setUpdateBy(context.getRequester());
     }
 
-    public void updateFrom(RequestContext context, PrHeaderRequest request) {
+    public void updateFrom(RequestContext context, PrHeaderDTO request) {
         this.setName(request.getName());
         this.setType(request.getType());
         this.setCurrency(request.getCurrency());
@@ -130,4 +150,5 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
     }
+
 }

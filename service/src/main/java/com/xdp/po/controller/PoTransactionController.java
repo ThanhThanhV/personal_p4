@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("purchasing/po/item")
+@RequestMapping("po-transaction")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "PoTransactionController", description = "Po Transaction Controller")
@@ -119,13 +119,13 @@ public class PoTransactionController {
 
     @GetMapping("/header/{poHeaderId}")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByPoHeaderId(
+    public ResponseEntity<?> getByHeaderId(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable PoHeaderID") @PathVariable("poHeaderId") Long poHeaderId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poTransactionService.getByPoHeaderId(RequestContext.of(cid, uid), poHeaderId));
+            return ResponseUtils.handlerSuccess(poTransactionService.getByHeaderId(RequestContext.of(cid, uid), poHeaderId));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -133,13 +133,13 @@ public class PoTransactionController {
 
     @GetMapping("/header/{poHeaderCode}")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByPoHeaderCode(
+    public ResponseEntity<?> getByHeaderCode(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable PoHeaderCode") @PathVariable("poHeaderCode") String poHeaderCode
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poTransactionService.getByPoHeaderCode(RequestContext.of(cid, uid), poHeaderCode));
+            return ResponseUtils.handlerSuccess(poTransactionService.getByHeaderCode(RequestContext.of(cid, uid), poHeaderCode));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

@@ -3,7 +3,6 @@ package com.xdp.po.service;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PrHeaderRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.dto.search.PrTransactionSearch;
@@ -49,7 +48,7 @@ public class PrHeaderService {
     final WorkflowService<PrHeader> workflowService;
 
     @Transactional
-    public PrHeader create(RequestContext context, PrHeaderRequest dto) {
+    public PrHeader create(RequestContext context, PrHeaderDTO dto) {
         validate(dto);
         dto.setCode(generateCode(context, dto));
         PrHeader entity = PrHeader.of(context, dto);
@@ -57,7 +56,7 @@ public class PrHeaderService {
     }
 
     @Transactional
-    public PrHeader update(RequestContext context, Long id, PrHeaderRequest dto) {
+    public PrHeader update(RequestContext context, Long id, PrHeaderDTO dto) {
         PrHeader entity = findById(context, id);
         validate(dto, entity);
         entity.updateFrom(context, dto);
@@ -93,7 +92,7 @@ public class PrHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<PrHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+    public Stream<com.xdp.scm_po.sdk.dto.PrHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
         return repo.getByIds(context.getCompanyId(), ids);
     }
 
@@ -115,7 +114,7 @@ public class PrHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PrHeaderDTO> searchBy(RequestContext context, PrTransactionSearch search, Pageable pageable) {
+    public Page<com.xdp.scm_po.sdk.dto.PrHeaderDTO> searchBy(RequestContext context, PrTransactionSearch search, Pageable pageable) {
         Integer status = ObjectUtils.isEmpty(search.getStatus()) || search.getStatus() == -1
                 ? ApplicationConstants.STATUS_APPROVED
                 : search.getStatus();
@@ -142,13 +141,13 @@ public class PrHeaderService {
                 .collect(Collectors.groupingBy(PrTransactionDTO::getPrHeaderId));
 
         // Lay header va build map
-        Map<Long, PrHeaderDTO> headerMap = getByIds(context, transactionsByPrHeaderId.keySet())
-                .collect(Collectors.toMap(PrHeaderDTO::getId, Function.identity()));
+        Map<Long, com.xdp.scm_po.sdk.dto.PrHeaderDTO> headerMap = getByIds(context, transactionsByPrHeaderId.keySet())
+                .collect(Collectors.toMap(com.xdp.scm_po.sdk.dto.PrHeaderDTO::getId, Function.identity()));
 
         // Ghep header + items, giu nguyen thu theo goc
-        List<PrHeaderDTO> results = transactionsByPrHeaderId.keySet().stream()
+        List<com.xdp.scm_po.sdk.dto.PrHeaderDTO> results = transactionsByPrHeaderId.keySet().stream()
                 .map(prHeaderId -> {
-                    PrHeaderDTO header = headerMap.get(prHeaderId);
+                    com.xdp.scm_po.sdk.dto.PrHeaderDTO header = headerMap.get(prHeaderId);
                     if (ObjectUtils.isNotEmpty(header)) {
                         header.setPrTransactionDTOs(transactionsByPrHeaderId.getOrDefault(prHeaderId, List.of()));
                     }
@@ -254,11 +253,11 @@ public class PrHeaderService {
         return result;
     }
 
-    private void validate(PrHeaderRequest dto) {
+    private void validate(PrHeaderDTO dto) {
         validateRequired(dto.getType(), dto.getCurrency(), dto.getExchangeRate());
     }
 
-    private void validate(PrHeaderRequest dto, PrHeader entity) {
+    private void validate(PrHeaderDTO dto, PrHeader entity) {
         validateRequired(dto.getType(), dto.getCurrency(), dto.getExchangeRate());
 
         if (ObjectUtils.isNotEmpty(entity)) {
@@ -280,7 +279,7 @@ public class PrHeaderService {
         }
     }
 
-    public String generateCode(RequestContext context, PrHeaderRequest dto) {
+    public String generateCode(RequestContext context, PrHeaderDTO dto) {
         return supportService.generateCode(context, ApplicationConstants.EntityType.pr_header);
     }
 

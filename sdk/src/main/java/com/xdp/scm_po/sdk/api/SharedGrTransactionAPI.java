@@ -1,9 +1,9 @@
 package com.xdp.scm_po.sdk.api;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_po.sdk.dto.GrnTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.GrnRequest;
-import com.xdp.scm_po.sdk.dto.response.GrnResponse;
+import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.request.GrRequest;
+import com.xdp.scm_po.sdk.dto.response.GrResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.ParameterizedTypeReference;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Set;
 
 @Service
-public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
+public class SharedGrTransactionAPI extends XDPAbstractApiClient {
 
     @Value("${nspace.service.scm-po.URL:nothing}")
     private String scmPoServiceURL;
@@ -24,7 +24,7 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
     @Value("${nspace.service.scm-po.key:nothing}")
     private String scmPoServiceKey;
 
-    public SharedGrnTransactionAPI(RestTemplateBuilder builder) {
+    public SharedGrTransactionAPI(RestTemplateBuilder builder) {
         super(builder);
     }
 
@@ -32,10 +32,10 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
-    public List<GrnTransactionDTO> getByHeaderId(Long cid, String uid, Long headerId) {
+    public List<GrTransactionDTO> getByHeaderId(Long cid, String uid, Long headerId) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .pathSegment("purchasing", "grn", "item", "header", String.valueOf(headerId))
+                .pathSegment("gr-transaction", "header", String.valueOf(headerId))
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
@@ -43,10 +43,10 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
-    public List<GrnTransactionDTO> getByHeaderCode(Long cid, String uid, String headerCode) {
+    public List<GrTransactionDTO> getByHeaderCode(Long cid, String uid, String headerCode) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .pathSegment("purchasing", "grn", "item", "header", headerCode)
+                .pathSegment("gr-transaction", "header", headerCode)
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
@@ -54,10 +54,10 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
-    public GrnTransactionDTO getByCode(Long cid, String uid, String code) {
+    public GrTransactionDTO getByCode(Long cid, String uid, String code) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .pathSegment("purchasing", "grn", "item", "get-by-code", code)
+                .pathSegment("gr-transaction", "get-by-code", code)
                 .toUriString();
 
         return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
@@ -65,10 +65,10 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
-    public List<GrnTransactionDTO> getByCodes(Long cid, String uid, Set<String> codes) {
+    public List<GrTransactionDTO> getByCodes(Long cid, String uid, Set<String> codes) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .path("/purchasing/grn/item/get-by-codes")
+                .path("/gr-transaction/get-by-codes")
                 .toUriString();
 
         return exchange(URI, HttpMethod.POST, codes, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
@@ -76,10 +76,10 @@ public class SharedGrnTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
-    public GrnResponse getListBy(Long cid, String uid, GrnRequest request) {
+    public GrResponse getListBy(Long cid, String uid, GrRequest request) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .path("/purchasing/grn/item/header/list-by")
+                .path("/gr-transaction/header/list-by")
                 .toUriString();
 
         return exchange(URI, HttpMethod.POST, request, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
