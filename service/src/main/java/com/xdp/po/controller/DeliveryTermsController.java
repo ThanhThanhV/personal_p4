@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/purchasing/delivery")
+@RequestMapping("/delivery")
 @RequiredArgsConstructor
 public class DeliveryTermsController {
 

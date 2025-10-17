@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/purchasing/group")
+@RequestMapping("/group")
 @RequiredArgsConstructor
 public class PurGroupController {
 
