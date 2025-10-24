@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -77,16 +78,20 @@ public class GrTransactionCacheService {
             }
 
             // 2. Query DB
-            Set<Long> headerIds = request.getHeaderIds();
-            Set<Long> transactionIds = request.getTransactionIds();
+            Set<Long> headerIds = Optional.ofNullable(request.getHeaderIds()).filter(set -> !set.isEmpty()).orElse(Set.of(-1L));
+            Set<Long> transactionIds = Optional.ofNullable(request.getTransactionIds()).filter(set -> !set.isEmpty()).orElse(Set.of(-1L));
+
+            if (headerIds.equals(Set.of(-1L)) && transactionIds.equals(Set.of(-1L))) {
+                return GrResponse.builder().build();
+            }
 
             List<GrTransactionDTO> byHeaderDTOs = repo
-                    .getGrnTransactionDTOsBy(context.getCompanyId(), -1L, Set.of(-1L), headerIds, -1)
+                    .getListDataByHeaderIds(context.getCompanyId(), headerIds)
                     .toList();
 
             List<GrTransactionDTO> byTransactionDTOs;
 
-            if (!byHeaderDTOs.isEmpty() && ObjectUtils.isNotEmpty(transactionIds)) {
+            if (ObjectUtils.isNotEmpty(byHeaderDTOs) && ObjectUtils.isNotEmpty(transactionIds)) {
                 // Lay transaction tu byHeader truoc
                 Set<Long> existingIds = byHeaderDTOs.stream()
                         .map(GrTransactionDTO::getId)
@@ -103,14 +108,14 @@ public class GrTransactionCacheService {
 
                 List<GrTransactionDTO> missingDTOs = missingIds.isEmpty()
                         ? List.of()
-                        : repo.getGrnTransactionDTOsBy(context.getCompanyId(), -1L, missingIds, Set.of(-1L), -1).toList();
+                        : repo.getListDataByTransactionIds(context.getCompanyId(), missingIds).toList();
 
                 byTransactionDTOs = new ArrayList<>(foundDTOs);
                 byTransactionDTOs.addAll(missingDTOs);
             } else {
-                byTransactionDTOs = (transactionIds == null || transactionIds.isEmpty())
+                byTransactionDTOs = (ObjectUtils.isEmpty(transactionIds))
                         ? List.of()
-                        : repo.getGrnTransactionDTOsBy(context.getCompanyId(), -1L, transactionIds, Set.of(-1L), -1).toList();
+                        : repo.getListDataByTransactionIds(context.getCompanyId(), transactionIds).toList();
             }
 
             // 3. Build response

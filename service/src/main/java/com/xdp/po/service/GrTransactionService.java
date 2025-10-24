@@ -240,12 +240,12 @@ public class GrTransactionService {
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeaderId(RequestContext context, Long grHeaderId) {
-        return repo.getGrnTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        return repo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
     }
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeaderCode(RequestContext context, String poHeaderCode) {
-        return repo.getGrnTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        return repo.getGrTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
     private void validate(RequestContext context, GrTransaction entity, GrTransactionDTO dto) {
