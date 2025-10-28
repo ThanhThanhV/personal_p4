@@ -242,6 +242,8 @@ public class ApplicationConstants extends Constants {
         request_invalid("1701", "common.validate.request.invalid", "common.validate.request.invalid"),
         request_required("1702", "common.validate.request.required", "common.validate.request.required"),
         request_in_workflow_or_finish("1703", "common.validate.request.workflow_or_finish", "common.validate.request.workflow_or_finish"),
+        // Format
+        format_field_code("1800", "common.validate.format.field_code", "common.validate.format.field_code"),
         // Workflow
         workflow_config_not_found("2101", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
         workflow_config_not_blank_code("2102", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),

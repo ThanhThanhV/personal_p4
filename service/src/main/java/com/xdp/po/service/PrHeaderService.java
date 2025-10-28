@@ -173,8 +173,8 @@ public class PrHeaderService {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
         }
 
-        String type = Optional.ofNullable(entity.getType()).orElse(StringUtils.EMPTY);
-        PurType purType = purTypeService.findByCode(context, type);
+        // String type = Optional.ofNullable(entity.getType()).orElse(StringUtils.EMPTY);
+        // PurType purType = purTypeService.findByCode(context, type);
 
         String entityName = Pattern
                 .compile("(?=\\p{Upper})")
@@ -182,7 +182,7 @@ public class PrHeaderService {
                 .map(String::toLowerCase)
                 .collect(Collectors.joining("_"));
 
-        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, purType.getTransType());
+        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
         log.info("---> PrHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
