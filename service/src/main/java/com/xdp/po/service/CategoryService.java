@@ -15,7 +15,9 @@ import com.xdp.po.model.Category;
 import com.xdp.po.repository.CategoryRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
+import com.xdp.po.utils.ValidateUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -47,18 +49,26 @@ public class CategoryService {
     }
 
 
-    private void valid(CategoryRequest request) {
+    private void validate(CategoryRequest request, Category entity) {
         if (StringUtils.isEmpty(request.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.category_type_required);
         }
         if (StringUtils.isEmpty(request.getCode())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.category_code_required);
         }
+
+        if (ObjectUtils.isEmpty(entity)) {
+            ValidateUtils.validateCode(request.getCode());
+        } else {
+            if (!Objects.equals(request.getCode(), entity.getCode())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.not_change_code);
+            }
+        }
     }
 
     @Transactional
     public Category create(RequestContext context, CategoryRequest request) {
-        valid(request);
+        validate(request, null);
         checkExists(context, request);
         Category category = repo.save(Category.of(context, request));
         sendMd(context, category, ApplicationConstants.CMD_CREATE);
@@ -69,7 +79,7 @@ public class CategoryService {
     @Transactional
     public Category update(RequestContext context, Long id, CategoryRequest request) throws Exception {
         Category category = findById(context, id);
-        valid(request);
+        validate(request, category);
         category.updateFrom(context, request);
         Category updatedCategory = repo.save(category);
         sendMd(context, category, ApplicationConstants.CMD_UPDATE);
