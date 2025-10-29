@@ -179,6 +179,27 @@ public class PoTransactionService {
     }
 
     @Transactional
+    public void restoreData(RequestContext context, Set<Long> grTransactionIds) {
+        Set<Long> poTransactionIds = grTransactionRepo
+                .getListDataByTransactionIds(context.getCompanyId(), grTransactionIds)
+                .map(GrTransactionDTO::getPoTransactionId)
+                .collect(Collectors.toSet());
+        if (ObjectUtils.isEmpty(poTransactionIds)) {
+            return;
+        }
+
+        List<PoTransaction> poTransactions = poTransactionRepo
+                .findByCompanyIdAndIdIn(context.getCompanyId(), poTransactionIds)
+                .peek(transaction -> {
+                    transaction.setQuantityReceived(0.0);
+                    transaction.setModifiedDate(new Date());
+                    transaction.setUpdateBy(context.getRequester());
+                }).collect(Collectors.toList());
+
+        poTransactionRepo.saveAll(poTransactions);
+    }
+
+    @Transactional
     public void updateTransactionReceivedQuantity(RequestContext context, GrTransactionDTO dto) {
         updateTransactionReceivedQuantityInternal(
                 context,
