@@ -24,7 +24,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (:type = '#' OR poh.type = :type)
+              AND ('#' IN :transTypes OR poh.transType IN :transTypes)
+              AND ('#' IN :types OR poh.type IN :types)
               AND (:code = '#' OR poh.code LIKE %:code%)
               AND (:name = '#' OR poh.name LIKE %:name%)
               AND (:status = -1 OR poh.status = :status)
@@ -32,7 +33,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     Page<PoHeader> search(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
-            @Param("type") String type,
+            @Param("transTypes") Set<String> transTypes,
+            @Param("types") Set<String> types,
             @Param("code") String code,
             @Param("name") String name,
             @Param("status") Integer status,

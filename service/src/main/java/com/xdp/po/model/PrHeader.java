@@ -82,6 +82,9 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay co hang
     Date promiseDate;
 
+    // Trang thai yeu cau
+    String requestStatus;
+
     @Column(columnDefinition = "text")
     @Convert(converter = HashMapConverter.class)
     Map<String, Object> description;
@@ -115,6 +118,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .requester(dto.getRequester())
                 .orgId(dto.getOrgId())
                 .promiseDate(dto.getPromiseDate())
+                .requestStatus(dto.getRequestStatus())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
@@ -131,22 +135,23 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setUpdateBy(context.getRequester());
     }
 
-    public void updateFrom(RequestContext context, PrHeaderDTO request) {
-        this.setName(request.getName());
-        this.setType(request.getType());
-        this.setCurrency(request.getCurrency());
-        this.setExchangeRate(request.getExchangeRate());
-        this.setExchangeEffectDate(request.getExchangeEffectDate());
-        this.setTotalAmount(request.getTotalAmount());
-        this.setBaseAmount(request.getBaseAmount());
-        this.setRequestDate(request.getRequestDate());
-        this.setReferNo(request.getReferNo());
-        this.setExchangeType(request.getExchangeType());
-        this.setReferType(request.getReferType());
-        this.setRequester(request.getRequester());
-        this.setOrgId(request.getOrgId());
-        this.setPromiseDate(request.getPromiseDate());
-        this.setDescription(request.getDescription());
+    public void updateFrom(RequestContext context, PrHeaderDTO dto) {
+        this.setName(dto.getName());
+        this.setType(dto.getType());
+        this.setCurrency(dto.getCurrency());
+        this.setExchangeRate(dto.getExchangeRate());
+        this.setExchangeEffectDate(dto.getExchangeEffectDate());
+        this.setTotalAmount(dto.getTotalAmount());
+        this.setBaseAmount(dto.getBaseAmount());
+        this.setRequestDate(dto.getRequestDate());
+        this.setReferNo(dto.getReferNo());
+        this.setExchangeType(dto.getExchangeType());
+        this.setReferType(dto.getReferType());
+        this.setRequester(dto.getRequester());
+        this.setOrgId(dto.getOrgId());
+        this.setPromiseDate(dto.getPromiseDate());
+        this.setRequestStatus(dto.getRequestStatus());
+        this.setDescription(dto.getDescription());
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
     }

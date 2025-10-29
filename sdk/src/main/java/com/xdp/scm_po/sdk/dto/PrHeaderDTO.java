@@ -68,6 +68,9 @@ public class PrHeaderDTO extends XDPBaseDTO {
     // Ngay co hang
     Date promiseDate;
 
+    // Trang thai yeu cau
+    String requestStatus;
+
     Map<String, Object> description;
 
     // Nguoi phu trach

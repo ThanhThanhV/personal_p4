@@ -131,7 +131,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     Date latestGoodsReceiptDate;
 
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)
-    @Column(nullable = false)
+    // @Column(nullable = false)
     String paymentTerm;
 
     // Dieu khoan giao hang (Lay tu Category Dieu kien giao hang)
@@ -148,6 +148,9 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     // Nguoi yeu cau
     String requester;
+
+    // Tinh trang don hang
+    String orderStatus;
 
     @Column(columnDefinition = "text")
     @Convert(converter = HashMapConverter.class)
@@ -189,6 +192,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount())
                 .requester(dto.getRequester())
+                .orderStatus(dto.getOrderStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
                 .processInstanceId(dto.getProcessInstanceId())
@@ -225,6 +229,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setTotalAmount(dto.getTotalAmount());
         this.setBaseAmount(dto.getBaseAmount());
         this.setRequester(dto.getRequester());
+        this.setOrderStatus(dto.getOrderStatus());
         this.setDescription(dto.getDescription());
 
         // Audit
