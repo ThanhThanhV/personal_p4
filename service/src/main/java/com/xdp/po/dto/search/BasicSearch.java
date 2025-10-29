@@ -1,35 +1,42 @@
 package com.xdp.po.dto.search;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Objects;
+import java.util.Set;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class BasicSearch {
 
     // Tìm kiếm theo mã giao dịch, mã hóa đơn , số chứng từ
     @Builder.Default
-    private String keyword = "#";
+    String keyword = "#";
 
     @Builder.Default
-    private Integer status = -1;
+    Integer status = -1;
 
     @Builder.Default
-    private String code = "#";
+    String code = "#";
 
     @Builder.Default
-    private String name = "#";
+    String name = "#";
 
     @Builder.Default
-    private String type = "#";
+    String type = "#";
+
+    @Builder.Default
+    Set<String> types = Set.of("#");
+
+    @Builder.Default
+    Set<String> transTypes = Set.of("#");
 
     public String getKeyword() {
         return (keyword == null || keyword.isEmpty()) ? "#" : keyword.toLowerCase();
@@ -57,6 +64,14 @@ public class BasicSearch {
 
     public void setStatus(Integer status) {
         this.status = status == null ? -1 : status;
+    }
+
+    public void setTypes(Set<String> types) {
+        this.types = ObjectUtils.isEmpty(types) ? Set.of("#") : types;
+    }
+
+    public void setTransTypes(Set<String> transTypes) {
+        this.transTypes = ObjectUtils.isEmpty(transTypes) ? Set.of("#") : transTypes;
     }
 
 }

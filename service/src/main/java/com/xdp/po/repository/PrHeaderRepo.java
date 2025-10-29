@@ -55,7 +55,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (:type = '#' OR prh.type = :type)
+              AND ('#' IN :types OR prh.type IN :types)
               AND (:code = '#' OR prh.code LIKE %:code%)
               AND (:name = '#' OR prh.name LIKE %:name%)
               AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
@@ -67,7 +67,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     Page<PrHeader> search(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
-            @Param("type") String type,
+            @Param("types") Set<String> types,
             @Param("code") String code,
             @Param("name") String name,
             @Param("fromRequestDate") Date fromRequestDate,

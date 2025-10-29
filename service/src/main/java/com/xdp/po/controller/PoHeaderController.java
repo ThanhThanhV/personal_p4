@@ -4,7 +4,7 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.service.PoHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
@@ -37,7 +37,7 @@ public class PoHeaderController {
     public ResponseEntity<?> search(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody BasicSearch search,
+            @Parameter(description = "Payload Search") @RequestBody PoHeaderSearch search,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {

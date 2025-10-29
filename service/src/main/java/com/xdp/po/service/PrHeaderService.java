@@ -101,7 +101,7 @@ public class PrHeaderService {
         return repo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getType(),
+                search.getTypes(),
                 search.getCode(),
                 search.getName(),
                 search.getFromRequestDate(),

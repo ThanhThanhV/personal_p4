@@ -112,6 +112,9 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Nguoi yeu cau
     String requester;
 
+    // Tinh trang don hang
+    String orderStatus;
+
     Map<String, Object> description;
 
     // Nguoi phu trach

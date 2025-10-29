@@ -1,6 +1,7 @@
 package com.xdp.po.dto.search;
 
 import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 @Setter
@@ -8,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class GrTransactionSearch extends BasicSearch {
 
     Long grHeaderId;

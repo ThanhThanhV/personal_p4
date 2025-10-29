@@ -5,6 +5,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PoHeaderRepo;
@@ -40,11 +41,12 @@ public class PoHeaderService {
     final WorkflowService<PoHeader> workflowService;
 
     @Transactional(readOnly = true)
-    public Page<PoHeader> search(RequestContext context, BasicSearch search, Pageable pageable) {
+    public Page<PoHeader> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
         return repo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getType(),
+                search.getTransTypes(),
+                search.getTypes(),
                 search.getCode(),
                 search.getName(),
                 search.getStatus(),
@@ -194,11 +196,17 @@ public class PoHeaderService {
     }
 
     private void validate(PoHeaderDTO dto) {
-        validateRequired(dto.getType(), dto.getTransType(), dto.getCurrency(), dto.getExchangeRate(), dto.getPaymentTerm());
+        validateRequired(
+                dto.getType(), dto.getTransType(), dto.getCurrency(),
+                dto.getExchangeRate(), dto.getPaymentTerm(), dto.getOrderRequestDate()
+        );
     }
 
     private void validate(PoHeaderDTO dto, PoHeader entity) {
-        validateRequired(dto.getType(), dto.getTransType(), dto.getCurrency(), dto.getExchangeRate(), dto.getPaymentTerm());
+        validateRequired(
+                dto.getType(), dto.getTransType(), dto.getCurrency(),
+                dto.getExchangeRate(), dto.getPaymentTerm(), dto.getOrderRequestDate()
+        );
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -207,7 +215,10 @@ public class PoHeaderService {
         }
     }
 
-    private void validateRequired(Object type, Object transType, Object currency, Object exchangeRate, Object paymentTerm) {
+    private void validateRequired(
+            Object type, Object transType, Object currency,
+            Object exchangeRate, Object paymentTerm, Object orderRequestDate
+    ) {
         if (ObjectUtils.isEmpty(type)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_type);
         }
@@ -220,8 +231,11 @@ public class PoHeaderService {
         if (ObjectUtils.isEmpty(exchangeRate)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_exchange_rate);
         }
-        if (ObjectUtils.isEmpty(paymentTerm)) {
+        /*if (ObjectUtils.isEmpty(paymentTerm)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_payment_term);
+        }*/
+        if (ObjectUtils.isEmpty(orderRequestDate)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_order_request_date);
         }
     }
 
