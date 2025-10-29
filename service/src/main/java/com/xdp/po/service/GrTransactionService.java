@@ -76,6 +76,7 @@ public class GrTransactionService {
         }
 
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
+            poTransactionService.restoreData(context, deleteIds);
             repo.deleteByCompanyIdAndIdIn(cid, deleteIds);
         }
 
