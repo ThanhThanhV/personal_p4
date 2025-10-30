@@ -16,6 +16,8 @@ import java.util.Date;
 // Hang hoa trong Chi tiet don dat hang
 public class PoTransactionDTO extends XDPBaseDTO {
 
+    Long checkId;
+
     String code;
 
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)

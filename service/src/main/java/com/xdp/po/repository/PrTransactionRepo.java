@@ -22,6 +22,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     Stream<PrTransaction> findByCompanyIdAndPrHeaderId(Long cid, Long prHeaderId);
 
+    void deleteByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
     @Query("SELECT prt FROM PrTransaction prt WHERE prt.companyId = :companyId AND prt.prHeaderId IN :prHeaderIds")
     List<PrTransaction> findByPrHeaderIds(@Param("companyId") Long companyId, @Param("prHeaderIds") Set<Long> prHeaderIds);
 
@@ -92,6 +94,19 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             @Param("toPromiseDate") Date toPromiseDate,
             @Param("status") Integer status,
             Pageable pageable
+    );
+
+    @Query("""
+            SELECT prt
+            FROM PrTransaction prt
+            WHERE prt.companyId = :companyId
+              AND (prt.prHeaderId = :prHeaderId)
+              AND (-1 IN :ignoreIds OR prt.id NOT IN :ignoreIds)
+            """)
+    Stream<PrTransaction> getPrTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("prHeaderId") Long prHeaderId,
+            @Param("ignoreIds") Set<Long> ignoreIds
     );
 
 }

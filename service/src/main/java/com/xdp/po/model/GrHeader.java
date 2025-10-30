@@ -67,10 +67,10 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     String transaction;
 
     // Loai IN/OUT
-    @Column(nullable = false, length = 15)
     String type;
 
     // Ky hach toan
+    @Column(nullable = false, length = 15)
     String period;
 
     // Ngay giao dich
@@ -87,6 +87,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     String exchangeType;
 
     // Ty gia
+    @Column(nullable = false)
     Double exchangeRate;
 
     // Ngay hieu luc ty gia
@@ -182,7 +183,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.exchangeEffectDate = dto.getExchangeEffectDate();
         this.documentDate = dto.getDocumentDate();
         this.expiredDate = dto.getExpiredDate();
-        this.totalAmount = dto.getTotalAmount();
+        // this.totalAmount = dto.getTotalAmount();
         this.description = dto.getDescription();
 
         // Audit

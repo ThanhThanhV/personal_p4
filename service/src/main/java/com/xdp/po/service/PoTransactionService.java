@@ -2,25 +2,20 @@ package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.PoTransactionRequest;
+import com.xdp.po.dto.response.InfoResponse;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
-import com.xdp.po.repository.GrTransactionRepo;
-import com.xdp.po.repository.PoTransactionRepo;
-import com.xdp.po.repository.PrHeaderRepo;
-import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.repository.*;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import com.xdp.po.utils.ValidateUtils;
-import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
-import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.*;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -30,8 +25,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
 @Service
@@ -39,6 +37,7 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PoTransactionService {
 
+    final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
@@ -63,7 +62,12 @@ public class PoTransactionService {
     }
 
     @Transactional
-    public List<PoTransaction> processSave(RequestContext context, Long poHeaderId, PoTransactionRequest request) {
+    public InfoResponse processSave(RequestContext context, Long poHeaderId, PoTransactionRequest request) {
+        InfoResponse response = InfoResponse.builder().error(false).build();
+
+        boolean showError = request.isShowError();
+        Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
+
         PoHeader poHeader = poHeaderService.getById(context, poHeaderId);
 
         // Chi xoa duoc khi PO Header o trang thai MOI
@@ -79,11 +83,12 @@ public class PoTransactionService {
         }
 
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
+            poHeaderService.calculateTotalAmount(context, poHeader, deleteIds);
             poTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
         }
 
         if (ObjectUtils.isEmpty(DTOs)) {
-            return Collections.emptyList();
+            return response;
         }
 
         List<PoTransaction> processEntities = new ArrayList<>();
@@ -97,7 +102,7 @@ public class PoTransactionService {
         });
 
         // Lay du lieu cu de cap nhap
-        Map<Long, PoTransaction> existingByMap = poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderId, deleteIds)
+        Map<Long, PoTransaction> existTransactionByMap = poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderId, deleteIds)
                 .collect(Collectors.toMap(PoTransaction::getId, transaction -> transaction));
 
         // Lay du lieu PrHeader theo prHeaderIds
@@ -111,25 +116,57 @@ public class PoTransactionService {
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
         DTOs.forEach(dto -> {
-            ValidateUtils.checkExists(prHeaderDTOByMap, dto.getPrHeaderId(), ValidationCode.pr_header_not_found);
-            ValidateUtils.checkExists(prTransactionDTOByMap, dto.getPrTransactionId(), ValidationCode.pr_transaction_not_found);
+            Long newId = SnowflakeId.getInstance().nextId();
+            Long id = Optional.ofNullable(dto.getId()).orElse(newId);
+            dto.setCheckId(id);
+            if (id < 0) {
+                dto.setId(newId);
+            }
+
+            PrHeaderDTO prHeaderDTO = prHeaderDTOByMap.get(dto.getPrHeaderId());
+            if (ObjectUtils.isEmpty(prHeaderDTO)) {
+                handleInfoMessages(
+                        showError, infoMessages, id, "prHeader",
+                        ValidationCode.pr_header_not_found
+                );
+            }
+
+            PrTransactionDTO prTransactionDTO = prTransactionDTOByMap.get(dto.getPrTransactionId());
+            if (ObjectUtils.isEmpty(prTransactionDTO)) {
+                handleInfoMessages(
+                        showError, infoMessages, id, "prTransaction",
+                        ValidationCode.pr_transaction_not_found
+                );
+            }
 
             // Validate du lieu
-            validate(dto);
+            validateConfirm(showError, infoMessages, id, dto);
 
-            if (ObjectUtils.isEmpty(dto.getId())) {
-                processEntities.add(PoTransaction.create(context, poHeaderId, dto));
+            PoTransaction transaction = existTransactionByMap.get(id);
+            if (ObjectUtils.isEmpty(transaction)) {
+                dto.setCode(generateCode(context, poHeader));
+                transaction = PoTransaction.create(context, poHeaderId, dto);
             } else {
-                PoTransaction existing = existingByMap.get(dto.getId());
-                if (ObjectUtils.isEmpty(existing)) {
-                    throw new BusinessException(ValidationCode.not_found);
-                }
-                existing.update(context, dto);
-                processEntities.add(existing);
+                transaction.update(context, dto);
             }
+            processEntities.add(transaction);
+
+            // Cap nhap du lieu giao dich
+            existTransactionByMap.put(transaction.getId(), transaction);
         });
 
-        return poTransactionRepo.saveAll(processEntities);
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+            return response;
+        }
+
+        // Xu ly tong tien
+        processTotalAmount(existTransactionByMap.values().stream().toList(), poHeader);
+
+        poTransactionRepo.saveAll(processEntities);
+
+        return response;
     }
 
     @Transactional
@@ -279,6 +316,42 @@ public class PoTransactionService {
         validateBase(dto);
     }
 
+    private void validateConfirm(
+            boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
+            Long id, PoTransactionDTO dto
+    ) {
+        if (ObjectUtils.isEmpty(dto.getItemId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "item",
+                    ValidationCode.po_transaction_not_blank_item_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "site",
+                    ValidationCode.po_transaction_not_blank_site_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "warehouse",
+                    ValidationCode.po_transaction_not_blank_warehouse_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getUnit())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "unit",
+                    ValidationCode.po_transaction_not_blank_unit
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getQuantity())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "quantity",
+                    ValidationCode.po_transaction_not_blank_quantity
+            );
+        }
+    }
+
     private void validate(PoTransactionDTO dto) {
         validateBase(dto);
     }
@@ -307,6 +380,19 @@ public class PoTransactionService {
                 ApplicationConstants.EntityType.po_transaction,
                 Map.of(ApplicationConstants.GenCodeType.PO_HEADER.getValue(), header.getCode())
         );
+    }
+
+    public void processTotalAmount(List<PoTransaction> transactions, PoHeader header) {
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (PoTransaction transaction : transactions) {
+            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
+                totalAmount = totalAmount.add(transaction.getTotalAmount());
+            }
+        }
+        header.setTotalAmount(totalAmount);
+        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
+
+        poHeaderRepo.save(header);
     }
 
 }

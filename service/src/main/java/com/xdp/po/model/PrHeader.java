@@ -14,6 +14,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.Map;
 import java.util.Optional;
@@ -47,15 +48,21 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     String type;
 
+    @Column(nullable = false, length = 15)
     String currency;
 
     // Ti gia
+    @Column(nullable = false)
     Double exchangeRate;
 
     Double exchangeType;
 
+    // Doi tuong phat sinh yeu cau
+    @Column(nullable = false)
     String referType;
 
+    // Doi tuong tham chieu
+    @Column(nullable = false)
     String referNo;
 
     @Temporal(TemporalType.TIMESTAMP)
@@ -67,11 +74,13 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     Date exchangeEffectDate;
 
     // Tong tien nguyen te
-    Double totalAmount;
+    BigDecimal totalAmount;
 
     // Tong tien ban te = totalAmount  * exchangeRate
-    Double baseAmount;
+    BigDecimal baseAmount;
 
+    // Ngay yeu cau co hang
+    @Column(nullable = false)
     Date requestDate;
 
     // Nguoi yeu cau
@@ -135,14 +144,14 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setUpdateBy(context.getRequester());
     }
 
-    public void updateFrom(RequestContext context, PrHeaderDTO dto) {
+    public void update(RequestContext context, PrHeaderDTO dto) {
         this.setName(dto.getName());
         this.setType(dto.getType());
         this.setCurrency(dto.getCurrency());
         this.setExchangeRate(dto.getExchangeRate());
         this.setExchangeEffectDate(dto.getExchangeEffectDate());
-        this.setTotalAmount(dto.getTotalAmount());
-        this.setBaseAmount(dto.getBaseAmount());
+        // this.setTotalAmount(dto.getTotalAmount());
+        // this.setBaseAmount(dto.getBaseAmount());
         this.setRequestDate(dto.getRequestDate());
         this.setReferNo(dto.getReferNo());
         this.setExchangeType(dto.getExchangeType());
@@ -152,6 +161,8 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setPromiseDate(dto.getPromiseDate());
         this.setRequestStatus(dto.getRequestStatus());
         this.setDescription(dto.getDescription());
+
+        // Audit
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
     }

@@ -17,25 +17,6 @@ import java.util.Date;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class GrHeaderSearch extends BasicSearch {
 
-    @Builder.Default
-    String transCode = "#";
-
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Date fromDate;
-
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Date toDate;
-
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -51,9 +32,5 @@ public class GrHeaderSearch extends BasicSearch {
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date toDocumentDate;
-
-    public void setTransCode(String transCode) {
-        this.transCode = transCode == null ? "#" : transCode;
-    }
 
 }

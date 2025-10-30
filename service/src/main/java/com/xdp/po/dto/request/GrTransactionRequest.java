@@ -18,6 +18,8 @@ import java.util.Set;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class GrTransactionRequest {
 
+    boolean showError;
+
     @Builder.Default
     Set<Long> deleteIds = Set.of(-1L);
 

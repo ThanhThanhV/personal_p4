@@ -2,12 +2,18 @@ package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.request.PrTransactionRequest;
+import com.xdp.po.dto.response.InfoResponse;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
+import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.scm_po.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -18,10 +24,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
 @Service
@@ -29,7 +37,8 @@ import java.util.stream.Stream;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PrTransactionService {
 
-    final PrTransactionRepo repo;
+    final PrHeaderRepo prHeaderRepo;
+    final PrTransactionRepo prTransactionRepo;
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
@@ -40,7 +49,7 @@ public class PrTransactionService {
         dto.setCode(generateCode(context, prHeader));
         validate(dto);
         PrTransaction entity = PrTransaction.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto);
-        return repo.save(entity);
+        return prTransactionRepo.save(entity);
     }
 
     @Transactional
@@ -48,7 +57,7 @@ public class PrTransactionService {
         PrHeader prHeader = prHeaderService.findById(context, prHeaderId);
 
         if (ObjectUtils.isEmpty(DTOs)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_transaction);
+            throw new BusinessException(ValidationCode.pr_header_not_blank_transaction);
         }
 
         List<PrTransaction> entities = DTOs.stream()
@@ -58,7 +67,84 @@ public class PrTransactionService {
                 })
                 .toList();
 
-        return repo.saveAll(entities);
+        return prTransactionRepo.saveAll(entities);
+    }
+
+    @Transactional
+    public InfoResponse processSave(RequestContext context, Long prHeaderId, PrTransactionRequest request) {
+        InfoResponse response = InfoResponse.builder().error(false).build();
+
+        boolean showError = request.isShowError();
+        Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
+
+        PrHeader prHeader = prHeaderService.findById(context, prHeaderId);
+
+        // Chi cho phep cap nhat khi trang thai la New
+        if (!Objects.equals(prHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
+            throw new BusinessException(ValidationCode.not_support_state);
+        }
+
+        Set<Long> deleteIds = request.getDeleteIds();
+        List<PrTransactionDTO> DTOs = request.getTransactions();
+
+        if (ObjectUtils.isEmpty(DTOs) && ObjectUtils.isEmpty(deleteIds)) {
+            throw new BusinessException(ValidationCode.request_required);
+        }
+
+        if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
+            prHeaderService.calculateTotalAmount(context, prHeader, deleteIds);
+            prTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
+        }
+
+        if (ObjectUtils.isEmpty(DTOs)) {
+            return response;
+        }
+
+        List<PrTransaction> processEntities = new ArrayList<>();
+
+        // Lay du lieu cu de cap nhap
+        Map<Long, PrTransaction> existTransactionByMap = prTransactionRepo.getPrTransactionBy(context.getCompanyId(), prHeaderId, deleteIds)
+                .collect(Collectors.toMap(PrTransaction::getId, transaction -> transaction));
+
+        // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
+
+        DTOs.forEach(dto -> {
+            Long newId = SnowflakeId.getInstance().nextId();
+            Long id = Optional.ofNullable(dto.getId()).orElse(newId);
+            dto.setCheckId(id);
+            if (id < 0) {
+                dto.setId(newId);
+            }
+
+            // Validate du lieu
+            validateConfirm(showError, infoMessages, id, dto);
+
+            PrTransaction transaction = existTransactionByMap.get(id);
+            if (ObjectUtils.isEmpty(transaction)) {
+                dto.setCode(generateCode(context, prHeader));
+                transaction = PrTransaction.create(context, prHeaderId, prHeader.getExchangeRate(), dto);
+            } else {
+                transaction.update(context, dto, prHeader.getExchangeRate());
+            }
+            processEntities.add(transaction);
+
+            // Cap nhap du lieu giao dich
+            existTransactionByMap.put(transaction.getId(), transaction);
+        });
+
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+            return response;
+        }
+
+        // Xu ly tong tien
+        processTotalAmount(existTransactionByMap.values().stream().toList(), prHeader);
+
+        // Luu du lieu
+        prTransactionRepo.saveAll(processEntities);
+
+        return response;
     }
 
     @Transactional
@@ -67,7 +153,7 @@ public class PrTransactionService {
         PrHeader prHeader = prHeaderService.findById(context, entity.getPrHeaderId());
         validate(dto);
         entity.update(context, dto, prHeader.getExchangeRate());
-        return repo.save(entity);
+        return prTransactionRepo.save(entity);
     }
 
     @Transactional
@@ -84,33 +170,33 @@ public class PrTransactionService {
     public PrTransaction changeStatus(RequestContext context, Long id, Integer status) {
         PrTransaction entity = findById(context, id);
         entity.changeStatus(context, status);
-        return repo.save(entity);
+        return prTransactionRepo.save(entity);
     }
 
     @Transactional(readOnly = true)
     public PrTransaction findById(RequestContext context, Long id) {
-        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+        return prTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrTransaction.class, id));
     }
 
     @Transactional(readOnly = true)
     public List<PrTransaction> findByHeaderId(RequestContext context, Long prHeaderId) {
-        return repo.findByCompanyIdAndPrHeaderId(context.getCompanyId(), prHeaderId).toList();
+        return prTransactionRepo.findByCompanyIdAndPrHeaderId(context.getCompanyId(), prHeaderId).toList();
     }
 
     @Transactional(readOnly = true)
     public List<PrTransaction> findByHeaderIds(RequestContext context, Set<Long> prHeaderIds) {
-        return repo.findByPrHeaderIds(context.getCompanyId(), prHeaderIds);
+        return prTransactionRepo.findByPrHeaderIds(context.getCompanyId(), prHeaderIds);
     }
 
     @Transactional(readOnly = true)
     public Stream<PrTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return repo.getByIds(context.getCompanyId(), ids);
+        return prTransactionRepo.getByIds(context.getCompanyId(), ids);
     }
 
     @Transactional(readOnly = true)
     public Page<PrTransactionDTO> search(RequestContext context, Long prHeaderId, Long itemId, Integer status, Pageable pageable) {
-        return repo.search(
+        return prTransactionRepo.search(
                 context.getCompanyId(),
                 prHeaderId,
                 itemId,
@@ -119,12 +205,30 @@ public class PrTransactionService {
         );
     }
 
-    private void validate(PrTransactionDTO dto) {
+    private void validateConfirm(
+            boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
+            Long id, PrTransactionDTO dto
+    ) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.pr_transaction_not_blank_item_id);
+            handleInfoMessages(
+                    showError, infoMessages, id, "item",
+                    ValidationCode.pr_transaction_not_blank_item_id
+            );
         }
         if (ObjectUtils.isEmpty(dto.getQuantity())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.pr_transaction_not_blank_quantity);
+            handleInfoMessages(
+                    showError, infoMessages, id, "quantity",
+                    ValidationCode.pr_transaction_not_blank_quantity
+            );
+        }
+    }
+
+    private void validate(PrTransactionDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getItemId())) {
+            throw new BusinessException(ValidationCode.pr_transaction_not_blank_item_id);
+        }
+        if (ObjectUtils.isEmpty(dto.getQuantity())) {
+            throw new BusinessException(ValidationCode.pr_transaction_not_blank_quantity);
         }
     }
 
@@ -134,6 +238,20 @@ public class PrTransactionService {
                 ApplicationConstants.EntityType.pr_transaction,
                 Map.of(ApplicationConstants.GenCodeType.PR_HEADER.getValue(), header.getCode())
         );
+    }
+
+    public void processTotalAmount(List<PrTransaction> transactions, PrHeader header) {
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        for (PrTransaction transaction : transactions) {
+            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
+                totalAmount = totalAmount.add(transaction.getTotalAmount());
+            }
+        }
+        header.setTotalAmount(totalAmount);
+        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
+
+        prHeaderRepo.save(header);
     }
 
 }

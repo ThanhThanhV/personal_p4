@@ -57,7 +57,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
               AND (grt.grHeaderId = :grHeaderId)
               AND (-1 IN :ignoreIds OR grt.id NOT IN :ignoreIds)
             """)
-    Stream<GrTransaction> getGrnTransactionBy(
+    Stream<GrTransaction> getGrTransactionBy(
             @Param("cid") Long cid,
             @Param("grHeaderId") Long grHeaderId,
             @Param("ignoreIds") Set<Long> ignoreIds

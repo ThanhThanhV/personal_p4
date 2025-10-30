@@ -3,6 +3,7 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.request.PrTransactionRequest;
 import com.xdp.po.service.PrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
@@ -28,6 +29,21 @@ import java.util.Set;
 public class PrTransactionController {
 
     final PrTransactionService prTransactionService;
+
+    @PutMapping("/process-save/{prHeaderId}")
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> processSave(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable PrHeaderId") @PathVariable("prHeaderId") Long prHeaderId,
+            @Parameter(description = "Payload Request") @Valid @RequestBody PrTransactionRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(prTransactionService.processSave(RequestContext.of(cid, uid), prHeaderId, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
     @PostMapping("/header/{prHeaderId}")
     @Operation(summary = "Create new purchase requisition item")

@@ -33,22 +33,22 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-               AND (:transCode = '#' OR grh.transCode = :transCode)
+               AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
                AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
                AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
                AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
-               AND (:status = -1 OR grh.status = :status)
+               AND (-1 IN :statuses OR grh.status IN :statuses)
             """)
     Page<GrHeaderDTO> search(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
-            @Param("transCode") String transCode,
+            @Param("transCodes") Set<String> transCodes,
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
             @Param("fromDocumentDate") Date fromDocumentDate,
             @Param("toDocumentDate") Date toDocumentDate,
-            @Param("status") Integer status,
+            @Param("statuses") Set<Integer> statuses,
             Pageable pageable
     );
 

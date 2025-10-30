@@ -5,6 +5,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 @Setter
@@ -15,6 +16,8 @@ import java.util.Date;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Hang hoa trong Chi tiet yeu cau mua hang
 public class PrTransactionDTO extends XDPBaseDTO {
+
+    Long checkId;
 
     String code;
 
@@ -33,22 +36,22 @@ public class PrTransactionDTO extends XDPBaseDTO {
     Double quantity;
 
     // Tong tien nguyen te
-    Double totalAmount;
+    BigDecimal totalAmount;
 
     // Tong tien ban te = totalAmount * exchangeRate
-    Double baseAmount;
+    BigDecimal baseAmount;
 
     String description;
 
-    public Double getBaseAmount(Double rate) {
-        if (ObjectUtils.isNotEmpty(rate) && rate > 0) {
-            return baseAmount * rate;
+    public BigDecimal getBaseAmount(Double rate) {
+        if (baseAmount == null || rate == null || rate <= 0) {
+            return BigDecimal.ZERO;
         }
-        return 0D;
+        return baseAmount.multiply(BigDecimal.valueOf(rate));
     }
 
     public PrTransactionDTO(Long id, String code, Long prHeaderId, Long itemId, String itemName, String unitRequest, String unitBase,
-                            Double unitCost, Double quantity, Double totalAmount, Double baseAmount, String description,
+                            Double unitCost, Double quantity, BigDecimal totalAmount, BigDecimal baseAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;

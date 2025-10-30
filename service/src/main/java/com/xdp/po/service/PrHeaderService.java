@@ -7,7 +7,7 @@ import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.model.PrHeader;
-import com.xdp.po.model.PurType;
+import com.xdp.po.model.PrTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
@@ -27,6 +27,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -39,7 +40,7 @@ import java.util.stream.Stream;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PrHeaderService {
 
-    final PrHeaderRepo repo;
+    final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
 
     final PurTypeService purTypeService;
@@ -52,15 +53,15 @@ public class PrHeaderService {
         validate(dto);
         dto.setCode(generateCode(context, dto));
         PrHeader entity = PrHeader.of(context, dto);
-        return repo.save(entity);
+        return prHeaderRepo.save(entity);
     }
 
     @Transactional
     public PrHeader update(RequestContext context, Long id, PrHeaderDTO dto) {
         PrHeader entity = findById(context, id);
         validate(dto, entity);
-        entity.updateFrom(context, dto);
-        return repo.save(entity);
+        entity.update(context, dto);
+        return prHeaderRepo.save(entity);
     }
 
     @Transactional
@@ -77,28 +78,28 @@ public class PrHeaderService {
     public PrHeader changeStatus(RequestContext context, Long id, Integer status) {
         PrHeader entity = findById(context, id);
         entity.changeStatus(context, status);
-        return repo.save(entity);
+        return prHeaderRepo.save(entity);
     }
 
     @Transactional(readOnly = true)
     public PrHeader findById(RequestContext context, Long id) {
-        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+        return prHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
     }
 
     @Transactional(readOnly = true)
     public Optional<PrHeader> findByCode(RequestContext context, String code) {
-        return repo.findByCompanyIdAndCode(context.getCompanyId(), code);
+        return prHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), code);
     }
 
     @Transactional(readOnly = true)
-    public Stream<com.xdp.scm_po.sdk.dto.PrHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return repo.getByIds(context.getCompanyId(), ids);
+    public Stream<PrHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+        return prHeaderRepo.getByIds(context.getCompanyId(), ids);
     }
 
     @Transactional(readOnly = true)
     public Page<PrHeader> search(RequestContext context, PrHeaderSearch search, Pageable pageable) {
-        return repo.search(
+        return prHeaderRepo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
                 search.getTypes(),
@@ -108,13 +109,13 @@ public class PrHeaderService {
                 search.getToRequestDate(),
                 search.getFromPromiseDate(),
                 search.getToPromiseDate(),
-                search.getStatus(),
+                search.getStatuses(),
                 pageable
         );
     }
 
     @Transactional(readOnly = true)
-    public Page<com.xdp.scm_po.sdk.dto.PrHeaderDTO> searchBy(RequestContext context, PrTransactionSearch search, Pageable pageable) {
+    public Page<PrHeaderDTO> searchBy(RequestContext context, PrTransactionSearch search, Pageable pageable) {
         Integer status = ObjectUtils.isEmpty(search.getStatus()) || search.getStatus() == -1
                 ? ApplicationConstants.STATUS_APPROVED
                 : search.getStatus();
@@ -141,13 +142,13 @@ public class PrHeaderService {
                 .collect(Collectors.groupingBy(PrTransactionDTO::getPrHeaderId));
 
         // Lay header va build map
-        Map<Long, com.xdp.scm_po.sdk.dto.PrHeaderDTO> headerMap = getByIds(context, transactionsByPrHeaderId.keySet())
-                .collect(Collectors.toMap(com.xdp.scm_po.sdk.dto.PrHeaderDTO::getId, Function.identity()));
+        Map<Long, PrHeaderDTO> headerMap = getByIds(context, transactionsByPrHeaderId.keySet())
+                .collect(Collectors.toMap(PrHeaderDTO::getId, Function.identity()));
 
         // Ghep header + items, giu nguyen thu theo goc
-        List<com.xdp.scm_po.sdk.dto.PrHeaderDTO> results = transactionsByPrHeaderId.keySet().stream()
+        List<PrHeaderDTO> results = transactionsByPrHeaderId.keySet().stream()
                 .map(prHeaderId -> {
-                    com.xdp.scm_po.sdk.dto.PrHeaderDTO header = headerMap.get(prHeaderId);
+                    PrHeaderDTO header = headerMap.get(prHeaderId);
                     if (ObjectUtils.isNotEmpty(header)) {
                         header.setPrTransactionDTOs(transactionsByPrHeaderId.getOrDefault(prHeaderId, List.of()));
                     }
@@ -160,8 +161,26 @@ public class PrHeaderService {
     }
 
     @Transactional
+    public void calculateTotalAmount(RequestContext context, PrHeader header, Set<Long> ignoreTransactionIds) {
+        if (ObjectUtils.isEmpty(header)) {
+            return;
+        }
+
+        BigDecimal totalAmount = prTransactionRepo
+                .getPrTransactionBy(context.getCompanyId(), header.getId(), ignoreTransactionIds)
+                .map(PrTransaction::getTotalAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+
+        header.setTotalAmount(totalAmount);
+        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
+        prHeaderRepo.save(header);
+    }
+
+    @Transactional
     public PrHeader startRequest(RequestContext context, Long id) {
-        PrHeader entity = repo
+        PrHeader entity = prHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
 
@@ -193,7 +212,7 @@ public class PrHeaderService {
         );
 
         result.setStatus(ApplicationConstants.STATUS_PENDING);
-        repo.save(result);
+        prHeaderRepo.save(result);
 
         return result;
     }
@@ -202,19 +221,19 @@ public class PrHeaderService {
     public PrHeader cancelRequest(RequestContext context, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
 
-        PrHeader rootEntity = repo
+        PrHeader rootEntity = prHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, rootId));
 
         if (Objects.equals(rootEntity.getStatus(), ApplicationConstants.STATUS_NEW)) {
             rootEntity.setStatus(ApplicationConstants.STATUS_CANCELLED);
-            repo.save(rootEntity);
+            prHeaderRepo.save(rootEntity);
             return rootEntity;
         }
 
         PrHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
         result.setStatus(ApplicationConstants.STATUS_CANCELLED);
-        repo.save(result);
+        prHeaderRepo.save(result);
 
         return result;
     }
@@ -229,7 +248,7 @@ public class PrHeaderService {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
         }
 
-        PrHeader rootEntity = repo
+        PrHeader rootEntity = prHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, rootId));
 
@@ -238,12 +257,12 @@ public class PrHeaderService {
             rootEntity.setState(state);
         }
 
-        repo.save(rootEntity);
+        prHeaderRepo.save(rootEntity);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
-        PrHeader entity = repo
+        PrHeader entity = prHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, processId));
 
@@ -254,11 +273,11 @@ public class PrHeaderService {
     }
 
     private void validate(PrHeaderDTO dto) {
-        validateRequired(dto.getType(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto);
     }
 
     private void validate(PrHeaderDTO dto, PrHeader entity) {
-        validateRequired(dto.getType(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto);
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -267,15 +286,24 @@ public class PrHeaderService {
         }
     }
 
-    private void validateRequired(Object type, Object currency, Object exchangeRate) {
-        if (ObjectUtils.isEmpty(type)) {
+    private void validateRequired(PrHeaderDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_type);
         }
-        if (ObjectUtils.isEmpty(currency)) {
+        if (ObjectUtils.isEmpty(dto.getCurrency())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_currency);
         }
-        if (ObjectUtils.isEmpty(exchangeRate)) {
+        if (ObjectUtils.isEmpty(dto.getExchangeRate())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_exchange_rate);
+        }
+        if (ObjectUtils.isEmpty(dto.getReferType())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_refer_type);
+        }
+        if (ObjectUtils.isEmpty(dto.getReferNo())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_refer_no);
+        }
+        if (ObjectUtils.isEmpty(dto.getRequestDate())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_request_date);
         }
     }
 

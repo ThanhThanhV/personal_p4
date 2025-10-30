@@ -27,7 +27,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     String type;
 
     // Loai giao dich (Lay tu Category Loai giao dich)
-    String transType;
+    String transCode;
 
     // Nha cung cap (Lay tu MD Category Nha cung cap)
     String supplier;

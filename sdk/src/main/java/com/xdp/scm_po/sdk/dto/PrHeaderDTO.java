@@ -7,6 +7,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -47,10 +48,10 @@ public class PrHeaderDTO extends XDPBaseDTO {
     Date exchangeEffectDate;
 
     // Tong tien nguyen te
-    Double totalAmount;
+    BigDecimal totalAmount;
 
     // Tong tien ban te = totalAmount * exchangeRate
-    Double baseAmount;
+    BigDecimal baseAmount;
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -83,7 +84,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
     List<PrTransactionDTO> prTransactionDTOs;
 
     public PrHeaderDTO(Long id, String code, String name, String type, String currency, Double exchangeRate, Double exchangeType,
-                       String referType, String referNo, Date exchangeEffectDate, Double totalAmount, Double baseAmount,
+                       String referType, String referNo, Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount,
                        Date requestDate, String requester, Long orgId, Date promiseDate,
                        String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
