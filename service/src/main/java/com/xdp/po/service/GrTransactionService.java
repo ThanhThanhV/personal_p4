@@ -42,7 +42,7 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 public class GrTransactionService {
 
     final GrHeaderRepo grHeaderRepo;
-    final GrTransactionRepo repo;
+    final GrTransactionRepo grTransactionRepo;
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
 
@@ -53,7 +53,7 @@ public class GrTransactionService {
 
     @Transactional(readOnly = true)
     public Page<GrTransactionDTO> search(RequestContext context, GrTransactionSearch search, Pageable pageable) {
-        return repo.search(
+        return grTransactionRepo.search(
                 context.getCompanyId(),
                 search.getGrHeaderId(),
                 search.getItemId(),
@@ -90,7 +90,7 @@ public class GrTransactionService {
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
             poTransactionService.restoreData(context, deleteIds);
             grHeaderService.calculateTotalAmount(context, grHeader, deleteIds);
-            repo.deleteByCompanyIdAndIdIn(cid, deleteIds);
+            grTransactionRepo.deleteByCompanyIdAndIdIn(cid, deleteIds);
         }
 
         if (ObjectUtils.isEmpty(DTOs)) {
@@ -126,7 +126,7 @@ public class GrTransactionService {
 
         // Lay du lieu cu de cap nhap
         Map<String, GrTransaction> existTransactionByMap = new HashMap<>();
-        repo.getGrTransactionBy(cid, grHeaderId, deleteIds)
+        grTransactionRepo.getGrTransactionBy(cid, grHeaderId, deleteIds)
                 .forEach(dto -> {
                     String key = StringUtils.buildMultiKey(dto.getPoHeaderId(), dto.getPoTransactionId());
                     existTransactionByMap.put(key, dto);
@@ -141,7 +141,7 @@ public class GrTransactionService {
                 .collect(Collectors.toMap(PoTransaction::getId, transaction -> transaction));
 
         // Lay du lieu GrnTransaction theo PoTransactionId de tinh so luong da nhan
-        Map<Long, Double> currentQuantityReceivedByMap = repo.sumQuantityReceivedByPoTransactionIds(cid, poTransactionIds)
+        Map<Long, Double> currentQuantityReceivedByMap = grTransactionRepo.sumQuantityReceivedByPoTransactionIds(cid, poTransactionIds)
                 .stream()
                 .collect(Collectors.toMap(
                         row -> (Long) row[0],
@@ -219,7 +219,7 @@ public class GrTransactionService {
             poTransactionRepo.saveAll(poTransactions);
         }
 
-        repo.saveAll(processEntities);
+        grTransactionRepo.saveAll(processEntities);
 
         return response;
     }
@@ -231,7 +231,7 @@ public class GrTransactionService {
         GrHeader grHeader = grHeaderService.getById(context, grHeaderId);
         dto.setCode(generateCode(context, grHeader));
         GrTransaction entity = GrTransaction.create(context, grHeader, dto);
-        return repo.save(entity);
+        return grTransactionRepo.save(entity);
     }
 
     @Transactional
@@ -240,7 +240,7 @@ public class GrTransactionService {
         validate(context, entity, dto);
         poTransactionService.updateTransactionReceivedQuantity(context, dto);
         entity.update(context, dto);
-        return repo.save(entity);
+        return grTransactionRepo.save(entity);
     }
 
     @Transactional
@@ -255,68 +255,48 @@ public class GrTransactionService {
 
         poTransactionService.updateTransactionReceivedQuantity(context, entity);
 
-        repo.delete(entity);
+        grTransactionRepo.delete(entity);
     }
 
     @Transactional(readOnly = true)
     public GrTransaction getById(RequestContext context, Long id) {
-        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+        return grTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(GrTransaction.class, id));
     }
 
     @Transactional(readOnly = true)
     public GrTransactionDTO getByCode(RequestContext context, String code) {
-        return repo.getByCode(context.getCompanyId(), code)
+        return grTransactionRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(GrTransaction.class, code));
     }
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
-        try (Stream<GrTransactionDTO> stream = repo.getByCodes(context.getCompanyId(), codes)) {
+        try (Stream<GrTransactionDTO> stream = grTransactionRepo.getByCodes(context.getCompanyId(), codes)) {
             return stream.toList();
         }
     }
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeaderId(RequestContext context, Long grHeaderId) {
-        return repo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        return grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
     }
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeaderCode(RequestContext context, String poHeaderCode) {
-        return repo.getGrTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        return grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
-    private void validate(RequestContext context, GrTransaction entity, GrTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
-            throw new BusinessException(ValidationCode.gr_transaction_not_blank_po_header_id);
-        } else {
-            PoHeader header = poHeaderService.getById(context, dto.getPoHeaderId());
-            dto.setPoHeaderCode(header.getCode());
-        }
-
-        if (ObjectUtils.isNotEmpty(entity)) {
-            dto.setId(entity.getId());
-
-            if (ObjectUtils.isEmpty(dto.getGrHeaderId())) {
-                throw new BusinessException(ValidationCode.gr_transaction_not_blank_gr_header_id);
-            } else {
-                GrHeader header = grHeaderService.getById(context, dto.getGrHeaderId());
-                dto.setGrHeaderCode(header.getCode());
-            }
-
-            if (!Objects.equals(entity.getGrHeaderId(), dto.getGrHeaderId())) {
-                throw new BusinessException(ValidationCode.gr_transaction_not_change_gr_header_id);
-            }
-            if (!Objects.equals(entity.getPoHeaderId(), dto.getPoHeaderId())) {
-                throw new BusinessException(ValidationCode.gr_transaction_not_change_po_header_id);
-            }
-            if (!Objects.equals(entity.getPoTransactionId(), dto.getPoTransactionId())) {
-                throw new BusinessException(ValidationCode.gr_transaction_not_change_po_transaction_id);
+    public void processTotalAmount(List<GrTransaction> transactions, GrHeader header) {
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (GrTransaction transaction : transactions) {
+            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
+                totalAmount = totalAmount.add(transaction.getTotalAmount());
             }
         }
+        header.setTotalAmount(totalAmount);
 
-        validateBase(dto);
+        grHeaderRepo.save(header);
     }
 
     private void validateConfirm(
@@ -355,6 +335,38 @@ public class GrTransactionService {
         }
     }
 
+    private void validate(RequestContext context, GrTransaction entity, GrTransactionDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
+            throw new BusinessException(ValidationCode.gr_transaction_not_blank_po_header_id);
+        } else {
+            PoHeader header = poHeaderService.getById(context, dto.getPoHeaderId());
+            dto.setPoHeaderCode(header.getCode());
+        }
+
+        if (ObjectUtils.isNotEmpty(entity)) {
+            dto.setId(entity.getId());
+
+            if (ObjectUtils.isEmpty(dto.getGrHeaderId())) {
+                throw new BusinessException(ValidationCode.gr_transaction_not_blank_gr_header_id);
+            } else {
+                GrHeader header = grHeaderService.getById(context, dto.getGrHeaderId());
+                dto.setGrHeaderCode(header.getCode());
+            }
+
+            if (!Objects.equals(entity.getGrHeaderId(), dto.getGrHeaderId())) {
+                throw new BusinessException(ValidationCode.gr_transaction_not_change_gr_header_id);
+            }
+            if (!Objects.equals(entity.getPoHeaderId(), dto.getPoHeaderId())) {
+                throw new BusinessException(ValidationCode.gr_transaction_not_change_po_header_id);
+            }
+            if (!Objects.equals(entity.getPoTransactionId(), dto.getPoTransactionId())) {
+                throw new BusinessException(ValidationCode.gr_transaction_not_change_po_transaction_id);
+            }
+        }
+
+        validateBase(dto);
+    }
+
     private void validate(GrTransactionDTO dto) {
         validateBase(dto);
     }
@@ -383,18 +395,6 @@ public class GrTransactionService {
                 EntityType.gr_transaction,
                 Map.of(GenCodeType.GR_HEADER.getValue(), header.getCode())
         );
-    }
-
-    public void processTotalAmount(List<GrTransaction> transactions, GrHeader header) {
-        BigDecimal totalAmount = BigDecimal.ZERO;
-        for (GrTransaction transaction : transactions) {
-            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
-                totalAmount = totalAmount.add(transaction.getTotalAmount());
-            }
-        }
-        header.setTotalAmount(totalAmount);
-
-        grHeaderRepo.save(header);
     }
 
 }

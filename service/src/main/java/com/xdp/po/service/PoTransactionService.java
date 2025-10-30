@@ -217,21 +217,28 @@ public class PoTransactionService {
 
     @Transactional
     public void restoreData(RequestContext context, Set<Long> grTransactionIds) {
-        Set<Long> poTransactionIds = grTransactionRepo
-                .getListDataByTransactionIds(context.getCompanyId(), grTransactionIds)
-                .map(GrTransactionDTO::getPoTransactionId)
-                .collect(Collectors.toSet());
-        if (ObjectUtils.isEmpty(poTransactionIds)) {
+        Map<Long, Double> poTransactionByMap = grTransactionRepo
+                .findByCompanyIdAndIdIn(context.getCompanyId(), grTransactionIds)
+                .collect(Collectors.toMap(
+                        GrTransaction::getPoTransactionId,
+                        GrTransaction::getQuantity,
+                        Double::sum
+                ));
+
+        if (ObjectUtils.isEmpty(poTransactionByMap)) {
             return;
         }
 
         List<PoTransaction> poTransactions = poTransactionRepo
-                .findByCompanyIdAndIdIn(context.getCompanyId(), poTransactionIds)
+                .findByCompanyIdAndIdIn(context.getCompanyId(), poTransactionByMap.keySet())
                 .peek(transaction -> {
-                    transaction.setQuantityReceived(0.0);
+                    Double restoreQuantity = poTransactionByMap.getOrDefault(transaction.getId(), 0.0);
+                    Double oldQuantityReceived = Optional.ofNullable(transaction.getQuantityReceived()).orElse(0.0);
+                    transaction.setQuantityReceived(oldQuantityReceived - restoreQuantity);
                     transaction.setModifiedDate(new Date());
                     transaction.setUpdateBy(context.getRequester());
-                }).collect(Collectors.toList());
+                })
+                .collect(Collectors.toList());
 
         poTransactionRepo.saveAll(poTransactions);
     }
@@ -284,36 +291,17 @@ public class PoTransactionService {
         poTransactionRepo.save(entity);
     }
 
-    private void validate(RequestContext context, PoTransaction entity, PoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getPrHeaderId())) {
-            throw new BusinessException(ValidationCode.po_transaction_not_blank_pr_header_id);
-        } else {
-            PrHeader header = prHeaderService.findById(context, dto.getPrHeaderId());
-            dto.setPrCode(header.getCode());
-        }
-
-        if (ObjectUtils.isNotEmpty(entity)) {
-            dto.setId(entity.getId());
-
-            if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
-                throw new BusinessException(ValidationCode.po_transaction_not_blank_po_header_id);
-            } else {
-                PoHeader header = poHeaderService.getById(context, dto.getPoHeaderId());
-                dto.setPoHeaderCode(header.getCode());
-            }
-
-            if (!Objects.equals(entity.getPoHeaderId(), dto.getPoHeaderId())) {
-                throw new BusinessException(ValidationCode.po_transaction_not_change_po_header_id);
-            }
-            if (!Objects.equals(entity.getPrHeaderId(), dto.getPrHeaderId())) {
-                throw new BusinessException(ValidationCode.po_transaction_not_change_pr_header_id);
-            }
-            if (!Objects.equals(entity.getPrTransactionId(), dto.getPrTransactionId())) {
-                throw new BusinessException(ValidationCode.po_transaction_not_change_pr_transaction_id);
+    public void processTotalAmount(List<PoTransaction> transactions, PoHeader header) {
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (PoTransaction transaction : transactions) {
+            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
+                totalAmount = totalAmount.add(transaction.getTotalAmount());
             }
         }
+        header.setTotalAmount(totalAmount);
+        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
 
-        validateBase(dto);
+        poHeaderRepo.save(header);
     }
 
     private void validateConfirm(
@@ -352,6 +340,38 @@ public class PoTransactionService {
         }
     }
 
+    private void validate(RequestContext context, PoTransaction entity, PoTransactionDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getPrHeaderId())) {
+            throw new BusinessException(ValidationCode.po_transaction_not_blank_pr_header_id);
+        } else {
+            PrHeader header = prHeaderService.findById(context, dto.getPrHeaderId());
+            dto.setPrCode(header.getCode());
+        }
+
+        if (ObjectUtils.isNotEmpty(entity)) {
+            dto.setId(entity.getId());
+
+            if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
+                throw new BusinessException(ValidationCode.po_transaction_not_blank_po_header_id);
+            } else {
+                PoHeader header = poHeaderService.getById(context, dto.getPoHeaderId());
+                dto.setPoHeaderCode(header.getCode());
+            }
+
+            if (!Objects.equals(entity.getPoHeaderId(), dto.getPoHeaderId())) {
+                throw new BusinessException(ValidationCode.po_transaction_not_change_po_header_id);
+            }
+            if (!Objects.equals(entity.getPrHeaderId(), dto.getPrHeaderId())) {
+                throw new BusinessException(ValidationCode.po_transaction_not_change_pr_header_id);
+            }
+            if (!Objects.equals(entity.getPrTransactionId(), dto.getPrTransactionId())) {
+                throw new BusinessException(ValidationCode.po_transaction_not_change_pr_transaction_id);
+            }
+        }
+
+        validateBase(dto);
+    }
+
     private void validate(PoTransactionDTO dto) {
         validateBase(dto);
     }
@@ -380,19 +400,6 @@ public class PoTransactionService {
                 ApplicationConstants.EntityType.po_transaction,
                 Map.of(ApplicationConstants.GenCodeType.PO_HEADER.getValue(), header.getCode())
         );
-    }
-
-    public void processTotalAmount(List<PoTransaction> transactions, PoHeader header) {
-        BigDecimal totalAmount = BigDecimal.ZERO;
-        for (PoTransaction transaction : transactions) {
-            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
-                totalAmount = totalAmount.add(transaction.getTotalAmount());
-            }
-        }
-        header.setTotalAmount(totalAmount);
-        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
-
-        poHeaderRepo.save(header);
     }
 
 }

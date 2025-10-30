@@ -205,6 +205,20 @@ public class PrTransactionService {
         );
     }
 
+    public void processTotalAmount(List<PrTransaction> transactions, PrHeader header) {
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        for (PrTransaction transaction : transactions) {
+            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
+                totalAmount = totalAmount.add(transaction.getTotalAmount());
+            }
+        }
+        header.setTotalAmount(totalAmount);
+        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
+
+        prHeaderRepo.save(header);
+    }
+
     private void validateConfirm(
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
             Long id, PrTransactionDTO dto
@@ -238,20 +252,6 @@ public class PrTransactionService {
                 ApplicationConstants.EntityType.pr_transaction,
                 Map.of(ApplicationConstants.GenCodeType.PR_HEADER.getValue(), header.getCode())
         );
-    }
-
-    public void processTotalAmount(List<PrTransaction> transactions, PrHeader header) {
-        BigDecimal totalAmount = BigDecimal.ZERO;
-
-        for (PrTransaction transaction : transactions) {
-            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
-                totalAmount = totalAmount.add(transaction.getTotalAmount());
-            }
-        }
-        header.setTotalAmount(totalAmount);
-        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
-
-        prHeaderRepo.save(header);
     }
 
 }
