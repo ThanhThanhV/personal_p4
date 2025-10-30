@@ -48,8 +48,9 @@ public class PoHeaderService {
         return poHeaderRepo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getTransCodes(),
                 search.getTypes(),
+                search.getTransCodes(),
+                search.getSuppliers(),
                 search.getCode(),
                 search.getName(),
                 search.getStatuses(),
