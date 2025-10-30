@@ -217,21 +217,28 @@ public class PoTransactionService {
 
     @Transactional
     public void restoreData(RequestContext context, Set<Long> grTransactionIds) {
-        Set<Long> poTransactionIds = grTransactionRepo
-                .getListDataByTransactionIds(context.getCompanyId(), grTransactionIds)
-                .map(GrTransactionDTO::getPoTransactionId)
-                .collect(Collectors.toSet());
-        if (ObjectUtils.isEmpty(poTransactionIds)) {
+        Map<Long, Double> poTransactionByMap = grTransactionRepo
+                .findByCompanyIdAndIdIn(context.getCompanyId(), grTransactionIds)
+                .collect(Collectors.toMap(
+                        GrTransaction::getPoTransactionId,
+                        GrTransaction::getQuantity,
+                        Double::sum
+                ));
+
+        if (ObjectUtils.isEmpty(poTransactionByMap)) {
             return;
         }
 
         List<PoTransaction> poTransactions = poTransactionRepo
-                .findByCompanyIdAndIdIn(context.getCompanyId(), poTransactionIds)
+                .findByCompanyIdAndIdIn(context.getCompanyId(), poTransactionByMap.keySet())
                 .peek(transaction -> {
-                    transaction.setQuantityReceived(0.0);
+                    Double restoreQuantity = poTransactionByMap.getOrDefault(transaction.getId(), 0.0);
+                    Double oldQuantityReceived = Optional.ofNullable(transaction.getQuantityReceived()).orElse(0.0);
+                    transaction.setQuantityReceived(oldQuantityReceived - restoreQuantity);
                     transaction.setModifiedDate(new Date());
                     transaction.setUpdateBy(context.getRequester());
-                }).collect(Collectors.toList());
+                })
+                .collect(Collectors.toList());
 
         poTransactionRepo.saveAll(poTransactions);
     }

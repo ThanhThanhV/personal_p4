@@ -46,6 +46,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     Optional<GrTransaction> findByCompanyIdAndId(Long cid, Long id);
 
+    Stream<GrTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
     Stream<GrTransaction> findByCompanyIdAndGrHeaderId(Long cid, Long grHeaderId);
 
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
