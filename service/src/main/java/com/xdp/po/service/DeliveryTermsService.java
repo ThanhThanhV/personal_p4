@@ -44,9 +44,9 @@ public class DeliveryTermsService {
         if (StringUtils.isEmpty(request.getCode())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.delivery_terms_code_required);
         }
-        if (StringUtils.isEmpty(request.getType())) {
+        /*if (StringUtils.isEmpty(request.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.delivery_terms_type_required);
-        }
+        }*/
     }
 
     @Transactional

@@ -33,7 +33,7 @@ public class BasicSearch {
 
     @Builder.Default
     String type = "#";
-    
+
     @Builder.Default
     Set<String> types = Set.of("#");
 
@@ -85,6 +85,10 @@ public class BasicSearch {
 
     public void setStatus(Integer status) {
         this.status = status == null ? -1 : status;
+    }
+
+    public void setType(String type) {
+        this.type = type == null ? "#" : type;
     }
 
     public void setTypes(Set<String> types) {
