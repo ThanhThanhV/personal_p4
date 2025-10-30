@@ -6,10 +6,13 @@ import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.model.GrHeader;
+import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.GrHeaderRepo;
+import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -21,6 +24,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -35,6 +39,7 @@ import static com.xdp.po.utils.ApplicationConstants.*;
 public class GrHeaderService {
 
     final GrHeaderRepo grHeaderRepo;
+    final GrTransactionRepo grTransactionRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -45,12 +50,12 @@ public class GrHeaderService {
         return grHeaderRepo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getTransCode(),
+                search.getTransCodes(),
                 search.getFromDate(),
                 search.getToDate(),
                 search.getFromDocumentDate(),
                 search.getToDocumentDate(),
-                search.getStatus(),
+                search.getStatuses(),
                 pageable
         );
     }
@@ -110,6 +115,23 @@ public class GrHeaderService {
         try (Stream<GrHeaderDTO> stream = grHeaderRepo.getByCodes(context.getCompanyId(), codes)) {
             return stream.toList();
         }
+    }
+
+    @Transactional
+    public void calculateTotalAmount(RequestContext context, GrHeader header, Set<Long> ignoreTransactionIds) {
+        if (ObjectUtils.isEmpty(header)) {
+            return;
+        }
+
+        BigDecimal totalAmount = grTransactionRepo
+                .getGrTransactionBy(context.getCompanyId(), header.getId(), ignoreTransactionIds)
+                .map(GrTransaction::getTotalAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+
+        header.setTotalAmount(totalAmount);
+        grHeaderRepo.save(header);
     }
 
     @Transactional
@@ -204,11 +226,11 @@ public class GrHeaderService {
     }
 
     private void validate(GrHeaderDTO dto) {
-        validateRequired(dto.getType(), dto.getTransCode(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto);
     }
 
     private void validate(GrHeaderDTO dto, GrHeader entity) {
-        validateRequired(dto.getType(), dto.getTransCode(), dto.getCurrency(), dto.getExchangeRate());
+        validateRequired(dto);
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -217,18 +239,21 @@ public class GrHeaderService {
         }
     }
 
-    private void validateRequired(Object type, Object transCode, Object currency, Object exchangeRate) {
-        if (ObjectUtils.isEmpty(type)) {
+    private void validateRequired(GrHeaderDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ValidationCode.gr_header_not_blank_type);
         }
-        if (ObjectUtils.isEmpty(transCode)) {
+        if (ObjectUtils.isEmpty(dto.getTransCode())) {
             throw new BusinessException(ValidationCode.gr_header_not_blank_trans_code);
         }
-        if (ObjectUtils.isEmpty(currency)) {
+        if (ObjectUtils.isEmpty(dto.getCurrency())) {
             throw new BusinessException(ValidationCode.gr_header_not_blank_currency);
         }
-        if (ObjectUtils.isEmpty(exchangeRate)) {
+        if (ObjectUtils.isEmpty(dto.getExchangeRate())) {
             throw new BusinessException(ValidationCode.gr_header_not_blank_exchange_rate);
+        }
+        if (ObjectUtils.isEmpty(dto.getPeriod())) {
+            throw new BusinessException(ValidationCode.gr_header_not_blank_period);
         }
     }
 

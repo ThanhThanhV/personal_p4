@@ -4,17 +4,20 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.GrTransactionRequest;
+import com.xdp.po.dto.response.InfoResponse;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
+import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.InfoMessageDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -24,11 +27,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.xdp.po.utils.ApplicationConstants.*;
+import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
 @Service
@@ -36,6 +41,7 @@ import static com.xdp.po.utils.ApplicationConstants.*;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class GrTransactionService {
 
+    final GrHeaderRepo grHeaderRepo;
     final GrTransactionRepo repo;
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
@@ -59,8 +65,14 @@ public class GrTransactionService {
     }
 
     @Transactional
-    public List<GrTransaction> processSave(RequestContext context, Long grHeaderId, GrTransactionRequest request) {
+    public InfoResponse processSave(RequestContext context, Long grHeaderId, GrTransactionRequest request) {
         Long cid = context.getCompanyId();
+
+        InfoResponse response = InfoResponse.builder().error(false).build();
+
+        boolean showError = request.isShowError();
+        Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
+
         GrHeader grHeader = grHeaderService.getById(context, grHeaderId);
 
         // Chi xoa duoc khi PO Header o trang thai MOI
@@ -77,11 +89,12 @@ public class GrTransactionService {
 
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
             poTransactionService.restoreData(context, deleteIds);
+            grHeaderService.calculateTotalAmount(context, grHeader, deleteIds);
             repo.deleteByCompanyIdAndIdIn(cid, deleteIds);
         }
 
         if (ObjectUtils.isEmpty(DTOs)) {
-            return Collections.emptyList();
+            return response;
         }
 
         List<GrTransactionDTO> processDTOs = new ArrayList<>();
@@ -112,11 +125,11 @@ public class GrTransactionService {
                 });
 
         // Lay du lieu cu de cap nhap
-        Map<String, GrTransaction> existingByMap = new HashMap<>();
-        repo.getGrnTransactionBy(cid, grHeaderId, deleteIds)
+        Map<String, GrTransaction> existTransactionByMap = new HashMap<>();
+        repo.getGrTransactionBy(cid, grHeaderId, deleteIds)
                 .forEach(dto -> {
                     String key = StringUtils.buildMultiKey(dto.getPoHeaderId(), dto.getPoTransactionId());
-                    existingByMap.put(key, dto);
+                    existTransactionByMap.put(key, dto);
                 });
 
         // Lay du lieu PoHeader theo poHeaderIds
@@ -138,52 +151,77 @@ public class GrTransactionService {
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
         processDTOs.forEach(dto -> {
+            Long id = dto.getId();
+
             // Kiem tra PoHeader co ton tai khong
             PoHeader poHeader = poHeaderByMap.get(dto.getPoHeaderId());
             if (ObjectUtils.isEmpty(poHeader)) {
-                throw new BusinessException(ValidationCode.po_header_not_found);
+                handleInfoMessages(
+                        showError, infoMessages, id, "poHeader",
+                        ValidationCode.po_header_not_found
+                );
             }
 
             // Kiem tra PoTransaction co ton tai khong
             PoTransaction poTransaction = poTransactionByMap.get(dto.getPoTransactionId());
             if (ObjectUtils.isEmpty(poTransaction)) {
-                throw new BusinessException(ValidationCode.po_transaction_not_found);
+                handleInfoMessages(
+                        showError, infoMessages, id, "poTransaction",
+                        ValidationCode.po_transaction_not_found
+                );
             }
 
             Double oldQuantityReceived = 0.0D;
 
             String key = StringUtils.buildMultiKey(dto.getPoHeaderId(), dto.getPoTransactionId());
-            GrTransaction existing = existingByMap.get(key);
-            if (ObjectUtils.isEmpty(existing)) {
+            GrTransaction transaction = existTransactionByMap.get(key);
+            if (ObjectUtils.isEmpty(transaction)) {
                 dto.setPoHeaderId(poHeader.getId());
                 dto.setPoHeaderCode(poHeader.getCode());
                 dto.setCode(generateCode(context, grHeader));
-                processEntities.add(GrTransaction.create(context, grHeader, dto, poTransaction));
+                transaction = GrTransaction.create(context, grHeader, dto, poTransaction);
             } else {
-                oldQuantityReceived = existing.getQuantity();
-                existing.update(context, dto);
-                processEntities.add(existing);
+                oldQuantityReceived = transaction.getQuantity();
+                transaction.update(context, dto);
             }
+            processEntities.add(transaction);
+
+            // Cap nhap du lieu giao dich
+            existTransactionByMap.put(key, transaction);
 
             // Validate du lieu lai xem da dung chua
-            validate(dto);
+            validateConfirm(showError, infoMessages, id, dto);
 
             // Cap nhat lai so luong da nhan tren PoTransaction
             Double currentQuantityReceived = currentQuantityReceivedByMap.getOrDefault(dto.getPoTransactionId(), 0.0) - oldQuantityReceived;
             Double quantityReceived = Optional.ofNullable(dto.getQuantity()).orElse(0.0) + currentQuantityReceived;
             poTransaction.setQuantityReceived(quantityReceived);
             if (poTransaction.getQuantity() - poTransaction.getQuantityReceived() < 0) {
-                throw new BusinessException(ValidationCode.po_transaction_check_exceed_received_quantity);
+                handleInfoMessages(
+                        showError, infoMessages, id, "quantity",
+                        ValidationCode.po_transaction_check_exceed_received_quantity
+                );
             }
             poTransactions.add(poTransaction);
         });
+
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+            return response;
+        }
+
+        // Xu ly tong tien
+        processTotalAmount(existTransactionByMap.values().stream().toList(), grHeader);
 
         // Luu du lieu PoTransaction da thuc hien cap nhat so luong nhan
         if (ObjectUtils.isNotEmpty(poTransactions)) {
             poTransactionRepo.saveAll(poTransactions);
         }
 
-        return repo.saveAll(processEntities);
+        repo.saveAll(processEntities);
+
+        return response;
     }
 
     @Transactional
@@ -281,6 +319,42 @@ public class GrTransactionService {
         validateBase(dto);
     }
 
+    private void validateConfirm(
+            boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
+            Long id, GrTransactionDTO dto
+    ) {
+        if (ObjectUtils.isEmpty(dto.getItemId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "item",
+                    ValidationCode.gr_transaction_not_blank_item_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "site",
+                    ValidationCode.gr_transaction_not_blank_site_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "warehouse",
+                    ValidationCode.gr_transaction_not_blank_warehouse_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getUnit())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "unit",
+                    ValidationCode.gr_transaction_not_blank_unit
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getQuantity())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "quantity",
+                    ValidationCode.gr_transaction_not_blank_quantity
+            );
+        }
+    }
+
     private void validate(GrTransactionDTO dto) {
         validateBase(dto);
     }
@@ -309,6 +383,18 @@ public class GrTransactionService {
                 EntityType.gr_transaction,
                 Map.of(GenCodeType.GR_HEADER.getValue(), header.getCode())
         );
+    }
+
+    public void processTotalAmount(List<GrTransaction> transactions, GrHeader header) {
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (GrTransaction transaction : transactions) {
+            if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
+                totalAmount = totalAmount.add(transaction.getTotalAmount());
+            }
+        }
+        header.setTotalAmount(totalAmount);
+
+        grHeaderRepo.save(header);
     }
 
 }

@@ -4,11 +4,12 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
-import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.model.PoHeader;
+import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PoHeaderRepo;
+import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
@@ -23,6 +24,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -34,7 +36,8 @@ import java.util.stream.Stream;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PoHeaderService {
 
-    final PoHeaderRepo repo;
+    final PoHeaderRepo poHeaderRepo;
+    final PoTransactionRepo poTransactionRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -42,14 +45,14 @@ public class PoHeaderService {
 
     @Transactional(readOnly = true)
     public Page<PoHeader> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
-        return repo.search(
+        return poHeaderRepo.search(
                 context.getCompanyId(),
                 search.getKeyword(),
-                search.getTransTypes(),
+                search.getTransCodes(),
                 search.getTypes(),
                 search.getCode(),
                 search.getName(),
-                search.getStatus(),
+                search.getStatuses(),
                 pageable
         );
     }
@@ -57,7 +60,7 @@ public class PoHeaderService {
     @Transactional(readOnly = true)
     public Page<PoHeader> searchForRef(RequestContext context, String keyword, boolean remainingStock, Pageable pageable) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        return repo.searchForRef(
+        return poHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
                 remainingStock,
@@ -70,7 +73,7 @@ public class PoHeaderService {
         validate(dto);
         dto.setCode(generateCode(context, dto));
         PoHeader entity = PoHeader.create(context, dto);
-        return repo.save(entity);
+        return poHeaderRepo.save(entity);
     }
 
     @Transactional
@@ -78,35 +81,52 @@ public class PoHeaderService {
         PoHeader entity = getById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
-        return repo.save(entity);
+        return poHeaderRepo.save(entity);
     }
 
     @Transactional
     public PoHeader changeStatus(RequestContext context, Long id, Integer status) {
         PoHeader entity = getById(context, id);
         entity.changeStatus(context, status);
-        return repo.save(entity);
+        return poHeaderRepo.save(entity);
     }
 
     @Transactional(readOnly = true)
     public PoHeader getById(RequestContext context, Long id) {
-        return repo.findByCompanyIdAndId(context.getCompanyId(), id)
+        return poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
     }
 
     @Transactional(readOnly = true)
     public Optional<PoHeader> getByCode(RequestContext context, String code) {
-        return repo.findByCompanyIdAndCode(context.getCompanyId(), code);
+        return poHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), code);
     }
 
     @Transactional(readOnly = true)
     public Stream<PoHeader> getByIds(RequestContext context, Set<Long> ids) {
-        return repo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
+        return poHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
+    }
+
+    @Transactional
+    public void calculateTotalAmount(RequestContext context, PoHeader header, Set<Long> ignoreTransactionIds) {
+        if (ObjectUtils.isEmpty(header)) {
+            return;
+        }
+
+        BigDecimal totalAmount = poTransactionRepo
+                .getPoTransactionBy(context.getCompanyId(), header.getId(), ignoreTransactionIds)
+                .map(PoTransaction::getTotalAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        header.setTotalAmount(totalAmount);
+        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
+        poHeaderRepo.save(header);
     }
 
     @Transactional
     public PoHeader startRequest(RequestContext context, Long id) {
-        PoHeader entity = repo
+        PoHeader entity = poHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
 
@@ -135,7 +155,7 @@ public class PoHeaderService {
         );
 
         result.setStatus(ApplicationConstants.STATUS_PENDING);
-        repo.save(result);
+        poHeaderRepo.save(result);
 
         return result;
     }
@@ -144,19 +164,19 @@ public class PoHeaderService {
     public PoHeader cancelRequest(RequestContext context, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
 
-        PoHeader rootEntity = repo
+        PoHeader rootEntity = poHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
 
         if (Objects.equals(rootEntity.getStatus(), ApplicationConstants.STATUS_NEW)) {
             rootEntity.setStatus(ApplicationConstants.STATUS_CANCELLED);
-            repo.save(rootEntity);
+            poHeaderRepo.save(rootEntity);
             return rootEntity;
         }
 
         PoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
         result.setStatus(ApplicationConstants.STATUS_CANCELLED);
-        repo.save(result);
+        poHeaderRepo.save(result);
 
         return result;
     }
@@ -171,7 +191,7 @@ public class PoHeaderService {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
         }
 
-        PoHeader rootEntity = repo
+        PoHeader rootEntity = poHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
 
@@ -180,12 +200,12 @@ public class PoHeaderService {
             rootEntity.setState(state);
         }
 
-        repo.save(rootEntity);
+        poHeaderRepo.save(rootEntity);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
-        PoHeader entity = repo
+        PoHeader entity = poHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, processId));
 
@@ -196,17 +216,11 @@ public class PoHeaderService {
     }
 
     private void validate(PoHeaderDTO dto) {
-        validateRequired(
-                dto.getType(), dto.getTransType(), dto.getCurrency(),
-                dto.getExchangeRate(), dto.getPaymentTerm(), dto.getOrderRequestDate()
-        );
+        validateRequired(dto);
     }
 
     private void validate(PoHeaderDTO dto, PoHeader entity) {
-        validateRequired(
-                dto.getType(), dto.getTransType(), dto.getCurrency(),
-                dto.getExchangeRate(), dto.getPaymentTerm(), dto.getOrderRequestDate()
-        );
+        validateRequired(dto);
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -215,27 +229,39 @@ public class PoHeaderService {
         }
     }
 
-    private void validateRequired(
-            Object type, Object transType, Object currency,
-            Object exchangeRate, Object paymentTerm, Object orderRequestDate
-    ) {
-        if (ObjectUtils.isEmpty(type)) {
+    private void validateRequired(PoHeaderDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_type);
         }
-        if (ObjectUtils.isEmpty(transType)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_trans_type);
+        if (ObjectUtils.isEmpty(dto.getTransCode())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_trans_code);
         }
-        if (ObjectUtils.isEmpty(currency)) {
+        if (ObjectUtils.isEmpty(dto.getCurrency())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_currency);
         }
-        if (ObjectUtils.isEmpty(exchangeRate)) {
+        if (ObjectUtils.isEmpty(dto.getExchangeRate())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_exchange_rate);
         }
-        /*if (ObjectUtils.isEmpty(paymentTerm)) {
+        if (ObjectUtils.isEmpty(dto.getPaymentTerm())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_payment_term);
-        }*/
-        if (ObjectUtils.isEmpty(orderRequestDate)) {
+        }
+        if (ObjectUtils.isEmpty(dto.getOrderRequestDate())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_order_request_date);
+        }
+        if (ObjectUtils.isEmpty(dto.getOrderDate())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_order_date);
+        }
+        if (ObjectUtils.isEmpty(dto.getDeliveryDate())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_delivery_date);
+        }
+        if (ObjectUtils.isEmpty(dto.getSupplier())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_supplier);
+        }
+        if (ObjectUtils.isEmpty(dto.getPurOrgId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_pur_org);
+        }
+        if (ObjectUtils.isEmpty(dto.getPurGroupId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_pur_group);
         }
     }
 

@@ -62,7 +62,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
               AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
               AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
-              AND (:status = -1 OR prh.status = :status)
+              AND (-1 IN :statuses OR prh.status IN :statuses)
             """)
     Page<PrHeader> search(
             @Param("companyId") Long companyId,
@@ -74,7 +74,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("toRequestDate") Date toRequestDate,
             @Param("fromPromiseDate") Date fromPromiseDate,
             @Param("toPromiseDate") Date toPromiseDate,
-            @Param("status") Integer status,
+            @Param("statuses") Set<Integer> statuses,
             Pageable pageable
     );
 

@@ -11,6 +11,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 @Entity
@@ -56,10 +57,10 @@ public class PrTransaction extends PersistableEntity<Long> {
     Double quantity;
 
     // Tong tien nguyen te
-    Double totalAmount;
+    BigDecimal totalAmount;
 
     // Tong tien ban te = totalAmount * exchangeRate
-    Double baseAmount;
+    BigDecimal baseAmount;
 
     @Column(columnDefinition = "text")
     String description;

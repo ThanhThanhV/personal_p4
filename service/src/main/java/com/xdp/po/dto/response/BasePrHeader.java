@@ -8,6 +8,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.Map;
 
@@ -21,23 +22,23 @@ public class BasePrHeader {
     private String code;
     private String name;
     private String type;
-    
+
     private String currency;
     private Double exchangeRate;
-    
+
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
     private Date exchangeEffectDate;
-    
-    private Double totalAmount;
-    private Double baseAmount;
+
+    private BigDecimal totalAmount;
+    private BigDecimal baseAmount;
     private Date requestDate;
     private String requester;
     private Long orgId;
     private Date promiseDate;
-    
+
     private Map<String, Object> description;
     private Integer status;
-    
+
     public static BasePrHeader of(PrHeader entity) {
         return BasePrHeader.builder()
                 .id(entity.getId())
@@ -57,4 +58,5 @@ public class BasePrHeader {
                 .status(entity.getStatus())
                 .build();
     }
+
 }

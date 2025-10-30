@@ -1,12 +1,14 @@
 package com.xdp.po.dto.search;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 
-import java.util.Objects;
+import java.util.Date;
 import java.util.Set;
 
 @Data
@@ -31,12 +33,31 @@ public class BasicSearch {
 
     @Builder.Default
     String type = "#";
-
+    
     @Builder.Default
     Set<String> types = Set.of("#");
 
     @Builder.Default
-    Set<String> transTypes = Set.of("#");
+    Set<String> transCodes = Set.of("#");
+
+    @Builder.Default
+    Set<Integer> statuses = Set.of(-1);
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date fromDate;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date toDate;
 
     public String getKeyword() {
         return (keyword == null || keyword.isEmpty()) ? "#" : keyword.toLowerCase();
@@ -70,8 +91,12 @@ public class BasicSearch {
         this.types = ObjectUtils.isEmpty(types) ? Set.of("#") : types;
     }
 
-    public void setTransTypes(Set<String> transTypes) {
-        this.transTypes = ObjectUtils.isEmpty(transTypes) ? Set.of("#") : transTypes;
+    public void setTransCodes(Set<String> transCodes) {
+        this.transCodes = ObjectUtils.isEmpty(transCodes) ? Set.of("#") : transCodes;
+    }
+
+    public void setStatuses(Set<Integer> statuses) {
+        this.statuses = ObjectUtils.isEmpty(statuses) ? Set.of(-1) : statuses;
     }
 
 }

@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
-import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
@@ -17,10 +16,8 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Entity
 @Setter
@@ -32,6 +29,7 @@ import java.util.stream.Collectors;
         name = "po_header",
         indexes = {
                 @Index(name = "po_header_unique", columnList = "companyId, code", unique = true),
+                @Index(name = "po_header_idx_trans_code", columnList = "companyId, transCode"),
                 @Index(name = "po_header_idx_status", columnList = "companyId, status"),
         }
 )
@@ -54,11 +52,11 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String type;
 
     // Loai giao dich (Lay tu Category loai giao dich)
-    @Column(nullable = false, length = 15)
-    String transType;
+    @Column(nullable = false, length = 30)
+    String transCode;
 
     // Nha cung cap (Lay tu MD Category Nha cung cap)
-    // @Column(nullable = false)
+    @Column(nullable = false)
     String supplier;
 
     String address;
@@ -101,25 +99,25 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(nullable = false)
     Date orderRequestDate;
 
-    // Ngay thuc hien dat hang
+    // Ngay thuc hien don mua hang
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    // @Column(nullable = false)
-            Date orderDate;
+    @Column(nullable = false)
+    Date orderDate;
 
-    // Ngay nhan hang
+    // Ngay du kien nhan hang
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    // @Column(nullable = false)
-            Date deliveryDate;
+    @Column(nullable = false)
+    Date deliveryDate;
 
     // Ngay nhap hang gan nhat
     @Temporal(TemporalType.TIMESTAMP)
@@ -131,7 +129,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     Date latestGoodsReceiptDate;
 
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)
-    // @Column(nullable = false)
+    @Column(nullable = false)
     String paymentTerm;
 
     // Dieu khoan giao hang (Lay tu Category Dieu kien giao hang)
@@ -173,7 +171,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
                 .name(dto.getName())
                 .type(dto.getType())
-                .transType(dto.getTransType())
+                .transCode(dto.getTransCode())
                 .supplier(dto.getSupplier())
                 .address(dto.getAddress())
                 .purOrgId(dto.getPurOrgId())
@@ -210,7 +208,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setCode(dto.getCode());
         this.setName(dto.getName());
         this.setType(dto.getType());
-        this.setTransType(dto.getTransType());
+        this.setTransCode(dto.getTransCode());
         this.setSupplier(dto.getSupplier());
         this.setAddress(dto.getAddress());
         this.setPurOrgId(dto.getPurOrgId());
@@ -225,9 +223,9 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setLatestGoodsReceiptDate(dto.getLatestGoodsReceiptDate());
         this.setPaymentTerm(dto.getPaymentTerm());
         this.setDeliveryTerms(dto.getDeliveryTerms());
-        this.setTotalGoodsReceiptValue(dto.getTotalGoodsReceiptValue());
-        this.setTotalAmount(dto.getTotalAmount());
-        this.setBaseAmount(dto.getBaseAmount());
+        // this.setTotalGoodsReceiptValue(dto.getTotalGoodsReceiptValue());
+        // this.setTotalAmount(dto.getTotalAmount());
+        // this.setBaseAmount(dto.getBaseAmount());
         this.setRequester(dto.getRequester());
         this.setOrderStatus(dto.getOrderStatus());
         this.setDescription(dto.getDescription());
@@ -241,14 +239,6 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setStatus(status);
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
-    }
-
-    public static PoHeaderDTO toDTO(PoHeader entity) {
-        return MapperUtils.map(entity, new PoHeaderDTO());
-    }
-
-    public static List<PoHeaderDTO> toDTOs(List<PoHeader> entities) {
-        return entities.stream().map(PoHeader::toDTO).collect(Collectors.toList());
     }
 
 }
