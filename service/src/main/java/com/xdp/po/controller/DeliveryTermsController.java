@@ -27,6 +27,21 @@ public class DeliveryTermsController {
     @Autowired
     private DeliveryTermsService deliveryTermsService;
 
+    @PostMapping("/search")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> search(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody BasicSearch search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(deliveryTermsService.search(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping
     @Operation(summary = "Create new delivery terms")
     @ActionMapping(action = ApplicationPermission.CREATE)
@@ -126,21 +141,6 @@ public class DeliveryTermsController {
             Pageable pageable) {
         try {
             return ResponseUtils.handlerSuccess(deliveryTermsService.searchByType(RequestContext.of(companyId, requester), type, keyword, status, pageable));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
-
-    @PostMapping("/list/search")
-    @Operation(summary = "Get all delivery terms with paging and status filter")
-    @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> search(
-            @RequestHeader("cid") Long companyId,
-            @RequestHeader("uid") String requester,
-            @RequestBody BasicSearch searchRequest,
-            Pageable pageable) {
-        try {
-            return ResponseUtils.handlerSuccess(deliveryTermsService.search(RequestContext.of(companyId, requester), searchRequest, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
