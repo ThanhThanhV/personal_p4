@@ -61,11 +61,12 @@ public class GrHeaderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<GrHeaderDTO> searchForRef(RequestContext context, String keyword, Pageable pageable) {
+    public Page<GrHeaderDTO> searchForRef(RequestContext context, String keyword, boolean remainingStock, Pageable pageable) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         return grHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
+                remainingStock,
                 pageable
         );
     }

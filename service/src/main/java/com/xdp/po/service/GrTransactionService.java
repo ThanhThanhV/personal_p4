@@ -60,6 +60,7 @@ public class GrTransactionService {
                 search.getItemId(),
                 search.getSiteId(),
                 search.getWarehouseId(),
+                search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );
