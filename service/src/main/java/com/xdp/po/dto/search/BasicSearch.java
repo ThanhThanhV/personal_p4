@@ -59,6 +59,9 @@ public class BasicSearch {
     )
     Date toDate;
 
+    @Builder.Default
+    boolean remainingStock = false;
+
     public String getKeyword() {
         return (keyword == null || keyword.isEmpty()) ? "#" : keyword.toLowerCase();
     }

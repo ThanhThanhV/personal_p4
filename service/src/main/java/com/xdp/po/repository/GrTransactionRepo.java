@@ -33,6 +33,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
               AND (:siteId = -1L OR grt.siteId = :siteId)
               AND (:warehouseId = -1L OR grt.warehouseId = :warehouseId)
               AND (:status = -1 OR grt.status = :status)
+              AND (:remainingStock = false OR (grt.quantity - COALESCE(grt.invQuantityReceived, 0) > 0))
             """)
     Page<GrTransactionDTO> search(
             @Param("cid") Long cid,
@@ -40,6 +41,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
             @Param("warehouseId") Long warehouseId,
+            @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
     );

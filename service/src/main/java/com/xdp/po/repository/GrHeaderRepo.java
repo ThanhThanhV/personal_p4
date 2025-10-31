@@ -52,27 +52,45 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             Pageable pageable
     );
 
-    @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType, grh.transCode, grh.transDate, grh.period,
-                grh.transaction, grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate,
-                grh.documentDate, grh.expiredDate, grh.totalAmount,
-                grh.responsibleId, grh.processInstanceId, grh.state,
-                grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status
-            )
-            FROM GrHeader grh
-            WHERE grh.companyId = :cid
-              AND (
-                    LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
-                    OR :keyword = '#'
-                  )
-              AND (grh.status = 1)
-            """)
+    @Query(
+            value = """
+                    SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
+                        grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType, grh.transCode, grh.transDate, grh.period,
+                        grh.transaction, grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate,
+                        grh.documentDate, grh.expiredDate, grh.totalAmount,
+                        grh.responsibleId, grh.processInstanceId, grh.state,
+                        grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
+                        grh.updateBy, grh.version, grh.status
+                    )
+                    FROM GrHeader grh
+                    JOIN GrTransaction grt ON grt.grHeaderId = grh.id
+                    WHERE grh.companyId = :cid
+                      AND (
+                            LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND (:remainingStock = false OR (grt.quantity - COALESCE(grt.invQuantityReceived, 0) > 0))
+                      AND (grh.status = 1)
+                    """,
+            countQuery = """
+                    SELECT COUNT(DISTINCT grh.id)
+                    FROM GrHeader grh
+                    JOIN GrTransaction grt ON grt.grHeaderId = grh.id
+                    WHERE grh.companyId = :cid
+                      AND (
+                            LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND (:remainingStock = false OR (grt.quantity - COALESCE(grt.invQuantityReceived, 0) > 0))
+                      AND (grh.status = 1)
+                    """
+    )
     Page<GrHeaderDTO> searchForRef(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
+            @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 
