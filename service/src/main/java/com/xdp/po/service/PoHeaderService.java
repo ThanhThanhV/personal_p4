@@ -243,9 +243,9 @@ public class PoHeaderService {
         if (ObjectUtils.isEmpty(dto.getExchangeRate())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_exchange_rate);
         }
-        if (ObjectUtils.isEmpty(dto.getPaymentTerm())) {
+        /*if (ObjectUtils.isEmpty(dto.getPaymentTerm())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_payment_term);
-        }
+        }*/
         if (ObjectUtils.isEmpty(dto.getOrderRequestDate())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_order_request_date);
         }
