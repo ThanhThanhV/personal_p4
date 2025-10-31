@@ -3,7 +3,7 @@ package com.xdp.po.utils;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.BusinessState;
 import com.xdp.lib.utils.MessageContext;
-import com.xdp.scm_po.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.util.ArrayList;

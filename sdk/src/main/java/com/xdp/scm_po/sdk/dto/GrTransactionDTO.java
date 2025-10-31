@@ -56,6 +56,9 @@ public class GrTransactionDTO extends XDPBaseDTO {
     // Vi tri trong kho (Ke...)
     String location;
 
+    // So luong da ghi nhan o kho
+    Double invQuantityReceived;
+
     // So luong dat trong PO
     Double poQuantity;
 
@@ -77,8 +80,8 @@ public class GrTransactionDTO extends XDPBaseDTO {
 
     public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, Long poHeaderId, String poHeaderCode,
                             Long poTransactionId, Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
-                            String unit, String location, Double poQuantity, Double poQuantityReceived, Double quantity,
-                            BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            String unit, String location, Double poQuantity, Double poQuantityReceived, Double invQuantityReceived,
+                            Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -97,6 +100,7 @@ public class GrTransactionDTO extends XDPBaseDTO {
         this.location = location;
         this.poQuantity = poQuantity;
         this.poQuantityReceived = poQuantityReceived;
+        this.invQuantityReceived = invQuantityReceived;
         this.quantity = quantity;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;

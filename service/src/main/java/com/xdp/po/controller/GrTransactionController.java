@@ -4,10 +4,10 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.cache.GrTransactionCacheService;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.GrTransactionRequest;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.service.GrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.request.GrRequest;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
 import java.util.Set;
 
 @Slf4j
@@ -55,9 +56,23 @@ public class GrTransactionController {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable InvHeaderID") @PathVariable(value = "grHeaderId") Long grHeaderId,
-            @Parameter(description = "Payload Request") @Valid @RequestBody GrTransactionRequest request) {
+            @Parameter(description = "Payload Request") @Valid @RequestBody TransactionRequest<GrTransactionDTO> request) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.processSave(RequestContext.of(cid, uid), grHeaderId, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/update-quantity-inv")
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> processSave(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @Valid @RequestBody Map<String, Double> updateByMap) {
+        try {
+            grTransactionService.updateQuantityInv(RequestContext.of(cid, uid), updateByMap);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

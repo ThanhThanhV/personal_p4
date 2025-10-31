@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -83,6 +84,17 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
                 .toUriString();
 
         return exchange(URI, HttpMethod.POST, request, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
+    public void updateQuantityInv(Long cid, String uid, Map<Long, Double> updateByMap) {
+        String URI = UriComponentsBuilder
+                .fromHttpUrl(this.scmPoServiceURL)
+                .path("/gr-transaction/update-quantity-inv")
+                .toUriString();
+
+        exchange(URI, HttpMethod.PUT, updateByMap, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
                 }, false
         );
     }

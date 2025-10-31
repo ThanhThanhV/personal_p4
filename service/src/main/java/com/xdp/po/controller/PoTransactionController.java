@@ -3,10 +3,10 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PoTransactionRequest;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.service.PoTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -50,7 +50,7 @@ public class PoTransactionController {
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable PoHeaderId") @PathVariable("poHeaderId") Long poHeaderId,
-            @Parameter(description = "Payload Request") @Valid @RequestBody PoTransactionRequest request
+            @Parameter(description = "Payload Request") @Valid @RequestBody TransactionRequest<PoTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(poTransactionService.processSave(RequestContext.of(cid, uid), poHeaderId, request));
