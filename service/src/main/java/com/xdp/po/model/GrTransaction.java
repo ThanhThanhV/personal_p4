@@ -100,6 +100,9 @@ public class GrTransaction extends PersistableEntity<Long> {
     // Thanh tien = unitCost * quantity
     BigDecimal totalAmount;
 
+    // So luong da ghi nhan o kho
+    Double invQuantityReceived;
+
     @Column(columnDefinition = "text")
     String description;
 

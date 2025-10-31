@@ -4,8 +4,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.PoTransactionRequest;
-import com.xdp.po.dto.response.InfoResponse;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoHeader;
@@ -15,7 +13,13 @@ import com.xdp.po.repository.*;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import com.xdp.scm_po.sdk.dto.*;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
+import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
+import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
+import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -62,7 +66,7 @@ public class PoTransactionService {
     }
 
     @Transactional
-    public InfoResponse processSave(RequestContext context, Long poHeaderId, PoTransactionRequest request) {
+    public InfoResponse processSave(RequestContext context, Long poHeaderId, TransactionRequest<PoTransactionDTO> request) {
         InfoResponse response = InfoResponse.builder().error(false).build();
 
         boolean showError = request.isShowError();

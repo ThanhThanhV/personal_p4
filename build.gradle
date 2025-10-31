@@ -1,6 +1,6 @@
 buildscript {
     repositories {
-        mavenLocal ()
+        mavenLocal()
         maven {
             url "http://oss.xdp.vn/repository/maven-releases/"
             allowInsecureProtocol = true
@@ -88,7 +88,7 @@ subprojects {
     }
 
     repositories {
-        mavenLocal ()
+        mavenLocal()
         maven {
             url "http://oss.xdp.vn/repository/maven-releases/"
             allowInsecureProtocol = true

@@ -3,8 +3,6 @@ package com.xdp.po.service;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.RequestContext;
-import com.xdp.po.dto.request.GrTransactionRequest;
-import com.xdp.po.dto.response.InfoResponse;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
@@ -16,8 +14,11 @@ import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.StringUtils;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.InvTransactionDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
+import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.InfoMessageDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -65,7 +66,7 @@ public class GrTransactionService {
     }
 
     @Transactional
-    public InfoResponse processSave(RequestContext context, Long grHeaderId, GrTransactionRequest request) {
+    public InfoResponse processSave(RequestContext context, Long grHeaderId, TransactionRequest<GrTransactionDTO> request) {
         Long cid = context.getCompanyId();
 
         InfoResponse response = InfoResponse.builder().error(false).build();
@@ -222,6 +223,27 @@ public class GrTransactionService {
         grTransactionRepo.saveAll(processEntities);
 
         return response;
+    }
+
+    @Transactional
+    public void updateQuantityInv(RequestContext context, Map<String, Double> updateByMap) {
+        if (ObjectUtils.isEmpty(updateByMap)) {
+            return;
+        }
+
+        Set<String> refCodes = updateByMap.keySet();
+
+        List<GrTransaction> transactions = grTransactionRepo
+                .findByCompanyIdAndCodeIn(context.getCompanyId(), refCodes)
+                .peek(transaction -> {
+                    Double updateQuantity = updateByMap.getOrDefault(transaction.getCode(), 0.0);
+                    transaction.setInvQuantityReceived(updateQuantity);
+                    transaction.setModifiedDate(new Date());
+                    transaction.setUpdateBy(context.getRequester());
+                })
+                .collect(Collectors.toList());
+
+        grTransactionRepo.saveAll(transactions);
     }
 
     @Transactional

@@ -21,7 +21,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode, grt.poHeaderId, grt.poHeaderCode, grt.poTransactionId,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.unit, grt.location,
-                pot.quantity, pot.quantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
+                pot.quantity, pot.quantityReceived, grt.invQuantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
@@ -48,6 +48,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     Stream<GrTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
+    Stream<GrTransaction> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
+
     Stream<GrTransaction> findByCompanyIdAndGrHeaderId(Long cid, Long grHeaderId);
 
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
@@ -69,7 +71,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode, grt.poHeaderId, grt.poHeaderCode, grt.poTransactionId,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.unit, grt.location,
-                pot.quantity, pot.quantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
+                pot.quantity, pot.quantityReceived, grt.invQuantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
@@ -88,7 +90,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode, grt.poHeaderId, grt.poHeaderCode, grt.poTransactionId,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.unit, grt.location,
-                pot.quantity, pot.quantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
+                pot.quantity, pot.quantityReceived, grt.invQuantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
@@ -107,7 +109,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode, grt.poHeaderId, grt.poHeaderCode, grt.poTransactionId,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.unit, grt.location,
-                pot.quantity, pot.quantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
+                pot.quantity, pot.quantityReceived, grt.invQuantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
@@ -127,7 +129,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode, grt.poHeaderId, grt.poHeaderCode, grt.poTransactionId,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.unit, grt.location,
-                pot.quantity, pot.quantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
+                pot.quantity, pot.quantityReceived, grt.invQuantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
@@ -151,7 +153,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode, grt.poHeaderId, grt.poHeaderCode, grt.poTransactionId,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.unit, grt.location,
-                pot.quantity, pot.quantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
+                pot.quantity, pot.quantityReceived, grt.invQuantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
@@ -170,7 +172,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode, grt.poHeaderId, grt.poHeaderCode, grt.poTransactionId,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.unit, grt.location,
-                pot.quantity, pot.quantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
+                pot.quantity, pot.quantityReceived, grt.invQuantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
@@ -189,7 +191,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode, grt.poHeaderId, grt.poHeaderCode, grt.poTransactionId,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.unit, grt.location,
-                pot.quantity, pot.quantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
+                pot.quantity, pot.quantityReceived, grt.invQuantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
