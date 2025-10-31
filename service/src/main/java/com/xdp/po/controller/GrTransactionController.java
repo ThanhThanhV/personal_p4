@@ -66,7 +66,7 @@ public class GrTransactionController {
 
     @PutMapping("/update-quantity-inv")
     @ActionMapping(action = ApplicationPermission.UPDATE)
-    public ResponseEntity<?> processSave(
+    public ResponseEntity<?> updateQuantityInv(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Payload Request") @Valid @RequestBody Map<String, Double> updateByMap) {
