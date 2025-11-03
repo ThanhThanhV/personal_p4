@@ -88,7 +88,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
-    public void updateQuantityInv(Long cid, String uid, Map<Long, Double> updateByMap) {
+    public void updateQuantityInv(Long cid, String uid, Map<String, Double> updateByMap) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/gr-transaction/update-quantity-inv")
