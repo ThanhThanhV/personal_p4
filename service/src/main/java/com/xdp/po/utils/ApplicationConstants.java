@@ -263,6 +263,7 @@ public class ApplicationConstants extends Constants {
         pr_transaction_not_found("4000", "pr_transaction.validate.not_found", "pr_transaction.validate.not_found"),
         pr_transaction_not_blank_item_id("4100", "pr_transaction.validate.not_blank.item_id", "pr_transaction.validate.not_blank.item_id"),
         pr_transaction_not_blank_quantity("4101", "pr_transaction.validate.not_blank.quantity", "pr_transaction.validate.not_blank.quantity"),
+        pr_transaction_not_blank_unit("4102", "pr_transaction.validate.not_blank.unit", "pr_transaction.validate.not_blank.unit"),
         // PO Header
         po_header_not_found("3000", "po_header.validate.not_found", "po_header.validate.not_found"),
         po_header_not_blank_transaction("3100", "po_header.validate.not_blank.transaction", "po_header.validate.not_blank.transaction"),

@@ -1,6 +1,7 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PrHeader;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import org.springframework.data.domain.Page;
@@ -75,6 +76,26 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("fromPromiseDate") Date fromPromiseDate,
             @Param("toPromiseDate") Date toPromiseDate,
             @Param("statuses") Set<Integer> statuses,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT prh
+            FROM PrHeader prh
+            JOIN PrTransaction prt ON prt.prHeaderId = prh.id
+            WHERE prh.companyId = :companyId
+              AND (
+                    LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND (:remainingStock = false OR (prt.quantity - COALESCE(prt.poQuantityReceived, 0) > 0))
+              AND (prh.status = 1)
+            """)
+    Page<PrHeader> searchForRef(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 

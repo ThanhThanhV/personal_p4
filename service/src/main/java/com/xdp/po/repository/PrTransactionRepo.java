@@ -49,15 +49,17 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             )
             FROM PrTransaction prt
             WHERE prt.companyId = :companyId
-              AND (:prHeaderId IS NULL OR prt.prHeaderId = :prHeaderId)
-              AND (:itemId IS NULL OR prt.itemId = :itemId)
-              AND (:status IS NULL OR prt.status = :status)
+              AND (-1L = :prHeaderId OR prt.prHeaderId = :prHeaderId)
+              AND (-1L = :itemId OR prt.itemId = :itemId)
+              AND (-1 = :status OR prt.status = :status)
+              AND (:remainingStock = false OR (prt.quantity - COALESCE(prt.poQuantityReceived, 0) > 0))
             """)
     Page<PrTransactionDTO> search(
             @Param("companyId") Long companyId,
             @Param("prHeaderId") Long prHeaderId,
             @Param("itemId") Long itemId,
             @Param("status") Integer status,
+            @Param("remainingStock") boolean remainingStock,
             Pageable pageable);
 
     @Query("""
