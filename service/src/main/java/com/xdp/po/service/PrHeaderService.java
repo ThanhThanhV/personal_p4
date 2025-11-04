@@ -114,6 +114,17 @@ public class PrHeaderService {
     }
 
     @Transactional(readOnly = true)
+    public Page<PrHeader> searchForRef(RequestContext context, String keyword, boolean remainingStock, Pageable pageable) {
+        keyword = Optional.ofNullable(keyword).orElse("#");
+        return prHeaderRepo.searchForRef(
+                context.getCompanyId(),
+                keyword,
+                remainingStock,
+                pageable
+        );
+    }
+
+    @Transactional(readOnly = true)
     public Page<PrHeaderDTO> searchBy(RequestContext context, PrTransactionSearch search, Pageable pageable) {
         Integer status = ObjectUtils.isEmpty(search.getStatus()) || search.getStatus() == -1
                 ? ApplicationConstants.STATUS_APPROVED

@@ -15,14 +15,17 @@ import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
+import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -215,13 +218,43 @@ public class PrTransactionService {
 
     @Transactional(readOnly = true)
     public Page<PrTransactionDTO> search(RequestContext context, PrTransactionSearch search, Pageable pageable) {
-        return prTransactionRepo.search(
+        Page<PrTransactionDTO> page = prTransactionRepo.search(
                 context.getCompanyId(),
                 search.getPrHeaderId(),
                 search.getItemId(),
                 search.getStatus(),
+                search.isRemainingStock(),
                 pageable
         );
+        List<PrTransactionDTO> list = page.stream().toList();
+
+        if (ObjectUtils.isEmpty(list)) {
+            return new PageImpl<>(list, pageable, 0);
+        }
+
+        List<Long> itemIds = list.stream().filter(Objects::nonNull).map(PrTransactionDTO::getItemId).toList();
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+                : new HashMap<>();
+
+        list.forEach(dto -> {
+            Set<String> exchanges = new HashSet<>();
+            exchanges.add(dto.getUnit());
+
+            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
+            List<ItemExchangeDTO> exchangeDTOs = itemDTO.getItemExchangeDTOs();
+            if (ObjectUtils.isNotEmpty(exchangeDTOs)) {
+                Set<String> toUnits = exchangeDTOs.stream().filter(Objects::nonNull).map(ItemExchangeDTO::getToUnit).collect(Collectors.toSet());
+                if (ObjectUtils.isNotEmpty(toUnits)) {
+                    exchanges.addAll(toUnits);
+                }
+            }
+            dto.setExchanges(exchanges);
+        });
+
+
+        return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
     public void processTotalAmount(List<PrTransaction> transactions, PrHeader header) {
@@ -246,6 +279,12 @@ public class PrTransactionService {
             handleInfoMessages(
                     showError, infoMessages, id, "item",
                     ValidationCode.pr_transaction_not_blank_item_id
+            );
+        }
+        if (ObjectUtils.isEmpty(dto.getUnit())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "unit",
+                    ValidationCode.pr_transaction_not_blank_unit
             );
         }
         if (ObjectUtils.isEmpty(dto.getQuantity())) {

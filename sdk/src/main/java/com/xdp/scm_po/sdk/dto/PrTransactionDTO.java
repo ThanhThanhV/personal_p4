@@ -7,6 +7,8 @@ import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.Set;
 
 @Setter
 @Getter
@@ -44,6 +46,8 @@ public class PrTransactionDTO extends XDPBaseDTO {
     BigDecimal baseAmount;
 
     String description;
+
+    Set<String> exchanges;
 
     public BigDecimal getBaseAmount(Double rate) {
         if (baseAmount == null || rate == null || rate <= 0) {

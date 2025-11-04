@@ -124,6 +124,22 @@ public class PrHeaderController {
         }
     }
 
+    @GetMapping("/search-for-ref")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchForRef(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
+            @Parameter(description = "Param Remaining Stock") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(prHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, remainingStock, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/search-by")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> searchBy(
