@@ -20,6 +20,10 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     Optional<PrTransaction> findByCompanyIdAndId(Long cid, Long id);
 
+    Stream<PrTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
+    Stream<PrTransaction> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
+
     Stream<PrTransaction> findByCompanyIdAndPrHeaderId(Long cid, Long prHeaderId);
 
     void deleteByCompanyIdAndIdIn(Long cid, Set<Long> ids);
@@ -108,6 +112,19 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     Stream<PrTransaction> getPrTransactionBy(
             @Param("companyId") Long companyId,
             @Param("prHeaderId") Long prHeaderId,
+            @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
+    @Query("""
+            SELECT prt
+            FROM PrTransaction prt
+            WHERE prt.companyId = :companyId
+              AND (prt.id IN :ids)
+              AND (-1 IN :ignoreIds OR prt.id NOT IN :ignoreIds)
+            """)
+    Stream<PrTransaction> getPrTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("ids") Set<Long> ids,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
 

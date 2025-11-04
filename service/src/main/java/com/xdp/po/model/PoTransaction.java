@@ -55,6 +55,9 @@ public class PoTransaction extends PersistableEntity<Long> {
     // ID chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_transaction)
     Long prTransactionId;
 
+    // Ma chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_transaction)
+    String prTransactionCode;
+
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     @Column(nullable = false)
     Long itemId;
@@ -99,6 +102,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .prCode(dto.getPrCode())
                 .prHeaderId(dto.getPrHeaderId())
                 .prTransactionId(dto.getPrTransactionId())
+                .prTransactionCode(dto.getPrTransactionCode())
                 .itemId(dto.getItemId())
                 .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())

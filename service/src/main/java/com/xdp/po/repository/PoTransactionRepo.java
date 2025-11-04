@@ -18,8 +18,10 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
              SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
-                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount, pot.description,
+                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId,
+                pot.prTransactionId, pot.prTransactionCode, pot.itemId, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived,
+                pot.unitCost, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -66,9 +68,24 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     );
 
     @Query("""
+            SELECT pot
+            FROM PoTransaction pot
+            WHERE pot.companyId = :companyId
+              AND (pot.prTransactionCode IN :prTransactionCodes)
+              AND (-1 IN :ignoreIds OR pot.id NOT IN :ignoreIds)
+            """)
+    Stream<PoTransaction> getPoTransactionBy(
+            @Param("companyId") Long companyId,
+            @Param("prTransactionCodes") Set<String> prTransactionCodes,
+            @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
+    @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
-                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount, pot.description,
+                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId,
+                pot.prTransactionId, pot.prTransactionCode, pot.itemId, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived,
+                pot.unitCost, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -86,8 +103,10 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
-                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount, pot.description,
+                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId,
+                pot.prTransactionId, pot.prTransactionCode, pot.itemId, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived,
+                pot.unitCost, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -109,8 +128,10 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId, pot.prTransactionId, pot.itemId, pot.itemName,
-                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived, pot.unitCost, pot.totalAmount, pot.description,
+                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId,
+                pot.prTransactionId, pot.prTransactionCode, pot.itemId, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.quantityReceived,
+                pot.unitCost, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
