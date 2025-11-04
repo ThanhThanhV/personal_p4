@@ -29,6 +29,7 @@ import java.util.Optional;
         name = "pr_header",
         indexes = {
                 @Index(name = "pr_header_unique", columnList = "companyId, code", unique = true),
+                @Index(name = "pr_header_org_id", columnList = "companyId, orgId", unique = true),
                 @Index(name = "pr_header_idx_status", columnList = "companyId, status"),
         }
 )
@@ -86,7 +87,10 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Nguoi yeu cau
     String requester;
 
+    @Column(nullable = false)
     Long orgId;
+
+    Long empId;
 
     // Ngay co hang
     Date promiseDate;
@@ -126,6 +130,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .exchangeType(dto.getExchangeType())
                 .requester(dto.getRequester())
                 .orgId(dto.getOrgId())
+                .empId(dto.getEmpId())
                 .promiseDate(dto.getPromiseDate())
                 .requestStatus(dto.getRequestStatus())
                 .description(dto.getDescription())
@@ -158,6 +163,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setReferType(dto.getReferType());
         this.setRequester(dto.getRequester());
         this.setOrgId(dto.getOrgId());
+        this.setEmpId(dto.getEmpId());
         this.setPromiseDate(dto.getPromiseDate());
         this.setRequestStatus(dto.getRequestStatus());
         this.setDescription(dto.getDescription());

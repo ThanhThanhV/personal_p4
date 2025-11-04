@@ -43,7 +43,6 @@ public class PrHeaderService {
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
 
-    final PurTypeService purTypeService;
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
@@ -287,6 +286,9 @@ public class PrHeaderService {
     }
 
     private void validateRequired(PrHeaderDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getOrgId())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_org_id);
+        }
         if (ObjectUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_type);
         }

@@ -66,6 +66,8 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     Long orgId;
 
+    Long empId;
+
     // Ngay co hang
     Date promiseDate;
 
@@ -85,7 +87,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     public PrHeaderDTO(Long id, String code, String name, String type, String currency, Double exchangeRate, Double exchangeType,
                        String referType, String referNo, Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount,
-                       Date requestDate, String requester, Long orgId, Date promiseDate,
+                       Date requestDate, String requester, Long orgId, Long empId, Date promiseDate,
                        String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
                        String updateBy, Long version, Integer status) {
@@ -104,6 +106,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.requestDate = requestDate;
         this.requester = requester;
         this.orgId = orgId;
+        this.empId = empId;
         this.promiseDate = promiseDate;
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
