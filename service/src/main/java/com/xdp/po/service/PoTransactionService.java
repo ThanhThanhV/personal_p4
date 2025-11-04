@@ -5,21 +5,21 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.search.PoTransactionSearch;
-import com.xdp.po.model.GrTransaction;
-import com.xdp.po.model.PoHeader;
-import com.xdp.po.model.PoTransaction;
-import com.xdp.po.model.PrHeader;
+import com.xdp.po.model.*;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.ItemBaseDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
+import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +49,10 @@ public class PoTransactionService {
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
+    final PrTransactionService prTransactionService;
     final PoHeaderService poHeaderService;
+
+    final SharedItemAPI sharedItemAPI;
 
     @Transactional(readOnly = true)
     public Page<PoTransactionDTO> search(RequestContext context, PoTransactionSearch search, Pageable pageable) {
@@ -86,6 +89,88 @@ public class PoTransactionService {
             throw new BusinessException(ValidationCode.request_required);
         }
 
+        // Du lieu dang su dung cua PR
+        Map<String, Double> updateQuantityPRByMap = new HashMap<>();
+
+        // Lay du lieu ItemDTO
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), null);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+                : new HashMap<>();
+
+        // Lay du lieu hien tai
+        Map<Long, PoTransaction> existTransactionByMap = new HashMap<>();
+        poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderId, deleteIds)
+                .forEach(transaction -> {
+                    ItemDTO itemDTO = itemDTOByMap.get(transaction.getItemId());
+
+                    // Quy doi so luong
+                    Double baseQuantity = transaction.getQuantity();
+                    if (!Objects.equals(itemDTO.getUnit(), transaction.getUnit())) {
+                        Map<String, Double> itemExchangeByMap = UnitConverter.convertAll(itemDTO, transaction.getUnit(), transaction.getQuantity());
+                        baseQuantity = itemExchangeByMap.get(itemDTO.getUnit());
+
+                        // Kiem tra du lieu quy doi
+                        if (baseQuantity == null || baseQuantity == 0) {
+                            handleInfoMessages(
+                                    showError, infoMessages, transaction.getId(), "quantity",
+                                    ValidationCode.po_transaction_validate_not_found_quantity_exchange
+                            );
+                            return;
+                        }
+                    }
+
+                    // Du lieu dang dung hien tai cua PR trong PO
+                    updateQuantityPRByMap.merge(transaction.getPrTransactionCode(), baseQuantity, Double::sum);
+
+                    existTransactionByMap.put(transaction.getId(), transaction);
+                });
+
+        // Lay du lieu o noi khac
+        Set<Long> ignoreIds = ObjectUtils.isNotEmpty(existTransactionByMap.keySet()) ? existTransactionByMap.keySet() : Set.of(-1L);
+        poTransactionRepo.getPoTransactionBy(context.getCompanyId(), updateQuantityPRByMap.keySet(), ignoreIds)
+                .forEach(transaction -> {
+                    Long itemId = transaction.getItemId();
+
+                    ItemDTO itemDTO = itemDTOByMap.get(itemId);
+
+                    // Quy doi so luong
+                    Double baseQuantity = transaction.getQuantity();
+                    if (!Objects.equals(itemDTO.getUnit(), transaction.getUnit())) {
+                        Map<String, Double> itemExchangeByMap = UnitConverter.convertAll(itemDTO, transaction.getUnit(), transaction.getQuantity());
+                        baseQuantity = itemExchangeByMap.get(itemDTO.getUnit());
+
+                        // Kiem tra du lieu quy doi
+                        if (baseQuantity == null || baseQuantity == 0) {
+                            handleInfoMessages(
+                                    showError, infoMessages, transaction.getId(), "quantity",
+                                    ValidationCode.po_transaction_validate_not_found_quantity_exchange
+                            );
+                            return;
+                        }
+                    }
+
+                    updateQuantityPRByMap.merge(transaction.getPrTransactionCode(), baseQuantity, Double::sum);
+                });
+
+        // Du lieu map cua GR
+        Map<Long, PrTransaction> prTransactionByMap = new HashMap<>();
+        // Map code → itemId (Phuc vu quy doi ve cho PR)
+        Map<String, ItemBaseDTO> itemBaseDTOByMap = new HashMap<>();
+
+        // Thong tin PR
+        prTransactionRepo.findByCompanyIdAndCodeIn(context.getCompanyId(), updateQuantityPRByMap.keySet())
+                .forEach(transaction -> {
+                    prTransactionByMap.put(transaction.getId(), transaction);
+
+                    ItemBaseDTO itemBaseDTO = ItemBaseDTO.builder()
+                            .itemId(transaction.getItemId())
+                            .unit(transaction.getUnit())
+                            .quantity(transaction.getQuantity())
+                            .build();
+                    itemBaseDTOByMap.put(transaction.getCode(), itemBaseDTO);
+                });
+
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
             poHeaderService.calculateTotalAmount(context, poHeader, deleteIds);
             poTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
@@ -95,7 +180,6 @@ public class PoTransactionService {
             return response;
         }
 
-        List<PoTransaction> processEntities = new ArrayList<>();
         Set<Long> prHeaderIds = new HashSet<>();
         Set<Long> prTransactionIds = new HashSet<>();
 
@@ -105,19 +189,26 @@ public class PoTransactionService {
             Optional.ofNullable(dto.getPrTransactionId()).ifPresent(prTransactionIds::add);
         });
 
-        // Lay du lieu cu de cap nhap
-        Map<Long, PoTransaction> existTransactionByMap = poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderId, deleteIds)
-                .collect(Collectors.toMap(PoTransaction::getId, transaction -> transaction));
-
         // Lay du lieu PrHeader theo prHeaderIds
         Map<Long, PrHeaderDTO> prHeaderDTOByMap = prHeaderRepo.getByIds(context.getCompanyId(), prHeaderIds)
                 .collect(Collectors.toMap(PrHeaderDTO::getId, header -> header));
 
         // Lay du lieu PrTransaction theo prTransactionIds
-        Map<Long, PrTransactionDTO> prTransactionDTOByMap = prTransactionRepo.getByIds(context.getCompanyId(), prTransactionIds)
-                .collect(Collectors.toMap(PrTransactionDTO::getId, transaction -> transaction));
+        prTransactionRepo.getPrTransactionBy(context.getCompanyId(), prTransactionIds, prTransactionByMap.keySet())
+                .forEach(transaction -> {
+                    prTransactionByMap.put(transaction.getId(), transaction);
+
+                    ItemBaseDTO itemBaseDTO = ItemBaseDTO.builder()
+                            .itemId(transaction.getItemId())
+                            .unit(transaction.getUnit())
+                            .quantity(transaction.getQuantity())
+                            .build();
+                    itemBaseDTOByMap.put(transaction.getCode(), itemBaseDTO);
+                });
 
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
+
+        Map<String, Double> updatePRByMap = new HashMap<>();
 
         DTOs.forEach(dto -> {
             Long newId = SnowflakeId.getInstance().nextId();
@@ -127,6 +218,10 @@ public class PoTransactionService {
                 dto.setId(newId);
             }
 
+            double oldQuantity = 0.0;
+            String oldUnit = null;
+            Long oldItemId = null;
+
             PrHeaderDTO prHeaderDTO = prHeaderDTOByMap.get(dto.getPrHeaderId());
             if (ObjectUtils.isEmpty(prHeaderDTO)) {
                 handleInfoMessages(
@@ -135,8 +230,8 @@ public class PoTransactionService {
                 );
             }
 
-            PrTransactionDTO prTransactionDTO = prTransactionDTOByMap.get(dto.getPrTransactionId());
-            if (ObjectUtils.isEmpty(prTransactionDTO)) {
+            PrTransaction prTransaction = prTransactionByMap.getOrDefault(dto.getPrTransactionId(), new PrTransaction());
+            if (ObjectUtils.isEmpty(prTransaction.getId())) {
                 handleInfoMessages(
                         showError, infoMessages, id, "prTransaction",
                         ValidationCode.pr_transaction_not_found
@@ -149,11 +244,56 @@ public class PoTransactionService {
             PoTransaction transaction = existTransactionByMap.get(id);
             if (ObjectUtils.isEmpty(transaction)) {
                 dto.setCode(generateCode(context, poHeader));
+                dto.setPrTransactionId(prTransaction.getId());
+                dto.setPrTransactionCode(prTransaction.getCode());
                 transaction = PoTransaction.create(context, poHeaderId, dto);
             } else {
+                oldItemId = transaction.getItemId();
+                oldUnit = transaction.getUnit();
+                oldQuantity = transaction.getQuantity();
                 transaction.update(context, dto);
             }
-            processEntities.add(transaction);
+
+            // Hang hoa trong lenh nhap
+            String prUnit = prTransaction.getUnit();
+            double prQuantity = prTransaction.getQuantity();
+            ItemDTO prItemDTO = itemDTOByMap.getOrDefault(prTransaction.getItemId(), new ItemDTO());
+            Map<String, Double> prItemExchangeByMap = UnitConverter.convertAll(prItemDTO, prUnit, prQuantity);
+            double basePrQuantity = prItemExchangeByMap.getOrDefault(prItemDTO.getUnit(), 0.0);
+
+            // Hang hoa cu
+            double baseOldQuantity = 0.0;
+            ItemDTO oldItemDTO = itemDTOByMap.get(oldItemId);
+            if (oldQuantity > 0 && ObjectUtils.isNotEmpty(oldItemDTO)) {
+                Map<String, Double> oldItemExchangeByMap = UnitConverter.convertAll(oldItemDTO, oldUnit, oldQuantity);
+                baseOldQuantity = oldItemExchangeByMap.getOrDefault(oldItemDTO.getUnit(), 0.0);
+            }
+
+            // Hang hoa moi
+            ItemDTO newItemDTO = itemDTOByMap.get(dto.getItemId());
+            double baseNewQuantity = 0.0;
+            if (ObjectUtils.isNotEmpty(newItemDTO)) {
+                Map<String, Double> newItemExchangeByMap = UnitConverter.convertAll(newItemDTO, dto.getUnit(), dto.getQuantity());
+                baseNewQuantity = newItemExchangeByMap.getOrDefault(newItemDTO.getUnit(), 0.0);
+            } else {
+                handleInfoMessages(
+                        showError, infoMessages, id, "item",
+                        ValidationCode.pr_transaction_not_blank_item_id
+                );
+            }
+
+            // Xu ly Update Quantity cho Lenh xuat kho DO
+            validateAndUpdateQuantity(
+                    showError,
+                    infoMessages,
+                    id,
+                    dto.getPrTransactionCode(),
+                    baseNewQuantity,
+                    baseOldQuantity,
+                    basePrQuantity,
+                    updateQuantityPRByMap,
+                    updatePRByMap
+            );
 
             // Cap nhap du lieu giao dich
             existTransactionByMap.put(transaction.getId(), transaction);
@@ -165,10 +305,17 @@ public class PoTransactionService {
             return response;
         }
 
+        List<PoTransaction> processEntities = existTransactionByMap.values().stream().toList();
+
         // Xu ly tong tien
-        processTotalAmount(existTransactionByMap.values().stream().toList(), poHeader);
+        processTotalAmount(processEntities, poHeader);
 
         poTransactionRepo.saveAll(processEntities);
+
+        if (ObjectUtils.isNotEmpty(updatePRByMap)) {
+            Map<String, Double> convertedMap = UnitConverter.convertToBaseQuantity(updatePRByMap, itemBaseDTOByMap, itemDTOByMap);
+            prTransactionService.updateQuantityPo(context, convertedMap);
+        }
 
         return response;
     }
@@ -293,6 +440,32 @@ public class PoTransactionService {
         }
 
         poTransactionRepo.save(entity);
+    }
+
+    private void validateAndUpdateQuantity(
+            boolean showError,
+            Map<Long, List<InfoMessageDTO>> infoMessages,
+            Long id,
+            String refCode,
+            double quantity,
+            double oldQuantity,
+            double checkQuantity, // So luong quy doi de check
+            Map<String, Double> quantityUsedByMap,
+            Map<String, Double> updateQuantityByMap
+    ) {
+        // Tong so luong da dung o cac chung tu khac
+        double totalUsedInOthers = quantityUsedByMap.getOrDefault(refCode, 0.0);
+
+        // So luong moi = (Thay doi hien tai) + (Da dung o chuc tu khac)
+        double newQuantity = (quantity - oldQuantity) + totalUsedInOthers;
+
+        // Kiem tra co vuot so luong cho phep khong
+        if (checkQuantity - newQuantity < 0) {
+            log.info("---> Error Quantity: validateAndUpdateQuantity()");
+            // handleInfoMessages(showError, infoMessages, id, "quantity", validationCode);
+        } else {
+            updateQuantityByMap.put(refCode, newQuantity);
+        }
     }
 
     public void processTotalAmount(List<PoTransaction> transactions, PoHeader header) {

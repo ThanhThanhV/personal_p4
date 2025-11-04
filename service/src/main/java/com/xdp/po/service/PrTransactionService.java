@@ -18,7 +18,6 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -255,6 +254,27 @@ public class PrTransactionService {
 
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
+    }
+
+    @Transactional
+    public void updateQuantityPo(RequestContext context, Map<String, Double> updateByMap) {
+        if (ObjectUtils.isEmpty(updateByMap)) {
+            return;
+        }
+
+        Set<String> codes = updateByMap.keySet();
+
+        List<PrTransaction> transactions = prTransactionRepo
+                .findByCompanyIdAndCodeIn(context.getCompanyId(), codes)
+                .peek(transaction -> {
+                    Double updateQuantity = updateByMap.getOrDefault(transaction.getCode(), 0.0);
+                    transaction.setPoQuantityReceived(updateQuantity);
+                    transaction.setModifiedDate(new Date());
+                    transaction.setUpdateBy(context.getRequester());
+                })
+                .collect(Collectors.toList());
+
+        prTransactionRepo.saveAll(transactions);
     }
 
     public void processTotalAmount(List<PrTransaction> transactions, PrHeader header) {
