@@ -257,6 +257,7 @@ public class ApplicationConstants extends Constants {
         pr_header_not_blank_refer_type("3104", "pr_header.validate.not_blank.refer_type", "pr_header.validate.not_blank.refer_type"),
         pr_header_not_blank_refer_no("3105", "pr_header.validate.not_blank.refer_no", "pr_header.validate.not_blank.refer_no"),
         pr_header_not_blank_request_date("3106", "pr_header.validate.not_blank.request_date", "pr_header.validate.not_blank.request_date"),
+        pr_header_not_blank_org_id("3107", "pr_header.validate.not_blank.org_id", "pr_header.validate.not_blank.org_id"),
         pr_header_not_change_code("3200", "pr_header.validate.not_change.code", "pr_header.validate.not_change.code"),
         // PR Transaction
         pr_transaction_not_found("4000", "pr_transaction.validate.not_found", "pr_transaction.validate.not_found"),
