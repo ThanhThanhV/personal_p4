@@ -53,7 +53,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (:remainingStock = false OR (pot.quantity - COALESCE(pot.quantityReceived, 0) > 0))
+              AND (:remainingStock = false OR (pot.quantity - COALESCE(pot.grQuantityReceived, 0) > 0))
               AND (poh.status = 1)
             """)
     Page<PoHeader> searchForRef(

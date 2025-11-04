@@ -10,6 +10,7 @@ import com.xdp.po.repository.*;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemBaseDTO;
@@ -93,7 +94,7 @@ public class PoTransactionService {
         Map<String, Double> updateQuantityPRByMap = new HashMap<>();
 
         // Lay du lieu ItemDTO
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), null);
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), List.of(-1L));
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
                 : new HashMap<>();
@@ -114,7 +115,7 @@ public class PoTransactionService {
                         if (baseQuantity == null || baseQuantity == 0) {
                             handleInfoMessages(
                                     showError, infoMessages, transaction.getId(), "quantity",
-                                    ValidationCode.po_transaction_validate_not_found_quantity_exchange
+                                    ValidationCode.po_transaction_not_found_quantity_exchange
                             );
                             return;
                         }
@@ -144,7 +145,7 @@ public class PoTransactionService {
                         if (baseQuantity == null || baseQuantity == 0) {
                             handleInfoMessages(
                                     showError, infoMessages, transaction.getId(), "quantity",
-                                    ValidationCode.po_transaction_validate_not_found_quantity_exchange
+                                    ValidationCode.po_transaction_not_found_quantity_exchange
                             );
                             return;
                         }
@@ -174,6 +175,11 @@ public class PoTransactionService {
         if (ObjectUtils.isNotEmpty(deleteIds) && !deleteIds.contains(-1L)) {
             poHeaderService.calculateTotalAmount(context, poHeader, deleteIds);
             poTransactionRepo.deleteByCompanyIdAndIdIn(context.getCompanyId(), deleteIds);
+
+            if (ObjectUtils.isNotEmpty(updateQuantityPRByMap)) {
+                Map<String, Double> convertedMap = UnitConverter.convertToBaseQuantity(updateQuantityPRByMap, itemBaseDTOByMap, itemDTOByMap);
+                prTransactionService.updateQuantityPr(context, convertedMap);
+            }
         }
 
         if (ObjectUtils.isEmpty(DTOs)) {
@@ -283,7 +289,7 @@ public class PoTransactionService {
             }
 
             // Xu ly Update Quantity cho Lenh xuat kho DO
-            validateAndUpdateQuantity(
+            ValidateUtils.validateAndUpdateQuantity(
                     showError,
                     infoMessages,
                     id,
@@ -292,7 +298,8 @@ public class PoTransactionService {
                     baseOldQuantity,
                     basePrQuantity,
                     updateQuantityPRByMap,
-                    updatePRByMap
+                    updatePRByMap,
+                    null
             );
 
             // Cap nhap du lieu giao dich
@@ -314,7 +321,7 @@ public class PoTransactionService {
 
         if (ObjectUtils.isNotEmpty(updatePRByMap)) {
             Map<String, Double> convertedMap = UnitConverter.convertToBaseQuantity(updatePRByMap, itemBaseDTOByMap, itemDTOByMap);
-            prTransactionService.updateQuantityPo(context, convertedMap);
+            prTransactionService.updateQuantityPr(context, convertedMap);
         }
 
         return response;
@@ -367,6 +374,27 @@ public class PoTransactionService {
     }
 
     @Transactional
+    public void updateQuantityPo(RequestContext context, Map<String, Double> updateByMap) {
+        if (ObjectUtils.isEmpty(updateByMap)) {
+            return;
+        }
+
+        Set<String> codes = updateByMap.keySet();
+
+        List<PoTransaction> transactions = poTransactionRepo
+                .findByCompanyIdAndCodeIn(context.getCompanyId(), codes)
+                .peek(transaction -> {
+                    Double updateQuantity = updateByMap.getOrDefault(transaction.getCode(), 0.0);
+                    transaction.setGrQuantityReceived(updateQuantity);
+                    transaction.setModifiedDate(new Date());
+                    transaction.setUpdateBy(context.getRequester());
+                })
+                .collect(Collectors.toList());
+
+        poTransactionRepo.saveAll(transactions);
+    }
+
+    @Transactional
     public void restoreData(RequestContext context, Set<Long> grTransactionIds) {
         Map<Long, Double> poTransactionByMap = grTransactionRepo
                 .findByCompanyIdAndIdIn(context.getCompanyId(), grTransactionIds)
@@ -384,8 +412,8 @@ public class PoTransactionService {
                 .findByCompanyIdAndIdIn(context.getCompanyId(), poTransactionByMap.keySet())
                 .peek(transaction -> {
                     Double restoreQuantity = poTransactionByMap.getOrDefault(transaction.getId(), 0.0);
-                    Double oldQuantityReceived = Optional.ofNullable(transaction.getQuantityReceived()).orElse(0.0);
-                    transaction.setQuantityReceived(oldQuantityReceived - restoreQuantity);
+                    Double oldQuantityReceived = Optional.ofNullable(transaction.getGrQuantityReceived()).orElse(0.0);
+                    transaction.setGrQuantityReceived(oldQuantityReceived - restoreQuantity);
                     transaction.setModifiedDate(new Date());
                     transaction.setUpdateBy(context.getRequester());
                 })
@@ -433,39 +461,13 @@ public class PoTransactionService {
 
         PoTransaction entity = poTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), poTransactionId)
                 .orElseThrow(() -> new EntityNotFoundException(PoTransaction.class, poTransactionId));
-        entity.setQuantityReceived(totalReceived);
+        entity.setGrQuantityReceived(totalReceived);
 
-        if (entity.getQuantity() < entity.getQuantityReceived()) {
+        if (entity.getQuantity() < entity.getGrQuantityReceived()) {
             throw new BusinessException(ValidationCode.po_transaction_check_exceed_received_quantity);
         }
 
         poTransactionRepo.save(entity);
-    }
-
-    private void validateAndUpdateQuantity(
-            boolean showError,
-            Map<Long, List<InfoMessageDTO>> infoMessages,
-            Long id,
-            String refCode,
-            double quantity,
-            double oldQuantity,
-            double checkQuantity, // So luong quy doi de check
-            Map<String, Double> quantityUsedByMap,
-            Map<String, Double> updateQuantityByMap
-    ) {
-        // Tong so luong da dung o cac chung tu khac
-        double totalUsedInOthers = quantityUsedByMap.getOrDefault(refCode, 0.0);
-
-        // So luong moi = (Thay doi hien tai) + (Da dung o chuc tu khac)
-        double newQuantity = (quantity - oldQuantity) + totalUsedInOthers;
-
-        // Kiem tra co vuot so luong cho phep khong
-        if (checkQuantity - newQuantity < 0) {
-            log.info("---> Error Quantity: validateAndUpdateQuantity()");
-            // handleInfoMessages(showError, infoMessages, id, "quantity", validationCode);
-        } else {
-            updateQuantityByMap.put(refCode, newQuantity);
-        }
     }
 
     public void processTotalAmount(List<PoTransaction> transactions, PoHeader header) {
