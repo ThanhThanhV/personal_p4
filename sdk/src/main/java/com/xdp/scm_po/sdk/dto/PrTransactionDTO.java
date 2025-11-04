@@ -27,13 +27,15 @@ public class PrTransactionDTO extends XDPBaseDTO {
 
     String itemName;
 
-    String unitRequest;
+    String unit;
 
     String unitBase;
 
     Double unitCost;
 
     Double quantity;
+
+    Double poQuantityReceived;
 
     // Tong tien nguyen te
     BigDecimal totalAmount;
@@ -50,8 +52,8 @@ public class PrTransactionDTO extends XDPBaseDTO {
         return baseAmount.multiply(BigDecimal.valueOf(rate));
     }
 
-    public PrTransactionDTO(Long id, String code, Long prHeaderId, Long itemId, String itemName, String unitRequest, String unitBase,
-                            Double unitCost, Double quantity, BigDecimal totalAmount, BigDecimal baseAmount, String description,
+    public PrTransactionDTO(Long id, String code, Long prHeaderId, Long itemId, String itemName, String unit, String unitBase,
+                            Double unitCost, Double quantity, Double poQuantityReceived, BigDecimal totalAmount, BigDecimal baseAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -59,10 +61,11 @@ public class PrTransactionDTO extends XDPBaseDTO {
         this.prHeaderId = prHeaderId;
         this.itemId = itemId;
         this.itemName = itemName;
-        this.unitRequest = unitRequest;
+        this.unit = unit;
         this.unitBase = unitBase;
         this.unitCost = unitCost;
         this.quantity = quantity;
+        this.poQuantityReceived = poQuantityReceived;
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;
         this.description = description;

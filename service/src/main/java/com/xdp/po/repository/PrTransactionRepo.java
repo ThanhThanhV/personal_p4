@@ -29,8 +29,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.prHeaderId, prt.itemId, prt.itemName, prt.unitRequest, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.id, prt.code, prt.prHeaderId, prt.itemId, prt.itemName, prt.unit, prt.unitBase,
+                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -42,8 +42,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.prHeaderId, prt.itemId, prt.itemName, prt.unitRequest, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.id, prt.code, prt.prHeaderId, prt.itemId, prt.itemName, prt.unit, prt.unitBase,
+                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -62,8 +62,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.prHeaderId, prt.itemId, prt.itemName, prt.unitRequest, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.id, prt.code, prt.prHeaderId, prt.itemId, prt.itemName, prt.unit, prt.unitBase,
+                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )

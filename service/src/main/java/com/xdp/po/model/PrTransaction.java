@@ -48,13 +48,15 @@ public class PrTransaction extends PersistableEntity<Long> {
 
     String itemName;
 
-    String unitRequest;
+    String unit;
 
     String unitBase;
 
     Double unitCost;
 
     Double quantity;
+
+    Double poQuantityReceived;
 
     // Tong tien nguyen te
     BigDecimal totalAmount;
@@ -78,7 +80,7 @@ public class PrTransaction extends PersistableEntity<Long> {
         this.setItemId(dto.getItemId());
         this.setItemName(dto.getItemName());
         this.setUnitBase(dto.getUnitBase());
-        this.setUnitRequest(dto.getUnitRequest());
+        this.setUnit(dto.getUnit());
         this.setTotalAmount(dto.getTotalAmount());
         this.setBaseAmount(dto.getBaseAmount(rate));
         this.setUnitCost(dto.getUnitCost());
@@ -108,7 +110,7 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .itemId(dto.getItemId())
                 .itemName(dto.getItemName())
                 .unitBase(dto.getUnitBase())
-                .unitRequest(dto.getUnitRequest())
+                .unit(dto.getUnit())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount(rate))

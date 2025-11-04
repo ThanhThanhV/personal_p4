@@ -4,6 +4,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrHeaderRepo;
@@ -11,7 +12,9 @@ import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
@@ -42,6 +45,8 @@ public class PrTransactionService {
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
+
+    final SharedItemAPI sharedItemAPI;
 
     @Transactional
     public PrTransaction create(RequestContext context, Long prHeaderId, PrTransactionDTO dto) {
@@ -107,6 +112,11 @@ public class PrTransactionService {
                 .collect(Collectors.toMap(PrTransaction::getId, transaction -> transaction));
 
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
+        List<Long> itemIds = DTOs.stream().filter(Objects::nonNull).map(PrTransactionDTO::getItemId).collect(Collectors.toList());
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+                : new HashMap<>();
 
         DTOs.forEach(dto -> {
             Long newId = SnowflakeId.getInstance().nextId();
@@ -116,11 +126,20 @@ public class PrTransactionService {
                 dto.setId(newId);
             }
 
+            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
+            if (ObjectUtils.isEmpty(itemDTO.getId())) {
+                handleInfoMessages(
+                        showError, infoMessages, id, "item",
+                        ValidationCode.pr_transaction_not_blank_item_id
+                );
+            }
+
             // Validate du lieu
             validateConfirm(showError, infoMessages, id, dto);
 
             PrTransaction transaction = existTransactionByMap.get(id);
             if (ObjectUtils.isEmpty(transaction)) {
+                dto.setUnitBase(itemDTO.getUnit());
                 dto.setCode(generateCode(context, prHeader));
                 transaction = PrTransaction.create(context, prHeaderId, prHeader.getExchangeRate(), dto);
             } else {
@@ -195,12 +214,12 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PrTransactionDTO> search(RequestContext context, Long prHeaderId, Long itemId, Integer status, Pageable pageable) {
+    public Page<PrTransactionDTO> search(RequestContext context, PrTransactionSearch search, Pageable pageable) {
         return prTransactionRepo.search(
                 context.getCompanyId(),
-                prHeaderId,
-                itemId,
-                status,
+                search.getPrHeaderId(),
+                search.getItemId(),
+                search.getStatus(),
                 pageable
         );
     }
