@@ -82,7 +82,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     Double quantity;
 
     // So luong da nhan
-    Double quantityReceived;
+    Double grQuantityReceived;
 
     // Don gia
     BigDecimal unitCost;
@@ -109,7 +109,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .warehouseId(dto.getWarehouseId())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
-                .quantityReceived(dto.getQuantityReceived())
+                .grQuantityReceived(dto.getGrQuantityReceived())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
                 .description(dto.getDescription())

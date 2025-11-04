@@ -261,6 +261,7 @@ public class ApplicationConstants extends Constants {
         pr_header_not_change_code("3200", "pr_header.validate.not_change.code", "pr_header.validate.not_change.code"),
         // PR Transaction
         pr_transaction_not_found("4000", "pr_transaction.validate.not_found", "pr_transaction.validate.not_found"),
+        pr_transaction_not_found_item_id("4001", "pr_transaction.validate.not_found.item_id", "pr_transaction.validate.not_found.item_id"),
         pr_transaction_not_blank_item_id("4100", "pr_transaction.validate.not_blank.item_id", "pr_transaction.validate.not_blank.item_id"),
         pr_transaction_not_blank_quantity("4101", "pr_transaction.validate.not_blank.quantity", "pr_transaction.validate.not_blank.quantity"),
         pr_transaction_not_blank_unit("4102", "pr_transaction.validate.not_blank.unit", "pr_transaction.validate.not_blank.unit"),
@@ -281,7 +282,8 @@ public class ApplicationConstants extends Constants {
         po_header_not_change_code("3200", "po_header.validate.not_change.code", "po_header.validate.not_change.code"),
         // PO Transaction
         po_transaction_not_found("6100", "po_transaction.validate.not_found", "po_transaction.validate.not_found"),
-        po_transaction_validate_not_found_quantity_exchange("6101", "po_transaction.validate.not_found.quantity.exchange", "po_transaction.validate.not_found.quantity.exchange"),
+        po_transaction_not_found_item_id("6101", "po_transaction.validate.not_found.item_id", "po_transaction.validate.not_found.item_id"),
+        po_transaction_not_found_quantity_exchange("6102", "po_transaction.validate.not_found.quantity.exchange", "po_transaction.validate.not_found.quantity.exchange"),
         po_transaction_not_blank_po_header_id("6201", "po_transaction.validate.not_blank.po_header_id", "po_transaction.validate.not_blank.po_header_id"),
         po_transaction_not_blank_pr_header_id("6202", "po_transaction.validate.not_blank.po_header_id", "po_transaction.validate.not_blank.po_header_id"),
         po_transaction_not_blank_item_id("6203", "po_transaction.validate.not_blank.item_id", "po_transaction.validate.not_blank.item_id"),
@@ -304,6 +306,8 @@ public class ApplicationConstants extends Constants {
         gr_header_not_change_code("7200", "gr_header.validate.not_change.code", "gr_header.validate.not_change.code"),
         // PO Transaction
         gr_transaction_not_found("6100", "gr_transaction.validate.not_found", "gr_transaction.validate.not_found"),
+        gr_transaction_not_found_item_id("6101", "gr_transaction.validate.not_found.item_id", "gr_transaction.validate.not_found.item_id"),
+        gr_transaction_not_found_quantity_exchange("6102", "gr_transaction.validate.not_found.quantity.exchange", "gr_transaction.validate.not_found.quantity.exchange"),
         gr_transaction_not_blank_id("6200", "gr_transaction.validate.not_blank.id", "gr_transaction.validate.not_blank.id"),
         gr_transaction_not_blank_gr_header_id("6201", "gr_transaction.validate.not_blank.gr_header_id", "gr_transaction.validate.not_blank.gr_header_id"),
         gr_transaction_not_blank_po_header_id("6201", "gr_transaction.validate.not_blank.po_header_id", "gr_transaction.validate.not_blank.po_header_id"),

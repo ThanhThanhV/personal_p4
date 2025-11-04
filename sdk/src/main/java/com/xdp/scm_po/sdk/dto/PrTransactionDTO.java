@@ -39,6 +39,8 @@ public class PrTransactionDTO extends XDPBaseDTO {
 
     Double poQuantityReceived;
 
+    Double quantityRemain;
+
     // Tong tien nguyen te
     BigDecimal totalAmount;
 
@@ -70,6 +72,7 @@ public class PrTransactionDTO extends XDPBaseDTO {
         this.unitCost = unitCost;
         this.quantity = quantity;
         this.poQuantityReceived = poQuantityReceived;
+        this.quantityRemain = (quantity != null ? quantity : 0.0) - (poQuantityReceived != null ? poQuantityReceived : 0.0);
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;
         this.description = description;

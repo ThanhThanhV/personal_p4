@@ -57,7 +57,7 @@ public class PoTransactionDTO extends XDPBaseDTO {
     Double quantity;
 
     // So luong da nhan
-    Double quantityReceived;
+    Double grQuantityReceived;
 
     // So luong con lai = quantity - quantityReceived
     Double quantityRemain;
@@ -72,7 +72,7 @@ public class PoTransactionDTO extends XDPBaseDTO {
 
     public PoTransactionDTO(Long id, String code, Long poHeaderId, String poHeaderCode, String prCode, Long prHeaderId,
                             Long prTransactionId, String prTransactionCode, Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
-                            Double quantity, Double quantityReceived, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            Double quantity, Double grQuantityReceived, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -89,8 +89,8 @@ public class PoTransactionDTO extends XDPBaseDTO {
         this.warehouseId = warehouseId;
         this.unit = unit;
         this.quantity = quantity;
-        this.quantityReceived = quantityReceived;
-        this.quantityRemain = (quantity != null ? quantity : 0.0) - (quantityReceived != null ? quantityReceived : 0.0);
+        this.grQuantityReceived = grQuantityReceived;
+        this.quantityRemain = (quantity != null ? quantity : 0.0) - (grQuantityReceived != null ? grQuantityReceived : 0.0);
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;

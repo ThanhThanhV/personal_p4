@@ -63,6 +63,9 @@ public class GrTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Long poTransactionId;
 
+    // Ma chi tiet giao dich don dat hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.po_transaction)
+    String poTransactionCode;
+
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     @Column(nullable = false)
     Long itemId;
@@ -116,6 +119,7 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .poHeaderId(dto.getPoHeaderId())
                 .poHeaderCode(dto.getPoHeaderCode())
                 .poTransactionId(dto.getPoTransactionId())
+                .poTransactionCode(dto.getPoTransactionCode())
                 .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
@@ -146,6 +150,7 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .poHeaderId(dto.getPoHeaderId())
                 .poHeaderCode(dto.getPoHeaderCode())
                 .poTransactionId(Optional.ofNullable(dto.getPoTransactionId()).orElse(poTransaction.getId()))
+                .poTransactionCode(Optional.ofNullable(dto.getPoTransactionCode()).orElse(poTransaction.getCode()))
                 .itemId(Optional.ofNullable(dto.getItemId()).orElse(poTransaction.getItemId()))
                 .itemName(Optional.ofNullable(dto.getItemName()).orElse(poTransaction.getItemName()))
                 .siteId(Optional.ofNullable(dto.getSiteId()).orElse(poTransaction.getSiteId()))
@@ -165,10 +170,34 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .build();
     }
 
+    public static GrTransactionDTO create(RequestContext context, PoTransaction poTransaction) {
+        return GrTransactionDTO.builder()
+                .poHeaderId(poTransaction.getPoHeaderId())
+                .poTransactionId(poTransaction.getId())
+                .poTransactionCode(poTransaction.getCode())
+                .itemId(poTransaction.getItemId())
+                .itemName(poTransaction.getItemName())
+                .siteId(poTransaction.getSiteId())
+                .warehouseId(poTransaction.getWarehouseId())
+                .unit(poTransaction.getUnit())
+                .quantity(poTransaction.getQuantity())
+                .unitCost(poTransaction.getUnitCost())
+                .totalAmount(poTransaction.getTotalAmount())
+                .key(StringUtils.buildMultiKey(poTransaction.getPoHeaderId(), poTransaction.getId()))
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.ENTITY_ACTIVE)
+                .build();
+    }
+
     public static GrTransactionDTO create(RequestContext context, PoTransactionDTO poTransactionDTO) {
         return GrTransactionDTO.builder()
                 .poHeaderId(poTransactionDTO.getPoHeaderId())
                 .poTransactionId(poTransactionDTO.getId())
+                .poTransactionCode(poTransactionDTO.getCode())
                 .itemId(poTransactionDTO.getItemId())
                 .itemName(poTransactionDTO.getItemName())
                 .siteId(poTransactionDTO.getSiteId())
@@ -190,6 +219,7 @@ public class GrTransaction extends PersistableEntity<Long> {
     public void update(RequestContext context, GrTransactionDTO dto) {
         this.setPoHeaderId(dto.getPoHeaderId());
         this.setPoTransactionId(dto.getPoTransactionId());
+        this.setPoTransactionCode(dto.getPoTransactionCode());
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());

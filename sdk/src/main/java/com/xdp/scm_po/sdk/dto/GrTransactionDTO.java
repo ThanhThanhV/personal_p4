@@ -35,6 +35,9 @@ public class GrTransactionDTO extends XDPBaseDTO {
     // ID chi tiet giao dich don dat hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.po_transaction)
     Long poTransactionId;
 
+    // Ma chi tiet giao dich don dat hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.po_transaction)
+    String poTransactionCode;
+
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
 
@@ -79,7 +82,7 @@ public class GrTransactionDTO extends XDPBaseDTO {
     String key;
 
     public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, Long poHeaderId, String poHeaderCode,
-                            Long poTransactionId, Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
+                            Long poTransactionId, String poTransactionCode, Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
                             String unit, String location, Double poQuantity, Double poQuantityReceived, Double invQuantityReceived,
                             Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -91,6 +94,7 @@ public class GrTransactionDTO extends XDPBaseDTO {
         this.poHeaderId = poHeaderId;
         this.poHeaderCode = poHeaderCode;
         this.poTransactionId = poTransactionId;
+        this.poTransactionCode = poTransactionCode;
         this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;

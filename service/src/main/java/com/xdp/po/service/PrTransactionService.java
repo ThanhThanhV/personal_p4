@@ -257,7 +257,7 @@ public class PrTransactionService {
     }
 
     @Transactional
-    public void updateQuantityPo(RequestContext context, Map<String, Double> updateByMap) {
+    public void updateQuantityPr(RequestContext context, Map<String, Double> updateByMap) {
         if (ObjectUtils.isEmpty(updateByMap)) {
             return;
         }
