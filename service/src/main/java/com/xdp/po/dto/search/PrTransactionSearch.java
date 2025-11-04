@@ -17,21 +17,13 @@ import java.util.Date;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PrTransactionSearch extends BasicSearch {
 
-    Long ppHeaderId;
+    Long prHeaderId;
 
     @Builder.Default
     Long itemId = -1L;
 
     @Builder.Default
     String type = "#";
-
-    public void setItemId(Long itemId) {
-        this.itemId = itemId == null ? -1L : itemId;
-    }
-
-    public void setType(String type) {
-        this.type = type == null ? "#" : type;
-    }
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -64,5 +56,13 @@ public class PrTransactionSearch extends BasicSearch {
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date toPromiseDate;
+
+    public void setItemId(Long itemId) {
+        this.itemId = itemId == null ? -1L : itemId;
+    }
+
+    public void setType(String type) {
+        this.type = type == null ? "#" : type;
+    }
 
 }

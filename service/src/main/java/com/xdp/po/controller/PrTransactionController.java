@@ -3,6 +3,7 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.RequestContext;
+import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.service.PrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
@@ -168,19 +169,17 @@ public class PrTransactionController {
         }
     }
 
-    @GetMapping("/search")
+    @PostMapping("/search")
     @Operation(summary = "Search purchase requisition items with paging and filters")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param PrHeaderId") @RequestParam(required = false) Long prHeaderId,
-            @Parameter(description = "Param ItemId") @RequestParam(required = false) Long itemId,
-            @Parameter(description = "Param Status") @RequestParam(required = false) Integer status,
+            @Parameter(description = "Payload Search") @RequestBody PrTransactionSearch search,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.search(RequestContext.of(cid, uid), prHeaderId, itemId, status, pageable));
+            return ResponseUtils.handlerSuccess(prTransactionService.search(RequestContext.of(cid, uid), search, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
