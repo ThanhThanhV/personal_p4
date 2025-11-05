@@ -201,11 +201,36 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PrTransactionDTO> findByHeaderId(RequestContext context, Long prHeaderId, Pageable pageable) {
-        PrTransactionSearch search = PrTransactionSearch.builder()
-                .prHeaderId(prHeaderId)
-                .build();
-        return search(context, search, pageable);
+    public List<PrTransactionDTO> findByHeaderId(RequestContext context, Long prHeaderId) {
+        List<PrTransactionDTO> list = prTransactionRepo.getByPrHeaderId(context.getCompanyId(), prHeaderId).toList();
+        if (ObjectUtils.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+
+        List<Long> itemIds = list.stream().filter(Objects::nonNull).map(PrTransactionDTO::getItemId).toList();
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+                : new HashMap<>();
+
+        list.forEach(dto -> {
+            Set<String> exchanges = new HashSet<>();
+            exchanges.add(dto.getUnit());
+
+            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
+            dto.setItemCode(itemDTO.getCode());
+            dto.setItemName(itemDTO.getName());
+            List<ItemExchangeDTO> exchangeDTOs = itemDTO.getItemExchangeDTOs();
+            if (ObjectUtils.isNotEmpty(exchangeDTOs)) {
+                Set<String> toUnits = exchangeDTOs.stream().filter(Objects::nonNull).map(ItemExchangeDTO::getToUnit).collect(Collectors.toSet());
+                if (ObjectUtils.isNotEmpty(toUnits)) {
+                    exchanges.addAll(toUnits);
+                }
+            }
+            dto.setExchanges(exchanges);
+        });
+
+        return list;
     }
 
     @Transactional(readOnly = true)
@@ -256,7 +281,6 @@ public class PrTransactionService {
             }
             dto.setExchanges(exchanges);
         });
-
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
