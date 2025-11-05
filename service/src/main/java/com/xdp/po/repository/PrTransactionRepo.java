@@ -52,6 +52,19 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                 prt.updateBy, prt.version, prt.status
             )
             FROM PrTransaction prt
+            WHERE prt.companyId = :cid
+              AND (prt.prHeaderId = :prHeaderId)
+            """)
+    Stream<PrTransactionDTO> getByPrHeaderId(@Param("cid") Long cid, @Param("prHeaderId") Long prHeaderId);
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+                prt.id, prt.code, prt.prHeaderId, prt.itemId, prt.itemName, prt.unit, prt.unitBase,
+                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
+                prt.updateBy, prt.version, prt.status
+            )
+            FROM PrTransaction prt
             WHERE prt.companyId = :companyId
               AND (-1L = :prHeaderId OR prt.prHeaderId = :prHeaderId)
               AND (-1L = :itemId OR prt.itemId = :itemId)
