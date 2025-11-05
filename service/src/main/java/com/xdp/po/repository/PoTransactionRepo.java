@@ -103,12 +103,10 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             FROM PoTransaction pot
             WHERE pot.companyId = :companyId
               AND (pot.id IN :ids)
-              AND (-1 IN :ignoreIds OR pot.id NOT IN :ignoreIds)
             """)
     Stream<PoTransaction> getPoTransactionByIds(
             @Param("companyId") Long companyId,
-            @Param("ids") Set<Long> ids,
-            @Param("ignoreIds") Set<Long> ignoreIds
+            @Param("ids") Set<Long> ids
     );
 
     @Query("""

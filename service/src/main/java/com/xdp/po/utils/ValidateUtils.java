@@ -32,7 +32,8 @@ public class ValidateUtils {
         double totalUsedInOthers = quantityUsedByMap.getOrDefault(refCode, 0.0);
 
         // So luong moi = (Thay doi hien tai) + (Da dung o chuc tu khac)
-        double newQuantity = (quantity - oldQuantity) + totalUsedInOthers;
+        // double newQuantity = totalUsedInOthers + Math.max(quantity, oldQuantity);
+        double newQuantity = totalUsedInOthers - oldQuantity + quantity;
 
         // Kiem tra co vuot so luong cho phep khong
         if (checkQuantity - newQuantity < 0) {
