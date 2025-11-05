@@ -166,6 +166,7 @@ public class GrTransactionService {
                     existTransactionCodeByMap.put(key, transaction);
                 });
 
+        Set<Long> poTransactionIds = new HashSet<>();
         // Du lieu map cua PO
         Map<Long, PoTransaction> poTransactionByMap = new HashMap<>();
         // Map code → itemId (Phuc vu quy doi ve cho PO)
@@ -174,6 +175,7 @@ public class GrTransactionService {
         // Thong tin PO
         poTransactionRepo.findByCompanyIdAndCodeIn(context.getCompanyId(), updateQuantityPOByMap.keySet())
                 .forEach(transaction -> {
+                    poTransactionIds.add(transaction.getId());
                     poTransactionByMap.put(transaction.getId(), transaction);
 
                     ItemBaseDTO itemBaseDTO = ItemBaseDTO.builder()
@@ -203,7 +205,6 @@ public class GrTransactionService {
         // List<PoTransaction> poTransactions = new ArrayList<>();
         Set<Long> findPoHeaderIds = new HashSet<>();
         Set<Long> poHeaderIds = new HashSet<>();
-        Set<Long> poTransactionIds = new HashSet<>();
 
         // Lay ra tat ca PoHeaderId, PoTransactionId de validate
         DTOs.forEach(dto -> {
@@ -217,9 +218,10 @@ public class GrTransactionService {
             }
         });
 
-        // Lay du lieu PrTransaction theo prTransactionIds
-        poTransactionRepo.getPoTransactionByIds(context.getCompanyId(), poTransactionIds, poTransactionByMap.keySet())
+        // Lay du lieu PoTransaction theo poTransactionIds
+        poTransactionRepo.getPoTransactionByIds(context.getCompanyId(), poTransactionIds)
                 .forEach(transaction -> {
+                    poTransactionIds.add(transaction.getId());
                     poTransactionByMap.put(transaction.getId(), transaction);
 
                     ItemBaseDTO itemBaseDTO = ItemBaseDTO.builder()
@@ -230,12 +232,12 @@ public class GrTransactionService {
                     itemBaseDTOByMap.put(transaction.getCode(), itemBaseDTO);
                 });
 
-        /*// Lay danh sach PoTransactionDTO tu nhieu phieu findPoHeaderIds va ignore poTransactionIds
+        // Lay danh sach PoTransactionDTO tu nhieu phieu findPoHeaderIds va ignore poTransactionIds
         poTransactionRepo.getPoTransactionBy(cid, findPoHeaderIds, poTransactionIds, ENTITY_ACTIVE)
                 .forEach(transaction -> {
                     Optional.ofNullable(transaction.getId()).ifPresent(poTransactionIds::add);
-                    GrTransactionDTO poTransactionDTO = GrTransaction.create(context, transaction);
-                    processDTOs.add(poTransactionDTO);
+                    GrTransactionDTO grTransactionDTO = GrTransaction.create(context, transaction);
+                    processDTOs.add(grTransactionDTO);
 
                     poTransactionByMap.put(transaction.getId(), transaction);
 
@@ -246,7 +248,6 @@ public class GrTransactionService {
                             .build();
                     itemBaseDTOByMap.put(transaction.getCode(), itemBaseDTO);
                 });
-        */
 
         // Lay du lieu PoHeader theo poHeaderIds
         Map<Long, PoHeader> poHeaderByMap = poHeaderRepo.findByCompanyIdAndIdIn(cid, poHeaderIds)

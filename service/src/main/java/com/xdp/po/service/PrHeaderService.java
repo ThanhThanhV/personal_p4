@@ -309,12 +309,12 @@ public class PrHeaderService {
         if (ObjectUtils.isEmpty(dto.getExchangeRate())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_exchange_rate);
         }
-        if (ObjectUtils.isEmpty(dto.getReferType())) {
+        /*if (ObjectUtils.isEmpty(dto.getReferType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_refer_type);
-        }
-        if (ObjectUtils.isEmpty(dto.getReferNo())) {
+        }*/
+        /*if (ObjectUtils.isEmpty(dto.getReferNo())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_refer_no);
-        }
+        }*/
         if (ObjectUtils.isEmpty(dto.getRequestDate())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_request_date);
         }

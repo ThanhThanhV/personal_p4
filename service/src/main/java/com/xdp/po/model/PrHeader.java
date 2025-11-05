@@ -59,11 +59,11 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     Double exchangeType;
 
     // Doi tuong phat sinh yeu cau
-    @Column(nullable = false)
+    // @Column(nullable = false)
     String referType;
 
     // Doi tuong tham chieu
-    @Column(nullable = false)
+    // @Column(nullable = false)
     String referNo;
 
     @Temporal(TemporalType.TIMESTAMP)
