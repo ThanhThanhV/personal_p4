@@ -27,6 +27,8 @@ public class PrTransactionDTO extends XDPBaseDTO {
 
     Long itemId;
 
+    String itemCode;
+
     String itemName;
 
     String unit;

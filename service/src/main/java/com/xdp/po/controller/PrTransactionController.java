@@ -115,10 +115,11 @@ public class PrTransactionController {
     public ResponseEntity<?> getByHeaderId(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable PrHeaderID") @PathVariable(value = "prHeaderId") Long prHeaderId
+            @Parameter(description = "Path Variable PrHeaderID") @PathVariable(value = "prHeaderId") Long prHeaderId,
+            @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.findByHeaderId(RequestContext.of(cid, uid), prHeaderId));
+            return ResponseUtils.handlerSuccess(prTransactionService.findByHeaderId(RequestContext.of(cid, uid), prHeaderId, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

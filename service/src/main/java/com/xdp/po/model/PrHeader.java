@@ -29,7 +29,7 @@ import java.util.Optional;
         name = "pr_header",
         indexes = {
                 @Index(name = "pr_header_unique", columnList = "companyId, code", unique = true),
-                @Index(name = "pr_header_org_id", columnList = "companyId, orgId"),
+                @Index(name = "pr_header_idx_org_id", columnList = "companyId, orgId"),
                 @Index(name = "pr_header_idx_status", columnList = "companyId, status"),
         }
 )
