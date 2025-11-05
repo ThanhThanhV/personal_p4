@@ -201,8 +201,11 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<PrTransaction> findByHeaderId(RequestContext context, Long prHeaderId) {
-        return prTransactionRepo.findByCompanyIdAndPrHeaderId(context.getCompanyId(), prHeaderId).toList();
+    public Page<PrTransactionDTO> findByHeaderId(RequestContext context, Long prHeaderId, Pageable pageable) {
+        PrTransactionSearch search = PrTransactionSearch.builder()
+                .prHeaderId(prHeaderId)
+                .build();
+        return search(context, search, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -242,6 +245,8 @@ public class PrTransactionService {
             exchanges.add(dto.getUnit());
 
             ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
+            dto.setItemCode(itemDTO.getCode());
+            dto.setItemName(itemDTO.getName());
             List<ItemExchangeDTO> exchangeDTOs = itemDTO.getItemExchangeDTOs();
             if (ObjectUtils.isNotEmpty(exchangeDTOs)) {
                 Set<String> toUnits = exchangeDTOs.stream().filter(Objects::nonNull).map(ItemExchangeDTO::getToUnit).collect(Collectors.toSet());
