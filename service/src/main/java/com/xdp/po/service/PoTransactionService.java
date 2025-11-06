@@ -489,7 +489,7 @@ public class PoTransactionService {
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (PoTransaction transaction : transactions) {
             if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
-                totalAmount = totalAmount.add(transaction.getTotalAmount());
+                totalAmount = totalAmount.add(transaction.getTotalAmountAfterTax());
             }
         }
         header.setTotalAmount(totalAmount);

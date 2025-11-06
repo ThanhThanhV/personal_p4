@@ -5,6 +5,7 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.AmountTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import jakarta.persistence.*;
 import lombok.*;
@@ -87,6 +88,18 @@ public class PoTransaction extends PersistableEntity<Long> {
     // Don gia
     BigDecimal unitCost;
 
+    // Loai thue
+    String taxType;
+
+    // Ty gia thue
+    double taxRate;
+
+    // Gia thue
+    BigDecimal taxAmount;
+
+    // Tong gia sau thue
+    BigDecimal totalAmountAfterTax;
+
     // Thanh tien = unitCost * quantity
     BigDecimal totalAmount;
 
@@ -94,6 +107,12 @@ public class PoTransaction extends PersistableEntity<Long> {
     String description;
 
     public static PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
+        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
+                .unitCost(dto.getUnitCost())
+                .quantity(BigDecimal.valueOf(dto.getQuantity()))
+                .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
+                .build();
+
         Long id = SnowflakeId.getInstance().nextId();
         return PoTransaction.builder()
                 .id(id)
@@ -111,7 +130,11 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .quantity(dto.getQuantity())
                 .grQuantityReceived(dto.getGrQuantityReceived())
                 .unitCost(dto.getUnitCost())
-                .totalAmount(dto.getTotalAmount())
+                .taxType(dto.getTaxType())
+                .taxRate(dto.getTaxRate())
+                .taxAmount(amountTransactionDTO.getTaxAmount())
+                .totalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax())
+                .totalAmount(amountTransactionDTO.getTotalAmount())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
                 .createDate(context.getRequestTime())
@@ -123,6 +146,12 @@ public class PoTransaction extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PoTransactionDTO dto) {
+        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
+                .unitCost(dto.getUnitCost())
+                .quantity(BigDecimal.valueOf(dto.getQuantity()))
+                .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
+                .build();
+
         this.setPrCode(dto.getPrCode());
         this.setPrHeaderId(dto.getPrHeaderId());
         this.setPrTransactionId(dto.getPrTransactionId());
@@ -133,7 +162,11 @@ public class PoTransaction extends PersistableEntity<Long> {
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
-        this.setTotalAmount(dto.getTotalAmount());
+        this.setTaxType(dto.getTaxType());
+        this.setTaxRate(dto.getTaxRate());
+        this.setTaxAmount(amountTransactionDTO.getTaxAmount());
+        this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
+        this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
 
         // Audit
