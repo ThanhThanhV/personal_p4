@@ -21,7 +21,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId,
                 pot.prTransactionId, pot.prTransactionCode, pot.itemId, pot.itemName,
                 pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.grQuantityReceived,
-                pot.unitCost, pot.totalAmount, pot.description,
+                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
+                pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -114,7 +115,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId,
                 pot.prTransactionId, pot.prTransactionCode, pot.itemId, pot.itemName,
                 pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.grQuantityReceived,
-                pot.unitCost, pot.totalAmount, pot.description,
+                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
+                pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -135,7 +137,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId,
                 pot.prTransactionId, pot.prTransactionCode, pot.itemId, pot.itemName,
                 pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.grQuantityReceived,
-                pot.unitCost, pot.totalAmount, pot.description,
+                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
+                pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -160,7 +163,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId,
                 pot.prTransactionId, pot.prTransactionCode, pot.itemId, pot.itemName,
                 pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.grQuantityReceived,
-                pot.unitCost, pot.totalAmount, pot.description,
+                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
+                pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )

@@ -70,6 +70,18 @@ public class PoTransactionDTO extends XDPBaseDTO {
     // Don gia
     BigDecimal unitCost;
 
+    // Loai thue
+    String taxType;
+
+    // Ty gia thue
+    double taxRate;
+
+    // Gia thue
+    BigDecimal taxAmount;
+
+    // Tong gia sau thue
+    BigDecimal totalAmountAfterTax;
+
     // Thanh tien = unitCost * quantity
     BigDecimal totalAmount;
 
@@ -78,9 +90,10 @@ public class PoTransactionDTO extends XDPBaseDTO {
     List<InfoExchangeDTO> infoExchanges;
 
     public PoTransactionDTO(Long id, String code, Long poHeaderId, String poHeaderCode, String prCode, Long prHeaderId,
-                            Long prTransactionId, String prTransactionCode, Long itemId, String itemName, Long siteId, Long warehouseId, String unit,
-                            Double quantity, Double grQuantityReceived, BigDecimal unitCost, BigDecimal totalAmount, String description,
-                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            Long prTransactionId, String prTransactionCode, Long itemId, String itemName, Long siteId,
+                            Long warehouseId, String unit, Double quantity, Double grQuantityReceived, BigDecimal unitCost,
+                            String taxType, double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+                            BigDecimal totalAmount, String description, Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
@@ -99,6 +112,10 @@ public class PoTransactionDTO extends XDPBaseDTO {
         this.grQuantityReceived = grQuantityReceived;
         this.quantityRemain = (quantity != null ? quantity : 0.0) - (grQuantityReceived != null ? grQuantityReceived : 0.0);
         this.unitCost = unitCost;
+        this.taxType = taxType;
+        this.taxRate = taxRate;
+        this.taxAmount = taxAmount;
+        this.totalAmountAfterTax = totalAmountAfterTax;
         this.totalAmount = totalAmount;
         this.description = description;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
