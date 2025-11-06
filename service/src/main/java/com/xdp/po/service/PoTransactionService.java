@@ -10,8 +10,11 @@ import com.xdp.po.repository.*;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.po.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemBaseDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -26,6 +29,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,10 +58,11 @@ public class PoTransactionService {
     final PoHeaderService poHeaderService;
 
     final SharedItemAPI sharedItemAPI;
+    final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     @Transactional(readOnly = true)
     public Page<PoTransactionDTO> search(RequestContext context, PoTransactionSearch search, Pageable pageable) {
-        return poTransactionRepo.search(
+        Page<PoTransactionDTO> page = poTransactionRepo.search(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
                 search.getItemId(),
@@ -67,6 +72,16 @@ public class PoTransactionService {
                 search.getStatus(),
                 pageable
         );
+
+        List<PoTransactionDTO> list = page.stream().toList();
+
+        if (ObjectUtils.isEmpty(list)) {
+            return new PageImpl<>(list, pageable, 0);
+        }
+
+        processBindData(context, list);
+
+        return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
     @Transactional
@@ -481,6 +496,47 @@ public class PoTransactionService {
         header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
 
         poHeaderRepo.save(header);
+    }
+
+    private void processBindData(RequestContext context, List<PoTransactionDTO> list) {
+        if (ObjectUtils.isEmpty(list)) {
+            return;
+        }
+
+        List<Long> itemIds = new ArrayList<>();
+        List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
+        list.forEach(dto -> {
+            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
+                itemIds.add(dto.getItemId());
+            }
+
+            InfoExchangeDTO infoExchangeDTO = InfoExchangeDTO.builder()
+                    .siteId(dto.getSiteId())
+                    .warehouseId(dto.getWarehouseId())
+                    .itemId(dto.getItemId())
+                    .build();
+            exchangeDTOs.add(infoExchangeDTO);
+        });
+
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+                : new HashMap<>();
+
+        List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context.getCompanyId(), context.getRequester(), exchangeDTOs);
+        Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
+                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
+                : new HashMap<>();
+
+        list.forEach(dto -> {
+            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
+            dto.setItemCode(itemDTO.getCode());
+            dto.setItemName(itemDTO.getName());
+
+            String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
+            List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
+            dto.setInfoExchanges(infoExchanges);
+        });
     }
 
     private void validateConfirm(

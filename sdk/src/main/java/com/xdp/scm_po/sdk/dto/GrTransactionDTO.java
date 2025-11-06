@@ -1,11 +1,13 @@
 package com.xdp.scm_po.sdk.dto;
 
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Setter
 @Getter
@@ -80,6 +82,8 @@ public class GrTransactionDTO extends XDPBaseDTO {
     String description;
 
     String key;
+
+    List<InfoExchangeDTO> infoExchanges;
 
     public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, Long poHeaderId, String poHeaderCode,
                             Long poTransactionId, String poTransactionCode, Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,

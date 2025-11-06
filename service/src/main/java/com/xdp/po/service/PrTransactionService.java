@@ -12,10 +12,12 @@ import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
@@ -49,6 +51,7 @@ public class PrTransactionService {
     final PrHeaderService prHeaderService;
 
     final SharedItemAPI sharedItemAPI;
+    final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     @Transactional
     public PrTransaction create(RequestContext context, Long prHeaderId, PrTransactionDTO dto) {
@@ -207,28 +210,7 @@ public class PrTransactionService {
             return Collections.emptyList();
         }
 
-        List<Long> itemIds = list.stream().filter(Objects::nonNull).map(PrTransactionDTO::getItemId).toList();
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
-        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
-                : new HashMap<>();
-
-        list.forEach(dto -> {
-            Set<String> exchanges = new HashSet<>();
-            exchanges.add(dto.getUnit());
-
-            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
-            dto.setItemCode(itemDTO.getCode());
-            dto.setItemName(itemDTO.getName());
-            List<ItemExchangeDTO> exchangeDTOs = itemDTO.getItemExchangeDTOs();
-            if (ObjectUtils.isNotEmpty(exchangeDTOs)) {
-                Set<String> toUnits = exchangeDTOs.stream().filter(Objects::nonNull).map(ItemExchangeDTO::getToUnit).collect(Collectors.toSet());
-                if (ObjectUtils.isNotEmpty(toUnits)) {
-                    exchanges.addAll(toUnits);
-                }
-            }
-            dto.setExchanges(exchanges);
-        });
+        processBindData(context, list);
 
         return list;
     }
@@ -259,28 +241,7 @@ public class PrTransactionService {
             return new PageImpl<>(list, pageable, 0);
         }
 
-        List<Long> itemIds = list.stream().filter(Objects::nonNull).map(PrTransactionDTO::getItemId).toList();
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
-        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
-                : new HashMap<>();
-
-        list.forEach(dto -> {
-            Set<String> exchanges = new HashSet<>();
-            exchanges.add(dto.getUnit());
-
-            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
-            dto.setItemCode(itemDTO.getCode());
-            dto.setItemName(itemDTO.getName());
-            List<ItemExchangeDTO> exchangeDTOs = itemDTO.getItemExchangeDTOs();
-            if (ObjectUtils.isNotEmpty(exchangeDTOs)) {
-                Set<String> toUnits = exchangeDTOs.stream().filter(Objects::nonNull).map(ItemExchangeDTO::getToUnit).collect(Collectors.toSet());
-                if (ObjectUtils.isNotEmpty(toUnits)) {
-                    exchanges.addAll(toUnits);
-                }
-            }
-            dto.setExchanges(exchanges);
-        });
+        processBindData(context, list);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
@@ -318,6 +279,47 @@ public class PrTransactionService {
         header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
 
         prHeaderRepo.save(header);
+    }
+
+    private void processBindData(RequestContext context, List<PrTransactionDTO> list) {
+        if (ObjectUtils.isEmpty(list)) {
+            return;
+        }
+
+        List<Long> itemIds = new ArrayList<>();
+        List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
+        list.forEach(dto -> {
+            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
+                itemIds.add(dto.getItemId());
+            }
+
+            InfoExchangeDTO infoExchangeDTO = InfoExchangeDTO.builder()
+                    .siteId(dto.getSiteId())
+                    .warehouseId(dto.getWarehouseId())
+                    .itemId(dto.getItemId())
+                    .build();
+            exchangeDTOs.add(infoExchangeDTO);
+        });
+
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+                : new HashMap<>();
+
+        List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context.getCompanyId(), context.getRequester(), exchangeDTOs);
+        Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
+                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
+                : new HashMap<>();
+
+        list.forEach(dto -> {
+            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
+            dto.setItemCode(itemDTO.getCode());
+            dto.setItemName(itemDTO.getName());
+
+            String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
+            List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
+            dto.setInfoExchanges(infoExchanges);
+        });
     }
 
     private void validateConfirm(
