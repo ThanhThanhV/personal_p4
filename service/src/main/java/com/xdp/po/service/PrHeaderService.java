@@ -13,6 +13,8 @@ import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -46,6 +48,8 @@ public class PrHeaderService {
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
+
+    final SharedItemAPI sharedItemAPI;
 
     @Transactional
     public PrHeader create(RequestContext context, PrHeaderDTO dto) {
@@ -130,6 +134,7 @@ public class PrHeaderService {
                 ? ApplicationConstants.STATUS_APPROVED
                 : search.getStatus();
 
+        // Lay danh sach giao dich
         Page<PrTransactionDTO> page = prTransactionRepo.searchBy(
                 context.getCompanyId(),
                 search.getKeyword(),
@@ -147,27 +152,44 @@ public class PrHeaderService {
             return Page.empty(pageable);
         }
 
-        // Group item theo prHeaderId
-        Map<Long, List<PrTransactionDTO>> transactionsByPrHeaderId = page.getContent().stream()
+        List<Long> itemIds = new ArrayList<>();
+        Map<Long, List<PrTransactionDTO>> transactionsGroupedByHeader = page.getContent().stream()
+                .peek(dto -> {
+                    Long itemId = dto.getItemId();
+                    if (ObjectUtils.isNotEmpty(itemId)) {
+                        itemIds.add(itemId);
+                    }
+                })
                 .collect(Collectors.groupingBy(PrTransactionDTO::getPrHeaderId));
 
-        // Lay header va build map
-        Map<Long, PrHeaderDTO> headerMap = getByIds(context, transactionsByPrHeaderId.keySet())
+        // Lay itemIds
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        Map<Long, ItemDTO> itemDTOByIdMap = itemDTOs.stream()
+                .collect(Collectors.toMap(ItemDTO::getId, Function.identity()));
+
+        // Gan du lieu Item
+        page.getContent().forEach(dto -> {
+            ItemDTO itemDTO = itemDTOByIdMap.getOrDefault(dto.getItemId(), new ItemDTO());
+            dto.setItemCode(itemDTO.getCode());
+            dto.setItemName(itemDTO.getName());
+        });
+
+        // Gom header
+        Map<Long, PrHeaderDTO> headerMap = getByIds(context, transactionsGroupedByHeader.keySet())
                 .collect(Collectors.toMap(PrHeaderDTO::getId, Function.identity()));
 
-        // Ghep header + items, giu nguyen thu theo goc
-        List<PrHeaderDTO> results = transactionsByPrHeaderId.keySet().stream()
+        List<PrHeaderDTO> results = transactionsGroupedByHeader.keySet().stream()
                 .map(prHeaderId -> {
                     PrHeaderDTO header = headerMap.get(prHeaderId);
                     if (ObjectUtils.isNotEmpty(header)) {
-                        header.setPrTransactionDTOs(transactionsByPrHeaderId.getOrDefault(prHeaderId, List.of()));
+                        header.setPrTransactionDTOs(transactionsGroupedByHeader.get(prHeaderId));
                     }
                     return header;
                 })
                 .filter(Objects::nonNull)
-                .toList();
+                .collect(Collectors.toList());
 
-        return new PageImpl<>(results, pageable, page.getTotalElements());
+        return new PageImpl<>(results, pageable, results.size());
     }
 
     @Transactional
