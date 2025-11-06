@@ -9,6 +9,7 @@ dependencies {
     implementation 'com.xdp:ns-cache'
     implementation "com.xdp:ns-utils"
     implementation 'com.xdp:md-sdk'
+    implementation 'com.xdp:scm-inv-sdk'
     implementation "org.apache.commons:commons-lang3"
     implementation("org.springframework.boot:spring-boot-starter-undertow")
     implementation "org.springframework.boot:spring-boot-starter-data-jpa"

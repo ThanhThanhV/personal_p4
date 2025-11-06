@@ -26,6 +26,8 @@ import java.util.Optional;
                 @Index(name = "pr_transaction_idx_code", columnList = "companyId, code"),
                 @Index(name = "pr_transaction_idx_status", columnList = "companyId, status"),
                 @Index(name = "pr_transaction_idx_item", columnList = "companyId, itemId"),
+                @Index(name = "pr_transaction_idx_site_id", columnList = "companyId, siteId"),
+                @Index(name = "pr_transaction_idx_warehouse_id", columnList = "companyId, warehouseId"),
                 @Index(name = "pr_transaction_idx_pr_header", columnList = "companyId, prHeaderId"),
         }
 )
@@ -43,6 +45,12 @@ public class PrTransaction extends PersistableEntity<Long> {
     String code;
 
     Long prHeaderId;
+
+    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    Long siteId;
+
+    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    Long warehouseId;
 
     Long itemId;
 
@@ -77,6 +85,8 @@ public class PrTransaction extends PersistableEntity<Long> {
 
     public void update(RequestContext context, PrTransactionDTO dto, Double rate) {
         this.setPrHeaderId(dto.getPrHeaderId());
+        this.setSiteId(dto.getSiteId());
+        this.setWarehouseId(dto.getWarehouseId());
         this.setItemId(dto.getItemId());
         this.setItemName(dto.getItemName());
         this.setUnitBase(dto.getUnitBase());
@@ -107,6 +117,8 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .prHeaderId(prHeaderId)
+                .siteId(dto.getSiteId())
+                .warehouseId(dto.getWarehouseId())
                 .itemId(dto.getItemId())
                 .itemName(dto.getItemName())
                 .unitBase(dto.getUnitBase())

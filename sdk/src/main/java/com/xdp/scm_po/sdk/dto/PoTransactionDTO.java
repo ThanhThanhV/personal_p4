@@ -1,11 +1,13 @@
 package com.xdp.scm_po.sdk.dto;
 
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Setter
 @Getter
@@ -41,6 +43,9 @@ public class PoTransactionDTO extends XDPBaseDTO {
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
 
+    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemCode;
+
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
 
@@ -69,6 +74,8 @@ public class PoTransactionDTO extends XDPBaseDTO {
     BigDecimal totalAmount;
 
     String description;
+
+    List<InfoExchangeDTO> infoExchanges;
 
     public PoTransactionDTO(Long id, String code, Long poHeaderId, String poHeaderCode, String prCode, Long prHeaderId,
                             Long prTransactionId, String prTransactionCode, Long itemId, String itemName, Long siteId, Long warehouseId, String unit,

@@ -1,5 +1,6 @@
 package com.xdp.scm_po.sdk.dto;
 
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -8,6 +9,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Setter
@@ -24,6 +26,12 @@ public class PrTransactionDTO extends XDPBaseDTO {
     String code;
 
     Long prHeaderId;
+
+    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    Long siteId;
+
+    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    Long warehouseId;
 
     Long itemId;
 
@@ -51,7 +59,7 @@ public class PrTransactionDTO extends XDPBaseDTO {
 
     String description;
 
-    Set<String> exchanges;
+    List<InfoExchangeDTO> infoExchanges;
 
     public BigDecimal getBaseAmount(Double rate) {
         if (baseAmount == null || rate == null || rate <= 0) {
@@ -60,13 +68,16 @@ public class PrTransactionDTO extends XDPBaseDTO {
         return baseAmount.multiply(BigDecimal.valueOf(rate));
     }
 
-    public PrTransactionDTO(Long id, String code, Long prHeaderId, Long itemId, String itemName, String unit, String unitBase,
-                            Double unitCost, Double quantity, Double poQuantityReceived, BigDecimal totalAmount, BigDecimal baseAmount, String description,
+    public PrTransactionDTO(Long id, String code, Long prHeaderId, Long siteId, Long warehouseId, Long itemId, String itemName,
+                            String unit, String unitBase, Double unitCost, Double quantity, Double poQuantityReceived,
+                            BigDecimal totalAmount, BigDecimal baseAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
         this.prHeaderId = prHeaderId;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
         this.itemId = itemId;
         this.itemName = itemName;
         this.unit = unit;

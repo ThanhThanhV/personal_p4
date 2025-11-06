@@ -16,6 +16,8 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemBaseDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -28,6 +30,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,10 +60,11 @@ public class GrTransactionService {
     final PoTransactionService poTransactionService;
 
     final SharedItemAPI sharedItemAPI;
+    final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     @Transactional(readOnly = true)
     public Page<GrTransactionDTO> search(RequestContext context, GrTransactionSearch search, Pageable pageable) {
-        return grTransactionRepo.search(
+        Page<GrTransactionDTO> page = grTransactionRepo.search(
                 context.getCompanyId(),
                 search.getGrHeaderId(),
                 search.getItemId(),
@@ -70,6 +74,16 @@ public class GrTransactionService {
                 search.getStatus(),
                 pageable
         );
+
+        List<GrTransactionDTO> list = page.stream().toList();
+
+        if (ObjectUtils.isEmpty(list)) {
+            return new PageImpl<>(list, pageable, 0);
+        }
+
+        processBindData(context, list);
+
+        return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
     @Transactional
@@ -488,6 +502,47 @@ public class GrTransactionService {
         header.setTotalAmount(totalAmount);
 
         grHeaderRepo.save(header);
+    }
+
+    private void processBindData(RequestContext context, List<GrTransactionDTO> list) {
+        if (ObjectUtils.isEmpty(list)) {
+            return;
+        }
+
+        List<Long> itemIds = new ArrayList<>();
+        List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
+        list.forEach(dto -> {
+            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
+                itemIds.add(dto.getItemId());
+            }
+
+            InfoExchangeDTO infoExchangeDTO = InfoExchangeDTO.builder()
+                    .siteId(dto.getSiteId())
+                    .warehouseId(dto.getWarehouseId())
+                    .itemId(dto.getItemId())
+                    .build();
+            exchangeDTOs.add(infoExchangeDTO);
+        });
+
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+                : new HashMap<>();
+
+        List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context.getCompanyId(), context.getRequester(), exchangeDTOs);
+        Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
+                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
+                : new HashMap<>();
+
+        list.forEach(dto -> {
+            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
+            dto.setItemCode(itemDTO.getCode());
+            dto.setItemName(itemDTO.getName());
+
+            String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
+            List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
+            dto.setInfoExchanges(infoExchanges);
+        });
     }
 
     private void validateConfirm(
