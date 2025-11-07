@@ -74,6 +74,9 @@ public class PoTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Long warehouseId;
 
+    // OrgId lay ngam theo du lieu cua thang PR_Header
+    Long orgId;
+
     // Don vi tinh
     @Column(nullable = false, length = 15)
     String unit;
@@ -126,6 +129,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
+                .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .grQuantityReceived(dto.getGrQuantityReceived())
@@ -159,6 +163,7 @@ public class PoTransaction extends PersistableEntity<Long> {
         this.setItemName(dto.getItemName());
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
+        this.setOrgId(dto.getOrgId());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
