@@ -2,6 +2,8 @@ package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.md.sdk.dto.TransactionTypeDTO;
+import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
@@ -11,8 +13,8 @@ import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -45,6 +47,8 @@ public class GrHeaderService {
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<GrHeader> workflowService;
 
+    final TransactionTypeSharedService transactionTypeSharedService;
+
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> search(RequestContext context, GrHeaderSearch search, Pageable pageable) {
         return grHeaderRepo.search(
@@ -74,8 +78,12 @@ public class GrHeaderService {
     @Transactional
     public GrHeader create(RequestContext context, GrHeaderDTO dto) {
         validate(dto);
+        // Validate du lieu
+        validateAndBindTransactionType(context, dto);
+
         dto.setCode(generateCode(context, dto));
         GrHeader entity = GrHeader.of(context, dto);
+
         return grHeaderRepo.save(entity);
     }
 
@@ -226,6 +234,25 @@ public class GrHeaderService {
         return result;
     }
 
+    private void validateAndBindTransactionType(RequestContext context, GrHeaderDTO dto) {
+        TransactionTypeDTO typeDTO = transactionTypeSharedService.getByCode(
+                context.getCompanyId(),
+                context.getRequester(),
+                dto.getTransCode()
+        );
+
+        if (ObjectUtils.isEmpty(typeDTO)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_validate_not_found_transaction_type);
+        }
+
+        String type = typeDTO.getType();
+        if (StringUtils.isBlank(type)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_validate_not_found_trans_code);
+        }
+
+        dto.setTransType(type);
+    }
+
     private void validate(GrHeaderDTO dto) {
         validateRequired(dto);
     }
@@ -236,6 +263,9 @@ public class GrHeaderService {
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
                 throw new BusinessException(ValidationCode.gr_header_not_change_code);
+            }
+            if (!Objects.equals(dto.getTransCode(), entity.getTransCode())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_validate_not_change_trans_code);
             }
         }
     }
