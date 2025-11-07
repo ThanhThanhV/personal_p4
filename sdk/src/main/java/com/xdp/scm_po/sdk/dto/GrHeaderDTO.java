@@ -32,8 +32,11 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     String refType;
 
-    // Ma loai giao dich (Lay tu Category loai giao dich)
+    // Loai giao dich lay tu MD transactionType lay truong Code
     String transCode;
+
+    // Loai giao dich lay tu MD transactionType lay truong Type
+    String transType;
 
     // Ngay giao dich
     @Temporal(TemporalType.TIMESTAMP)
@@ -44,10 +47,10 @@ public class GrHeaderDTO extends XDPBaseDTO {
     )
     Date transDate;
 
+    String transaction;
+
     // Ky hach toan
     String period;
-
-    String transaction;
 
     // Loai tien te
     String currency;
@@ -98,7 +101,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
     String state;
 
     public GrHeaderDTO(
-            Long id, String code, String name, String type, String refCode, String refType, String transCode, Date transDate,
+            Long id, String code, String name, String type, String refCode, String refType,
+            String transCode, String transType, Date transDate,
             String period, String transaction, String currency, String exchangeType, Double exchangeRate,
             Date exchangeEffectDate, Date documentDate, Date expiredDate, BigDecimal totalAmount,
             String responsibleId, Long processInstanceId, String state,
@@ -112,6 +116,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.refCode = refCode;
         this.refType = refType;
         this.transCode = transCode;
+        this.transType = transType;
         this.transDate = transDate;
         this.period = period;
         this.transaction = transaction;
