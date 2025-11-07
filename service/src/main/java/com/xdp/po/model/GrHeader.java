@@ -59,11 +59,21 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 30)
     String refType;
 
-    // Ma loai giao dich (Lay tu Category loai giao dich)
+    // Loai giao dich lay tu MD transactionType lay truong Code
     @Column(nullable = false, length = 15)
     String transCode;
 
+    // Loai giao dich lay tu MD transactionType lay truong Type
     @Column(nullable = false, length = 15)
+    String transType;
+
+    // Ngay giao dich
+    @Column(nullable = false)
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
+    Date transDate;
+
+    @Column(length = 15)
     String transaction;
 
     // Loai IN/OUT
@@ -72,12 +82,6 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ky hach toan
     @Column(nullable = false, length = 15)
     String period;
-
-    // Ngay giao dich
-    @Column(nullable = false)
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    Date transDate;
 
     // Loai tien te
     @Column(nullable = false, length = 15)
@@ -137,6 +141,15 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     public static GrHeader of(RequestContext context, GrHeaderDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
+
+        String transType = Optional.ofNullable(dto.getTransType())
+                .map(String::toUpperCase)
+                .orElse("UNKNOWN");
+
+        String transaction = transType.contains("-")
+                ? transType.split("-")[0]
+                : transType;
+
         return GrHeader.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
@@ -144,8 +157,9 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .refCode(dto.getRefCode())
                 .refType(dto.getRefType())
                 .transCode(dto.getTransCode())
+                .transType(transType)
                 .transDate(dto.getTransDate())
-                .transaction(dto.getTransCode().toUpperCase().split("-")[0])
+                .transaction(transaction)
                 .type(dto.getType())
                 .period(dto.getPeriod())
                 .currency(dto.getCurrency())
@@ -169,12 +183,22 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, GrHeaderDTO dto) {
+        String transType = Optional.ofNullable(dto.getTransType())
+                .map(String::toUpperCase)
+                .orElse("UNKNOWN");
+
+        String transaction = transType.contains("-")
+                ? transType.split("-")[0]
+                : transType;
+
         this.code = dto.getCode();
         this.name = dto.getName();
         this.refCode = dto.getRefCode();
         this.refType = dto.getRefType();
         this.transCode = dto.getTransCode();
+        this.transType = transType;
         this.transDate = dto.getTransDate();
+        this.transaction = transaction;
         this.type = dto.getType();
         this.period = dto.getPeriod();
         this.currency = dto.getCurrency();
