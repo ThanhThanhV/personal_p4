@@ -267,6 +267,7 @@ public class PoTransactionService {
                 dto.setCode(generateCode(context, poHeader));
                 dto.setPrTransactionId(prTransaction.getId());
                 dto.setPrTransactionCode(prTransaction.getCode());
+                dto.setOrgId(prHeaderDTO.getOrgId());
                 transaction = PoTransaction.create(context, poHeaderId, dto);
             } else {
                 oldItemId = transaction.getItemId();

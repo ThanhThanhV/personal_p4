@@ -52,7 +52,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String type;
 
     // Loai giao dich (Lay tu Category loai giao dich)
-    @Column(nullable = false, length = 30)
+    @Column(length = 30)
     String transCode;
 
     // Nha cung cap (Lay tu MD Category Nha cung cap)

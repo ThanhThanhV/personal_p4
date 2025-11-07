@@ -79,6 +79,27 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum BusinessType {
+        PR("PR"),
+        PO("PO");
+
+        private final String value;
+
+        BusinessType(String value) {
+            this.value = value;
+        }
+
+        public static BusinessType fromValue(String value) {
+            for (BusinessType businessType : BusinessType.values()) {
+                if (businessType.getValue().equalsIgnoreCase(value)) {
+                    return businessType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Business Type cho giá trị: " + value);
+        }
+    }
+
+    @Getter
     public enum GenCodeType {
         TRANSCODE("TRANSCODE"),
         PR_HEADER("PR_HEADER"),

@@ -55,6 +55,9 @@ public class PoTransactionDTO extends XDPBaseDTO {
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     Long warehouseId;
 
+    // OrgId lay ngam theo du lieu cua thang PR_Header
+    Long orgId;
+
     // Don vi tinh
     String unit;
 
