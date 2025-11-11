@@ -5,7 +5,7 @@ import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.DeliveryTermsRequest;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

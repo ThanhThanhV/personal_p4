@@ -1,7 +1,7 @@
 package com.xdp.po.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.request.GrRequest;

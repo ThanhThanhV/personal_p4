@@ -2,7 +2,7 @@ package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.cache.DeliveryTermsCacheService;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.DeliveryTermsRequest;
 import com.xdp.po.dto.response.BaseDeliveryTerms;
 import com.xdp.po.dto.search.BasicSearch;

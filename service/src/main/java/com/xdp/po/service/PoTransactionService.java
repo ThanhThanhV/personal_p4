@@ -3,7 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.model.*;
 import com.xdp.po.repository.*;
@@ -91,7 +91,7 @@ public class PoTransactionService {
         boolean showError = request.isShowError();
         Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
 
-        PoHeader poHeader = poHeaderService.getById(context, poHeaderId);
+        PoHeader poHeader = poHeaderService.findById(context, poHeaderId);
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(poHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
@@ -346,7 +346,7 @@ public class PoTransactionService {
     @Transactional
     public PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
         validate(context, null, dto);
-        PoHeader poHeader = poHeaderService.getById(context, poHeaderId);
+        PoHeader poHeader = poHeaderService.findById(context, poHeaderId);
         dto.setCode(generateCode(context, poHeader));
         PoTransaction entity = PoTransaction.create(context, poHeader.getId(), dto);
         return poTransactionRepo.save(entity);
@@ -363,7 +363,7 @@ public class PoTransactionService {
     @Transactional
     public void delete(RequestContext context, Long id) {
         PoTransaction entity = getById(context, id);
-        PoHeader poHeader = poHeaderService.getById(context, entity.getPoHeaderId());
+        PoHeader poHeader = poHeaderService.findById(context, entity.getPoHeaderId());
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(poHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
@@ -590,7 +590,7 @@ public class PoTransactionService {
             if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
                 throw new BusinessException(ValidationCode.po_transaction_not_blank_po_header_id);
             } else {
-                PoHeader header = poHeaderService.getById(context, dto.getPoHeaderId());
+                PoHeader header = poHeaderService.findById(context, dto.getPoHeaderId());
                 dto.setPoHeaderCode(header.getCode());
             }
 

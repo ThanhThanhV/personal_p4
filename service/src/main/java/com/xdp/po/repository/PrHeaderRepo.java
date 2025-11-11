@@ -39,6 +39,69 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
+            JOIN PrTransaction prt ON prt.prHeaderId = prh.id
+            WHERE prh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND (:remainingStock = false OR (prt.quantity - COALESCE(prt.poQuantityReceived, 0) > 0))
+              AND (-1 = :status OR prh.status = :status)
+            """)
+    Stream<PrHeaderDTO> getList(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status,
+            @Param("remainingStock") boolean remainingStock
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+                prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
+                prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
+                prh.updateBy, prh.version, prh.status
+            )
+            FROM PrHeader prh
+            WHERE prh.companyId = :cid
+              AND prh.id = (:id)
+            """)
+    Optional<PrHeaderDTO> getById(
+            @Param("cid") Long cid,
+            @Param("id") Long id
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+                prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
+                prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
+                prh.updateBy, prh.version, prh.status
+            )
+            FROM PrHeader prh
+            WHERE prh.companyId = :cid
+              AND prh.code = (:code)
+            """)
+    Optional<PrHeaderDTO> getByCode(
+            @Param("cid") Long cid,
+            @Param("code") String code
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+                prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
+                prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
+                prh.updateBy, prh.version, prh.status
+            )
+            FROM PrHeader prh
             WHERE prh.companyId = :cid
               AND prh.id IN (:ids)
             """)

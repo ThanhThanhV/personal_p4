@@ -2,6 +2,8 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.model.PoHeader;
+import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -79,5 +81,67 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                    OR (:id = 0 AND poh.processInstanceId = :processInstanceId))
             """)
     Optional<PoHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoHeaderDTO(
+                poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
+                poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester, poh.orderStatus, poh.responsibleId, poh.processInstanceId,
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+            )
+            FROM PoHeader poh
+            JOIN PoTransaction pot ON pot.poHeaderId = poh.id
+            WHERE poh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ('#' = :supplier OR poh.supplier = :supplier)
+              AND (:remainingStock = false OR (pot.quantity - COALESCE(pot.grQuantityReceived, 0) > 0))
+              AND (-1 = :status OR poh.status = :status)
+            """)
+    Stream<PoHeaderDTO> getList(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("supplier") String supplier,
+            @Param("status") Integer status,
+            @Param("remainingStock") boolean remainingStock
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoHeaderDTO(
+                poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
+                poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester, poh.orderStatus, poh.responsibleId, poh.processInstanceId,
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+            )
+            FROM PoHeader poh
+            WHERE poh.companyId = :cid
+              AND poh.id = (:id)
+            """)
+    Optional<PoHeaderDTO> getById(
+            @Param("cid") Long cid,
+            @Param("id") Long id
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoHeaderDTO(
+                poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
+                poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester, poh.orderStatus, poh.responsibleId, poh.processInstanceId,
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+            )
+            FROM PoHeader poh
+            WHERE poh.companyId = :cid
+              AND poh.code = (:code)
+            """)
+    Optional<PoHeaderDTO> getByCode(
+            @Param("cid") Long cid,
+            @Param("code") String code
+    );
 
 }

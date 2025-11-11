@@ -52,8 +52,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode, grh.documentDate, grt.poHeaderId, grt.poHeaderCode,
                 grt.poTransactionId, grt.poTransactionCode, grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
-                grt.unit, grt.location, pot.quantity, pot.grQuantityReceived, pot.taxType, grt.invQuantityReceived, grt.invoiceQuantityReceived, grt.quantity,
-                grt.unitCost, grt.totalAmount, grt.description,
+                grt.unit, grt.location, pot.quantity, pot.grQuantityReceived, pot.taxType, pot.orgId, grt.invQuantityReceived,
+                grt.invoiceQuantityReceived, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
@@ -63,19 +63,21 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             INNER JOIN PoHeader poh ON poh.id = pot.poHeaderId
             WHERE grt.companyId = :cid
               AND (poh.supplier = :supplier)
-              AND ('#' = :poHeaderCode OR poh.code = :poHeaderCode)
-              AND (:status = -1 OR grh.status = :status)
+              AND ('#' IN :grHeaderCodes OR grh.code IN :grHeaderCodes)
+              AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
               AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
               AND (:remainingStock = false OR (grt.quantity - COALESCE(grt.invoiceQuantityReceived, 0) > 0))
+              AND (-1 = :status OR grh.status = :status)
             """)
     Stream<GrTransactionDTO> getListBy(
             @Param("cid") Long cid,
             @Param("supplier") String supplier,
-            @Param("poHeaderCode") String poHeaderCode,
-            @Param("remainingStock") boolean remainingStock,
+            @Param("grHeaderCodes") Set<String> grHeaderCodes,
+            @Param("poHeaderCodes") Set<String> poHeaderCodes,
             @Param("fromDocumentDate") Date fromDocumentDate,
             @Param("toDocumentDate") Date toDocumentDate,
+            @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status
     );
 

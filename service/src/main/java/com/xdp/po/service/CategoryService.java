@@ -7,7 +7,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.cache.CategoryCacheService;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.CategoryRequest;
 import com.xdp.po.dto.response.BaseCategory;
 import com.xdp.po.dto.search.BasicSearch;

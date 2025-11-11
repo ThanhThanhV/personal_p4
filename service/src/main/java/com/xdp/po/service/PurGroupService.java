@@ -1,7 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.po.cache.PurGroupCacheService;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.PurGroupRequest;
 import com.xdp.po.dto.response.BasePurGroup;
 import com.xdp.po.dto.search.BasicSearch;

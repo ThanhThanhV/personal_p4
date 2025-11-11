@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -17,7 +18,7 @@ import java.util.stream.Stream;
 public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query("""
-             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId,
                 pot.prTransactionId, pot.prTransactionCode, pot.itemId, pot.itemName,
                 pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.grQuantityReceived,
@@ -45,6 +46,38 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
+                pot.id, pot.code, pot.poHeaderId, poh.code, pot.prCode, pot.prHeaderId,
+                pot.prTransactionId, pot.prTransactionCode, pot.itemId, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.grQuantityReceived,
+                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
+                pot.totalAmount, pot.description,
+                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                pot.updateBy, pot.version, pot.status
+            )
+            FROM PoTransaction pot
+            INNER JOIN PoHeader poh ON poh.id = pot.poHeaderId
+            LEFT JOIN PrTransaction prt ON prt.id = pot.prTransactionId
+            INNER JOIN PrHeader prh ON prh.id = prt.prHeaderId
+            WHERE pot.companyId = :cid
+              AND ('#' IN :prHeaderCodes OR prh.code IN :prHeaderCodes)
+              AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
+              AND (poh.orderDate >= COALESCE(:fromOrderDate, poh.orderDate))
+              AND (poh.orderDate <= COALESCE(:toOrderDate, poh.orderDate))
+              AND (:remainingStock = false OR (prt.quantity - COALESCE(prt.poQuantityReceived, 0) > 0))
+              AND (-1 = :status OR poh.status = :status)
+            """)
+    Stream<PoTransactionDTO> getListBy(
+            @Param("cid") Long cid,
+            @Param("prHeaderCodes") Set<String> prHeaderCodes,
+            @Param("poHeaderCodes") Set<String> poHeaderCodes,
+            @Param("fromOrderDate") Date fromOrderDate,
+            @Param("toOrderDate") Date toOrderDate,
+            @Param("remainingStock") boolean remainingStock,
+            @Param("status") Integer status
     );
 
     Optional<PoTransaction> findByCompanyIdAndId(Long cid, Long id);

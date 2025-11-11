@@ -1,6 +1,6 @@
 package com.xdp.po.controller;
 
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.service.PurOrgService;

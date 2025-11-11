@@ -2,7 +2,7 @@ package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.service.WorkflowConfigService;
 import com.xdp.policy.utils.Permission;

@@ -1,18 +1,18 @@
 package com.xdp.po.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
-import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
-import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
+import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
@@ -40,7 +40,7 @@ import static com.xdp.po.utils.ApplicationConstants.*;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class GrHeaderService {
+public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeaderSearch> {
 
     final GrHeaderRepo grHeaderRepo;
     final GrTransactionRepo grTransactionRepo;
@@ -50,6 +50,26 @@ public class GrHeaderService {
     final WorkflowService<GrHeader> workflowService;
 
     final TransactionTypeSharedService transactionTypeSharedService;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GrHeaderDTO> getList(RequestContext context, GrHeaderSearch search) {
+        return grHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus()).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GrHeaderDTO getById(RequestContext context, Long id) {
+        return grHeaderRepo.getById(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GrHeaderDTO getByCode(RequestContext context, String code) {
+        return grHeaderRepo.getByCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, code));
+    }
 
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> search(RequestContext context, GrHeaderSearch search, Pageable pageable) {
@@ -82,10 +102,11 @@ public class GrHeaderService {
         List<GrTransactionDTO> list = grTransactionRepo.getListBy(
                 context.getCompanyId(),
                 search.getSupplier(),
-                search.getPoHeaderCode(),
-                search.isRemainingStock(),
+                search.getGrHeaderCodes(),
+                search.getPoHeaderCodes(),
                 search.getFromDocumentDate(),
                 search.getToDocumentDate(),
+                search.isRemainingStock(),
                 STATUS_APPROVED
         ).toList();
 
@@ -122,7 +143,7 @@ public class GrHeaderService {
 
     @Transactional
     public GrHeader update(RequestContext context, Long id, GrHeaderDTO dto) {
-        GrHeader entity = getById(context, id);
+        GrHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
         return grHeaderRepo.save(entity);
@@ -130,21 +151,15 @@ public class GrHeaderService {
 
     @Transactional
     public GrHeader changeStatus(RequestContext context, Long id, Integer status) {
-        GrHeader entity = getById(context, id);
+        GrHeader entity = findById(context, id);
         entity.changeStatus(context, status);
         return grHeaderRepo.save(entity);
     }
 
     @Transactional(readOnly = true)
-    public GrHeader getById(RequestContext context, Long id) {
+    public GrHeader findById(RequestContext context, Long id) {
         return grHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, id));
-    }
-
-    @Transactional(readOnly = true)
-    public GrHeaderDTO getByCode(RequestContext context, String code) {
-        return grHeaderRepo.getByCode(context.getCompanyId(), code)
-                .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, code));
     }
 
     @Transactional(readOnly = true)

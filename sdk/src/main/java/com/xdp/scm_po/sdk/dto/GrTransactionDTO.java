@@ -77,6 +77,8 @@ public class GrTransactionDTO extends XDPBaseDTO {
 
     String poTaxType;
 
+    Long poOrgId;
+
     // So luong
     Double quantity;
 
@@ -124,9 +126,11 @@ public class GrTransactionDTO extends XDPBaseDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, Date grHeaderDocumentDate, Long poHeaderId, String poHeaderCode,
-                            Long poTransactionId, String poTransactionCode, Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
-                            String unit, String location, Double poQuantity, Double poQuantityReceived, String poTaxType, Double invQuantityReceived, Double invoiceQuantityReceived,
+    public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, Date grHeaderDocumentDate,
+                            Long poHeaderId, String poHeaderCode, Long poTransactionId, String poTransactionCode,
+                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
+                            String unit, String location, Double poQuantity, Double poQuantityReceived,
+                            String poTaxType, Long poOrgId, Double invQuantityReceived, Double invoiceQuantityReceived,
                             Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -149,6 +153,7 @@ public class GrTransactionDTO extends XDPBaseDTO {
         this.poQuantity = poQuantity;
         this.poQuantityReceived = poQuantityReceived;
         this.poTaxType = poTaxType;
+        this.poOrgId = poOrgId;
         this.invQuantityReceived = invQuantityReceived;
         this.invoiceQuantityReceived = invoiceQuantityReceived;
         this.quantity = quantity;

@@ -1,8 +1,8 @@
 package com.xdp.po.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.dto.search.PrTransactionSearch;
@@ -11,6 +11,7 @@ import com.xdp.po.model.PrTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
@@ -40,7 +41,7 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class PrHeaderService {
+public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeaderSearch> {
 
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
@@ -50,6 +51,26 @@ public class PrHeaderService {
     final WorkflowService<PrHeader> workflowService;
 
     final SharedItemAPI sharedItemAPI;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PrHeaderDTO> getList(RequestContext context, PrHeaderSearch search) {
+        return prHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus(), search.isRemainingStock()).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PrHeaderDTO getById(RequestContext context, Long id) {
+        return prHeaderRepo.getById(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PrHeaderDTO.class, id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PrHeaderDTO getByCode(RequestContext context, String code) {
+        return prHeaderRepo.getByCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(PrHeaderDTO.class, code));
+    }
 
     @Transactional
     public PrHeader create(RequestContext context, PrHeaderDTO dto) {

@@ -1,8 +1,8 @@
 package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.service.PoHeaderService;
@@ -13,9 +13,9 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,12 +25,17 @@ import java.util.Set;
 @Slf4j
 @RestController
 @RequestMapping("/po-header")
-@RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "PoHeaderController", description = "Po Header Controller")
-public class PoHeaderController {
+public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHeaderSearch> {
 
     final PoHeaderService poHeaderService;
+
+    @Autowired
+    public PoHeaderController(PoHeaderService poHeaderService) {
+        super(poHeaderService);
+        this.poHeaderService = poHeaderService;
+    }
 
     @PostMapping("/search")
     @ActionMapping(action = ApplicationPermission.VIEW)
@@ -58,6 +63,20 @@ public class PoHeaderController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, remainingStock, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/list-by")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListBy(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody PoHeaderSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poHeaderService.getListBy(RequestContext.of(cid, uid), search));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -94,13 +113,13 @@ public class PoHeaderController {
 
     @GetMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getById(
+    public ResponseEntity<?> findById(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable("id") Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poHeaderService.getById(RequestContext.of(cid, uid), id));
+            return ResponseUtils.handlerSuccess(poHeaderService.findById(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

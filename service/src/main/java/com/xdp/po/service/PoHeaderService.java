@@ -1,8 +1,8 @@
 package com.xdp.po.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.model.PoHeader;
@@ -10,9 +10,13 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
+import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
+import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
+import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -30,11 +34,13 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.xdp.po.utils.ApplicationConstants.STATUS_APPROVED;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class PoHeaderService {
+public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeaderSearch> {
 
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
@@ -42,6 +48,30 @@ public class PoHeaderService {
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PoHeader> workflowService;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PoHeaderDTO> getList(RequestContext context, PoHeaderSearch search) {
+        return poHeaderRepo.getList(
+                        context.getCompanyId(), search.getKeyword(),
+                        search.getSupplier(), search.getStatus(), search.isRemainingStock()
+                )
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PoHeaderDTO getById(RequestContext context, Long id) {
+        return poHeaderRepo.getById(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PoHeaderDTO getByCode(RequestContext context, String code) {
+        return poHeaderRepo.getByCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, code));
+    }
 
     @Transactional(readOnly = true)
     public Page<PoHeader> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
@@ -69,6 +99,37 @@ public class PoHeaderService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public List<PoHeaderDTO> getListBy(RequestContext context, PoHeaderSearch search) {
+        List<PoTransactionDTO> list = poTransactionRepo.getListBy(
+                context.getCompanyId(),
+                search.getPrHeaderCodes(),
+                search.getPoHeaderCodes(),
+                search.getFromOrderDate(),
+                search.getToOrderDate(),
+                search.isRemainingStock(),
+                STATUS_APPROVED
+        ).toList();
+
+        if (list.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // Gom nhom theo poHeaderCode
+        Map<String, List<PoTransactionDTO>> grouped = list
+                .stream()
+                .collect(Collectors.groupingBy(PoTransactionDTO::getPoHeaderCode, LinkedHashMap::new, Collectors.toList()));
+
+        // Map sang PoHeaderDTO
+        return grouped.values()
+                .stream()
+                .map(transactions -> {
+                    PoTransactionDTO first = transactions.getFirst();
+                    return new PoHeaderDTO(first, transactions);
+                })
+                .toList();
+    }
+
     @Transactional
     public PoHeader create(RequestContext context, PoHeaderDTO dto) {
         validate(dto);
@@ -79,7 +140,7 @@ public class PoHeaderService {
 
     @Transactional
     public PoHeader update(RequestContext context, Long id, PoHeaderDTO dto) {
-        PoHeader entity = getById(context, id);
+        PoHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
         return poHeaderRepo.save(entity);
@@ -87,20 +148,16 @@ public class PoHeaderService {
 
     @Transactional
     public PoHeader changeStatus(RequestContext context, Long id, Integer status) {
-        PoHeader entity = getById(context, id);
+        PoHeader entity = findById(context, id);
         entity.changeStatus(context, status);
         return poHeaderRepo.save(entity);
     }
 
-    @Transactional(readOnly = true)
-    public PoHeader getById(RequestContext context, Long id) {
-        return poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
-    }
 
     @Transactional(readOnly = true)
-    public Optional<PoHeader> getByCode(RequestContext context, String code) {
-        return poHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), code);
+    public PoHeader findById(RequestContext context, Long id) {
+        return poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
     }
 
     @Transactional(readOnly = true)
