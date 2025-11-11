@@ -91,7 +91,8 @@ public class PrTransactionService {
 
         // Chi cho phep cap nhat khi trang thai la New
         if (!Objects.equals(prHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            throw new BusinessException(ValidationCode.not_support_state);
+            return InfoResponse.builder().error(false).build();
+            // throw new BusinessException(ValidationCode.not_support_state);
         }
 
         Set<Long> deleteIds = request.getDeleteIds();
