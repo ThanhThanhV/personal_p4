@@ -106,6 +106,9 @@ public class GrTransaction extends PersistableEntity<Long> {
     // So luong da ghi nhan o kho
     Double invQuantityReceived;
 
+    // So luong da ghi nhan o hoa don
+    Double invoiceQuantityReceived;
+
     @Column(columnDefinition = "text")
     String description;
 

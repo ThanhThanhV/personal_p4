@@ -9,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 
 @Setter
@@ -27,6 +28,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     // Loai IN/OUT
     String type;
+
+    String supplier;
 
     String refCode;
 
@@ -99,6 +102,16 @@ public class GrHeaderDTO extends XDPBaseDTO {
     Long processInstanceId;
 
     String state;
+
+    List<GrTransactionDTO> transactions;
+
+    public GrHeaderDTO(GrTransactionDTO first, String supplier, List<GrTransactionDTO> transactions) {
+        this.id = first.getGrHeaderId();
+        this.code = first.getGrHeaderCode();
+        this.documentDate = first.getGrHeaderDocumentDate();
+        this.supplier = supplier;
+        this.transactions = transactions;
+    }
 
     public GrHeaderDTO(
             Long id, String code, String name, String type, String refCode, String refType,

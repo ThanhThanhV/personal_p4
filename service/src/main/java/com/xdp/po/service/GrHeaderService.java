@@ -7,6 +7,7 @@ import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
+import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.WorkflowConfig;
@@ -15,6 +16,7 @@ import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
+import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -73,6 +75,37 @@ public class GrHeaderService {
                 remainingStock,
                 pageable
         );
+    }
+
+    @Transactional(readOnly = true)
+    public List<GrHeaderDTO> getListBy(RequestContext context, GrHeaderSearch search) {
+        List<GrTransactionDTO> list = grTransactionRepo.getListBy(
+                context.getCompanyId(),
+                search.getSupplier(),
+                search.getPoHeaderCode(),
+                search.isRemainingStock(),
+                search.getFromDocumentDate(),
+                search.getToDocumentDate(),
+                STATUS_APPROVED
+        ).toList();
+
+        if (list.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // Gom nhom theo grHeaderCode
+        Map<String, List<GrTransactionDTO>> grouped = list
+                .stream()
+                .collect(Collectors.groupingBy(GrTransactionDTO::getGrHeaderCode, LinkedHashMap::new, Collectors.toList()));
+
+        // Map sang GrHeaderDTO
+        return grouped.values()
+                .stream()
+                .map(transactions -> {
+                    GrTransactionDTO first = transactions.getFirst();
+                    return new GrHeaderDTO(first, search.getSupplier(), transactions);
+                })
+                .toList();
     }
 
     @Transactional
@@ -137,7 +170,6 @@ public class GrHeaderService {
                 .map(GrTransaction::getTotalAmount)
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-
 
         header.setTotalAmount(totalAmount);
         grHeaderRepo.save(header);
