@@ -17,6 +17,11 @@ import java.util.Date;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class GrHeaderSearch extends BasicSearch {
 
+    @Builder.Default
+    String poHeaderCode = "#";
+
+    String supplier;
+
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -32,5 +37,9 @@ public class GrHeaderSearch extends BasicSearch {
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date toDocumentDate;
+
+    public void setPoHeaderCode(String poHeaderCode) {
+        this.poHeaderCode = poHeaderCode == null ? "#" : poHeaderCode;
+    }
 
 }

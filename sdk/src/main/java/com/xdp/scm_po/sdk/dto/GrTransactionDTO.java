@@ -28,6 +28,8 @@ public class GrTransactionDTO extends XDPBaseDTO {
     // Ma phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.gr_header)
     String grHeaderCode;
 
+    Date grHeaderDocumentDate;
+
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     Long poHeaderId;
 
@@ -64,11 +66,16 @@ public class GrTransactionDTO extends XDPBaseDTO {
     // So luong da ghi nhan o kho
     Double invQuantityReceived;
 
+    // So luong da ghi nhan o hoa don
+    Double invoiceQuantityReceived;
+
     // So luong dat trong PO
     Double poQuantity;
 
     // So luong da nhan cua PO
     Double poQuantityReceived;
+
+    String poTaxType;
 
     // So luong
     Double quantity;
@@ -87,7 +94,7 @@ public class GrTransactionDTO extends XDPBaseDTO {
 
     public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, Long poHeaderId, String poHeaderCode,
                             Long poTransactionId, String poTransactionCode, Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
-                            String unit, String location, Double poQuantity, Double poQuantityReceived, Double invQuantityReceived,
+                            String unit, String location, Double poQuantity, Double poQuantityReceived, Double invQuantityReceived, Double invoiceQuantityReceived,
                             Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -109,6 +116,41 @@ public class GrTransactionDTO extends XDPBaseDTO {
         this.poQuantity = poQuantity;
         this.poQuantityReceived = poQuantityReceived;
         this.invQuantityReceived = invQuantityReceived;
+        this.invoiceQuantityReceived = invoiceQuantityReceived;
+        this.quantity = quantity;
+        this.unitCost = unitCost;
+        this.totalAmount = totalAmount;
+        this.description = description;
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, Date grHeaderDocumentDate, Long poHeaderId, String poHeaderCode,
+                            Long poTransactionId, String poTransactionCode, Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
+                            String unit, String location, Double poQuantity, Double poQuantityReceived, String poTaxType, Double invQuantityReceived, Double invoiceQuantityReceived,
+                            Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.code = code;
+        this.grHeaderId = grHeaderId;
+        this.grHeaderCode = grHeaderCode;
+        this.grHeaderDocumentDate = grHeaderDocumentDate;
+        this.poHeaderId = poHeaderId;
+        this.poHeaderCode = poHeaderCode;
+        this.poTransactionId = poTransactionId;
+        this.poTransactionCode = poTransactionCode;
+        this.itemId = itemId;
+        this.itemCode = itemCode;
+        this.itemName = itemName;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.unit = unit;
+        this.location = location;
+        this.poQuantity = poQuantity;
+        this.poQuantityReceived = poQuantityReceived;
+        this.poTaxType = poTaxType;
+        this.invQuantityReceived = invQuantityReceived;
+        this.invoiceQuantityReceived = invoiceQuantityReceived;
         this.quantity = quantity;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
