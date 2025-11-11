@@ -99,7 +99,8 @@ public class GrTransactionService {
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(grHeader.getStatus(), STATUS_NEW)) {
-            throw new BusinessException(ValidationCode.not_support_state);
+            return InfoResponse.builder().error(false).build();
+            // throw new BusinessException(ValidationCode.not_support_state);
         }
 
         Set<Long> deleteIds = request.getDeleteIds();
