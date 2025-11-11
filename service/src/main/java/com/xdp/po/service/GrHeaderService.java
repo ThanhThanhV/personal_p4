@@ -82,7 +82,8 @@ public class GrHeaderService {
         List<GrTransactionDTO> list = grTransactionRepo.getListBy(
                 context.getCompanyId(),
                 search.getSupplier(),
-                search.getPoHeaderCode(),
+                search.getPoHeaderCodes(),
+                search.getGrHeaderCodes(),
                 search.isRemainingStock(),
                 search.getFromDocumentDate(),
                 search.getToDocumentDate(),
