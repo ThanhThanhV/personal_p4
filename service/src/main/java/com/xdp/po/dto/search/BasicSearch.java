@@ -43,6 +43,15 @@ public class BasicSearch {
     @Builder.Default
     Set<Integer> statuses = Set.of(-1);
 
+    @Builder.Default
+    Set<String> prHeaderCodes = Set.of("#");
+
+    @Builder.Default
+    Set<String> poHeaderCodes = Set.of("#");
+
+    @Builder.Default
+    Set<String> grHeaderCodes = Set.of("#");
+
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -104,6 +113,18 @@ public class BasicSearch {
 
     public void setStatuses(Set<Integer> statuses) {
         this.statuses = ObjectUtils.isEmpty(statuses) ? Set.of(-1) : statuses;
+    }
+
+    public void setPrHeaderCodes(Set<String> prHeaderCodes) {
+        this.prHeaderCodes = ObjectUtils.isEmpty(prHeaderCodes) ? Set.of("#") : prHeaderCodes;
+    }
+
+    public void setPoHeaderCodes(Set<String> poHeaderCodes) {
+        this.poHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? Set.of("#") : poHeaderCodes;
+    }
+
+    public void setGrHeaderCodes(Set<String> grHeaderCodes) {
+        this.grHeaderCodes = ObjectUtils.isEmpty(grHeaderCodes) ? Set.of("#") : grHeaderCodes;
     }
 
 }

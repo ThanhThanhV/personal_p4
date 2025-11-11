@@ -25,7 +25,8 @@ public class AmountTransactionDTO {
     String taxType;
 
     // Tỷ lệ thuế (%)
-    BigDecimal taxRate = BigDecimal.valueOf(0.10); // mặc định 10%
+    @Builder.Default
+    BigDecimal taxRate = BigDecimal.valueOf(0.10); // Mặc định 10%
 
     // Thành tiền = đơn giá * số lượng
     public BigDecimal getTotalAmount() {

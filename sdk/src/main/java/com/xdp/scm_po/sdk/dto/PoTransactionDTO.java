@@ -28,6 +28,9 @@ public class PoTransactionDTO extends XDPBaseDTO {
     // Code don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     String poHeaderCode;
 
+    // Ngay dat hang
+    Date poHeaderOrderDate;
+
     // Ma yeu cau mua hang
     String prCode;
 

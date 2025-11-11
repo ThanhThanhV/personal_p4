@@ -2,7 +2,7 @@ package com.xdp.po.service;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
@@ -95,7 +95,7 @@ public class GrTransactionService {
         boolean showError = request.isShowError();
         Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
 
-        GrHeader grHeader = grHeaderService.getById(context, grHeaderId);
+        GrHeader grHeader = grHeaderService.findById(context, grHeaderId);
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(grHeader.getStatus(), STATUS_NEW)) {
@@ -433,7 +433,7 @@ public class GrTransactionService {
     public GrTransaction create(RequestContext context, Long grHeaderId, GrTransactionDTO dto) {
         validate(context, null, dto);
         poTransactionService.updateTransactionReceivedQuantity(context, dto);
-        GrHeader grHeader = grHeaderService.getById(context, grHeaderId);
+        GrHeader grHeader = grHeaderService.findById(context, grHeaderId);
         dto.setCode(generateCode(context, grHeader));
         GrTransaction entity = GrTransaction.create(context, grHeader, dto);
         return grTransactionRepo.save(entity);
@@ -451,7 +451,7 @@ public class GrTransactionService {
     @Transactional
     public void delete(RequestContext context, Long id) {
         GrTransaction entity = getById(context, id);
-        GrHeader poHeader = grHeaderService.getById(context, entity.getGrHeaderId());
+        GrHeader poHeader = grHeaderService.findById(context, entity.getGrHeaderId());
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(poHeader.getStatus(), STATUS_NEW)) {
@@ -585,7 +585,7 @@ public class GrTransactionService {
         if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
             throw new BusinessException(ValidationCode.gr_transaction_not_blank_po_header_id);
         } else {
-            PoHeader header = poHeaderService.getById(context, dto.getPoHeaderId());
+            PoHeader header = poHeaderService.findById(context, dto.getPoHeaderId());
             dto.setPoHeaderCode(header.getCode());
         }
 
@@ -595,7 +595,7 @@ public class GrTransactionService {
             if (ObjectUtils.isEmpty(dto.getGrHeaderId())) {
                 throw new BusinessException(ValidationCode.gr_transaction_not_blank_gr_header_id);
             } else {
-                GrHeader header = grHeaderService.getById(context, dto.getGrHeaderId());
+                GrHeader header = grHeaderService.findById(context, dto.getGrHeaderId());
                 dto.setGrHeaderCode(header.getCode());
             }
 

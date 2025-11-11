@@ -1,6 +1,6 @@
 package com.xdp.po.intergration;
 
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.md.TransactionTypeDto;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.HttpUtils;

@@ -2,7 +2,7 @@ package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Builder;

@@ -2,7 +2,7 @@ package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.dto.search.PrTransactionSearch;
@@ -17,6 +17,7 @@ import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,12 +26,17 @@ import java.util.Set;
 
 @RestController
 @RequestMapping("/pr-header")
-@RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "PrHeaderController", description = "Pr Header Controller")
-public class PrHeaderController {
+public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHeaderSearch> {
 
     final PrHeaderService prHeaderService;
+
+    @Autowired
+    public PrHeaderController(PrHeaderService prHeaderService) {
+        super(prHeaderService);
+        this.prHeaderService = prHeaderService;
+    }
 
     @PostMapping
     @Operation(summary = "Create new purchase requisition header")
@@ -66,7 +72,7 @@ public class PrHeaderController {
     @GetMapping("/{id}")
     @Operation(summary = "Get purchase requisition header by ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getById(
+    public ResponseEntity<?> findById(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id

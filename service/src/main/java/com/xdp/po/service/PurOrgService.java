@@ -1,7 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.po.cache.PurOrgCacheService;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.dto.response.BasePurOrg;
 import com.xdp.po.dto.search.BasicSearch;

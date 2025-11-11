@@ -3,7 +3,7 @@ package com.xdp.po.model;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.AmountTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;

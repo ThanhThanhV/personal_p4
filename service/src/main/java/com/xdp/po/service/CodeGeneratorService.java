@@ -1,7 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.po.cache.CodeGeneratorCacheService;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.CodeGeneratorRequest;
 import com.xdp.po.model.CodeGenerator;
 import com.xdp.po.repository.CodeGeneratorRepo;

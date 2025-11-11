@@ -1,6 +1,6 @@
 package com.xdp.po.cache;
 
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

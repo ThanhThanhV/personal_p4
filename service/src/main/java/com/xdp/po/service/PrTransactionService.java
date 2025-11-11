@@ -3,7 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.RequestContext;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
