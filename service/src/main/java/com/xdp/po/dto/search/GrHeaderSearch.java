@@ -8,6 +8,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.util.Date;
+import java.util.Set;
 
 @Setter
 @Getter
@@ -18,7 +19,10 @@ import java.util.Date;
 public class GrHeaderSearch extends BasicSearch {
 
     @Builder.Default
-    String poHeaderCode = "#";
+    Set<String> poHeaderCodes = Set.of("#");
+
+    @Builder.Default
+    Set<String> grHeaderCodes = Set.of("#");
 
     String supplier;
 
@@ -38,8 +42,12 @@ public class GrHeaderSearch extends BasicSearch {
     )
     Date toDocumentDate;
 
-    public void setPoHeaderCode(String poHeaderCode) {
-        this.poHeaderCode = poHeaderCode == null ? "#" : poHeaderCode;
+    public void setPoHeaderCodes(Set<String> poHeaderCodes) {
+        this.poHeaderCodes = poHeaderCodes == null ? Set.of("#") : poHeaderCodes;
+    }
+
+    public void setGrHeaderCodes(Set<String> grHeaderCodes) {
+        this.grHeaderCodes = grHeaderCodes == null ? Set.of("#") : grHeaderCodes;
     }
 
 }
