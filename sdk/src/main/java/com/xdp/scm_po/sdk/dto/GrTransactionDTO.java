@@ -51,6 +51,9 @@ public class GrTransactionDTO extends XDPBaseDTO {
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
 
+    // Tai khoan cua Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemAccountId;
+
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     Long siteId;
 

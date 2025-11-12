@@ -604,6 +604,7 @@ public class GrTransactionService {
             ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
             dto.setItemCode(itemDTO.getCode());
             dto.setItemName(itemDTO.getName());
+            dto.setItemAccountId(itemDTO.getAccountId());
 
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
