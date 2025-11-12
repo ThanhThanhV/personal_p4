@@ -310,7 +310,7 @@ public class PoTransactionService {
                     showError,
                     infoMessages,
                     id,
-                    dto.getPrTransactionCode(),
+                    transaction.getPrTransactionCode(),
                     baseNewQuantity,
                     baseOldQuantity,
                     basePrQuantity,

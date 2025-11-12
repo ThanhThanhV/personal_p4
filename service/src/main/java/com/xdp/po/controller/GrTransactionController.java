@@ -4,10 +4,10 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.cache.GrTransactionCacheService;
-import com.xdp.po.dto.request.BaseTransactionRequest;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.service.GrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
+import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.request.GrRequest;
@@ -22,7 +22,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -57,10 +56,10 @@ public class GrTransactionController {
     public ResponseEntity<?> getListByForInv(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody List<BaseTransactionRequest> requests
+            @Parameter(description = "Payload Request") @RequestBody SiteRequest request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grTransactionService.getListByForInv(RequestContext.of(cid, uid), requests));
+            return ResponseUtils.handlerSuccess(grTransactionService.getListByForInv(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

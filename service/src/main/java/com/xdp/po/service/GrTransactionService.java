@@ -22,6 +22,8 @@ import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemBaseDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.request.IDTypeRequest;
+import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
@@ -88,13 +90,16 @@ public class GrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<GrTransactionDTO> getListByForInv(RequestContext context, List<BaseTransactionRequest> requests) {
-        if (ObjectUtils.isEmpty(requests)) {
+    public List<GrTransactionDTO> getListByForInv(RequestContext context, SiteRequest siteRequest) {
+        if (ObjectUtils.isEmpty(siteRequest)) {
             throw new BusinessException(ValidationCode.request_required);
         }
 
         Set<Long> headerIds = new HashSet<>();
         Set<Long> transactionIds = new HashSet<>();
+
+        Long siteId = siteRequest.getSiteId();
+        List<IDTypeRequest> requests = siteRequest.getRequests();
 
         requests.forEach(request -> {
             if (ObjectUtils.isEmpty(request.getId())) {
@@ -116,7 +121,7 @@ public class GrTransactionService {
         }
 
         List<GrTransactionDTO> result = new ArrayList<>(grTransactionRepo
-                .getListDataByHeaderIds(context.getCompanyId(), headerIds)
+                .getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds)
                 .toList());
 
         Set<Long> existingIds = result.stream()
@@ -131,13 +136,13 @@ public class GrTransactionService {
 
             List<GrTransactionDTO> missingDTOs = missingIds.isEmpty()
                     ? List.of()
-                    : grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), missingIds).toList();
+                    : grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, missingIds).toList();
 
             result.addAll(missingDTOs);
         } else {
             List<GrTransactionDTO> filterDTOs = (ObjectUtils.isEmpty(transactionIds))
                     ? List.of()
-                    : grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), transactionIds).toList();
+                    : grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds).toList();
 
             result.addAll(filterDTOs);
         }
@@ -380,6 +385,8 @@ public class GrTransactionService {
             if (ObjectUtils.isEmpty(transaction)) {
                 dto.setPoHeaderId(poHeader.getId());
                 dto.setPoHeaderCode(poHeader.getCode());
+                dto.setPoTransactionId(poTransaction.getId());
+                dto.setPoTransactionCode(poTransaction.getCode());
                 dto.setCode(generateCode(context, grHeader));
                 transaction = GrTransaction.create(context, grHeader, dto, poTransaction);
             } else {
@@ -419,7 +426,7 @@ public class GrTransactionService {
                     showError,
                     infoMessages,
                     id,
-                    dto.getPoTransactionCode(),
+                    transaction.getPoTransactionCode(),
                     baseNewQuantity,
                     baseOldQuantity,
                     basePoQuantity,
