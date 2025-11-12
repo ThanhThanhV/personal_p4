@@ -58,11 +58,12 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
+            @Parameter(description = "Param SiteID") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
             @Parameter(description = "Param Remaining Stock") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, remainingStock, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

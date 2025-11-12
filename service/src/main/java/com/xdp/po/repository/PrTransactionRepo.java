@@ -68,6 +68,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             WHERE prt.companyId = :companyId
               AND (-1L = :prHeaderId OR prt.prHeaderId = :prHeaderId)
               AND (-1L = :itemId OR prt.itemId = :itemId)
+              AND (-1L = :siteId OR prt.siteId = :siteId)
               AND (-1 = :status OR prt.status = :status)
               AND (:remainingStock = false OR (prt.quantity - COALESCE(prt.poQuantityReceived, 0) > 0))
             """)
@@ -75,6 +76,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             @Param("companyId") Long companyId,
             @Param("prHeaderId") Long prHeaderId,
             @Param("itemId") Long itemId,
+            @Param("siteId") Long siteId,
             @Param("status") Integer status,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable);
@@ -97,6 +99,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
               )
               AND (:type = '#' OR prh.type = :type)
               AND (:itemId = -1L OR prt.itemId = :itemId)
+              AND (:siteId = -1L OR prt.siteId = :siteId)
               AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
               AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
@@ -107,6 +110,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             @Param("keyword") String keyword,
             @Param("type") String type,
             @Param("itemId") Long itemId,
+            @Param("siteId") Long siteId,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
             @Param("fromPromiseDate") Date fromPromiseDate,

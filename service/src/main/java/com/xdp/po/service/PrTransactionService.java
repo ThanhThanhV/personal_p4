@@ -232,6 +232,7 @@ public class PrTransactionService {
                 context.getCompanyId(),
                 search.getPrHeaderId(),
                 search.getItemId(),
+                search.getSiteId(),
                 search.getStatus(),
                 search.isRemainingStock(),
                 pageable

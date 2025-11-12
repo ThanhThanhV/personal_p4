@@ -26,6 +26,9 @@ public class BasicSearch {
     Integer status = -1;
 
     @Builder.Default
+    Long siteId = -1L;
+
+    @Builder.Default
     String code = "#";
 
     @Builder.Default
@@ -97,6 +100,10 @@ public class BasicSearch {
 
     public void setStatus(Integer status) {
         this.status = status == null ? -1 : status;
+    }
+
+    public void setSiteId(Long siteId) {
+        this.siteId = siteId == null ? -1L : siteId;
     }
 
     public void setType(String type) {

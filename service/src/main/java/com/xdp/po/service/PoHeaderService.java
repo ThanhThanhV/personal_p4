@@ -89,11 +89,17 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
     }
 
     @Transactional(readOnly = true)
-    public Page<PoHeader> searchForRef(RequestContext context, String keyword, boolean remainingStock, Pageable pageable) {
+    public Page<PoHeader> searchForRef(
+            RequestContext context, String keyword, Long siteId,
+            boolean remainingStock, Pageable pageable
+    ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
+        siteId = Optional.ofNullable(siteId).orElse(-1L);
+
         return poHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
+                siteId,
                 remainingStock,
                 pageable
         );
