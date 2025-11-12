@@ -115,22 +115,15 @@ public class GrTransactionService {
             return Collections.emptyList();
         }
 
-        List<GrTransactionDTO> byHeaderDTOs = grTransactionRepo
+        List<GrTransactionDTO> result = new ArrayList<>(grTransactionRepo
                 .getListDataByHeaderIds(context.getCompanyId(), headerIds)
-                .toList();
+                .toList());
 
-        List<GrTransactionDTO> result = new ArrayList<>();
+        Set<Long> existingIds = result.stream()
+                .map(GrTransactionDTO::getId)
+                .collect(Collectors.toSet());
 
-        if (ObjectUtils.isNotEmpty(byHeaderDTOs) && ObjectUtils.isNotEmpty(transactionIds)) {
-            // Lay transaction tu byHeader truoc
-            Set<Long> existingIds = byHeaderDTOs.stream()
-                    .map(GrTransactionDTO::getId)
-                    .collect(Collectors.toSet());
-
-            List<GrTransactionDTO> foundDTOs = byHeaderDTOs.stream()
-                    .filter(dto -> transactionIds.contains(dto.getId()))
-                    .toList();
-
+        if (ObjectUtils.isNotEmpty(existingIds) && ObjectUtils.isNotEmpty(transactionIds)) {
             // Lay cac transactionIds con thieu
             Set<Long> missingIds = transactionIds.stream()
                     .filter(id -> !existingIds.contains(id))
@@ -140,12 +133,13 @@ public class GrTransactionService {
                     ? List.of()
                     : grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), missingIds).toList();
 
-            result.addAll(foundDTOs);
             result.addAll(missingDTOs);
         } else {
-            result = (ObjectUtils.isEmpty(transactionIds))
+            List<GrTransactionDTO> filterDTOs = (ObjectUtils.isEmpty(transactionIds))
                     ? List.of()
                     : grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), transactionIds).toList();
+
+            result.addAll(filterDTOs);
         }
 
         processBindData(context, result, true);
