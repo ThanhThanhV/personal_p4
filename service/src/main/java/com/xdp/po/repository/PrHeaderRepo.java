@@ -153,7 +153,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     OR :keyword = '#'
                   )
               AND (:remainingStock = false OR (prt.quantity - COALESCE(prt.poQuantityReceived, 0) > 0))
-              AND (-1 = :siteId OR prh.siteId = :siteId)
+              AND (-1 = :siteId OR prt.siteId = :siteId)
               AND (prh.status = 1)
             """)
     Page<PrHeader> searchForRef(
