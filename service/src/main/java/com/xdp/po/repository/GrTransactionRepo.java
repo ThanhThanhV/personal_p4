@@ -215,11 +215,13 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             FROM GrTransaction grt
             LEFT JOIN PoTransaction pot ON grt.poTransactionId = pot.id
             WHERE grt.companyId = :cid
+              AND (-1 = :siteId OR grt.siteId = :siteId)
               AND (grt.grHeaderId IN :headerIds)
               AND (grt.status = 1)
             """)
     Stream<GrTransactionDTO> getListDataByHeaderIds(
             @Param("cid") Long cid,
+            @Param("siteId") Long siteId,
             @Param("headerIds") Set<Long> headerIds
     );
 
@@ -235,11 +237,13 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             FROM GrTransaction grt
             LEFT JOIN PoTransaction pot ON grt.poTransactionId = pot.id
             WHERE grt.companyId = :cid
+              AND (-1 = :siteId OR grt.siteId = :siteId)
               AND (-1 IN :transactionIds OR grt.id IN :transactionIds)
               AND (grt.status = 1)
             """)
     Stream<GrTransactionDTO> getListDataByTransactionIds(
             @Param("cid") Long cid,
+            @Param("siteId") Long siteId,
             @Param("transactionIds") Set<Long> transactionIds
     );
 

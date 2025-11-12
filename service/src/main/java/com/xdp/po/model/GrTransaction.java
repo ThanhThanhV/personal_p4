@@ -221,8 +221,8 @@ public class GrTransaction extends PersistableEntity<Long> {
 
     public void update(RequestContext context, GrTransactionDTO dto) {
         this.setPoHeaderId(dto.getPoHeaderId());
-        this.setPoTransactionId(dto.getPoTransactionId());
-        this.setPoTransactionCode(dto.getPoTransactionCode());
+        // this.setPoTransactionId(dto.getPoTransactionId());
+        // this.setPoTransactionCode(dto.getPoTransactionCode());
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());

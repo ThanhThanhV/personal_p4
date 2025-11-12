@@ -158,7 +158,7 @@ public class PoTransaction extends PersistableEntity<Long> {
 
         this.setPrCode(dto.getPrCode());
         this.setPrHeaderId(dto.getPrHeaderId());
-        this.setPrTransactionId(dto.getPrTransactionId());
+        // this.setPrTransactionId(dto.getPrTransactionId());
         this.setItemId(dto.getItemId());
         this.setItemName(dto.getItemName());
         this.setSiteId(dto.getSiteId());
