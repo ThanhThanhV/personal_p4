@@ -72,6 +72,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                             LIKE CONCAT('%', LOWER(:keyword), '%')
                             OR :keyword = '#'
                           )
+                      AND (-1 = :siteId OR grt.siteId = :siteId)
                       AND (:remainingStock = false OR (grt.quantity - COALESCE(grt.invQuantityReceived, 0) > 0))
                       AND (grh.status = 1)
                     """,
@@ -85,6 +86,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                             LIKE CONCAT('%', LOWER(:keyword), '%')
                             OR :keyword = '#'
                           )
+                      AND (-1 = :siteId OR grt.siteId = :siteId)
                       AND (:remainingStock = false OR (grt.quantity - COALESCE(grt.invQuantityReceived, 0) > 0))
                       AND (grh.status = 1)
                     """
@@ -92,6 +94,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     Page<GrHeaderDTO> searchForRef(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
+            @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
