@@ -1,8 +1,9 @@
 package com.xdp.po.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.request.BaseTransactionRequest;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
@@ -81,9 +82,75 @@ public class GrTransactionService {
             return new PageImpl<>(list, pageable, 0);
         }
 
-        processBindData(context, list);
+        processBindData(context, list, false);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
+    public List<GrTransactionDTO> getListByForInv(RequestContext context, List<BaseTransactionRequest> requests) {
+        if (ObjectUtils.isEmpty(requests)) {
+            throw new BusinessException(ValidationCode.request_required);
+        }
+
+        Set<Long> headerIds = new HashSet<>();
+        Set<Long> transactionIds = new HashSet<>();
+
+        requests.forEach(request -> {
+            if (ObjectUtils.isEmpty(request.getId())) {
+                throw new BusinessException(ValidationCode.gr_transaction_not_blank_id);
+            }
+            if (ObjectUtils.isEmpty(request.getType())) {
+                throw new BusinessException(ValidationCode.gr_transaction_not_blank_type);
+            }
+
+            if ("HEADER".equalsIgnoreCase(request.getType())) {
+                headerIds.add(request.getId());
+            } else if ("TRANSACTION".equalsIgnoreCase(request.getType())) {
+                transactionIds.add(request.getId());
+            }
+        });
+
+        if (headerIds.equals(Set.of(-1L)) && transactionIds.equals(Set.of(-1L))) {
+            return Collections.emptyList();
+        }
+
+        List<GrTransactionDTO> byHeaderDTOs = grTransactionRepo
+                .getListDataByHeaderIds(context.getCompanyId(), headerIds)
+                .toList();
+
+        List<GrTransactionDTO> result = new ArrayList<>();
+
+        if (ObjectUtils.isNotEmpty(byHeaderDTOs) && ObjectUtils.isNotEmpty(transactionIds)) {
+            // Lay transaction tu byHeader truoc
+            Set<Long> existingIds = byHeaderDTOs.stream()
+                    .map(GrTransactionDTO::getId)
+                    .collect(Collectors.toSet());
+
+            List<GrTransactionDTO> foundDTOs = byHeaderDTOs.stream()
+                    .filter(dto -> transactionIds.contains(dto.getId()))
+                    .toList();
+
+            // Lay cac transactionIds con thieu
+            Set<Long> missingIds = transactionIds.stream()
+                    .filter(id -> !existingIds.contains(id))
+                    .collect(Collectors.toSet());
+
+            List<GrTransactionDTO> missingDTOs = missingIds.isEmpty()
+                    ? List.of()
+                    : grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), missingIds).toList();
+
+            result.addAll(foundDTOs);
+            result.addAll(missingDTOs);
+        } else {
+            result = (ObjectUtils.isEmpty(transactionIds))
+                    ? List.of()
+                    : grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), transactionIds).toList();
+        }
+
+        processBindData(context, result, true);
+
+        return result;
     }
 
     @Transactional
@@ -505,7 +572,7 @@ public class GrTransactionService {
         grHeaderRepo.save(header);
     }
 
-    private void processBindData(RequestContext context, List<GrTransactionDTO> list) {
+    private void processBindData(RequestContext context, List<GrTransactionDTO> list, boolean hasRef) {
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
@@ -513,6 +580,10 @@ public class GrTransactionService {
         List<Long> itemIds = new ArrayList<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
         list.forEach(dto -> {
+            if (hasRef) {
+                dto.setRefCode(dto.getCode());
+                dto.setRefId(dto.getId());
+            }
             if (ObjectUtils.isNotEmpty(dto.getItemId())) {
                 itemIds.add(dto.getItemId());
             }

@@ -92,6 +92,12 @@ public class GrTransactionDTO extends XDPBaseDTO {
 
     String key;
 
+    // Gan vao cho thang Kho dung = code gr
+    String refCode;
+
+    // Gan vao cho thang Kho dung = id gr
+    Long refId;
+
     List<InfoExchangeDTO> infoExchanges;
 
     public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, Long poHeaderId, String poHeaderCode,
