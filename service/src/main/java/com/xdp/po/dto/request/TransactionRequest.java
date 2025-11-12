@@ -16,6 +16,12 @@ import java.util.Set;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class TransactionRequest<H> {
 
+    // Loai: HEADER/TRANSACTION
+    String type;
+
+    // ID cua HEADER/TRANSACTION
+    Long id;
+
     @Builder.Default
     boolean showError = false;
 
