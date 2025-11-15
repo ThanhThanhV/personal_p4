@@ -1,5 +1,9 @@
 package com.xdp.scm_po.sdk.dto;
 
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -7,10 +11,7 @@ import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.util.Date;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Setter
 @Getter
@@ -19,7 +20,9 @@ import java.util.Set;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Hang hoa trong Chi tiet yeu cau mua hang
-public class PrTransactionDTO extends XDPBaseDTO {
+public class PrTransactionDTO extends BaseTransactionDTO {
+
+    Long id;
 
     Long checkId;
 
@@ -90,6 +93,51 @@ public class PrTransactionDTO extends XDPBaseDTO {
         this.baseAmount = baseAmount;
         this.description = description;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public static PrTransactionDTO create(RequestContext context, Long prHeaderId, Double rate, PrTransactionDTO dto) {
+        Long id = SnowflakeId.getInstance().nextId();
+        return PrTransactionDTO.builder()
+                .id(Optional.ofNullable(dto.getId()).orElse(id))
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .prHeaderId(prHeaderId)
+                .siteId(dto.getSiteId())
+                .warehouseId(dto.getWarehouseId())
+                .itemId(dto.getItemId())
+                .itemName(dto.getItemName())
+                .unitBase(dto.getUnitBase())
+                .unit(dto.getUnit())
+                .unitCost(dto.getUnitCost())
+                .totalAmount(dto.getTotalAmount())
+                .baseAmount(dto.getBaseAmount(rate))
+                .quantity(dto.getQuantity())
+                .description(dto.getDescription())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .status(Constants.ENTITY_ACTIVE)
+                .isNew(true)
+                .build();
+    }
+
+    public void update(RequestContext context, PrTransactionDTO dto, Double rate) {
+        this.setSiteId(dto.getSiteId());
+        this.setWarehouseId(dto.getWarehouseId());
+        this.setItemId(dto.getItemId());
+        this.setItemName(dto.getItemName());
+        this.setUnitBase(dto.getUnitBase());
+        this.setUnit(dto.getUnit());
+        this.setTotalAmount(dto.getTotalAmount());
+        this.setBaseAmount(dto.getBaseAmount(rate));
+        this.setUnitCost(dto.getUnitCost());
+        this.setQuantity(dto.getQuantity());
+        this.setDescription(dto.getDescription());
+
+        // Audit
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
     }
 
 }
