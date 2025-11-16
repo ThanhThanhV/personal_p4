@@ -6,6 +6,7 @@ import com.xdp.po.handler.transaction.AbstractBusinessHandler;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.response.RefTransactionResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -18,12 +19,12 @@ import java.util.Optional;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
-public abstract class PrTransactionBusiness extends AbstractBusinessHandler<PrTransactionDTO> {
+public abstract class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, PrTransactionDTO> {
 
     @Override
     protected void processRecord(
             RequestContext context,
-            Long headerId,
+            PrHeaderDTO prHeaderDTO,
             PrTransactionDTO record,
             RefTransactionResponse<PrTransactionDTO> refResponse,
             boolean showError,
@@ -50,9 +51,9 @@ public abstract class PrTransactionBusiness extends AbstractBusinessHandler<PrTr
         if (ObjectUtils.isEmpty(transaction)) {
             record.setUnitBase(itemDTO.getUnit());
             record.setCode("PR_TRANS_" + record.getId());
-            transaction = PrTransactionDTO.create(context, headerId, 1.0, record);
+            transaction = PrTransactionDTO.create(context, prHeaderDTO.getId(), prHeaderDTO.getExchangeRate(), record);
         } else {
-            transaction.update(context, record, 1.0);
+            transaction.update(context, record, prHeaderDTO.getExchangeRate());
         }
 
         // Cap nhap du lieu giao dich

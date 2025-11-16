@@ -5,11 +5,13 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
 import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.repository.custom.PrHeaderCustomRepo;
 import com.xdp.po.repository.custom.PrTransactionCustomRepo;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.response.RefTransactionResponse;
 import lombok.AccessLevel;
@@ -30,21 +32,24 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 @FieldDefaults(level = AccessLevel.PROTECTED)
-public abstract class PrTransactionHandler extends BaseTransactionHandler<PrTransactionDTO> {
+public abstract class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, PrTransactionDTO> {
 
     final DataSource dataSource;
 
+    final PrHeaderCustomRepo prHeaderCustomRepo;
     final PrTransactionRepo prTransactionRepo;
     final PrTransactionCustomRepo prTransactionCustomRepo;
 
     protected PrTransactionHandler(
             TenantManager tenantManager,
             DataSource dataSource,
+            PrHeaderCustomRepo prHeaderCustomRepo,
             PrTransactionRepo prTransactionRepo,
             PrTransactionCustomRepo prTransactionCustomRepo
     ) {
         super(tenantManager);
         this.dataSource = dataSource;
+        this.prHeaderCustomRepo = prHeaderCustomRepo;
         this.prTransactionRepo = prTransactionRepo;
         this.prTransactionCustomRepo = prTransactionCustomRepo;
     }
@@ -59,7 +64,7 @@ public abstract class PrTransactionHandler extends BaseTransactionHandler<PrTran
     protected void enrichReferences(
             RequestContext context,
             boolean showError,
-            Long headerId,
+            PrHeaderDTO prHeaderDTO,
             IdCollector idCollector,
             RefTransactionResponse<PrTransactionDTO> refResponse,
             List<PrTransactionDTO> records,
@@ -70,13 +75,13 @@ public abstract class PrTransactionHandler extends BaseTransactionHandler<PrTran
         }
 
         // Lay du lieu cu de cap nhap
-        Map<Long, PrTransactionDTO> prTransactionByMap = prTransactionRepo.getPrTransactionDTOsBy(context.getCompanyId(), headerId, refResponse.getDeleteIds())
+        Map<Long, PrTransactionDTO> prTransactionByMap = prTransactionRepo.getPrTransactionDTOsBy(context.getCompanyId(), prHeaderDTO.getId(), refResponse.getDeleteIds())
                 .collect(Collectors.toMap(PrTransactionDTO::getId, transaction -> transaction));
         refResponse.setTransactionDTOMap(prTransactionByMap);
     }
 
     @Override
-    protected void persistAll(RequestContext context, Long headerId, RefTransactionResponse<PrTransactionDTO> response, Set<Long> deleteIds) {
+    protected void persistAll(RequestContext context, PrHeaderDTO prHeaderDTO, RefTransactionResponse<PrTransactionDTO> response, Set<Long> deleteIds) {
         List<PrTransactionDTO> prTransactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         Connection connection = DataSourceUtils.getConnection(dataSource);
@@ -93,6 +98,9 @@ public abstract class PrTransactionHandler extends BaseTransactionHandler<PrTran
 
             // Tinh tong
             TransactionTotalDTO totalDTO = calculateTotals(prTransactionDTOs);
+            prHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
+            // Luu PrHeader
+            prHeaderCustomRepo.updateAmount(connection, context, prHeaderDTO);
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
