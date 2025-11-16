@@ -28,7 +28,7 @@ import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
 @Slf4j
-public abstract class BaseTransactionHandler<H extends BaseTransactionDTO> {
+public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
     @Autowired
     protected SharedItemAPI sharedItemAPI;
@@ -71,10 +71,10 @@ public abstract class BaseTransactionHandler<H extends BaseTransactionDTO> {
     @Transactional
     public Map<Long, List<InfoMessageDTO>> processSave(
             RequestContext context,
-            Long headerId,
-            TransactionRequest<H> request
+            H header,
+            TransactionRequest<Z> request
     ) {
-        List<H> records = request.getTransactions();
+        List<Z> records = request.getTransactions();
         boolean showError = request.isShowError();
         Set<Long> deleteIds = request.getDeleteIds();
 
@@ -85,16 +85,16 @@ public abstract class BaseTransactionHandler<H extends BaseTransactionDTO> {
         IdCollector idCollector = collectAllIds(records);
 
         // 2, Load du lieu tham chieu tu nhieu nguon (Song song)
-        RefTransactionResponse<H> refResponse = loadReferences(context, idCollector, deleteIds);
+        RefTransactionResponse<Z> refResponse = loadReferences(context, idCollector, deleteIds);
 
         // 3.1, Bo sung lay du lieu mo rong (ItemWarehouse, LotTransaction,...)
-        enrichReferences(context, headerId, idCollector, refResponse, records);
+        enrichReferences(context, header, idCollector, refResponse, records);
 
         // 3.2, Bo sung lay du lieu mo rong (ItemWarehouse, LotTransaction,...)
-        enrichReferences(context, showError, headerId, idCollector, refResponse, records, infoMessages);
+        enrichReferences(context, showError, header, idCollector, refResponse, records, infoMessages);
 
         // 4, Goi handler nghiep vu tuong ung
-        BusinessHandler<H> handler = getBusinessHandler();
+        BusinessHandler<H, Z> handler = getBusinessHandler();
 
         // 5, Neu có xoa thi xu ly Xoa
         if (ObjectUtils.isNotEmpty(deleteIds)) {
@@ -102,20 +102,20 @@ public abstract class BaseTransactionHandler<H extends BaseTransactionDTO> {
         }
 
         // 6, Xu ly nghiep vu (validate, tinh toan, cap nhap refResponse)
-        handler.processBusiness(context, headerId, request, refResponse, infoMessages);
+        handler.processBusiness(context, header, request, refResponse, infoMessages);
 
         if (ObjectUtils.isNotEmpty(infoMessages)) {
             return infoMessages;
         }
 
         // 7, Luu batch toan bo du lieu
-        persistAll(context, headerId, refResponse, deleteIds);
+        persistAll(context, header, refResponse, deleteIds);
 
         return infoMessages;
     }
 
     // Gom du lieu IDs
-    protected IdCollector collectAllIds(List<H> records) {
+    protected IdCollector collectAllIds(List<Z> records) {
         if (ObjectUtils.isEmpty(records)) {
             return new IdCollector();
         }
@@ -132,7 +132,7 @@ public abstract class BaseTransactionHandler<H extends BaseTransactionDTO> {
     }
 
     // Lay du lieu dung chung trong DB song song
-    protected RefTransactionResponse<H> loadReferences(RequestContext context, IdCollector idCollector, Set<Long> deleteIds) {
+    protected RefTransactionResponse<Z> loadReferences(RequestContext context, IdCollector idCollector, Set<Long> deleteIds) {
         try {
             CompletableFuture<Map<Long, ItemDTO>> itemF =
                     CompletableFuture.supplyAsync(() -> {
@@ -150,7 +150,7 @@ public abstract class BaseTransactionHandler<H extends BaseTransactionDTO> {
                     })
                     .join();
 
-            RefTransactionResponse<H> response = new RefTransactionResponse<>();
+            RefTransactionResponse<Z> response = new RefTransactionResponse<>();
             response.setItemDTOMap(itemF.join());
             response.setDeleteIds(deleteIds);
 
@@ -163,10 +163,10 @@ public abstract class BaseTransactionHandler<H extends BaseTransactionDTO> {
     // Cho phep handler con override them ref (VD: GI can load itemWarehouse, itemSite...)
     protected void enrichReferences(
             RequestContext context,
-            Long headerId,
+            H header,
             IdCollector idCollector,
-            RefTransactionResponse<H> refResponse,
-            List<H> records
+            RefTransactionResponse<Z> refResponse,
+            List<Z> records
     ) {
         // Mac dinh trong, child override khi can
     }
@@ -175,20 +175,20 @@ public abstract class BaseTransactionHandler<H extends BaseTransactionDTO> {
     protected void enrichReferences(
             RequestContext context,
             boolean showError,
-            Long headerId,
+            H header,
             IdCollector idCollector,
-            RefTransactionResponse<H> refResponse,
-            List<H> records,
+            RefTransactionResponse<Z> refResponse,
+            List<Z> records,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
         // Mac dinh trong, child override khi can
     }
 
     // Child provides BusinessHandler implementation
-    protected abstract BusinessHandler<H> getBusinessHandler();
+    protected abstract BusinessHandler<H, Z> getBusinessHandler();
 
     // Luu du lieu theo batch
-    protected void persistAll(RequestContext context, Long headerId, RefTransactionResponse<H> refResponse, Set<Long> deleteIds) {
+    protected void persistAll(RequestContext context, H header, RefTransactionResponse<Z> refResponse, Set<Long> deleteIds) {
         System.out.println("---> BaseTransactionHandler.persistAll()");
     }
 
@@ -196,10 +196,10 @@ public abstract class BaseTransactionHandler<H extends BaseTransactionDTO> {
      * Tinh tong chung cho 1 danh sach transaction.
      * Child handler có thể override để tính thêm các field khác.
      */
-    protected TransactionTotalDTO calculateTotals(List<H> records) {
+    protected TransactionTotalDTO calculateTotals(List<Z> records) {
         TransactionTotalDTO totalDTO = new TransactionTotalDTO();
 
-        for (H record : records) {
+        for (Z record : records) {
             if (ObjectUtils.isNotEmpty(record.getTotalAmount())) {
                 totalDTO.setTotalAmount(totalDTO.getTotalAmount().add(record.getTotalAmount()));
             }
@@ -213,7 +213,7 @@ public abstract class BaseTransactionHandler<H extends BaseTransactionDTO> {
     /**
      * Child override neu muon tinh toan them bien khac
      */
-    protected void processAdditionalTotals(H record, TransactionTotalDTO totalDTO) {
+    protected void processAdditionalTotals(Z record, TransactionTotalDTO totalDTO) {
         // Mac dinh 0 lam gi
     }
 

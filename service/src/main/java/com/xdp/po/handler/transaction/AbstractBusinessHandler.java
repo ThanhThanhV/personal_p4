@@ -17,7 +17,7 @@ import java.util.Map;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
-public abstract class AbstractBusinessHandler<H extends BaseTransactionDTO> implements BusinessHandler<H> {
+public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> implements BusinessHandler<H, Z> {
 
     // private static final int MIN_BATCH = 200;
     // private static final int MAX_BATCH = 5000;
@@ -25,15 +25,15 @@ public abstract class AbstractBusinessHandler<H extends BaseTransactionDTO> impl
     @Override
     public void processBusiness(
             RequestContext context,
-            Long headerId,
-            TransactionRequest<H> request,
-            RefTransactionResponse<H> refResponse,
+            H header,
+            TransactionRequest<Z> request,
+            RefTransactionResponse<Z> refResponse,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        List<H> records = request.getTransactions();
+        List<Z> records = request.getTransactions();
         boolean showError = request.isShowError();
 
-        processBatch(context, headerId, records, refResponse, showError, infoMessages);
+        processBatch(context, header, records, refResponse, showError, infoMessages);
 
         /*int total = records.size();
         int cpu = Runtime.getRuntime().availableProcessors();
@@ -67,18 +67,18 @@ public abstract class AbstractBusinessHandler<H extends BaseTransactionDTO> impl
 
     private void processBatch(
             RequestContext context,
-            Long headerId,
-            List<H> batch,
-            RefTransactionResponse<H> refResponse,
+            H header,
+            List<Z> batch,
+            RefTransactionResponse<Z> refResponse,
             boolean showError,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
         log.info("Thread={} processing batch of size={}", Thread.currentThread().getName(), batch.size());
 
-        for (H record : batch) {
+        for (Z record : batch) {
             try {
                 validateCommon(record, showError, refResponse, infoMessages);
-                processRecord(context, headerId, record, refResponse, showError, infoMessages);
+                processRecord(context, header, record, refResponse, showError, infoMessages);
             } catch (BusinessException ex) {
                 handleInfoMessages(showError, infoMessages, record.getId(), "exception", ApplicationConstants.ValidationCode.data_save_error);
             }
@@ -87,16 +87,17 @@ public abstract class AbstractBusinessHandler<H extends BaseTransactionDTO> impl
 
     protected abstract void processRecord(
             RequestContext context,
-            Long headerId,
-            H record,
-            RefTransactionResponse<H> refResponse,
+            H header,
+            Z record,
+            RefTransactionResponse<Z> refResponse,
             boolean showError,
             Map<Long, List<InfoMessageDTO>> infoMessages
     );
 
     protected void validateCommon(
-            H record, boolean showError,
-            RefTransactionResponse<H> refResponse,
+            Z record,
+            boolean showError,
+            RefTransactionResponse<Z> refResponse,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
         Long checkId = record.getCheckId();

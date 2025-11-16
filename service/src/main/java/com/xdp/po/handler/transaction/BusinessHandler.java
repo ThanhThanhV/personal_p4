@@ -10,20 +10,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public interface BusinessHandler<H extends BaseTransactionDTO> {
+public interface BusinessHandler<H, Z extends BaseTransactionDTO> {
 
     void processBusiness(
             RequestContext context,
-            Long headerId,
-            TransactionRequest<H> request,
-            RefTransactionResponse<H> refResponse,
+            H header,
+            TransactionRequest<Z> request,
+            RefTransactionResponse<Z> refResponse,
             Map<Long, List<InfoMessageDTO>> infoMessages
     );
 
     default void processDelete(
             RequestContext context,
             Set<Long> deleteIds,
-            RefTransactionResponse<H> refResponse,
+            RefTransactionResponse<Z> refResponse,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
     }

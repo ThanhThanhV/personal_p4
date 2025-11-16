@@ -18,18 +18,18 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class TransactionProcessor {
 
-    private final List<BaseTransactionHandler<? extends BaseTransactionDTO>> handlers;
+    private final List<BaseTransactionHandler<?, ?>> handlers;
 
     @SuppressWarnings("unchecked")
-    public <H extends BaseTransactionDTO> Map<Long, List<InfoMessageDTO>> process(
+    public <H, Z extends BaseTransactionDTO> Map<Long, List<InfoMessageDTO>> process(
             RequestContext context,
             String type,
-            Long headerId,
-            TransactionRequest<H> request
+            H header,
+            TransactionRequest<Z> request
     ) {
         String upperType = type.toUpperCase(Locale.ROOT);
 
-        BaseTransactionHandler<H> handler = (BaseTransactionHandler<H>) handlers.stream()
+        BaseTransactionHandler<H, Z> handler = (BaseTransactionHandler<H, Z>) handlers.stream()
                 .filter(h -> h.getTypes().stream().anyMatch(t -> {
                     if (t.endsWith("*")) {
                         return upperType.startsWith(t.replace("*", ""));
@@ -44,7 +44,7 @@ public class TransactionProcessor {
         long startTime = System.currentTimeMillis();
 
         // 4, Goi xu ly transaction
-        Map<Long, List<InfoMessageDTO>> result = handler.processSave(context, headerId, request);
+        Map<Long, List<InfoMessageDTO>> result = handler.processSave(context, header, request);
 
         // 5, Log thoi gian xu ly
         log.info("---> Completed [{}] processing in {} ms", type, System.currentTimeMillis() - startTime);
