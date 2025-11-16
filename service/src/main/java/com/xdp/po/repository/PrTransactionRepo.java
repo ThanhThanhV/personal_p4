@@ -120,6 +120,25 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     );
 
     @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+                prt.id, prt.code, prt.prHeaderId, prt.siteId, prt.warehouseId, prt.itemId, prt.itemName, prt.unit, prt.unitBase,
+                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
+                prt.updateBy, prt.version, prt.status
+            )
+            FROM PrTransaction prt
+            JOIN PrHeader prh ON prt.prHeaderId = prh.id
+            WHERE prt.companyId = :companyId
+              AND (prt.prHeaderId = :prHeaderId)
+              AND (-1 IN :ignoreIds OR prt.id NOT IN :ignoreIds)
+            """)
+    Stream<PrTransactionDTO> getPrTransactionDTOsBy(
+            @Param("companyId") Long companyId,
+            @Param("prHeaderId") Long prHeaderId,
+            @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
+    @Query("""
             SELECT prt
             FROM PrTransaction prt
             WHERE prt.companyId = :companyId

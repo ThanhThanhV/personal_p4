@@ -1,0 +1,104 @@
+package com.xdp.scm_po.sdk.dto;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
+import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.SuperBuilder;
+
+@Setter
+@Getter
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+// Bang tham chieu so luong giua cac loai
+public class RefUsageDTO extends XDPBaseDTO {
+
+    // Loai Nguon tham chieu PR
+    String sourceType;
+
+    // Ma header cua giao dich Nguon
+    String sourceCode;
+
+    // ID cua giao dich Nguon
+    Long sourceTransId;
+
+    // Loai Dich tham chieu PO
+    String targetType;
+
+    // ID cua giao dich Dich
+    String targetCode;
+
+    // ID cua giao dich Dich
+    Long targetTransId;
+
+    Double quantity;
+
+    // Don vi hien tai
+    String unit;
+
+    // So luong co so da quy doi
+    Double baseQuantity;
+
+    // Don vi co so
+    String baseUnit;
+
+    public RefUsageDTO(
+            Long id, String sourceType, String sourceCode, Long sourceTransId,
+            String targetType, String targetCode, Long targetTransId,
+            Double quantity, String unit, Double baseQuantity, String baseUnit, Integer status
+    ) {
+        this.id = id;
+        this.sourceType = sourceType;
+        this.sourceCode = sourceCode;
+        this.sourceTransId = sourceTransId;
+        this.targetType = targetType;
+        this.targetCode = targetCode;
+        this.targetTransId = targetTransId;
+        this.quantity = quantity;
+        this.unit = unit;
+        this.baseQuantity = baseQuantity;
+        this.baseUnit = baseUnit;
+        this.status = status;
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public static RefUsageDTO create(RequestContext context, RefUsageDTO refUsageDTO, BaseTransactionDTO baseDTO) {
+        return RefUsageDTO.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                .sourceType(refUsageDTO.sourceType)
+                .sourceCode(refUsageDTO.sourceCode)
+                .sourceTransId(refUsageDTO.sourceTransId)
+                .targetType(refUsageDTO.targetType)
+                .targetCode(refUsageDTO.targetCode)
+                .targetTransId(refUsageDTO.targetTransId)
+                .quantity(refUsageDTO.quantity)
+                .unit(refUsageDTO.getUnit())
+                .baseQuantity(refUsageDTO.baseQuantity)
+                .baseUnit(refUsageDTO.baseUnit)
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .status(Constants.ENTITY_ACTIVE)
+                .isNew(true)
+                .build();
+    }
+
+    public void update(RequestContext context, RefUsageDTO refUsageDTO) {
+        this.quantity = refUsageDTO.getQuantity();
+        this.unit = refUsageDTO.getUnit();
+        this.baseQuantity = refUsageDTO.getBaseQuantity();
+        this.baseUnit = refUsageDTO.getBaseUnit();
+
+        // Audit
+        this.setUpdateBy(context.getRequester());
+        this.setModifiedDate(context.getRequestTime());
+    }
+
+}

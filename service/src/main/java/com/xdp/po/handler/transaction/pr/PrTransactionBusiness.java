@@ -1,0 +1,63 @@
+package com.xdp.po.handler.transaction.pr;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.handler.transaction.AbstractBusinessHandler;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
+import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.response.RefTransactionResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
+
+@Slf4j
+public abstract class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, PrTransactionDTO> {
+
+    @Override
+    protected void processRecord(
+            RequestContext context,
+            PrHeaderDTO prHeaderDTO,
+            PrTransactionDTO record,
+            RefTransactionResponse<PrTransactionDTO> refResponse,
+            boolean showError,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        Long newId = SnowflakeId.getInstance().nextId();
+        Long id = Optional.ofNullable(record.getId()).orElse(newId);
+        record.setCheckId(id);
+        if (id < 0) {
+            record.setId(newId);
+        }
+        Long itemId = record.getItemId();
+
+        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+        if (ObjectUtils.isEmpty(itemDTO.getId())) {
+            handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
+                    ApplicationConstants.ValidationCode.pr_transaction_not_found_item_id);
+        }
+        record.setItemCode(itemDTO.getCode());
+        record.setItemName(itemDTO.getName());
+        record.setUnitBase(itemDTO.getUnit());
+
+        PrTransactionDTO transaction = refResponse.getTransactionDTOMap().get(record.getId());
+        if (ObjectUtils.isEmpty(transaction)) {
+            record.setUnitBase(itemDTO.getUnit());
+            record.setCode("PR_TRANS_" + record.getId());
+            transaction = PrTransactionDTO.create(context, prHeaderDTO.getId(), prHeaderDTO.getExchangeRate(), record);
+        } else {
+            transaction.update(context, record, prHeaderDTO.getExchangeRate());
+        }
+
+        // Cap nhap du lieu giao dich
+        refResponse.getTransactionDTOMap().put(transaction.getId(), transaction);
+    }
+
+}

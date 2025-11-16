@@ -1,10 +1,11 @@
 package com.xdp.po.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.search.PrTransactionSearch;
+import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrHeaderRepo;
@@ -17,9 +18,11 @@ import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.InvTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -36,6 +39,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.xdp.po.utils.ApplicationConstants.*;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
@@ -49,6 +53,8 @@ public class PrTransactionService {
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
+
+    final TransactionProcessor transactionProcessor;
 
     final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
@@ -80,6 +86,28 @@ public class PrTransactionService {
         return prTransactionRepo.saveAll(entities);
     }
 
+    public InfoResponse processSaveV2(RequestContext context, Long headerId,
+                                      TransactionRequest<InvTransactionDTO> request
+    ) {
+        PrHeaderDTO prHeaderDTO = prHeaderService.getById(context, headerId);
+
+        // Chi xoa duoc khi PO Header o trang thai MOI
+        if (!Objects.equals(prHeaderDTO.getStatus(), STATUS_NEW)) {
+            return InfoResponse.builder().error(false).build();
+        }
+
+        // Xu ly luu du lieu
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PR.getValue(), headerId, request);
+
+        InfoResponse response = InfoResponse.builder().build();
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+        }
+
+        return response;
+    }
+
     @Transactional
     public InfoResponse processSave(RequestContext context, Long prHeaderId, TransactionRequest<PrTransactionDTO> request) {
         InfoResponse response = InfoResponse.builder().error(false).build();
@@ -90,7 +118,7 @@ public class PrTransactionService {
         PrHeader prHeader = prHeaderService.findById(context, prHeaderId);
 
         // Chi cho phep cap nhat khi trang thai la New
-        if (!Objects.equals(prHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
+        if (!Objects.equals(prHeader.getStatus(), STATUS_NEW)) {
             return InfoResponse.builder().error(false).build();
             // throw new BusinessException(ValidationCode.not_support_state);
         }
@@ -183,12 +211,12 @@ public class PrTransactionService {
 
     @Transactional
     public PrTransaction disable(RequestContext context, Long id) {
-        return changeStatus(context, id, ApplicationConstants.ENTITY_INACTIVE);
+        return changeStatus(context, id, ENTITY_INACTIVE);
     }
 
     @Transactional
     public PrTransaction enable(RequestContext context, Long id) {
-        return changeStatus(context, id, ApplicationConstants.ENTITY_ACTIVE);
+        return changeStatus(context, id, ENTITY_ACTIVE);
     }
 
     @Transactional
@@ -360,8 +388,8 @@ public class PrTransactionService {
     public String generateCode(RequestContext context, PrHeader header) {
         return supportService.generateCode(
                 context,
-                ApplicationConstants.EntityType.pr_transaction,
-                Map.of(ApplicationConstants.GenCodeType.PR_HEADER.getValue(), header.getCode())
+                EntityType.pr_transaction,
+                Map.of(GenCodeType.PR_HEADER.getValue(), header.getCode())
         );
     }
 

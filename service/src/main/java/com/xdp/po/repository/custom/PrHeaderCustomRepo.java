@@ -1,0 +1,147 @@
+package com.xdp.po.repository.custom;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
+
+import javax.sql.DataSource;
+import java.math.BigDecimal;
+import java.sql.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class PrHeaderCustomRepo implements XDPBaseSqlProvider {
+
+    @Value("${DB_SCHEMA:scm_po_service}")
+    String dbSchema;
+
+    DataSource dataSource;
+
+    public void updateFields(
+            Connection connection,
+            RequestContext context,
+            PrHeaderDTO record,
+            Map<String, Object> fields
+    ) {
+        if (ObjectUtils.isEmpty(record) || CollectionUtils.isEmpty(fields)) {
+            return;
+        }
+
+        // Build phan SET dong
+        String setClause = fields.keySet().stream()
+                .map(column -> column + " = ?")
+                .collect(Collectors.joining(", ", "update_by = ?, modified_date = ?, version = ?, ", ""));
+
+        String sql = """
+                UPDATE {db_schema}.pr_header
+                SET %s
+                WHERE company_id = ? AND id = ?
+                """.formatted(setClause)
+                .replace("{db_schema}", dbSchema);
+
+        java.util.Date now = new java.util.Date();
+
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            int index = 1;
+            ps.setObject(index++, context.getRequester());
+            ps.setObject(index++, now, Types.TIMESTAMP);
+            ps.setObject(index++, record.getVersion() + 1);
+
+            // Gan cac cot
+            for (Object value : fields.values()) {
+                setValue(ps, index++, value);
+            }
+
+            ps.setObject(index++, record.getCompanyId());
+            ps.setObject(index, record.getId());
+
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            handleSqlError("PrHeaderCustomRepo.updateFields", e);
+        }
+    }
+
+    private void handleSqlError(String source, SQLException e) {
+        String message = Optional.ofNullable(e.getNextException())
+                .map(SQLException::getMessage)
+                .orElse(e.getMessage());
+        String messageDetail = MessageContext.getMessage("common.data.error.when_save", new Object[]{message});
+        log.error("---> {} ---> Error: {}", source, messageDetail);
+        throw new BusinessException("1997", messageDetail, e.getMessage());
+    }
+
+    public void updateAmount(Connection connection, RequestContext context, PrHeaderDTO record) {
+        updateFields(connection, context, record, Map.of("total_amount", record.getTotalAmount()));
+    }
+
+    public void updateStatus(Connection connection, RequestContext context, PrHeaderDTO record) {
+        updateFields(connection, context, record, Map.of("status", record.getStatus()));
+    }
+
+    public void updateAmountAndStatus(Connection connection, RequestContext context, PrHeaderDTO record) {
+        updateFields(connection, context, record, Map.of(
+                "total_amount", record.getTotalAmount(),
+                "status", record.getStatus()
+        ));
+    }
+
+    private void setValue(PreparedStatement ps, int index, Object value) throws SQLException {
+        if (value == null) {
+            ps.setNull(index, Types.NULL);
+            return;
+        }
+
+        switch (value) {
+            case BigDecimal bigDecimal -> ps.setBigDecimal(index, bigDecimal);
+            case Double d -> ps.setDouble(index, d);
+            case Float f -> ps.setFloat(index, f);
+            case Long l -> ps.setLong(index, l);
+            case Integer i -> ps.setInt(index, i);
+            case Boolean b -> ps.setBoolean(index, b);
+            case java.util.Date date -> ps.setTimestamp(index, new Timestamp(date.getTime()));
+            case LocalDateTime dateTime -> ps.setTimestamp(index, Timestamp.valueOf(dateTime));
+            case LocalDate dateOnly -> ps.setDate(index, Date.valueOf(dateOnly));
+            case java.time.Instant instant -> ps.setTimestamp(index, Timestamp.from(instant));
+            default ->
+                // fallback cho String hoặc object khác
+                    ps.setObject(index, value);
+        }
+    }
+
+    @Override
+    public StringBuilder getInsertSql() {
+        return null;
+    }
+
+    @Override
+    public StringBuilder getUpdateSql() {
+        return null;
+    }
+
+    @Override
+    public StringBuilder getDeleteSql() {
+        return null;
+    }
+
+    @Override
+    public StringBuilder getDeleteOtherSql() {
+        return null;
+    }
+
+}
