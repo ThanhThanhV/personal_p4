@@ -54,6 +54,8 @@ public class PrTransaction extends PersistableEntity<Long> {
 
     Long itemId;
 
+    String itemCode;
+
     String itemName;
 
     String unit;
@@ -88,6 +90,7 @@ public class PrTransaction extends PersistableEntity<Long> {
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
         this.setItemId(dto.getItemId());
+        this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
         this.setUnitBase(dto.getUnitBase());
         this.setUnit(dto.getUnit());
@@ -120,6 +123,7 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
                 .itemId(dto.getItemId())
+                .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
                 .unitBase(dto.getUnitBase())
                 .unit(dto.getUnit())

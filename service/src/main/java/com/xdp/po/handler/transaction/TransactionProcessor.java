@@ -18,7 +18,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class TransactionProcessor {
 
-    private final List<BaseTransactionHandler<?, ?>> handlers;
+    private final List<BaseTransactionHandler<?, ? extends BaseTransactionDTO>> handlers;
 
     @SuppressWarnings("unchecked")
     public <H, Z extends BaseTransactionDTO> Map<Long, List<InfoMessageDTO>> process(
@@ -51,4 +51,5 @@ public class TransactionProcessor {
 
         return result;
     }
+
 }

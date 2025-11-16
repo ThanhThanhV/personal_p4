@@ -3,7 +3,9 @@ package com.xdp.po.handler.transaction.pr;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
+import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
+import com.xdp.po.handler.transaction.BusinessHandler;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.custom.PrHeaderCustomRepo;
 import com.xdp.po.repository.custom.PrTransactionCustomRepo;
@@ -32,13 +34,17 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 @FieldDefaults(level = AccessLevel.PROTECTED)
-public abstract class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, PrTransactionDTO> {
+public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, PrTransactionDTO> {
 
     final DataSource dataSource;
 
     final PrHeaderCustomRepo prHeaderCustomRepo;
     final PrTransactionRepo prTransactionRepo;
     final PrTransactionCustomRepo prTransactionCustomRepo;
+
+    protected PrTransactionBusiness getBusiness() {
+        return StaticContextAccessor.getBean(PrTransactionBusiness.class);
+    }
 
     protected PrTransactionHandler(
             TenantManager tenantManager,
@@ -54,6 +60,10 @@ public abstract class PrTransactionHandler extends BaseTransactionHandler<PrHead
         this.prTransactionCustomRepo = prTransactionCustomRepo;
     }
 
+    @Override
+    protected BusinessHandler<PrHeaderDTO, PrTransactionDTO> getBusinessHandler() {
+        return getBusiness();
+    }
 
     @Override
     public List<String> getTypes() {

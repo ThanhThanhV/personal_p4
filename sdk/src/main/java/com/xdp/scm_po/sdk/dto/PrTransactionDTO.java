@@ -71,8 +71,9 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         return baseAmount.multiply(BigDecimal.valueOf(rate));
     }
 
-    public PrTransactionDTO(Long id, String code, Long prHeaderId, Long siteId, Long warehouseId, Long itemId, String itemName,
-                            String unit, String unitBase, Double unitCost, Double quantity, Double poQuantityReceived,
+    public PrTransactionDTO(Long id, String code, Long prHeaderId, Long siteId, Long warehouseId,
+                            Long itemId, String itemCode, String itemName, String unit, String unitBase,
+                            Double unitCost, Double quantity, Double poQuantityReceived,
                             BigDecimal totalAmount, BigDecimal baseAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -82,6 +83,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.siteId = siteId;
         this.warehouseId = warehouseId;
         this.itemId = itemId;
+        this.itemCode = itemCode;
         this.itemName = itemName;
         this.unit = unit;
         this.unitBase = unitBase;
@@ -107,6 +109,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
                 .itemId(dto.getItemId())
+                .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
                 .unitBase(dto.getUnitBase())
                 .unit(dto.getUnit())
@@ -126,6 +129,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
         this.setItemId(dto.getItemId());
+        this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
         this.setUnitBase(dto.getUnitBase());
         this.setUnit(dto.getUnit());
