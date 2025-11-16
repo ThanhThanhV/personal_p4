@@ -11,14 +11,12 @@ import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
-import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.po.utils.ApplicationConstants.*;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.InvTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
@@ -86,8 +84,9 @@ public class PrTransactionService {
         return prTransactionRepo.saveAll(entities);
     }
 
-    public InfoResponse processSaveV2(RequestContext context, Long headerId,
-                                      TransactionRequest<InvTransactionDTO> request
+    public InfoResponse processSaveV2(
+            RequestContext context, Long headerId,
+            TransactionRequest<PrTransactionDTO> request
     ) {
         PrHeaderDTO prHeaderDTO = prHeaderService.getById(context, headerId);
 
@@ -97,7 +96,7 @@ public class PrTransactionService {
         }
 
         // Xu ly luu du lieu
-        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PR.getValue(), headerId, request);
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PR.getValue(), prHeaderDTO, request);
 
         InfoResponse response = InfoResponse.builder().build();
         if (ObjectUtils.isNotEmpty(infoMessages)) {

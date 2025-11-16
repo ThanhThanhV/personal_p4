@@ -11,6 +11,8 @@ import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.response.RefTransactionResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
@@ -19,7 +21,15 @@ import java.util.Optional;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
-public abstract class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, PrTransactionDTO> {
+@Component
+public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, PrTransactionDTO> {
+
+    private final PrTransactionHandler handler;
+
+    @Autowired
+    public PrTransactionBusiness(PrTransactionHandler handler) {
+        this.handler = handler;
+    }
 
     @Override
     protected void processRecord(
