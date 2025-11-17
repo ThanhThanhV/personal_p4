@@ -194,7 +194,7 @@ public class GrTransactionController {
         }
     }
 
-    @GetMapping("/header/{grHeaderCode}")
+    @GetMapping("/header-code/{grHeaderCode}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByHeaderCode(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,

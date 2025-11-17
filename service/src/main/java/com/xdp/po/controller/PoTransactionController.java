@@ -131,7 +131,7 @@ public class PoTransactionController {
         }
     }
 
-    @GetMapping("/header/{poHeaderCode}")
+    @GetMapping("/header-code/{poHeaderCode}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByHeaderCode(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
