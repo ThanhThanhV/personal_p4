@@ -1,6 +1,7 @@
 package com.xdp.scm_po.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.persistence.Column;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
@@ -71,6 +72,9 @@ public class PrHeaderDTO extends XDPBaseDTO {
     // Ngay co hang
     Date promiseDate;
 
+    // Ky han thanh toan (Lay tu Category Ky han thanh toan)
+    String paymentTerm;
+
     // Trang thai yeu cau
     String requestStatus;
 
@@ -87,7 +91,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     public PrHeaderDTO(Long id, String code, String name, String type, String currency, Double exchangeRate, Double exchangeType,
                        String referType, String referNo, Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount,
-                       Date requestDate, String requester, Long orgId, Long empId, Date promiseDate,
+                       Date requestDate, String requester, Long orgId, Long empId, Date promiseDate, String paymentTerm,
                        String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
                        String updateBy, Long version, Integer status) {
@@ -108,6 +112,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.orgId = orgId;
         this.empId = empId;
         this.promiseDate = promiseDate;
+        this.paymentTerm = paymentTerm;
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
         this.state = state;
@@ -116,8 +121,8 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     public PrHeaderDTO(Long id, String code, String name, String type, String currency, Double exchangeRate, Double exchangeType,
                        String referType, String referNo, Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount,
-                       Date requestDate, String requester, Long orgId, Long empId, Date promiseDate, Map<String, Object> description,
-                       String responsibleId, Long processInstanceId, String state,
+                       Date requestDate, String requester, Long orgId, Long empId, Date promiseDate, String paymentTerm,
+                       Map<String, Object> description, String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
                        String updateBy, Long version, Integer status) {
         this.id = id;
@@ -137,6 +142,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.orgId = orgId;
         this.empId = empId;
         this.promiseDate = promiseDate;
+        this.paymentTerm = paymentTerm;
         this.description = description;
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
