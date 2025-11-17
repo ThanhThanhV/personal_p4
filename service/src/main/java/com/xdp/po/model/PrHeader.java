@@ -3,9 +3,9 @@ package com.xdp.po.model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
@@ -95,6 +95,9 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay co hang
     Date promiseDate;
 
+    // Ky han thanh toan (Lay tu Category Ky han thanh toan)
+    String paymentTerm;
+
     // Trang thai yeu cau
     String requestStatus;
 
@@ -132,6 +135,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .orgId(dto.getOrgId())
                 .empId(dto.getEmpId())
                 .promiseDate(dto.getPromiseDate())
+                .paymentTerm(dto.getPaymentTerm())
                 .requestStatus(dto.getRequestStatus())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
@@ -165,6 +169,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setOrgId(dto.getOrgId());
         this.setEmpId(dto.getEmpId());
         this.setPromiseDate(dto.getPromiseDate());
+        this.setPaymentTerm(dto.getPaymentTerm());
         this.setRequestStatus(dto.getRequestStatus());
         this.setDescription(dto.getDescription());
 
