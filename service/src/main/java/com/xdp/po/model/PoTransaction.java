@@ -72,6 +72,9 @@ public class PoTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Long itemId;
 
+    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    String itemCode;
+
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
 
@@ -138,6 +141,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
                 .itemId(dto.getItemId())
+                .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
@@ -172,6 +176,7 @@ public class PoTransaction extends PersistableEntity<Long> {
         // this.setPrHeaderId(dto.getPrHeaderId());
         // this.setPrTransactionId(dto.getPrTransactionId());
         this.setItemId(dto.getItemId());
+        this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());

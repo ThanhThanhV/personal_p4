@@ -1,10 +1,11 @@
 package com.xdp.po.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.search.PoTransactionSearch;
+import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.*;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.support.SupportService;
@@ -22,6 +23,7 @@ import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,7 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.xdp.po.utils.ApplicationConstants.STATUS_NEW;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
@@ -56,6 +59,8 @@ public class PoTransactionService {
     final PrHeaderService prHeaderService;
     final PrTransactionService prTransactionService;
     final PoHeaderService poHeaderService;
+
+    final TransactionProcessor transactionProcessor;
 
     final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
@@ -82,6 +87,29 @@ public class PoTransactionService {
         processBindData(context, list);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
+    }
+
+    public InfoResponse processSaveV2(
+            RequestContext context, Long headerId,
+            TransactionRequest<PoTransactionDTO> request
+    ) {
+        PoHeaderDTO poHeaderDTO = poHeaderService.getById(context, headerId);
+
+        // Chi xoa duoc khi PO Header o trang thai MOI
+        if (!Objects.equals(poHeaderDTO.getStatus(), STATUS_NEW)) {
+            return InfoResponse.builder().error(false).build();
+        }
+
+        // Xu ly luu du lieu
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, ApplicationConstants.BusinessType.PO.getValue(), poHeaderDTO, request);
+
+        InfoResponse response = InfoResponse.builder().build();
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+        }
+
+        return response;
     }
 
     @Transactional

@@ -113,7 +113,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
     public PoTransactionDTO(Long id, String code, Long poHeaderId, String poHeaderCode,
                             String prCode, Long prHeaderId, Long prTransactionId, String prTransactionCode,
-                            Long refId, String refCode, String refHeaderCode, Long itemId, String itemName, Long siteId,
+                            Long refId, String refCode, String refHeaderCode, Long itemId, String itemCode, String itemName, Long siteId,
                             Long warehouseId, String unit, Double quantity, Double grQuantityReceived, BigDecimal unitCost,
                             String taxType, double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
                             BigDecimal totalAmount, String description, Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -130,6 +130,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
         this.itemId = itemId;
+        this.itemCode = itemCode;
         this.itemName = itemName;
         this.siteId = siteId;
         this.warehouseId = warehouseId;
@@ -159,10 +160,6 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .poHeaderId(poHeaderId)
-                .prCode(dto.getPrCode())
-                .prHeaderId(dto.getPrHeaderId())
-                .prTransactionId(dto.getPrTransactionId())
-                .prTransactionCode(dto.getPrTransactionCode())
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
