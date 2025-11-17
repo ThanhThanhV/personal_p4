@@ -538,6 +538,8 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
         list.forEach(dto -> {
             if (hasRef) {
+                // Bind du lieu cho FE do phai tu gan lai
+                dto.setRefHeaderCode(dto.getPoHeaderCode());
                 dto.setRefCode(dto.getCode());
                 dto.setRefId(dto.getId());
             }
