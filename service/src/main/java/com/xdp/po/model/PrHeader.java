@@ -98,6 +98,9 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ky han thanh toan (Lay tu Category Ky han thanh toan)
     String paymentTerm;
 
+    // Ky han thanh toan (Ngay)
+    Double paymentTermDay;
+
     // Trang thai yeu cau
     String requestStatus;
 
@@ -136,6 +139,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .empId(dto.getEmpId())
                 .promiseDate(dto.getPromiseDate())
                 .paymentTerm(dto.getPaymentTerm())
+                .paymentTermDay(dto.getPaymentTermDay())
                 .requestStatus(dto.getRequestStatus())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
@@ -170,6 +174,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setEmpId(dto.getEmpId());
         this.setPromiseDate(dto.getPromiseDate());
         this.setPaymentTerm(dto.getPaymentTerm());
+        this.setPaymentTermDay(dto.getPaymentTermDay());
         this.setRequestStatus(dto.getRequestStatus());
         this.setDescription(dto.getDescription());
 
