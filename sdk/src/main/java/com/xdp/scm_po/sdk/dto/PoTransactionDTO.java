@@ -38,18 +38,6 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // Ngay dat hang
     Date poHeaderOrderDate;
 
-    // Ma yeu cau mua hang
-    String prCode;
-
-    // ID yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
-    Long prHeaderId;
-
-    // ID chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_transaction)
-    Long prTransactionId;
-
-    // Ma chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_transaction)
-    String prTransactionCode;
-
     // ID tham chieu Giao dich
     Long refId;
 
@@ -112,7 +100,6 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     List<InfoExchangeDTO> infoExchanges;
 
     public PoTransactionDTO(Long id, String code, Long poHeaderId, String poHeaderCode,
-                            String prCode, Long prHeaderId, Long prTransactionId, String prTransactionCode,
                             Long refId, String refCode, String refHeaderCode, Long itemId, String itemCode, String itemName, Long siteId,
                             Long warehouseId, String unit, Double quantity, Double grQuantityReceived, BigDecimal unitCost,
                             String taxType, double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
@@ -122,10 +109,6 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.code = code;
         this.poHeaderId = poHeaderId;
         this.poHeaderCode = poHeaderCode;
-        this.prCode = prCode;
-        this.prHeaderId = prHeaderId;
-        this.prTransactionId = prTransactionId;
-        this.prTransactionCode = prTransactionCode;
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
@@ -194,6 +177,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
                 .build();
 
+        this.setRefId(dto.getRefId());
+        this.setRefCode(dto.getRefCode());
+        this.setRefHeaderCode(dto.getRefHeaderCode());
         this.setItemId(dto.getItemId());
         this.setItemName(dto.getItemName());
         this.setSiteId(dto.getSiteId());

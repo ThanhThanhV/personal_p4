@@ -112,8 +112,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     }
 
     @Transactional(readOnly = true)
-    public Optional<PrHeader> findByCode(RequestContext context, String code) {
-        return prHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), code);
+    public PrHeader findByCode(RequestContext context, String code) {
+        return prHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, code));
     }
 
     @Transactional(readOnly = true)

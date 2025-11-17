@@ -47,7 +47,11 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
 
     public void updateAmount(Connection connection, RequestContext context, PoHeaderDTO record) {
         updateFields(connection, context, record,
-                Map.of("total_amount", record.getTotalAmount()));
+                Map.of(
+                        "total_amount", record.getTotalAmount(),
+                        "base_amount", record.getBaseAmount()
+                )
+        );
     }
 
     public void updateStatus(Connection connection, RequestContext context, PoHeaderDTO record) {

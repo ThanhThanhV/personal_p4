@@ -49,20 +49,31 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             record.setId(newId);
         }
 
-        PrHeaderDTO prHeaderDTO = refResponse.getPrHeaderDTOMap().get(record.getRefHeaderCode());
-        if (ObjectUtils.isEmpty(prHeaderDTO)) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "prHeader",
-                    ApplicationConstants.ValidationCode.pr_header_not_found
-            );
+        String refHeaderCode = record.getRefHeaderCode();
+        if (ObjectUtils.isNotEmpty(refHeaderCode)) {
+            PrHeaderDTO prHeaderDTO = refResponse.getPrHeaderDTOMap().get(refHeaderCode);
+            if (ObjectUtils.isEmpty(prHeaderDTO)) {
+                handleInfoMessages(
+                        showError, infoMessages, id, "prHeader",
+                        ApplicationConstants.ValidationCode.pr_header_not_found
+                );
+                return;
+            }
+            record.setOrgId(prHeaderDTO.getOrgId());
         }
 
-        PrTransactionDTO prTransactionDTO = refResponse.getPrTransactionDTOMap().getOrDefault(record.getRefId(), new PrTransactionDTO());
-        if (ObjectUtils.isEmpty(prTransactionDTO.getId())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "prTransaction",
-                    ApplicationConstants.ValidationCode.pr_transaction_not_found
-            );
+        Long refId = record.getRefId();
+        if (ObjectUtils.isNotEmpty(refId)) {
+            PrTransactionDTO prTransactionDTO = refResponse.getPrTransactionDTOMap().getOrDefault(refId, new PrTransactionDTO());
+            if (ObjectUtils.isEmpty(prTransactionDTO.getId())) {
+                handleInfoMessages(
+                        showError, infoMessages, id, "prTransaction",
+                        ApplicationConstants.ValidationCode.pr_transaction_not_found
+                );
+                return;
+            }
+            record.setRefId(refId);
+            record.setRefCode(prTransactionDTO.getCode());
         }
 
         ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemId(), new ItemDTO());
@@ -76,9 +87,6 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
         PoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
         if (ObjectUtils.isEmpty(transaction)) {
             record.setCode("PO_TRANS_" + record.getId());
-            record.setRefId(prTransactionDTO.getId());
-            record.setRefCode(prTransactionDTO.getRefCode());
-            record.setOrgId(prHeaderDTO.getOrgId());
             transaction = PoTransactionDTO.create(context, poHeaderDTO.getId(), record);
         } else {
             transaction.update(context, record);

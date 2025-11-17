@@ -27,7 +27,8 @@ import java.util.Optional;
                 @Index(name = "po_transaction_idx_status", columnList = "companyId, status"),
                 @Index(name = "po_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
                 @Index(name = "po_transaction_idx_po_header", columnList = "companyId, poHeaderId"),
-                @Index(name = "po_transaction_idx_pr_header", columnList = "companyId, prHeaderId, prTransactionId"),
+                @Index(name = "po_transaction_idx_ref_id", columnList = "companyId, refId"),
+                @Index(name = "po_transaction_idx_ref_header_code", columnList = "companyId, refHeaderCode"),
         }
 )
 @IdClass(Identity.class)
@@ -46,18 +47,6 @@ public class PoTransaction extends PersistableEntity<Long> {
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
     @Column(nullable = false)
     Long poHeaderId;
-
-    // Ma yeu cau mua hang
-    String prCode;
-
-    // ID yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
-    Long prHeaderId;
-
-    // ID chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_transaction)
-    Long prTransactionId;
-
-    // Ma chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_transaction)
-    String prTransactionCode;
 
     // ID tham chieu Giao dich
     Long refId;
@@ -133,10 +122,6 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .poHeaderId(poHeaderId)
-                .prCode(dto.getPrCode())
-                .prHeaderId(dto.getPrHeaderId())
-                .prTransactionId(dto.getPrTransactionId())
-                .prTransactionCode(dto.getPrTransactionCode())
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
@@ -172,9 +157,6 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
                 .build();
 
-        // this.setPrCode(dto.getPrCode());
-        // this.setPrHeaderId(dto.getPrHeaderId());
-        // this.setPrTransactionId(dto.getPrTransactionId());
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
