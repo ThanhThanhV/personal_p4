@@ -1,9 +1,9 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.AmountTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
@@ -58,6 +58,15 @@ public class PoTransaction extends PersistableEntity<Long> {
 
     // Ma chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_transaction)
     String prTransactionCode;
+
+    // ID tham chieu Giao dich
+    Long refId;
+
+    // Ma tham chieu Giao dich
+    String refCode;
+
+    // Ma tham chieu cua Phieu
+    String refHeaderCode;
 
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     @Column(nullable = false)
@@ -125,6 +134,9 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .prHeaderId(dto.getPrHeaderId())
                 .prTransactionId(dto.getPrTransactionId())
                 .prTransactionCode(dto.getPrTransactionCode())
+                .refId(dto.getRefId())
+                .refCode(dto.getRefCode())
+                .refHeaderCode(dto.getRefHeaderCode())
                 .itemId(dto.getItemId())
                 .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())
@@ -156,8 +168,8 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
                 .build();
 
-        this.setPrCode(dto.getPrCode());
-        this.setPrHeaderId(dto.getPrHeaderId());
+        // this.setPrCode(dto.getPrCode());
+        // this.setPrHeaderId(dto.getPrHeaderId());
         // this.setPrTransactionId(dto.getPrTransactionId());
         this.setItemId(dto.getItemId());
         this.setItemName(dto.getItemName());

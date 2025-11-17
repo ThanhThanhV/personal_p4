@@ -105,11 +105,14 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
 
     @Transactional(readOnly = true)
     public List<GrHeaderDTO> getListBy(RequestContext context, GrHeaderSearch search) {
+        Set<String> grHeaderCodes = ObjectUtils.isEmpty(search.getGrHeaderCodes()) ? Set.of("#") : search.getGrHeaderCodes();
+        Set<String> poHeaderCodes = ObjectUtils.isEmpty(search.getPoHeaderCodes()) ? Set.of("#") : search.getPoHeaderCodes();
+
         List<GrTransactionDTO> list = grTransactionRepo.getListBy(
                 context.getCompanyId(),
                 search.getSupplier(),
-                search.getGrHeaderCodes(),
-                search.getPoHeaderCodes(),
+                grHeaderCodes,
+                poHeaderCodes,
                 search.getFromDocumentDate(),
                 search.getToDocumentDate(),
                 search.isRemainingStock(),
@@ -121,18 +124,26 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
         }
 
         // Gom nhom theo grHeaderCode
-        Map<String, List<GrTransactionDTO>> grouped = list
+        Map<Long, List<GrTransactionDTO>> grouped = list
                 .stream()
-                .collect(Collectors.groupingBy(GrTransactionDTO::getGrHeaderCode, LinkedHashMap::new, Collectors.toList()));
+                .collect(Collectors.groupingBy(GrTransactionDTO::getGrHeaderId, LinkedHashMap::new, Collectors.toList()));
+
+        return grHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
+                .peek(header -> {
+                    List<GrTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                    header.setTransactions(transactions);
+                    header.setSupplier(search.getSupplier());
+                })
+                .toList();
 
         // Map sang GrHeaderDTO
-        return grouped.values()
+        /*return grouped.values()
                 .stream()
                 .map(transactions -> {
                     GrTransactionDTO first = transactions.getFirst();
                     return new GrHeaderDTO(first, search.getSupplier(), transactions);
                 })
-                .toList();
+                .toList();*/
     }
 
     @Transactional

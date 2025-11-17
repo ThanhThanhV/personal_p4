@@ -1,5 +1,9 @@
 package com.xdp.scm_po.sdk.dto;
 
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.md.sdk.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -8,6 +12,7 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 @Setter
 @Getter
@@ -16,7 +21,9 @@ import java.util.List;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Hang hoa trong Chi tiet don dat hang
-public class PoTransactionDTO extends XDPBaseDTO {
+public class PoTransactionDTO extends BaseTransactionDTO {
+
+    Long id;
 
     Long checkId;
 
@@ -42,6 +49,15 @@ public class PoTransactionDTO extends XDPBaseDTO {
 
     // Ma chi tiet yeu cau mua hang (Lay tu Chi tiet Yeu cau mua hang trong po_service.pr_transaction)
     String prTransactionCode;
+
+    // ID tham chieu Giao dich
+    Long refId;
+
+    // Ma tham chieu Giao dich
+    String refCode;
+
+    // Ma tham chieu cua Phieu
+    String refHeaderCode;
 
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
@@ -95,8 +111,9 @@ public class PoTransactionDTO extends XDPBaseDTO {
 
     List<InfoExchangeDTO> infoExchanges;
 
-    public PoTransactionDTO(Long id, String code, Long poHeaderId, String poHeaderCode, String prCode, Long prHeaderId,
-                            Long prTransactionId, String prTransactionCode, Long itemId, String itemName, Long siteId,
+    public PoTransactionDTO(Long id, String code, Long poHeaderId, String poHeaderCode,
+                            String prCode, Long prHeaderId, Long prTransactionId, String prTransactionCode,
+                            Long refId, String refCode, String refHeaderCode, Long itemId, String itemName, Long siteId,
                             Long warehouseId, String unit, Double quantity, Double grQuantityReceived, BigDecimal unitCost,
                             String taxType, double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
                             BigDecimal totalAmount, String description, Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -109,6 +126,9 @@ public class PoTransactionDTO extends XDPBaseDTO {
         this.prHeaderId = prHeaderId;
         this.prTransactionId = prTransactionId;
         this.prTransactionCode = prTransactionCode;
+        this.refId = refId;
+        this.refCode = refCode;
+        this.refHeaderCode = refHeaderCode;
         this.itemId = itemId;
         this.itemName = itemName;
         this.siteId = siteId;
@@ -125,6 +145,76 @@ public class PoTransactionDTO extends XDPBaseDTO {
         this.totalAmount = totalAmount;
         this.description = description;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public static PoTransactionDTO create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
+        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
+                .unitCost(dto.getUnitCost())
+                .quantity(BigDecimal.valueOf(dto.getQuantity()))
+                .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
+                .build();
+
+        Long id = SnowflakeId.getInstance().nextId();
+        return PoTransactionDTO.builder()
+                .id(id)
+                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .poHeaderId(poHeaderId)
+                .prCode(dto.getPrCode())
+                .prHeaderId(dto.getPrHeaderId())
+                .prTransactionId(dto.getPrTransactionId())
+                .prTransactionCode(dto.getPrTransactionCode())
+                .refId(dto.getRefId())
+                .refCode(dto.getRefCode())
+                .refHeaderCode(dto.getRefHeaderCode())
+                .itemId(dto.getItemId())
+                .itemName(dto.getItemName())
+                .siteId(dto.getSiteId())
+                .warehouseId(dto.getWarehouseId())
+                .orgId(dto.getOrgId())
+                .unit(dto.getUnit())
+                .quantity(dto.getQuantity())
+                .grQuantityReceived(dto.getGrQuantityReceived())
+                .unitCost(dto.getUnitCost())
+                .taxType(dto.getTaxType())
+                .taxRate(dto.getTaxRate())
+                .taxAmount(amountTransactionDTO.getTaxAmount())
+                .totalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax())
+                .totalAmount(amountTransactionDTO.getTotalAmount())
+                .description(dto.getDescription())
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.ENTITY_ACTIVE)
+                .build();
+    }
+
+    public void update(RequestContext context, PoTransactionDTO dto) {
+        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
+                .unitCost(dto.getUnitCost())
+                .quantity(BigDecimal.valueOf(dto.getQuantity()))
+                .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
+                .build();
+
+        this.setItemId(dto.getItemId());
+        this.setItemName(dto.getItemName());
+        this.setSiteId(dto.getSiteId());
+        this.setWarehouseId(dto.getWarehouseId());
+        this.setOrgId(dto.getOrgId());
+        this.setUnit(dto.getUnit());
+        this.setQuantity(dto.getQuantity());
+        this.setUnitCost(dto.getUnitCost());
+        this.setTaxType(dto.getTaxType());
+        this.setTaxRate(dto.getTaxRate());
+        this.setTaxAmount(amountTransactionDTO.getTaxAmount());
+        this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
+        this.setTotalAmount(amountTransactionDTO.getTotalAmount());
+        this.setDescription(dto.getDescription());
+
+        // Audit
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
     }
 
 }

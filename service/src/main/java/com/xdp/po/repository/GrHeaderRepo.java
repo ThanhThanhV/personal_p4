@@ -132,6 +132,28 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     );
 
     @Query("""
+            SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
+                grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType,
+                grh.transCode, grh.transType, grh.transDate, grh.period,
+                grh.transaction, grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate,
+                grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
+                grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
+                grh.updateBy, grh.version, grh.status
+            )
+            FROM GrHeader grh
+            JOIN GrTransaction grt ON grt.grHeaderId = grh.id
+            WHERE grh.companyId = :cid
+              AND (grh.id IN :ids)
+              AND (-1 = :status OR grh.status = :status)
+            """)
+    Stream<GrHeaderDTO> getByIds(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids,
+            @Param("status") Integer status
+    );
+
+    @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
                 grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period,
