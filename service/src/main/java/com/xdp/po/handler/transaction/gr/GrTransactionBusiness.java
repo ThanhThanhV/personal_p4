@@ -53,7 +53,7 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
         PoHeaderDTO poHeaderDTO = refResponse.getPoHeaderDTOMap().get(refHeaderCode);
         if (ObjectUtils.isEmpty(poHeaderDTO)) {
             handleInfoMessages(
-                    showError, infoMessages, id, "poHeader",
+                    showError, infoMessages, record.getCheckId(), "poHeader",
                     ApplicationConstants.ValidationCode.po_header_not_found
             );
             return;
@@ -63,7 +63,7 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
         PoTransactionDTO poTransactionDTO = refResponse.getPoTransactionDTOMap().getOrDefault(refId, new PoTransactionDTO());
         if (ObjectUtils.isEmpty(poTransactionDTO.getId())) {
             handleInfoMessages(
-                    showError, infoMessages, id, "prTransaction",
+                    showError, infoMessages, record.getCheckId(), "prTransaction",
                     ApplicationConstants.ValidationCode.pr_transaction_not_found
             );
             return;
@@ -87,8 +87,46 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
             transaction.update(context, record);
         }
 
+        validateConfirm(showError, infoMessages, record.getCheckId(), record);
+
         // Cap nhap du lieu giao dich
         refResponse.getTransactionDTOMap().put(transaction.getId(), transaction);
+    }
+
+    private void validateConfirm(
+            boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
+            Long id, GrTransactionDTO record
+    ) {
+        if (ObjectUtils.isEmpty(record.getItemId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "item",
+                    ApplicationConstants.ValidationCode.gr_transaction_not_blank_item_id
+            );
+        }
+        if (ObjectUtils.isEmpty(record.getSiteId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "site",
+                    ApplicationConstants.ValidationCode.gr_transaction_not_blank_site_id
+            );
+        }
+        if (ObjectUtils.isEmpty(record.getWarehouseId())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "warehouse",
+                    ApplicationConstants.ValidationCode.gr_transaction_not_blank_warehouse_id
+            );
+        }
+        if (ObjectUtils.isEmpty(record.getUnit())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "unit",
+                    ApplicationConstants.ValidationCode.gr_transaction_not_blank_unit
+            );
+        }
+        if (ObjectUtils.isEmpty(record.getQuantity())) {
+            handleInfoMessages(
+                    showError, infoMessages, id, "quantity",
+                    ApplicationConstants.ValidationCode.gr_transaction_not_blank_quantity
+            );
+        }
     }
 
 }
