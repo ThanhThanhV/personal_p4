@@ -36,11 +36,11 @@ public class PoTransactionCustomRepo implements XDPBaseSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(27, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(28, "?") + ")";
         sql.append("INSERT INTO {db_schema}.po_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, po_header_id, ref_id, ref_code, ref_header_code, \n");
-        sql.append("item_id, item_name, site_id, warehouse_id, org_id, unit, quantity, unit_cost, \n");
+        sql.append("item_id, item_code, item_name, site_id, warehouse_id, org_id, unit, quantity, unit_cost, \n");
         sql.append("tax_type, tax_rate, tax_amount, total_amount_after_tax, total_amount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
@@ -52,7 +52,7 @@ public class PoTransactionCustomRepo implements XDPBaseSqlProvider {
         String sql = """
                 UPDATE {db_schema}.po_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_id = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, \s
+                item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, \s
                 unit = ?, quantity = ?, unit_cost = ?, tax_type = ?, tax_rate = ?, tax_amount = ?, \s
                 total_amount_after_tax = ?, total_amount = ?, description = ? \s
                 WHERE company_id = ? AND id = ? \s
@@ -133,19 +133,20 @@ public class PoTransactionCustomRepo implements XDPBaseSqlProvider {
         preparedStatement.setObject(12, dto.getRefCode());
         preparedStatement.setObject(13, dto.getRefHeaderCode());
         preparedStatement.setObject(14, dto.getItemId());
-        preparedStatement.setObject(15, dto.getItemName());
-        preparedStatement.setObject(16, dto.getSiteId());
-        preparedStatement.setObject(17, dto.getWarehouseId());
-        preparedStatement.setObject(18, dto.getOrgId());
-        preparedStatement.setObject(19, dto.getUnit());
-        preparedStatement.setObject(20, dto.getQuantity());
-        preparedStatement.setObject(21, dto.getUnitCost());
-        preparedStatement.setObject(22, dto.getTaxType());
-        preparedStatement.setObject(23, dto.getTaxRate());
-        preparedStatement.setObject(24, dto.getTaxAmount());
-        preparedStatement.setObject(25, dto.getTotalAmountAfterTax());
-        preparedStatement.setObject(26, dto.getTotalAmount());
-        preparedStatement.setObject(27, dto.getDescription());
+        preparedStatement.setObject(15, dto.getItemCode());
+        preparedStatement.setObject(16, dto.getItemName());
+        preparedStatement.setObject(17, dto.getSiteId());
+        preparedStatement.setObject(18, dto.getWarehouseId());
+        preparedStatement.setObject(19, dto.getOrgId());
+        preparedStatement.setObject(20, dto.getUnit());
+        preparedStatement.setObject(21, dto.getQuantity());
+        preparedStatement.setObject(22, dto.getUnitCost());
+        preparedStatement.setObject(23, dto.getTaxType());
+        preparedStatement.setObject(24, dto.getTaxRate());
+        preparedStatement.setObject(25, dto.getTaxAmount());
+        preparedStatement.setObject(26, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(27, dto.getTotalAmount());
+        preparedStatement.setObject(28, dto.getDescription());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, PoTransactionDTO dto) throws SQLException {
@@ -154,21 +155,22 @@ public class PoTransactionCustomRepo implements XDPBaseSqlProvider {
         preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         preparedStatement.setObject(4, dto.getStatus());
         preparedStatement.setObject(5, dto.getItemId());
-        preparedStatement.setObject(6, dto.getItemName());
-        preparedStatement.setObject(7, dto.getSiteId());
-        preparedStatement.setObject(8, dto.getWarehouseId());
-        preparedStatement.setObject(9, dto.getOrgId());
-        preparedStatement.setObject(10, dto.getUnit());
-        preparedStatement.setObject(11, dto.getQuantity());
-        preparedStatement.setObject(12, dto.getUnitCost());
-        preparedStatement.setObject(13, dto.getTaxType());
-        preparedStatement.setObject(14, dto.getTaxRate());
-        preparedStatement.setObject(15, dto.getTaxAmount());
-        preparedStatement.setObject(16, dto.getTotalAmountAfterTax());
-        preparedStatement.setObject(17, dto.getTotalAmount());
-        preparedStatement.setObject(18, dto.getDescription());
-        preparedStatement.setObject(19, context.getCompanyId());
-        preparedStatement.setObject(20, dto.getId());
+        preparedStatement.setObject(6, dto.getItemCode());
+        preparedStatement.setObject(7, dto.getItemName());
+        preparedStatement.setObject(8, dto.getSiteId());
+        preparedStatement.setObject(9, dto.getWarehouseId());
+        preparedStatement.setObject(10, dto.getOrgId());
+        preparedStatement.setObject(11, dto.getUnit());
+        preparedStatement.setObject(12, dto.getQuantity());
+        preparedStatement.setObject(13, dto.getUnitCost());
+        preparedStatement.setObject(14, dto.getTaxType());
+        preparedStatement.setObject(15, dto.getTaxRate());
+        preparedStatement.setObject(16, dto.getTaxAmount());
+        preparedStatement.setObject(17, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(18, dto.getTotalAmount());
+        preparedStatement.setObject(19, dto.getDescription());
+        preparedStatement.setObject(20, context.getCompanyId());
+        preparedStatement.setObject(21, dto.getId());
     }
 
     private void deletePrepared(PreparedStatement ps, RequestContext context, Long id) throws SQLException {
