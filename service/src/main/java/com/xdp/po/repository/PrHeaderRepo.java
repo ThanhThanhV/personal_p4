@@ -38,19 +38,23 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
-            JOIN PrTransaction prt ON prt.prHeaderId = prh.id
+            INNER JOIN PrTransaction prt ON prt.prHeaderId = prh.id
+            LEFT JOIN PoTransaction pot ON pot.refId = prt.id
+            INNER JOIN PoHeader poh ON poh.id = pot.poHeaderId
             WHERE prh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
+              AND ('#' = :supplier OR poh.supplier = :supplier)
               AND (:remainingStock = false OR (prt.quantity - COALESCE(prt.poQuantityReceived, 0) > 0))
               AND (-1 = :status OR prh.status = :status)
             """)
     Stream<PrHeaderDTO> getList(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
+            @Param("supplier") String supplier,
             @Param("status") Integer status,
             @Param("remainingStock") boolean remainingStock
     );

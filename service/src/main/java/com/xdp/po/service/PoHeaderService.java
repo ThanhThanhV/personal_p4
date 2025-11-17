@@ -110,6 +110,7 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
 
         List<PoTransactionDTO> list = poTransactionRepo.getListBy(
                 context.getCompanyId(),
+                search.getSupplier(),
                 prHeaderCodes,
                 poHeaderCodes,
                 search.getFromOrderDate(),

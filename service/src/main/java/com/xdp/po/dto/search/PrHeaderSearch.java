@@ -6,6 +6,7 @@ import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.util.Date;
 
@@ -16,6 +17,9 @@ import java.util.Date;
 @SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PrHeaderSearch extends BasicSearch {
+
+    @Builder.Default
+    String supplier = "#";
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -48,5 +52,9 @@ public class PrHeaderSearch extends BasicSearch {
             timezone = "Asia/Ho_Chi_Minh"
     )
     Date toPromiseDate;
+
+    public void setSupplier(String supplier) {
+        this.supplier = ObjectUtils.isEmpty(supplier) ? "#" : supplier;
+    }
 
 }

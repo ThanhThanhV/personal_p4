@@ -2,7 +2,6 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.model.PoTransaction;
-import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -64,6 +63,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             LEFT JOIN PrTransaction prt ON prt.id = pot.refId
             INNER JOIN PrHeader prh ON prh.id = prt.prHeaderId
             WHERE pot.companyId = :cid
+              AND ('#' = :supplier OR poh.supplier = :supplier)
               AND ('#' IN :prHeaderCodes OR prh.code IN :prHeaderCodes)
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (poh.orderDate >= COALESCE(:fromOrderDate, poh.orderDate))
@@ -73,6 +73,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             """)
     Stream<PoTransactionDTO> getListBy(
             @Param("cid") Long cid,
+            @Param("supplier") String supplier,
             @Param("prHeaderCodes") Set<String> prHeaderCodes,
             @Param("poHeaderCodes") Set<String> poHeaderCodes,
             @Param("fromOrderDate") Date fromOrderDate,

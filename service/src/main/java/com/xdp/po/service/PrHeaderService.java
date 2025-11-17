@@ -55,7 +55,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     @Override
     @Transactional(readOnly = true)
     public List<PrHeaderDTO> getList(RequestContext context, PrHeaderSearch search) {
-        return prHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus(), search.isRemainingStock()).toList();
+        return prHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getSupplier(), search.getStatus(), search.isRemainingStock()).toList();
     }
 
     @Override
