@@ -1,7 +1,6 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PrHeader;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import org.springframework.data.domain.Page;
@@ -108,6 +107,24 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     Stream<PrHeaderDTO> getByIds(
             @Param("cid") Long cid,
             @Param("ids") Set<Long> ids
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+                prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
+                prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
+                prh.updateBy, prh.version, prh.status
+            )
+            FROM PrHeader prh
+            WHERE prh.companyId = :cid
+              AND prh.status = 1
+            """)
+    Page<PrHeaderDTO> search(
+            @Param("cid") Long cid,
+            Pageable pageable
     );
 
     @Query("""
