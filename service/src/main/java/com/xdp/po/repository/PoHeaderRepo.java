@@ -85,7 +85,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoHeaderDTO(
-                poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
                 poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester, poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
@@ -116,7 +116,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
                 poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,
-                poh.totalAmount, poh.baseAmount, poh.requester, poh.orderStatus, poh.responsibleId, poh.processInstanceId,
+                poh.totalAmount, poh.baseAmount, poh.requester, poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
