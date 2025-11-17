@@ -4,6 +4,8 @@ import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
+import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import lombok.*;
@@ -39,6 +41,12 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
 
     @Builder.Default
     Map<Long, PrTransactionDTO> prTransactionDTOMap = new ConcurrentHashMap<>();
+
+    @Builder.Default
+    Map<String, PoHeaderDTO> poHeaderDTOMap = new ConcurrentHashMap<>();
+
+    @Builder.Default
+    Map<Long, PoTransactionDTO> poTransactionDTOMap = new ConcurrentHashMap<>();
 
     @Builder.Default
     Map<Long, H> transactionDTOMap = new ConcurrentHashMap<>();

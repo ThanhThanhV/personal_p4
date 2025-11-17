@@ -5,11 +5,12 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
-import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
-import com.xdp.po.repository.*;
+import com.xdp.po.repository.GrTransactionRepo;
+import com.xdp.po.repository.PoHeaderRepo;
+import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
@@ -22,7 +23,6 @@ import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import lombok.RequiredArgsConstructor;
@@ -50,13 +50,13 @@ public class PoTransactionService {
 
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
-    final PrHeaderRepo prHeaderRepo;
-    final PrTransactionRepo prTransactionRepo;
+    // final PrHeaderRepo prHeaderRepo;
+    // final PrTransactionRepo prTransactionRepo;
     final GrTransactionRepo grTransactionRepo;
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
-    final PrTransactionService prTransactionService;
+    // final PrTransactionService prTransactionService;
     final PoHeaderService poHeaderService;
 
     final TransactionProcessor transactionProcessor;
@@ -438,7 +438,7 @@ public class PoTransactionService {
         poTransactionRepo.saveAll(transactions);
     }
 
-    @Transactional
+    /*@Transactional
     public void restoreData(RequestContext context, Set<Long> grTransactionIds) {
         Map<Long, Double> poTransactionByMap = grTransactionRepo
                 .findByCompanyIdAndIdIn(context.getCompanyId(), grTransactionIds)
@@ -464,9 +464,9 @@ public class PoTransactionService {
                 .collect(Collectors.toList());
 
         poTransactionRepo.saveAll(poTransactions);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public void updateTransactionReceivedQuantity(RequestContext context, GrTransactionDTO dto) {
         updateTransactionReceivedQuantityInternal(
                 context,
@@ -475,9 +475,9 @@ public class PoTransactionService {
                 dto.getQuantity(),
                 true // Cong them (Khi thuc hien them moi hoac cap nhat)
         );
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public void updateTransactionReceivedQuantity(RequestContext context, GrTransaction grTransaction) {
         updateTransactionReceivedQuantityInternal(
                 context,
@@ -486,7 +486,7 @@ public class PoTransactionService {
                 grTransaction.getQuantity(),
                 false // Khong cong them (Khi thuc hien xoa)
         );
-    }
+    }*/
 
     private void updateTransactionReceivedQuantityInternal(RequestContext context,
                                                            Long id,

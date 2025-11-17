@@ -80,6 +80,23 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("status") Integer status
     );
 
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
+                pot.id, pot.code, pot.poHeaderId, poh.code,
+                pot.refId, pot.refCode, pot.refHeaderCode, pot.itemId, pot.itemCode, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.grQuantityReceived,
+                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
+                pot.totalAmount, pot.description,
+                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                pot.updateBy, pot.version, pot.status
+            )
+            FROM PoTransaction pot
+            JOIN PoHeader poh ON pot.poHeaderId = poh.id
+            WHERE pot.companyId = :cid
+              AND (pot.id IN (:ids))
+            """)
+    Stream<PoTransactionDTO> getByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+
     Optional<PoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<PoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);

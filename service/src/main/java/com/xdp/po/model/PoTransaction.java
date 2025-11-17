@@ -28,6 +28,7 @@ import java.util.Optional;
                 @Index(name = "po_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
                 @Index(name = "po_transaction_idx_po_header", columnList = "companyId, poHeaderId"),
                 @Index(name = "po_transaction_idx_ref_id", columnList = "companyId, refId"),
+                @Index(name = "po_transaction_idx_ref_code", columnList = "companyId, refCode"),
                 @Index(name = "po_transaction_idx_ref_header_code", columnList = "companyId, refHeaderCode"),
         }
 )
@@ -62,6 +63,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     Long itemId;
 
     // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Column(length = 30)
     String itemCode;
 
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)

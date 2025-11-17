@@ -52,8 +52,10 @@ public class PrTransaction extends PersistableEntity<Long> {
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     Long warehouseId;
 
+    @Column(nullable = false)
     Long itemId;
 
+    @Column(length = 30)
     String itemCode;
 
     String itemName;

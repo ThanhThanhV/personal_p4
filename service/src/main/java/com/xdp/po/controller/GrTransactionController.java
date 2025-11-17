@@ -73,7 +73,7 @@ public class GrTransactionController {
             @Parameter(description = "Path Variable InvHeaderID") @PathVariable(value = "grHeaderId") Long grHeaderId,
             @Parameter(description = "Payload Request") @Valid @RequestBody TransactionRequest<GrTransactionDTO> request) {
         try {
-            return ResponseUtils.handlerSuccess(grTransactionService.processSave(RequestContext.of(cid, uid), grHeaderId, request));
+            return ResponseUtils.handlerSuccess(grTransactionService.processSaveV2(RequestContext.of(cid, uid), grHeaderId, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

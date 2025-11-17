@@ -4,29 +4,25 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.search.GrTransactionSearch;
+import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
-import com.xdp.po.model.PoHeader;
-import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
-import com.xdp.po.repository.PoHeaderRepo;
-import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemBaseDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.IDTypeRequest;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.scm_inv.sdk.utils.UnitConverter;
+import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -53,13 +49,15 @@ public class GrTransactionService {
 
     final GrHeaderRepo grHeaderRepo;
     final GrTransactionRepo grTransactionRepo;
-    final PoHeaderRepo poHeaderRepo;
-    final PoTransactionRepo poTransactionRepo;
+    // final PoHeaderRepo poHeaderRepo;
+    // final PoTransactionRepo poTransactionRepo;
 
     final SupportService supportService;
     final GrHeaderService grHeaderService;
     final PoHeaderService poHeaderService;
-    final PoTransactionService poTransactionService;
+    // final PoTransactionService poTransactionService;
+
+    final TransactionProcessor transactionProcessor;
 
     final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
@@ -151,7 +149,30 @@ public class GrTransactionService {
         return result;
     }
 
-    @Transactional
+    public InfoResponse processSaveV2(
+            RequestContext context, Long headerId,
+            TransactionRequest<GrTransactionDTO> request
+    ) {
+        GrHeaderDTO grHeaderDTO = grHeaderService.getById(context, headerId);
+
+        // Chi xoa duoc khi PO Header o trang thai MOI
+        if (!Objects.equals(grHeaderDTO.getStatus(), STATUS_NEW)) {
+            return InfoResponse.builder().error(false).build();
+        }
+
+        // Xu ly luu du lieu
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.GR.getValue(), grHeaderDTO, request);
+
+        InfoResponse response = InfoResponse.builder().build();
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+        }
+
+        return response;
+    }
+
+    /*@Transactional
     public InfoResponse processSave(RequestContext context, Long grHeaderId, TransactionRequest<GrTransactionDTO> request) {
         Long cid = context.getCompanyId();
 
@@ -334,12 +355,12 @@ public class GrTransactionService {
                 .collect(Collectors.toMap(PoHeader::getId, header -> header));
 
         // Lay du lieu GrnTransaction theo PoTransactionId de tinh so luong da nhan
-        /*Map<Long, Double> currentQuantityReceivedByMap = grTransactionRepo.sumQuantityReceivedByPoTransactionIds(cid, poTransactionIds)
+        *//*Map<Long, Double> currentQuantityReceivedByMap = grTransactionRepo.sumQuantityReceivedByPoTransactionIds(cid, poTransactionIds)
                 .stream()
                 .collect(Collectors.toMap(
                         row -> (Long) row[0],
                         row -> (Double) row[1]
-                ));*/
+                ));*//*
 
         // Validate & Map du lieu moi (Item, Site, Warehouse)... tu ScmInvService... lam sau
 
@@ -437,7 +458,7 @@ public class GrTransactionService {
             // Cap nhap du lieu giao dich
             existTransactionCodeByMap.put(key, transaction);
 
-            /*// Cap nhat lai so luong da nhan tren PoTransaction
+            *//* Cap nhat lai so luong da nhan tren PoTransaction
             Double currentQuantityReceived = currentQuantityReceivedByMap.getOrDefault(dto.getPoTransactionId(), 0.0) - oldQuantityReceived;
             Double quantityReceived = Optional.ofNullable(dto.getQuantity()).orElse(0.0) + currentQuantityReceived;
             poTransaction.setGrQuantityReceived(quantityReceived);
@@ -447,7 +468,7 @@ public class GrTransactionService {
                         ValidationCode.po_transaction_check_exceed_received_quantity
                 );
             }
-            poTransactions.add(poTransaction);*/
+            poTransactions.add(poTransaction);*//*
         });
 
         if (ObjectUtils.isNotEmpty(infoMessages)) {
@@ -462,9 +483,9 @@ public class GrTransactionService {
         processTotalAmount(processEntities, grHeader);
 
         // Luu du lieu PoTransaction da thuc hien cap nhat so luong nhan
-        /*if (ObjectUtils.isNotEmpty(poTransactions)) {
+        *//*if (ObjectUtils.isNotEmpty(poTransactions)) {
             poTransactionRepo.saveAll(poTransactions);
-        }*/
+        }*//*
 
         grTransactionRepo.saveAll(processEntities);
 
@@ -474,7 +495,7 @@ public class GrTransactionService {
         }
 
         return response;
-    }
+    }*/
 
     @Transactional
     public void updateQuantityInv(RequestContext context, Map<String, Double> updateByMap) {
@@ -500,7 +521,7 @@ public class GrTransactionService {
     @Transactional
     public GrTransaction create(RequestContext context, Long grHeaderId, GrTransactionDTO dto) {
         validate(context, null, dto);
-        poTransactionService.updateTransactionReceivedQuantity(context, dto);
+        // poTransactionService.updateTransactionReceivedQuantity(context, dto);
         GrHeader grHeader = grHeaderService.findById(context, grHeaderId);
         dto.setCode(generateCode(context, grHeader));
         GrTransaction entity = GrTransaction.create(context, grHeader, dto);
@@ -511,7 +532,7 @@ public class GrTransactionService {
     public GrTransaction update(RequestContext context, Long id, GrTransactionDTO dto) {
         GrTransaction entity = getById(context, id);
         validate(context, entity, dto);
-        poTransactionService.updateTransactionReceivedQuantity(context, dto);
+        // poTransactionService.updateTransactionReceivedQuantity(context, dto);
         entity.update(context, dto);
         return grTransactionRepo.save(entity);
     }
@@ -526,7 +547,7 @@ public class GrTransactionService {
             throw new BusinessException(ValidationCode.not_support_state);
         }
 
-        poTransactionService.updateTransactionReceivedQuantity(context, entity);
+        // poTransactionService.updateTransactionReceivedQuantity(context, entity);
 
         grTransactionRepo.delete(entity);
     }
@@ -655,11 +676,11 @@ public class GrTransactionService {
     }
 
     private void validate(RequestContext context, GrTransaction entity, GrTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
+        if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
             throw new BusinessException(ValidationCode.gr_transaction_not_blank_po_header_id);
         } else {
-            PoHeader header = poHeaderService.findById(context, dto.getPoHeaderId());
-            dto.setPoHeaderCode(header.getCode());
+            PoHeaderDTO headerDTO = poHeaderService.getByCode(context, dto.getRefHeaderCode());
+            dto.setRefHeaderCode(headerDTO.getCode());
         }
 
         if (ObjectUtils.isNotEmpty(entity)) {
@@ -675,10 +696,10 @@ public class GrTransactionService {
             if (!Objects.equals(entity.getGrHeaderId(), dto.getGrHeaderId())) {
                 throw new BusinessException(ValidationCode.gr_transaction_not_change_gr_header_id);
             }
-            if (!Objects.equals(entity.getPoHeaderId(), dto.getPoHeaderId())) {
+            if (!Objects.equals(entity.getRefHeaderCode(), dto.getRefHeaderCode())) {
                 throw new BusinessException(ValidationCode.gr_transaction_not_change_po_header_id);
             }
-            if (!Objects.equals(entity.getPoTransactionId(), dto.getPoTransactionId())) {
+            if (!Objects.equals(entity.getRefId(), dto.getRefId())) {
                 throw new BusinessException(ValidationCode.gr_transaction_not_change_po_transaction_id);
             }
         }
