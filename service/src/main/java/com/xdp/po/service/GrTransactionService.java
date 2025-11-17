@@ -9,6 +9,7 @@ import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
+import com.xdp.po.service.base.BaseTransactionService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
@@ -16,7 +17,6 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.request.IDTypeRequest;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
@@ -45,7 +45,7 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class GrTransactionService {
+public class GrTransactionService extends BaseTransactionService<GrTransactionDTO> {
 
     final GrHeaderRepo grHeaderRepo;
     final GrTransactionRepo grTransactionRepo;
@@ -84,69 +84,6 @@ public class GrTransactionService {
         processBindData(context, list, false);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
-    }
-
-    @Transactional(readOnly = true)
-    public List<GrTransactionDTO> getListByForInv(RequestContext context, SiteRequest siteRequest) {
-        if (ObjectUtils.isEmpty(siteRequest)) {
-            throw new BusinessException(ValidationCode.request_required);
-        }
-
-        Set<Long> headerIds = new HashSet<>();
-        Set<Long> transactionIds = new HashSet<>();
-
-        Long siteId = siteRequest.getSiteId();
-        List<IDTypeRequest> requests = siteRequest.getRequests();
-
-        requests.forEach(request -> {
-            if (ObjectUtils.isEmpty(request.getId())) {
-                throw new BusinessException(ValidationCode.gr_transaction_not_blank_id);
-            }
-            if (ObjectUtils.isEmpty(request.getType())) {
-                throw new BusinessException(ValidationCode.gr_transaction_not_blank_type);
-            }
-
-            if ("HEADER".equalsIgnoreCase(request.getType())) {
-                headerIds.add(request.getId());
-            } else if ("TRANSACTION".equalsIgnoreCase(request.getType())) {
-                transactionIds.add(request.getId());
-            }
-        });
-
-        if (headerIds.equals(Set.of(-1L)) && transactionIds.equals(Set.of(-1L))) {
-            return Collections.emptyList();
-        }
-
-        List<GrTransactionDTO> result = new ArrayList<>(grTransactionRepo
-                .getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds)
-                .toList());
-
-        Set<Long> existingIds = result.stream()
-                .map(GrTransactionDTO::getId)
-                .collect(Collectors.toSet());
-
-        if (ObjectUtils.isNotEmpty(existingIds) && ObjectUtils.isNotEmpty(transactionIds)) {
-            // Lay cac transactionIds con thieu
-            Set<Long> missingIds = transactionIds.stream()
-                    .filter(id -> !existingIds.contains(id))
-                    .collect(Collectors.toSet());
-
-            List<GrTransactionDTO> missingDTOs = missingIds.isEmpty()
-                    ? List.of()
-                    : grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, missingIds).toList();
-
-            result.addAll(missingDTOs);
-        } else {
-            List<GrTransactionDTO> filterDTOs = (ObjectUtils.isEmpty(transactionIds))
-                    ? List.of()
-                    : grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds).toList();
-
-            result.addAll(filterDTOs);
-        }
-
-        processBindData(context, result, true);
-
-        return result;
     }
 
     public InfoResponse processSaveV2(
@@ -735,6 +672,28 @@ public class GrTransactionService {
                 EntityType.gr_transaction,
                 Map.of(GenCodeType.GR_HEADER.getValue(), header.getCode())
         );
+    }
+
+    @Override
+    protected List<GrTransactionDTO> listByHeaderIds(Long companyId, Long siteId, Set<Long> headerIds) {
+        return grTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds).toList();
+    }
+
+    @Override
+    protected List<GrTransactionDTO> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds) {
+        return grTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds).toList();
+    }
+
+    @Override
+    protected Long getId(GrTransactionDTO dto) {
+        return dto.getId();
+    }
+
+    @Transactional(readOnly = true)
+    public List<GrTransactionDTO> getListByForInv(RequestContext context, SiteRequest siteRequest) {
+        List<GrTransactionDTO> list = super.getListByBase(context, siteRequest);
+        processBindData(context, list, true);
+        return list;
     }
 
 }
