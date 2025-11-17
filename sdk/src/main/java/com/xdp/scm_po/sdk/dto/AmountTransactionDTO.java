@@ -15,33 +15,39 @@ import java.math.RoundingMode;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class AmountTransactionDTO {
 
-    // Số lượng
+    // So luong
     BigDecimal quantity;
 
-    // Đơn giá
+    // Don gia
     BigDecimal unitCost;
 
-    // Loại thuế (VD: VAT, IMPORT...)
+    // Loai thue (VD: VAT, IMPORT...)
     String taxType;
 
-    // Tỷ lệ thuế (%)
+    // Ty le thue (%)
     @Builder.Default
-    BigDecimal taxRate = BigDecimal.valueOf(0.10); // Mặc định 10%
+    BigDecimal taxRate = BigDecimal.valueOf(0.10); // Mac dinh 10%
 
-    // Thành tiền = đơn giá * số lượng
+    // Thanh tien = Don gia * So luong
     public BigDecimal getTotalAmount() {
         BigDecimal qty = quantity != null ? quantity : BigDecimal.ZERO;
         BigDecimal cost = unitCost != null ? unitCost : BigDecimal.ZERO;
         return cost.multiply(qty).setScale(2, RoundingMode.HALF_UP);
     }
 
-    // Tiền thuế = tổng * thuế suất
+    // Tien thue = Tong tien * Thue suat
     public BigDecimal getTaxAmount() {
         BigDecimal rate = taxRate != null ? taxRate : BigDecimal.ZERO;
-        return getTotalAmount().multiply(rate).setScale(2, RoundingMode.HALF_UP);
+
+        // taxRate la %, VD: 10 -> 10%
+        BigDecimal decimalRate = rate.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+
+        return getTotalAmount()
+                .multiply(decimalRate)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
-    // Tổng sau thuế = tổng + thuế
+    // Tong sau thue = Tong tien + Tien thue
     public BigDecimal getTotalAmountAfterTax() {
         return getTotalAmount().add(getTaxAmount()).setScale(2, RoundingMode.HALF_UP);
     }

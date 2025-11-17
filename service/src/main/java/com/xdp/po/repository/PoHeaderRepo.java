@@ -3,7 +3,6 @@ package com.xdp.po.repository;
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.model.PoHeader;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -163,6 +162,23 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     Optional<PoHeaderDTO> getByCode(
             @Param("cid") Long cid,
             @Param("code") String code
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoHeaderDTO(
+                poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
+                poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester, poh.orderStatus, poh.responsibleId, poh.processInstanceId,
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+            )
+            FROM PoHeader poh
+            WHERE poh.companyId = :cid
+              AND poh.code IN (:codes)
+            """)
+    Stream<PoHeaderDTO> getByCodes(
+            @Param("cid") Long cid,
+            @Param("codes") Set<String> codes
     );
 
 }

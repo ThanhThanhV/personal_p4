@@ -5,11 +5,13 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
-import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
-import com.xdp.po.repository.*;
+import com.xdp.po.repository.GrTransactionRepo;
+import com.xdp.po.repository.PoHeaderRepo;
+import com.xdp.po.repository.PoTransactionRepo;
+import com.xdp.po.service.base.BaseTransactionService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
@@ -20,9 +22,9 @@ import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import lombok.RequiredArgsConstructor;
@@ -46,17 +48,17 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class PoTransactionService {
+public class PoTransactionService extends BaseTransactionService<PoTransactionDTO> {
 
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
-    final PrHeaderRepo prHeaderRepo;
-    final PrTransactionRepo prTransactionRepo;
+    // final PrHeaderRepo prHeaderRepo;
+    // final PrTransactionRepo prTransactionRepo;
     final GrTransactionRepo grTransactionRepo;
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
-    final PrTransactionService prTransactionService;
+    // final PrTransactionService prTransactionService;
     final PoHeaderService poHeaderService;
 
     final TransactionProcessor transactionProcessor;
@@ -83,7 +85,7 @@ public class PoTransactionService {
             return new PageImpl<>(list, pageable, 0);
         }
 
-        processBindData(context, list);
+        processBindData(context, list, false);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
@@ -438,7 +440,7 @@ public class PoTransactionService {
         poTransactionRepo.saveAll(transactions);
     }
 
-    @Transactional
+    /*@Transactional
     public void restoreData(RequestContext context, Set<Long> grTransactionIds) {
         Map<Long, Double> poTransactionByMap = grTransactionRepo
                 .findByCompanyIdAndIdIn(context.getCompanyId(), grTransactionIds)
@@ -464,9 +466,9 @@ public class PoTransactionService {
                 .collect(Collectors.toList());
 
         poTransactionRepo.saveAll(poTransactions);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public void updateTransactionReceivedQuantity(RequestContext context, GrTransactionDTO dto) {
         updateTransactionReceivedQuantityInternal(
                 context,
@@ -475,9 +477,9 @@ public class PoTransactionService {
                 dto.getQuantity(),
                 true // Cong them (Khi thuc hien them moi hoac cap nhat)
         );
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public void updateTransactionReceivedQuantity(RequestContext context, GrTransaction grTransaction) {
         updateTransactionReceivedQuantityInternal(
                 context,
@@ -486,7 +488,7 @@ public class PoTransactionService {
                 grTransaction.getQuantity(),
                 false // Khong cong them (Khi thuc hien xoa)
         );
-    }
+    }*/
 
     private void updateTransactionReceivedQuantityInternal(RequestContext context,
                                                            Long id,
@@ -527,7 +529,7 @@ public class PoTransactionService {
         poHeaderRepo.save(header);
     }
 
-    private void processBindData(RequestContext context, List<PoTransactionDTO> list) {
+    private void processBindData(RequestContext context, List<PoTransactionDTO> list, boolean hasRef) {
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
@@ -535,6 +537,10 @@ public class PoTransactionService {
         List<Long> itemIds = new ArrayList<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
         list.forEach(dto -> {
+            if (hasRef) {
+                dto.setRefCode(dto.getCode());
+                dto.setRefId(dto.getId());
+            }
             if (ObjectUtils.isNotEmpty(dto.getItemId())) {
                 itemIds.add(dto.getItemId());
             }
@@ -664,6 +670,28 @@ public class PoTransactionService {
                 ApplicationConstants.EntityType.po_transaction,
                 Map.of(ApplicationConstants.GenCodeType.PO_HEADER.getValue(), header.getCode())
         );
+    }
+
+    @Override
+    protected List<PoTransactionDTO> listByHeaderIds(Long companyId, Long siteId, Set<Long> headerIds) {
+        return poTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds).toList();
+    }
+
+    @Override
+    protected List<PoTransactionDTO> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds) {
+        return poTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds).toList();
+    }
+
+    @Override
+    protected Long getId(PoTransactionDTO dto) {
+        return dto.getId();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoTransactionDTO> getListByForGR(RequestContext context, SiteRequest siteRequest) {
+        List<PoTransactionDTO> list = super.getListByBase(context, siteRequest);
+        processBindData(context, list, true);
+        return list;
     }
 
 }

@@ -81,7 +81,8 @@ public class ApplicationConstants extends Constants {
     @Getter
     public enum BusinessType {
         PR("PR"),
-        PO("PO");
+        PO("PO"),
+        GR("GR");
 
         private final String value;
 

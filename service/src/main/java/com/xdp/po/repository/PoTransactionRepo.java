@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.model.PoTransaction;
+import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -80,6 +81,23 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("status") Integer status
     );
 
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
+                pot.id, pot.code, pot.poHeaderId, poh.code,
+                pot.refId, pot.refCode, pot.refHeaderCode, pot.itemId, pot.itemCode, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.grQuantityReceived,
+                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
+                pot.totalAmount, pot.description,
+                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                pot.updateBy, pot.version, pot.status
+            )
+            FROM PoTransaction pot
+            JOIN PoHeader poh ON pot.poHeaderId = poh.id
+            WHERE pot.companyId = :cid
+              AND (pot.id IN (:ids))
+            """)
+    Stream<PoTransactionDTO> getByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+
     Optional<PoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<PoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
@@ -141,6 +159,53 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     Stream<PoTransaction> getPoTransactionByIds(
             @Param("companyId") Long companyId,
             @Param("ids") Set<Long> ids
+    );
+
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
+                pot.id, pot.code, pot.poHeaderId, poh.code,
+                pot.refId, pot.refCode, pot.refHeaderCode, pot.itemId, pot.itemCode, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.grQuantityReceived,
+                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
+                pot.totalAmount, pot.description,
+                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                pot.updateBy, pot.version, pot.status
+            )
+            FROM PoTransaction pot
+            JOIN PoHeader poh ON pot.poHeaderId = poh.id
+            WHERE pot.companyId = :cid
+              AND (-1 = :siteId OR pot.siteId = :siteId)
+              AND (pot.poHeaderId IN :headerIds)
+              AND (pot.status = 1)
+            """)
+    Stream<PoTransactionDTO> getListDataByHeaderIds(
+            @Param("cid") Long cid,
+            @Param("siteId") Long siteId,
+            @Param("headerIds") Set<Long> headerIds
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
+                pot.id, pot.code, pot.poHeaderId, poh.code,
+                pot.refId, pot.refCode, pot.refHeaderCode, pot.itemId, pot.itemCode, pot.itemName,
+                pot.siteId, pot.warehouseId, pot.unit, pot.quantity, pot.grQuantityReceived,
+                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
+                pot.totalAmount, pot.description,
+                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                pot.updateBy, pot.version, pot.status
+            )
+            FROM PoTransaction pot
+            JOIN PoHeader poh ON pot.poHeaderId = poh.id
+            WHERE pot.companyId = :cid
+              AND (-1 = :siteId OR pot.siteId = :siteId)
+              AND (-1 IN :transactionIds OR pot.id IN :transactionIds)
+              AND (pot.status = 1)
+            """)
+    Stream<PoTransactionDTO> getListDataByTransactionIds(
+            @Param("cid") Long cid,
+            @Param("siteId") Long siteId,
+            @Param("transactionIds") Set<Long> transactionIds
     );
 
     @Query("""
