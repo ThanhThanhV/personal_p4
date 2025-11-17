@@ -110,7 +110,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period,
                 grh.transaction, grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate,
-                grh.documentDate, grh.expiredDate, grh.totalAmount,
+                grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
                 grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status

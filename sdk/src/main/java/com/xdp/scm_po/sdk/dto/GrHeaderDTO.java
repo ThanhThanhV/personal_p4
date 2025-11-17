@@ -117,7 +117,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
             Long id, String code, String name, String type, String refCode, String refType,
             String transCode, String transType, Date transDate,
             String period, String transaction, String currency, String exchangeType, Double exchangeRate,
-            Date exchangeEffectDate, Date documentDate, Date expiredDate, BigDecimal totalAmount,
+            Date exchangeEffectDate, Date documentDate, Date expiredDate, BigDecimal totalAmount, Map<String, Object> description,
             String responsibleId, Long processInstanceId, String state,
             Long companyId, Date createDate, String createBy, Date modifiedDate,
             String updateBy, Long version, Integer status
@@ -140,6 +140,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.documentDate = documentDate;
         this.expiredDate = expiredDate;
         this.totalAmount = totalAmount;
+        this.description = description;
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
         this.state = state;
