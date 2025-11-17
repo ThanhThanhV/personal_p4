@@ -155,67 +155,54 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional(readOnly = true)
     public Page<PrHeaderDTO> searchBy(RequestContext context, PrTransactionSearch search, Pageable pageable) {
-        Integer status = ObjectUtils.isEmpty(search.getStatus()) || search.getStatus() == -1
-                ? ApplicationConstants.STATUS_APPROVED
-                : search.getStatus();
-
-        // Lay danh sach giao dich
-        Page<PrTransactionDTO> page = prTransactionRepo.searchBy(
-                context.getCompanyId(),
-                search.getKeyword(),
-                search.getType(),
-                search.getItemId(),
-                search.getSiteId(),
-                search.getFromRequestDate(),
-                search.getToRequestDate(),
-                search.getFromPromiseDate(),
-                search.getToPromiseDate(),
-                status,
-                pageable
-        );
+        Page<PrHeaderDTO> page = prHeaderRepo.search(context.getCompanyId(), pageable);
 
         if (page.isEmpty()) {
             return Page.empty(pageable);
         }
 
-        List<Long> itemIds = new ArrayList<>();
-        Map<Long, List<PrTransactionDTO>> transactionsGroupedByHeader = page.getContent().stream()
-                .peek(dto -> {
-                    Long itemId = dto.getItemId();
-                    if (ObjectUtils.isNotEmpty(itemId)) {
-                        itemIds.add(itemId);
-                    }
-                })
-                .collect(Collectors.groupingBy(PrTransactionDTO::getPrHeaderId));
+        // Gom header
+        Map<Long, PrHeaderDTO> headerMap = page.getContent()
+                .stream()
+                .collect(Collectors.toMap(PrHeaderDTO::getId, Function.identity()));
+
+        // Lay danh sach giao dich
+        List<PrTransactionDTO> allTransactions = prTransactionRepo.getPrTransactionDTOsBy(
+                context.getCompanyId(),
+                headerMap.keySet()
+        ).toList();
 
         // Lay itemIds
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
-        Map<Long, ItemDTO> itemDTOByIdMap = itemDTOs.stream()
+        List<Long> itemIds = allTransactions.stream()
+                .map(PrTransactionDTO::getItemId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        // Lay Item
+        Map<Long, ItemDTO> itemDTOMap = sharedItemAPI
+                .getByIds(context.getCompanyId(), context.getRequester(), itemIds)
+                .stream()
                 .collect(Collectors.toMap(ItemDTO::getId, Function.identity()));
 
         // Gan du lieu Item
-        page.getContent().forEach(dto -> {
-            ItemDTO itemDTO = itemDTOByIdMap.getOrDefault(dto.getItemId(), new ItemDTO());
-            dto.setItemCode(itemDTO.getCode());
-            dto.setItemName(itemDTO.getName());
+        allTransactions.forEach(tr -> {
+            ItemDTO item = itemDTOMap.get(tr.getItemId());
+            if (item != null) {
+                tr.setItemCode(item.getCode());
+                tr.setItemName(item.getName());
+            }
         });
 
-        // Gom header
-        Map<Long, PrHeaderDTO> headerMap = getByIds(context, transactionsGroupedByHeader.keySet())
-                .collect(Collectors.toMap(PrHeaderDTO::getId, Function.identity()));
+        // Group
+        Map<Long, List<PrTransactionDTO>> group = allTransactions.stream()
+                .collect(Collectors.groupingBy(PrTransactionDTO::getPrHeaderId));
 
-        List<PrHeaderDTO> results = transactionsGroupedByHeader.keySet().stream()
-                .map(prHeaderId -> {
-                    PrHeaderDTO header = headerMap.get(prHeaderId);
-                    if (ObjectUtils.isNotEmpty(header)) {
-                        header.setPrTransactionDTOs(transactionsGroupedByHeader.get(prHeaderId));
-                    }
-                    return header;
-                })
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+        List<PrHeaderDTO> results = page.getContent().stream()
+                .peek(header -> header.setPrTransactionDTOs(group.get(header.getId())))
+                .toList();
 
-        return new PageImpl<>(results, pageable, results.size());
+        return new PageImpl<>(results, pageable, page.getTotalElements());
     }
 
     @Transactional
