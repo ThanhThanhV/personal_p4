@@ -106,7 +106,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     Stream<GrHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
+            SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
                 grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period,
                 grh.transaction, grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate,
