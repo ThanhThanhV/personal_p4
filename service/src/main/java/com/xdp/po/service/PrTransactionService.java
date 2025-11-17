@@ -107,7 +107,7 @@ public class PrTransactionService {
         return response;
     }
 
-    @Transactional
+    /*@Transactional
     public InfoResponse processSave(RequestContext context, Long prHeaderId, TransactionRequest<PrTransactionDTO> request) {
         InfoResponse response = InfoResponse.builder().error(false).build();
 
@@ -197,7 +197,7 @@ public class PrTransactionService {
         prTransactionRepo.saveAll(processEntities);
 
         return response;
-    }
+    }*/
 
     @Transactional
     public PrTransaction update(RequestContext context, Long id, PrTransactionDTO dto) {

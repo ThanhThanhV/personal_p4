@@ -32,7 +32,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
                 prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.description,
                 prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status

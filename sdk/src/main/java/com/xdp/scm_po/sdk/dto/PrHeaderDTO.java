@@ -114,4 +114,34 @@ public class PrHeaderDTO extends XDPBaseDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
+    public PrHeaderDTO(Long id, String code, String name, String type, String currency, Double exchangeRate, Double exchangeType,
+                       String referType, String referNo, Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount,
+                       Date requestDate, String requester, Long orgId, Long empId, Date promiseDate, Map<String, Object> description,
+                       String responsibleId, Long processInstanceId, String state,
+                       Long companyId, Date createDate, String createBy, Date modifiedDate,
+                       String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.code = code;
+        this.name = name;
+        this.type = type;
+        this.currency = currency;
+        this.exchangeRate = exchangeRate;
+        this.exchangeType = exchangeType;
+        this.referType = referType;
+        this.referNo = referNo;
+        this.exchangeEffectDate = exchangeEffectDate;
+        this.totalAmount = totalAmount;
+        this.baseAmount = baseAmount;
+        this.requestDate = requestDate;
+        this.requester = requester;
+        this.orgId = orgId;
+        this.empId = empId;
+        this.promiseDate = promiseDate;
+        this.description = description;
+        this.responsibleId = responsibleId;
+        this.processInstanceId = processInstanceId;
+        this.state = state;
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
 }
