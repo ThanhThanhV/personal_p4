@@ -136,13 +136,14 @@ public class PoHeaderDTO extends XDPBaseDTO {
     }
 
     public PoHeaderDTO(
-            String code, String name, String type, String transCode, String supplier, String address, Long purOrgId, Long purGroupId,
+            Long id, String code, String name, String type, String transCode, String supplier, String address, Long purOrgId, Long purGroupId,
             String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
             Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, String paymentTerm,
             String deliveryTerms, BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
             String requester, String orderStatus, String responsibleId, Long processInstanceId, String state,
             Long companyId, Date createDate, String createBy, Date modifiedDate, String updateBy, Long version, Integer status
     ) {
+        this.id = id;
         this.code = code;
         this.name = name;
         this.type = type;
