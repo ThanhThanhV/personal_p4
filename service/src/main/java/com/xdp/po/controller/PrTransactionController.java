@@ -40,7 +40,7 @@ public class PrTransactionController {
             @Parameter(description = "Payload Request") @Valid @RequestBody TransactionRequest<PrTransactionDTO> request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.processSave(RequestContext.of(cid, uid), prHeaderId, request));
+            return ResponseUtils.handlerSuccess(prTransactionService.processSaveV2(RequestContext.of(cid, uid), prHeaderId, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

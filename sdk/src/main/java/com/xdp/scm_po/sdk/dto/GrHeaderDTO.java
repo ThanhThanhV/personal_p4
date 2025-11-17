@@ -140,7 +140,6 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.documentDate = documentDate;
         this.expiredDate = expiredDate;
         this.totalAmount = totalAmount;
-        this.description = description;
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
         this.state = state;

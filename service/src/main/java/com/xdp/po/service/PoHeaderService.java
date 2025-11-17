@@ -105,10 +105,13 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
 
     @Transactional(readOnly = true)
     public List<PoHeaderDTO> getListBy(RequestContext context, PoHeaderSearch search) {
+        Set<String> prHeaderCodes = ObjectUtils.isEmpty(search.getPrHeaderCodes()) ? Set.of("#") : search.getPrHeaderCodes();
+        Set<String> poHeaderCodes = ObjectUtils.isEmpty(search.getPoHeaderCodes()) ? Set.of("#") : search.getPoHeaderCodes();
+
         List<PoTransactionDTO> list = poTransactionRepo.getListBy(
                 context.getCompanyId(),
-                search.getPrHeaderCodes(),
-                search.getPoHeaderCodes(),
+                prHeaderCodes,
+                poHeaderCodes,
                 search.getFromOrderDate(),
                 search.getToOrderDate(),
                 search.isRemainingStock(),
@@ -120,18 +123,25 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
         }
 
         // Gom nhom theo poHeaderCode
-        Map<String, List<PoTransactionDTO>> grouped = list
+        Map<Long, List<PoTransactionDTO>> grouped = list
                 .stream()
-                .collect(Collectors.groupingBy(PoTransactionDTO::getPoHeaderCode, LinkedHashMap::new, Collectors.toList()));
+                .collect(Collectors.groupingBy(PoTransactionDTO::getPoHeaderId, LinkedHashMap::new, Collectors.toList()));
+
+        return poHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
+                .peek(header -> {
+                    List<PoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                    header.setTransactions(transactions);
+                })
+                .toList();
 
         // Map sang PoHeaderDTO
-        return grouped.values()
+        /*return grouped.values()
                 .stream()
                 .map(transactions -> {
                     PoTransactionDTO first = transactions.getFirst();
                     return new PoHeaderDTO(first, transactions);
                 })
-                .toList();
+                .toList();*/
     }
 
     @Transactional
