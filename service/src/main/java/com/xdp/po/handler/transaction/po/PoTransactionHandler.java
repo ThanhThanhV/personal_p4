@@ -28,6 +28,7 @@ import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.List;
@@ -142,6 +143,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             // Tinh tong
             TransactionTotalDTO totalDTO = calculateTotals(poTransactionDTOs);
             poHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
+            poHeaderDTO.setBaseAmount(totalDTO.getTotalAmount().multiply(BigDecimal.valueOf(poHeaderDTO.getExchangeRate())));
             // Luu PrHeader
             poHeaderCustomRepo.updateAmount(connection, context, poHeaderDTO);
 

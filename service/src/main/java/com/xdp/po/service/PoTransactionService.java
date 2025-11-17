@@ -3,29 +3,28 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
-import com.xdp.po.model.*;
+import com.xdp.po.model.GrTransaction;
+import com.xdp.po.model.PoHeader;
+import com.xdp.po.model.PoTransaction;
+import com.xdp.po.model.PrHeader;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemBaseDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
-import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -101,7 +100,7 @@ public class PoTransactionService {
         }
 
         // Xu ly luu du lieu
-        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, ApplicationConstants.BusinessType.PO.getValue(), poHeaderDTO, request);
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PO.getValue(), poHeaderDTO, request);
 
         InfoResponse response = InfoResponse.builder().build();
         if (ObjectUtils.isNotEmpty(infoMessages)) {
@@ -112,7 +111,7 @@ public class PoTransactionService {
         return response;
     }
 
-    @Transactional
+    /*@Transactional
     public InfoResponse processSave(RequestContext context, Long poHeaderId, TransactionRequest<PoTransactionDTO> request) {
         InfoResponse response = InfoResponse.builder().error(false).build();
 
@@ -370,7 +369,7 @@ public class PoTransactionService {
         }
 
         return response;
-    }
+    }*/
 
     @Transactional
     public PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
@@ -606,11 +605,11 @@ public class PoTransactionService {
     }
 
     private void validate(RequestContext context, PoTransaction entity, PoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getPrHeaderId())) {
+        if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
             throw new BusinessException(ValidationCode.po_transaction_not_blank_pr_header_id);
         } else {
-            PrHeader header = prHeaderService.findById(context, dto.getPrHeaderId());
-            dto.setPrCode(header.getCode());
+            PrHeader header = prHeaderService.findByCode(context, dto.getRefHeaderCode());
+            dto.setRefHeaderCode(header.getCode());
         }
 
         if (ObjectUtils.isNotEmpty(entity)) {
@@ -626,10 +625,10 @@ public class PoTransactionService {
             if (!Objects.equals(entity.getPoHeaderId(), dto.getPoHeaderId())) {
                 throw new BusinessException(ValidationCode.po_transaction_not_change_po_header_id);
             }
-            if (!Objects.equals(entity.getPrHeaderId(), dto.getPrHeaderId())) {
+            if (!Objects.equals(entity.getRefHeaderCode(), dto.getRefHeaderCode())) {
                 throw new BusinessException(ValidationCode.po_transaction_not_change_pr_header_id);
             }
-            if (!Objects.equals(entity.getPrTransactionId(), dto.getPrTransactionId())) {
+            if (!Objects.equals(entity.getRefId(), dto.getRefId())) {
                 throw new BusinessException(ValidationCode.po_transaction_not_change_pr_transaction_id);
             }
         }

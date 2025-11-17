@@ -1,8 +1,8 @@
 package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
-import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.service.PoTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
@@ -53,7 +53,7 @@ public class PoTransactionController {
             @Parameter(description = "Payload Request") @Valid @RequestBody TransactionRequest<PoTransactionDTO> request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poTransactionService.processSave(RequestContext.of(cid, uid), poHeaderId, request));
+            return ResponseUtils.handlerSuccess(poTransactionService.processSaveV2(RequestContext.of(cid, uid), poHeaderId, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
