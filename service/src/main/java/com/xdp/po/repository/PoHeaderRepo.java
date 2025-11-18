@@ -31,6 +31,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (:code = '#' OR poh.code LIKE %:code%)
               AND (:name = '#' OR poh.name LIKE %:name%)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
+            ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> search(
             @Param("companyId") Long companyId,
@@ -57,6 +58,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (:remainingStock = false OR (pot.quantity - COALESCE(pot.grQuantityReceived, 0) > 0))
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND (poh.status = 1)
+            ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
             @Param("companyId") Long companyId,

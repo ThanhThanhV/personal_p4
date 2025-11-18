@@ -143,6 +143,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             FROM PrHeader prh
             WHERE prh.companyId = :cid
               AND prh.status = 1
+            ORDER BY prh.createDate DESC
             """)
     Page<PrHeaderDTO> search(
             @Param("cid") Long cid,
@@ -166,6 +167,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
               AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
               AND (-1 IN :statuses OR prh.status IN :statuses)
+            ORDER BY prh.createDate DESC
             """)
     Page<PrHeader> search(
             @Param("companyId") Long companyId,
