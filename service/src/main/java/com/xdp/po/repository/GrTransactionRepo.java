@@ -51,10 +51,11 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
-                grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode,
+                grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode, pot.refHeaderCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
-                grt.unit, grt.location, pot.quantity, pot.grQuantityReceived, grt.invQuantityReceived, grt.invoiceQuantityReceived, grt.quantity,
+                grt.unit, pot.taxType, pot.orgId, grt.location, pot.quantity,
+                pot.grQuantityReceived, grt.invQuantityReceived, grt.invoiceQuantityReceived, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status

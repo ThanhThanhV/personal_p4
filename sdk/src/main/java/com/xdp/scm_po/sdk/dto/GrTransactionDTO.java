@@ -35,6 +35,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // Ma phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.gr_header)
     String grHeaderCode;
 
+    // Ma yeu cau mua hang
+    String prHeaderCode;
+
     Date grHeaderDocumentDate;
 
     // ID tham chieu Giao dich
@@ -69,6 +72,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     // Vi tri trong kho (Ke...)
     String location;
+
+    String taxType;
+
+    Long orgId;
 
     // So luong da ghi nhan o kho
     Double invQuantityReceived;
@@ -134,11 +141,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, Date grHeaderDocumentDate,
-                            Long refId, String refCode, String refHeaderCode,
-                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId,
-                            String unit, String location, Double poQuantity, Double poQuantityReceived,
-                            String poTaxType, Long poOrgId, Double invQuantityReceived, Double invoiceQuantityReceived,
+    public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, String prHeaderCode,
+                            Long refId, String refCode, String refHeaderCode, Long itemId,
+                            String itemCode, String itemName, Long siteId, Long warehouseId,
+                            String unit, String taxType, Long orgId, String location, Double poQuantity,
+                            Double poQuantityReceived, Double invQuantityReceived, Double invoiceQuantityReceived,
                             Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -146,7 +153,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.code = code;
         this.grHeaderId = grHeaderId;
         this.grHeaderCode = grHeaderCode;
-        this.grHeaderDocumentDate = grHeaderDocumentDate;
+        this.prHeaderCode = prHeaderCode;
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
@@ -156,11 +163,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.siteId = siteId;
         this.warehouseId = warehouseId;
         this.unit = unit;
+        this.taxType = taxType;
+        this.orgId = orgId;
         this.location = location;
         this.poQuantity = poQuantity;
         this.poQuantityReceived = poQuantityReceived;
-        this.poTaxType = poTaxType;
-        this.poOrgId = poOrgId;
         this.invQuantityReceived = invQuantityReceived;
         this.invoiceQuantityReceived = invoiceQuantityReceived;
         this.quantity = quantity;
