@@ -40,6 +40,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
                AND (-1 IN :statuses OR grh.status IN :statuses)
+            ORDER BY grh.createDate DESC
             """)
     Page<GrHeaderDTO> search(
             @Param("cid") Long cid,
@@ -75,6 +76,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                       AND (-1 = :siteId OR grt.siteId = :siteId)
                       AND (:remainingStock = false OR (grt.quantity - COALESCE(grt.invQuantityReceived, 0) > 0))
                       AND (grh.status = 1)
+                    ORDER BY grh.createDate DESC
                     """,
             countQuery = """
                     SELECT COUNT(DISTINCT grh.id)
@@ -89,6 +91,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                       AND (-1 = :siteId OR grt.siteId = :siteId)
                       AND (:remainingStock = false OR (grt.quantity - COALESCE(grt.invQuantityReceived, 0) > 0))
                       AND (grh.status = 1)
+                    ORDER BY grh.createDate DESC
                     """
     )
     Page<GrHeaderDTO> searchForRef(
