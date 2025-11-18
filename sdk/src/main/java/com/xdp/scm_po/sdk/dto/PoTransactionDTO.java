@@ -167,6 +167,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
+                .isNew(true)
                 .build();
     }
 
