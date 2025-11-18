@@ -3,7 +3,6 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PrHeader;
@@ -11,7 +10,6 @@ import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
-import com.xdp.po.utils.ApplicationConstants.*;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
@@ -310,7 +308,7 @@ public class PrTransactionService {
         prHeaderRepo.save(header);
     }
 
-    private void processBindData(RequestContext context, List<PrTransactionDTO> list) {
+    public void processBindData(RequestContext context, List<PrTransactionDTO> list) {
         if (ObjectUtils.isEmpty(list)) {
             return;
         }

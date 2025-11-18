@@ -14,8 +14,7 @@ import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -23,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -46,11 +44,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
 
+    final PrTransactionService prTransactionService;
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
-
-    final SharedItemAPI sharedItemAPI;
 
     @Override
     @Transactional(readOnly = true)
@@ -173,27 +170,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 headerMap.keySet()
         ).toList();
 
-        // Lay itemIds
-        List<Long> itemIds = allTransactions.stream()
-                .map(PrTransactionDTO::getItemId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-
-        // Lay Item
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
-        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, Function.identity()))
-                : new HashMap<>();
-
-        // Gan du lieu Item
-        allTransactions.forEach(transactionDTO -> {
-            ItemDTO itemDTO = itemDTOByMap.get(transactionDTO.getItemId());
-            if (ObjectUtils.isNotEmpty(itemDTO)) {
-                transactionDTO.setItemCode(itemDTO.getCode());
-                transactionDTO.setItemName(itemDTO.getName());
-            }
-        });
+        prTransactionService.processBindData(context, allTransactions);
 
         // Group
         Map<Long, List<PrTransactionDTO>> group = allTransactions.stream()
