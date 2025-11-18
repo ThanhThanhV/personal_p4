@@ -3,6 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.dto.search.PrTransactionSearch;
@@ -44,10 +45,13 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
 
-    final PrTransactionService prTransactionService;
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
+
+    protected PrTransactionService getPrTransactionService() {
+        return StaticContextAccessor.getBean(PrTransactionService.class);
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -170,7 +174,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 headerMap.keySet()
         ).toList();
 
-        prTransactionService.processBindData(context, allTransactions);
+        getPrTransactionService().processBindData(context, allTransactions);
 
         // Group
         Map<Long, List<PrTransactionDTO>> group = allTransactions.stream()
