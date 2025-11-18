@@ -181,17 +181,17 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 .toList();
 
         // Lay Item
-        Map<Long, ItemDTO> itemDTOMap = sharedItemAPI
-                .getByIds(context.getCompanyId(), context.getRequester(), itemIds)
-                .stream()
-                .collect(Collectors.toMap(ItemDTO::getId, Function.identity()));
+        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, Function.identity()))
+                : new HashMap<>();
 
         // Gan du lieu Item
-        allTransactions.forEach(tr -> {
-            ItemDTO item = itemDTOMap.get(tr.getItemId());
-            if (item != null) {
-                tr.setItemCode(item.getCode());
-                tr.setItemName(item.getName());
+        allTransactions.forEach(transactionDTO -> {
+            ItemDTO itemDTO = itemDTOByMap.get(transactionDTO.getItemId());
+            if (ObjectUtils.isNotEmpty(itemDTO)) {
+                transactionDTO.setItemCode(itemDTO.getCode());
+                transactionDTO.setItemName(itemDTO.getName());
             }
         });
 
