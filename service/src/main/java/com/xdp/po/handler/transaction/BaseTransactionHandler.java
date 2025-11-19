@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -32,6 +33,9 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
     @Autowired
     protected SharedItemAPI sharedItemAPI;
+
+    @Autowired
+    protected ItemClient itemClient;
 
     protected final DataSource dataSource;
 
@@ -136,11 +140,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         try {
             CompletableFuture<Map<Long, ItemDTO>> itemF =
                     CompletableFuture.supplyAsync(() -> {
-                        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), List.copyOf(idCollector.getItemIds()));
-                        return ObjectUtils.isNotEmpty(itemDTOs)
-                                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
-                                : new HashMap<>();
-                    }, IO_POOL);
+                        return itemClient.getMapByID(context,idCollector.getItemIds());}, IO_POOL);
 
             CompletableFuture.allOf(itemF)
                     .orTimeout(30, TimeUnit.SECONDS)

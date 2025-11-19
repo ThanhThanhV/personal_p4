@@ -228,4 +228,19 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
         }
     }
 
+    @PostMapping("/inventory/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    ResponseEntity<?> syncInventory(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "gr header ") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            grHeaderService.syncInventory(RequestContext.of(cid, uid), id);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

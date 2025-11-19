@@ -14,6 +14,7 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -61,6 +62,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    private final ItemClient itemClient;
 
     @Transactional(readOnly = true)
     public Page<GrTransactionDTO> search(RequestContext context, GrTransactionSearch search, Pageable pageable) {
@@ -556,7 +558,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
                 : new HashMap<>();

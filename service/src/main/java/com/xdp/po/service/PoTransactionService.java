@@ -17,8 +17,8 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -31,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -58,13 +59,12 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
-    // final PrTransactionService prTransactionService;
     final PoHeaderService poHeaderService;
-
     final TransactionProcessor transactionProcessor;
 
-    final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    @Autowired
+    private final ItemClient itemClient;
 
     @Transactional(readOnly = true)
     public Page<PoTransactionDTO> search(RequestContext context, PoTransactionSearch search, Pageable pageable) {
@@ -555,7 +555,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
                 : new HashMap<>();
