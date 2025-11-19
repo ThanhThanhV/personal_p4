@@ -136,7 +136,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         try {
             CompletableFuture<Map<Long, ItemDTO>> itemF =
                     CompletableFuture.supplyAsync(() -> {
-                        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), List.copyOf(idCollector.getItemIds()));
+                        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), idCollector.getItemIds());
                         return ObjectUtils.isNotEmpty(itemDTOs)
                                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
                                 : new HashMap<>();

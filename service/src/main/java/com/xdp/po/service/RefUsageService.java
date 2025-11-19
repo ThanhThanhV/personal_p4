@@ -36,7 +36,7 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class RefUsageService<H extends BaseTransactionDTO> {
+public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransactionDTO> {
 
     static final double EPSILON = 1e-6;
 
@@ -47,7 +47,7 @@ public class RefUsageService<H extends BaseTransactionDTO> {
 
     final DataSource dataSource;
 
-    public Map<String, RefUsageDTO> getDataByMap(RequestContext context, RefUsageRequest<H> request) {
+    public Map<String, RefUsageDTO> getDataByMap(RequestContext context, RefUsageRequest<H, Z> request) {
         return refUsageRepo
                 .getListBy(context.getCompanyId(), request.getSourceType(), request.getSourceTransIds(), request.getTargetType())
                 .collect(Collectors.toMap(
@@ -57,22 +57,22 @@ public class RefUsageService<H extends BaseTransactionDTO> {
     }
 
     @Transactional(readOnly = true)
-    public Map<Long, List<InfoMessageDTO>> processCheck(RequestContext context, RefUsageRequest<H> request) {
+    public Map<Long, List<InfoMessageDTO>> processCheck(RequestContext context, RefUsageRequest<H, Z> request) {
         return processInternal(context, request, true, +1);
     }
 
     @Transactional
-    public Map<Long, List<InfoMessageDTO>> processSave(RequestContext context, RefUsageRequest<H> request) {
+    public Map<Long, List<InfoMessageDTO>> processSave(RequestContext context, RefUsageRequest<H, Z> request) {
         return processInternal(context, request, false, +1);
     }
 
     @Transactional
-    public Map<Long, List<InfoMessageDTO>> processCancel(RequestContext context, RefUsageRequest<H> request) {
+    public Map<Long, List<InfoMessageDTO>> processCancel(RequestContext context, RefUsageRequest<H, Z> request) {
         return processInternal(context, request, false, -1);
     }
 
     private Map<Long, List<InfoMessageDTO>> processInternal(RequestContext context,
-                                                            RefUsageRequest<H> request,
+                                                            RefUsageRequest<H, Z> request,
                                                             boolean isCheckOnly,
                                                             int sign // +1 = tang, -1 = giam
     ) {
@@ -83,10 +83,10 @@ public class RefUsageService<H extends BaseTransactionDTO> {
 
         // Build map Nguon/Dich
         Map<String, H> sourceMap = mapBy(request.getSourceTransactions(), H::getId, request.getSourceType());
-        Map<String, H> targetMap = mapBy(request.getTargetTransactions(), H::getRefId, request.getTargetType());
+        Map<String, Z> targetMap = mapBy(request.getTargetTransactions(), Z::getRefId, request.getTargetType());
 
         // Load Item
-        List<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
+        Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
         List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
@@ -94,7 +94,7 @@ public class RefUsageService<H extends BaseTransactionDTO> {
 
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
-                .map(H::getRefId).filter(Objects::nonNull).collect(Collectors.toSet());
+                .map(Z::getRefId).filter(Objects::nonNull).collect(Collectors.toSet());
 
         Map<String, RefUsageDTO> refUsageDTOByMap = refUsageRepo
                 .getListBy(context.getCompanyId(), request.getSourceType(), refIds, request.getTargetType())
@@ -103,10 +103,12 @@ public class RefUsageService<H extends BaseTransactionDTO> {
                         r -> r
                 ));
 
-        for (Map.Entry<String, H> entry : targetMap.entrySet()) {
-            String key = entry.getKey();
-            H target = entry.getValue();
-            H source = sourceMap.get(key);
+        for (Map.Entry<String, Z> entry : targetMap.entrySet()) {
+            String targetKey = entry.getKey();
+            Z target = entry.getValue();
+
+            String sourceKey = StringUtils.buildMultiKey(request.getSourceType(), target.getRefId());
+            H source = sourceMap.get(sourceKey);
 
             long checkId = Optional.ofNullable(target.getCheckId()).orElse(target.getId());
 
@@ -128,11 +130,15 @@ public class RefUsageService<H extends BaseTransactionDTO> {
 
             // Quy doi don vi co so
             Map<String, Double> exchange = UnitConverter.convertAll(itemDTO, target.getUnit(), target.getQuantity());
+            if (ObjectUtils.isEmpty(exchange)) {
+                handleInfoMessages(showError, infoMessages, checkId, "itemExchange", ValidationCode.ref_usage_validate_not_found_item_exchange);
+                continue;
+            }
             double baseQty = exchange.get(itemDTO.getUnit());
             double usedSourceUnit = exchange.get(source.getUnit());
 
             // Lay du lieu hoac tao moi
-            RefUsageDTO refUsageDTO = refUsageDTOByMap.get(key);
+            RefUsageDTO refUsageDTO = refUsageDTOByMap.get(targetKey);
             if (ObjectUtils.isEmpty(refUsageDTO) && !isCheckOnly) {
                 refUsageDTO = create(context, request, source, target);
             }
@@ -148,7 +154,7 @@ public class RefUsageService<H extends BaseTransactionDTO> {
             }
 
             // Gan lai gia tri
-            refUsageDTOByMap.put(key, refUsageDTO);
+            refUsageDTOByMap.put(targetKey, refUsageDTO);
         }
 
         // Luu du lieu
@@ -173,7 +179,7 @@ public class RefUsageService<H extends BaseTransactionDTO> {
         return infoMessages;
     }
 
-    private void validate(RefUsageRequest<H> request) {
+    private void validate(RefUsageRequest<H, Z> request) {
         if (ObjectUtils.isEmpty(request) ||
                 request.getSourceTransactions().isEmpty() ||
                 request.getTargetTransactions().isEmpty()) {
@@ -190,20 +196,25 @@ public class RefUsageService<H extends BaseTransactionDTO> {
         }
     }
 
-    private <K> Map<String, H> mapBy(List<H> list, Function<H, K> keyFunc, String type) {
+    private <T, K> Map<String, T> mapBy(List<T> list, Function<T, K> keyFunc, String type) {
         return list.stream()
                 .filter(r -> keyFunc.apply(r) != null)
-                .collect(Collectors.toMap(r -> key(type, keyFunc.apply(r)), r -> r));
+                .collect(Collectors.toMap(
+                        r -> key(type, keyFunc.apply(r)),
+                        r -> r
+                ));
     }
 
-    private List<Long> collectItemIds(List<H> source, List<H> target) {
-        return Stream.concat(source.stream(), target.stream())
-                .map(H::getItemId)
+    private Set<Long> collectItemIds(List<H> source, List<Z> target) {
+        return Stream.concat(
+                        source.stream().map(H::getItemId),
+                        target.stream().map(Z::getItemId)
+                )
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .collect(Collectors.toSet());
     }
 
-    private RefUsageDTO create(RequestContext ctx, RefUsageRequest<?> req, H source, H target) {
+    private RefUsageDTO create(RequestContext ctx, RefUsageRequest<H, Z> req, H source, Z target) {
         return RefUsageDTO.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .sourceType(req.getSourceType())

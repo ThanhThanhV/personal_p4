@@ -10,11 +10,15 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
+import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
+import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.request.RefUsageRequest;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -42,6 +46,9 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
 
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
+    final PrTransactionRepo prTransactionRepo;
+
+    final RefUsageService<PrTransactionDTO, PoTransactionDTO> refUsageService;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -221,6 +228,26 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
 
         log.info("---> PoHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
+
+        // Build du lieu
+        RefUsageRequest<PrTransactionDTO, PoTransactionDTO> request = new RefUsageRequest<>();
+        request.setSourceType(ApplicationConstants.BusinessType.PR.getValue());
+        request.setSourceCode(entity.getCode());
+        request.setTargetType(ApplicationConstants.BusinessType.PO.getValue());
+
+        // Tim du lieu nguon
+        List<PoTransactionDTO> poTransactionDTOs = poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), entity.getId(), Set.of(-1L)).toList();
+        Set<Long> refIds = poTransactionDTOs.stream().map(PoTransactionDTO::getRefId).collect(Collectors.toSet());
+        request.setTargetTransactions(poTransactionDTOs);
+
+        // Tim du lieu nguon
+        List<PrTransactionDTO> prTransactionDTOs = prTransactionRepo.getByIds(context.getCompanyId(), refIds).toList();
+        request.setSourceTransactions(prTransactionDTOs);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = refUsageService.processSave(context, request);
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.data_save_error);
+        }
 
         PoHeader result = workflowService.startRequest(
                 entity, context.getCompanyId(), context.getRequester(), entityName, null,

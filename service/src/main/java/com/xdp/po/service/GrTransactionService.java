@@ -535,7 +535,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             return;
         }
 
-        List<Long> itemIds = new ArrayList<>();
+        Set<Long> itemIds = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
         list.forEach(dto -> {
             if (hasRef) {

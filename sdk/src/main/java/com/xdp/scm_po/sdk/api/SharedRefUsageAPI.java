@@ -34,7 +34,7 @@ public class SharedRefUsageAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
-    public Map<String, RefUsageDTO> getDataByMap(RequestContext context, RefUsageRequest<BaseTransactionDTO> request) {
+    public Map<String, RefUsageDTO> getDataByMap(RequestContext context, RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request) {
         String url = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/ref-usage/get-data-by-map")
@@ -44,7 +44,7 @@ public class SharedRefUsageAPI extends XDPAbstractApiClient {
         );
     }
 
-    public Map<Long, List<InfoMessageDTO>> processCheck(RequestContext context, RefUsageRequest<BaseTransactionDTO> request) {
+    public Map<Long, List<InfoMessageDTO>> processCheck(RequestContext context, RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/ref-usage/process-check")
@@ -55,7 +55,7 @@ public class SharedRefUsageAPI extends XDPAbstractApiClient {
         );
     }
 
-    public Map<Long, List<InfoMessageDTO>> processProcess(RequestContext context, RefUsageRequest<BaseTransactionDTO> request) {
+    public Map<Long, List<InfoMessageDTO>> processProcess(RequestContext context, RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/ref-usage/process-process")
@@ -66,7 +66,7 @@ public class SharedRefUsageAPI extends XDPAbstractApiClient {
         );
     }
 
-    public Map<Long, List<InfoMessageDTO>> processCancel(RequestContext context, RefUsageRequest<BaseTransactionDTO> request) {
+    public Map<Long, List<InfoMessageDTO>> processCancel(RequestContext context, RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/ref-usage/process-cancel")
