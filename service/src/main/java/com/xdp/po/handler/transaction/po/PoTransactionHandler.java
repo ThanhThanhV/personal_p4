@@ -135,7 +135,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         refResponse.setPrTransactionDTOMap(prTransactionDTOMap);
 
         // Xu ly check du lieu
-        if (ObjectUtils.isEmpty(infoMessages)) {
+        if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
             Map<Long, List<InfoMessageDTO>> checkInfoMessages = poHeaderService.handleRefUsageWithData(
                     context, showError, poHeaderDTO.getCode(), prTransactionDTOs, records,
                     refUsageService::processCheck
