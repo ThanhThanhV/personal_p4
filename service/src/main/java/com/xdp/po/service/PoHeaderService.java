@@ -4,7 +4,6 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
-import com.xdp.lib.utils.CompareUtil;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.model.PoHeader;
@@ -291,7 +290,7 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
             rootEntity.setState(state);
         }
 
-        if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)){
+        if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
             processItemPriceBank(context, rootEntity);
         }
         poHeaderRepo.save(rootEntity);
@@ -368,10 +367,10 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
         Map<Long, Double> items = new HashMap<>();
         Stream<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), header.getId())
                 .peek(transaction -> {
-           if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
-               items.put(transaction.getItemId(), transaction.getUnitCost().doubleValue());
-           }
-        });
+                    if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
+                        items.put(transaction.getItemId(), transaction.getUnitCost().doubleValue());
+                    }
+                });
         req.put(header.getSupplier(), items);
         itemPriceBankService.create(context.getCompanyId(), header.getId(), req);
 
@@ -400,6 +399,11 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
                 .map(BaseTransactionDTO::getRefId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
+
+        if (ObjectUtils.isEmpty(refIds)) {
+            log.warn("---> RefUsageService.processInternal() ---> Not Found RefIDs");
+            return;
+        }
 
         // Lay source PR (Source)
         List<PrTransactionDTO> sourceTransactions = prTransactionRepo

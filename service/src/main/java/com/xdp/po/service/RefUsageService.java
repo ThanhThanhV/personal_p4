@@ -96,6 +96,11 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         Set<Long> refIds = request.getTargetTransactions().stream()
                 .map(Z::getRefId).filter(Objects::nonNull).collect(Collectors.toSet());
 
+        if (ObjectUtils.isEmpty(refIds)) {
+            log.warn("---> RefUsageService.processInternal() ---> Not Found RefIDs");
+            return Collections.emptyMap();
+        }
+
         Map<String, RefUsageDTO> refUsageDTOByMap = refUsageRepo
                 .getListBy(context.getCompanyId(), request.getSourceType(), refIds, request.getTargetType())
                 .collect(Collectors.toMap(
@@ -107,7 +112,12 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
             String targetKey = entry.getKey();
             Z target = entry.getValue();
 
-            String sourceKey = StringUtils.buildMultiKey(request.getSourceType(), target.getRefId());
+            Long refId = target.getRefId();
+            if (ObjectUtils.isEmpty(refId)) {
+                continue;
+            }
+
+            String sourceKey = StringUtils.buildMultiKey(request.getSourceType(), refId);
             H source = sourceMap.get(sourceKey);
 
             long checkId = Optional.ofNullable(target.getCheckId()).orElse(target.getId());
