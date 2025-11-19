@@ -52,6 +52,9 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     Map<Long, H> transactionDTOMap = new ConcurrentHashMap<>();
 
     @Builder.Default
+    Map<Long, H> processTransactionDTOMap = new ConcurrentHashMap<>();
+
+    @Builder.Default
     Set<Long> deleteIds = ConcurrentHashMap.newKeySet();
 
     @Builder.Default

@@ -11,7 +11,6 @@ import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
@@ -53,16 +52,15 @@ public class PrTransactionService {
 
     final TransactionProcessor transactionProcessor;
 
-    final SharedItemAPI sharedItemAPI;
+    final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
-    private final ItemClient itemClient;
 
     @Transactional
     public PrTransaction create(RequestContext context, Long prHeaderId, PrTransactionDTO dto) {
         PrHeader prHeader = prHeaderService.findById(context, prHeaderId);
         dto.setCode(generateCode(context, prHeader));
         validate(dto);
-        PrTransaction entity = PrTransaction.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto);
+        PrTransaction entity = PrTransaction.create(context, prHeader, dto);
         return prTransactionRepo.save(entity);
     }
 
@@ -77,7 +75,7 @@ public class PrTransactionService {
         List<PrTransaction> entities = DTOs.stream()
                 .map(dto -> {
                     dto.setCode(generateCode(context, prHeader));
-                    return PrTransaction.create(context, prHeader.getId(), prHeader.getExchangeRate(), dto);
+                    return PrTransaction.create(context, prHeader, dto);
                 })
                 .toList();
 
@@ -202,9 +200,9 @@ public class PrTransactionService {
     @Transactional
     public PrTransaction update(RequestContext context, Long id, PrTransactionDTO dto) {
         PrTransaction entity = findById(context, id);
-        PrHeader prHeader = prHeaderService.findById(context, entity.getPrHeaderId());
+        PrHeader prHeader = prHeaderService.findById(context, entity.getHeaderId());
         validate(dto);
-        entity.update(context, dto, prHeader.getExchangeRate());
+        entity.update(context, dto, prHeader);
         return prTransactionRepo.save(entity);
     }
 
@@ -232,8 +230,8 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<PrTransactionDTO> findByHeaderId(RequestContext context, Long prHeaderId) {
-        List<PrTransactionDTO> list = prTransactionRepo.getByPrHeaderId(context.getCompanyId(), prHeaderId).toList();
+    public List<PrTransactionDTO> findByHeaderId(RequestContext context, Long headerId) {
+        List<PrTransactionDTO> list = prTransactionRepo.getByHeaderId(context.getCompanyId(), headerId).toList();
         if (ObjectUtils.isEmpty(list)) {
             return Collections.emptyList();
         }
@@ -244,8 +242,8 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<PrTransaction> findByHeaderIds(RequestContext context, Set<Long> prHeaderIds) {
-        return prTransactionRepo.findByPrHeaderIds(context.getCompanyId(), prHeaderIds);
+    public List<PrTransaction> findByHeaderIds(RequestContext context, Set<Long> headerIds) {
+        return prTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds);
     }
 
     @Transactional(readOnly = true)
@@ -257,7 +255,7 @@ public class PrTransactionService {
     public Page<PrTransactionDTO> search(RequestContext context, PrTransactionSearch search, Pageable pageable) {
         Page<PrTransactionDTO> page = prTransactionRepo.search(
                 context.getCompanyId(),
-                search.getPrHeaderId(),
+                search.getHeaderId(),
                 search.getItemId(),
                 search.getSiteId(),
                 search.getStatus(),
@@ -275,7 +273,7 @@ public class PrTransactionService {
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
-    @Transactional
+    /*@Transactional
     public void updateQuantityPr(RequestContext context, Map<String, Double> updateByMap) {
         if (ObjectUtils.isEmpty(updateByMap)) {
             return;
@@ -287,14 +285,14 @@ public class PrTransactionService {
                 .findByCompanyIdAndCodeIn(context.getCompanyId(), codes)
                 .peek(transaction -> {
                     Double updateQuantity = updateByMap.getOrDefault(transaction.getCode(), 0.0);
-                    transaction.setPoQuantityReceived(updateQuantity);
+                    // transaction.setPoQuantityReceived(updateQuantity);
                     transaction.setModifiedDate(new Date());
                     transaction.setUpdateBy(context.getRequester());
                 })
                 .collect(Collectors.toList());
 
         prTransactionRepo.saveAll(transactions);
-    }
+    }*/
 
     public void processTotalAmount(List<PrTransaction> transactions, PrHeader header) {
         BigDecimal totalAmount = BigDecimal.ZERO;
@@ -315,7 +313,7 @@ public class PrTransactionService {
             return;
         }
 
-        List<Long> itemIds = new ArrayList<>();
+        Set<Long> itemIds = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
         list.forEach(dto -> {
             if (ObjectUtils.isNotEmpty(dto.getItemId())) {
@@ -330,7 +328,10 @@ public class PrTransactionService {
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, new HashSet(itemIds));
+        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+                : new HashMap<>();
 
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context.getCompanyId(), context.getRequester(), exchangeDTOs);
         Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)

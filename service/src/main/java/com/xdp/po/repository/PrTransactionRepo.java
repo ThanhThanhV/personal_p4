@@ -24,18 +24,18 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     Stream<PrTransaction> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
 
-    Stream<PrTransaction> findByCompanyIdAndPrHeaderId(Long cid, Long prHeaderId);
+    Stream<PrTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
 
     void deleteByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
-    @Query("SELECT prt FROM PrTransaction prt WHERE prt.companyId = :companyId AND prt.prHeaderId IN :prHeaderIds")
-    List<PrTransaction> findByPrHeaderIds(@Param("companyId") Long companyId, @Param("prHeaderIds") Set<Long> prHeaderIds);
+    @Query("SELECT prt FROM PrTransaction prt WHERE prt.companyId = :companyId AND prt.headerId IN :headerIds")
+    List<PrTransaction> findByHeaderIds(@Param("companyId") Long companyId, @Param("headerIds") Set<Long> headerIds);
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.prHeaderId, prt.siteId, prt.warehouseId,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -47,37 +47,52 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.prHeaderId, prt.siteId, prt.warehouseId,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
             FROM PrTransaction prt
             WHERE prt.companyId = :cid
-              AND (prt.prHeaderId = :prHeaderId)
+              AND (prt.headerId = :headerId)
             """)
-    Stream<PrTransactionDTO> getByPrHeaderId(@Param("cid") Long cid, @Param("prHeaderId") Long prHeaderId);
+    Stream<PrTransactionDTO> getByHeaderId(@Param("cid") Long cid, @Param("headerId") Long headerId);
 
-    @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.prHeaderId, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
-                prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
-                prt.updateBy, prt.version, prt.status
-            )
-            FROM PrTransaction prt
-            WHERE prt.companyId = :companyId
-              AND (-1L = :prHeaderId OR prt.prHeaderId = :prHeaderId)
-              AND (-1L = :itemId OR prt.itemId = :itemId)
-              AND (-1L = :siteId OR prt.siteId = :siteId)
-              AND (-1 = :status OR prt.status = :status)
-              AND (:remainingStock = false OR (prt.quantity - COALESCE(prt.poQuantityReceived, 0) > 0))
-            """)
+    @Query(
+            value = """
+                    SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+                        prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
+                        prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
+                        prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                        prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
+                        prt.updateBy, prt.version, prt.status
+                    )
+                    FROM PrTransaction prt
+                    LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
+                    WHERE prt.companyId = :companyId
+                      AND (-1L = :headerId OR prt.headerId = :headerId)
+                      AND (-1L = :itemId OR prt.itemId = :itemId)
+                      AND (-1L = :siteId OR prt.siteId = :siteId)
+                      AND (-1 = :status OR prt.status = :status)
+                      AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
+                    """,
+
+            countQuery = """
+                    SELECT COUNT(DISTINCT prt.id)
+                    FROM PrTransaction prt
+                    LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
+                    WHERE prt.companyId = :companyId
+                      AND (-1L = :headerId OR prt.headerId = :headerId)
+                      AND (-1L = :itemId OR prt.itemId = :itemId)
+                      AND (-1L = :siteId OR prt.siteId = :siteId)
+                      AND (-1 = :status OR prt.status = :status)
+                      AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
+                    """
+    )
     Page<PrTransactionDTO> search(
             @Param("companyId") Long companyId,
-            @Param("prHeaderId") Long prHeaderId,
+            @Param("headerId") Long headerId,
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
             @Param("status") Integer status,
@@ -86,14 +101,14 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.prHeaderId, prt.siteId, prt.warehouseId,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
             FROM PrTransaction prt
-            JOIN PrHeader prh ON prt.prHeaderId = prh.id
+            JOIN PrHeader prh ON prt.headerId = prh.id
             WHERE prt.companyId = :companyId
               AND (-1L = :status OR prh.status = :status)
               AND (
@@ -125,56 +140,59 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.prHeaderId, prt.siteId, prt.warehouseId,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
             FROM PrTransaction prt
-            JOIN PrHeader prh ON prt.prHeaderId = prh.id
+            JOIN PrHeader prh ON prt.headerId = prh.id
             WHERE prt.companyId = :companyId
-              AND (prt.prHeaderId = :prHeaderId)
+              AND (prt.headerId = :headerId)
               AND (-1 IN :ignoreIds OR prt.id NOT IN :ignoreIds)
             """)
     Stream<PrTransactionDTO> getPrTransactionDTOsBy(
             @Param("companyId") Long companyId,
-            @Param("prHeaderId") Long prHeaderId,
+            @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.prHeaderId, prt.siteId, prt.warehouseId,
+            SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+                prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.poQuantityReceived, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
             FROM PrTransaction prt
-            JOIN PrHeader prh ON prt.prHeaderId = prh.id
+            JOIN PrHeader prh ON prt.headerId = prh.id
+            LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
             WHERE prt.companyId = :companyId
-              AND (prt.prHeaderId IN :prHeaderIds)
+              AND (prt.headerId IN :headerIds)
+              AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
             """)
     Stream<PrTransactionDTO> getPrTransactionDTOsBy(
             @Param("companyId") Long companyId,
-            @Param("prHeaderIds") Set<Long> prHeaderIds
+            @Param("headerIds") Set<Long> headerIds,
+            @Param("remainingStock") boolean remainingStock
     );
 
     @Query("""
             SELECT prt
             FROM PrTransaction prt
             WHERE prt.companyId = :companyId
-              AND (prt.prHeaderId = :prHeaderId)
+              AND (prt.headerId = :headerId)
               AND (-1 IN :ignoreIds OR prt.id NOT IN :ignoreIds)
             """)
     Stream<PrTransaction> getPrTransactionBy(
             @Param("companyId") Long companyId,
-            @Param("prHeaderId") Long prHeaderId,
+            @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
 
-    @Query("""
+    /*@Query("""
             SELECT prt
             FROM PrTransaction prt
             WHERE prt.companyId = :companyId
@@ -185,6 +203,6 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             @Param("companyId") Long companyId,
             @Param("ids") Set<Long> ids,
             @Param("ignoreIds") Set<Long> ignoreIds
-    );
+    );*/
 
 }

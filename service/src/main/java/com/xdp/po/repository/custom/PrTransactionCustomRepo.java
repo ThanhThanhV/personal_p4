@@ -36,10 +36,10 @@ public class PrTransactionCustomRepo implements XDPBaseSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(22, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(23, "?") + ")";
         sql.append("INSERT INTO {db_schema}.pr_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, code, pr_header_id, item_id, item_code, item_name, site_id, warehouse_id, \n");
+        sql.append("id, code, header_id, header_code, item_id, item_code, item_name, site_id, warehouse_id, \n");
         sql.append("unit, unit_base, unit_cost, quantity, total_amount, base_amount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
@@ -126,19 +126,20 @@ public class PrTransactionCustomRepo implements XDPBaseSqlProvider {
         preparedStatement.setObject(7, 0);
         preparedStatement.setObject(8, dto.getId());
         preparedStatement.setObject(9, dto.getCode());
-        preparedStatement.setObject(10, dto.getPrHeaderId());
-        preparedStatement.setObject(11, dto.getItemId());
-        preparedStatement.setObject(12, dto.getItemCode());
-        preparedStatement.setObject(13, dto.getItemName());
-        preparedStatement.setObject(14, dto.getSiteId());
-        preparedStatement.setObject(15, dto.getWarehouseId());
-        preparedStatement.setObject(16, dto.getUnit());
-        preparedStatement.setObject(17, dto.getUnitBase());
-        preparedStatement.setObject(18, dto.getUnitCost());
-        preparedStatement.setObject(19, dto.getQuantity());
-        preparedStatement.setObject(20, dto.getTotalAmount());
-        preparedStatement.setObject(21, dto.getBaseAmount());
-        preparedStatement.setObject(22, dto.getDescription());
+        preparedStatement.setObject(10, dto.getHeaderId());
+        preparedStatement.setObject(11, dto.getHeaderCode());
+        preparedStatement.setObject(12, dto.getItemId());
+        preparedStatement.setObject(13, dto.getItemCode());
+        preparedStatement.setObject(14, dto.getItemName());
+        preparedStatement.setObject(15, dto.getSiteId());
+        preparedStatement.setObject(16, dto.getWarehouseId());
+        preparedStatement.setObject(17, dto.getUnit());
+        preparedStatement.setObject(18, dto.getUnitBase());
+        preparedStatement.setObject(19, dto.getUnitCost());
+        preparedStatement.setObject(20, dto.getQuantity());
+        preparedStatement.setObject(21, dto.getTotalAmount());
+        preparedStatement.setObject(22, dto.getBaseAmount());
+        preparedStatement.setObject(23, dto.getDescription());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, PrTransactionDTO dto) throws SQLException {

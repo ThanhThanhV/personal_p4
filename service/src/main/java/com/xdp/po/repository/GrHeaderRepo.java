@@ -66,7 +66,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         grh.updateBy, grh.version, grh.status
                     )
                     FROM GrHeader grh
-                    JOIN GrTransaction grt ON grt.grHeaderId = grh.id
+                    JOIN GrTransaction grt ON grt.headerId = grh.id
                     WHERE grh.companyId = :cid
                       AND (
                             LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
@@ -74,14 +74,13 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                             OR :keyword = '#'
                           )
                       AND (-1 = :siteId OR grt.siteId = :siteId)
-                      AND (:remainingStock = false OR (grt.quantity - COALESCE(grt.invQuantityReceived, 0) > 0))
                       AND (grh.status = 1)
                     ORDER BY grh.createDate DESC
                     """,
             countQuery = """
                     SELECT COUNT(DISTINCT grh.id)
                     FROM GrHeader grh
-                    JOIN GrTransaction grt ON grt.grHeaderId = grh.id
+                    JOIN GrTransaction grt ON grt.headerId = grh.id
                     WHERE grh.companyId = :cid
                       AND (
                             LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
@@ -89,7 +88,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                             OR :keyword = '#'
                           )
                       AND (-1 = :siteId OR grt.siteId = :siteId)
-                      AND (:remainingStock = false OR (grt.quantity - COALESCE(grt.invQuantityReceived, 0) > 0))
                       AND (grh.status = 1)
                     ORDER BY grh.createDate DESC
                     """
@@ -98,7 +96,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
-            @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 
@@ -119,7 +116,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.updateBy, grh.version, grh.status
             )
             FROM GrHeader grh
-            JOIN GrTransaction grt ON grt.grHeaderId = grh.id
+            JOIN GrTransaction grt ON grt.headerId = grh.id
             WHERE grh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.name, '')))
@@ -146,7 +143,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.updateBy, grh.version, grh.status
             )
             FROM GrHeader grh
-            JOIN GrTransaction grt ON grt.grHeaderId = grh.id
+            JOIN GrTransaction grt ON grt.headerId = grh.id
             WHERE grh.companyId = :cid
               AND (grh.id IN :ids)
               AND (-1 = :status OR grh.status = :status)

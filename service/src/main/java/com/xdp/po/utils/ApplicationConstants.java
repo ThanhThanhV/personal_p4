@@ -349,6 +349,7 @@ public class ApplicationConstants extends Constants {
         // Ref Usage
         ref_usage_validate_not_found_source("9000", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),
         ref_usage_validate_not_found_item("9001", "ref_usage.validate.not_found.item", "ref_usage.validate.not_found.item"),
+        ref_usage_validate_not_found_item_exchange("9001", "ref_usage.validate.not_found.item_exchange", "ref_usage.validate.not_found.item_exchange"),
         ref_usage_validate_not_blank_source_type("9100", "ref_usage.validate.not_blank.source_type", "ref_usage.validate.not_blank.source_type"),
         ref_usage_validate_not_blank_source_code("9101", "ref_usage.validate.not_blank.source_code", "ref_usage.validate.not_blank.source_code"),
         ref_usage_validate_not_blank_target_type("9102", "ref_usage.validate.not_blank.target_type", "ref_usage.validate.not_blank.target_type"),

@@ -30,15 +30,13 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     String code;
 
     // ID phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.gr_header)
-    Long grHeaderId;
+    Long headerId;
 
     // Ma phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.gr_header)
-    String grHeaderCode;
+    String headerCode;
 
     // Ma yeu cau mua hang
     String prHeaderCode;
-
-    Date grHeaderDocumentDate;
 
     // ID tham chieu Giao dich
     Long refId;
@@ -77,22 +75,6 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     Long orgId;
 
-    // So luong da ghi nhan o kho
-    Double invQuantityReceived;
-
-    // So luong da ghi nhan o hoa don
-    Double invoiceQuantityReceived;
-
-    // So luong dat trong PO
-    Double poQuantity;
-
-    // So luong da nhan cua PO
-    Double poQuantityReceived;
-
-    String poTaxType;
-
-    Long poOrgId;
-
     // So luong
     Double quantity;
 
@@ -108,18 +90,17 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     List<InfoExchangeDTO> infoExchanges;
 
-    public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode,
+    public GrTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode, Long itemId,
                             String itemCode, String itemName, Long siteId, Long warehouseId,
-                            String unit, String location, Double poQuantity,
-                            Double poQuantityReceived, Double invQuantityReceived, Double invoiceQuantityReceived,
-                            Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            String unit, String location, Double quantity, BigDecimal unitCost,
+                            BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
-        this.grHeaderId = grHeaderId;
-        this.grHeaderCode = grHeaderCode;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
@@ -130,10 +111,6 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.warehouseId = warehouseId;
         this.unit = unit;
         this.location = location;
-        this.poQuantity = poQuantity;
-        this.poQuantityReceived = poQuantityReceived;
-        this.invQuantityReceived = invQuantityReceived;
-        this.invoiceQuantityReceived = invoiceQuantityReceived;
         this.quantity = quantity;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
@@ -141,18 +118,17 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    public GrTransactionDTO(Long id, String code, Long grHeaderId, String grHeaderCode, String prHeaderCode,
+    public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
                             Long refId, String refCode, String refHeaderCode, Long itemId,
                             String itemCode, String itemName, Long siteId, Long warehouseId,
-                            String unit, String taxType, Long orgId, String location, Double poQuantity,
-                            Double poQuantityReceived, Double invQuantityReceived, Double invoiceQuantityReceived,
+                            String unit, String taxType, Long orgId, String location,
                             Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
-        this.grHeaderId = grHeaderId;
-        this.grHeaderCode = grHeaderCode;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
         this.prHeaderCode = prHeaderCode;
         this.refId = refId;
         this.refCode = refCode;
@@ -166,14 +142,12 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.taxType = taxType;
         this.orgId = orgId;
         this.location = location;
-        this.poQuantity = poQuantity;
-        this.poQuantityReceived = poQuantityReceived;
-        this.invQuantityReceived = invQuantityReceived;
-        this.invoiceQuantityReceived = invoiceQuantityReceived;
         this.quantity = quantity;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;
+
+        // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
@@ -182,8 +156,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         return GrTransactionDTO.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .grHeaderId(headerDTO.getId())
-                .grHeaderCode(headerDTO.getCode())
+                .headerId(headerDTO.getId())
+                .headerCode(headerDTO.getCode())
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())

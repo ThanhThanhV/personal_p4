@@ -48,14 +48,15 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT poh
             FROM PoHeader poh
-            JOIN PoTransaction pot ON pot.poHeaderId = poh.id
+            JOIN PoTransaction pot ON pot.headerId = poh.id
+            LEFT JOIN RefUsage ru ON ru.sourceTransId = pot.id AND ru.sourceType = 'PO'
             WHERE poh.companyId = :companyId
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (:remainingStock = false OR (pot.quantity - COALESCE(pot.grQuantityReceived, 0) > 0))
+              AND (:remainingStock = false OR (pot.quantity - COALESCE(ru.quantity, 0) > 0))
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND (poh.status = 1)
             ORDER BY poh.createDate DESC
@@ -94,7 +95,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
-            JOIN PoTransaction pot ON pot.poHeaderId = poh.id
+            JOIN PoTransaction pot ON pot.headerId = poh.id
+            LEFT JOIN RefUsage ru ON ru.sourceTransId = pot.id AND ru.sourceType = 'PO'
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -102,7 +104,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     OR :keyword = '#'
                   )
               AND ('#' = :supplier OR poh.supplier = :supplier)
-              AND (:remainingStock = false OR (pot.quantity - COALESCE(pot.grQuantityReceived, 0) > 0))
+              AND (:remainingStock = false OR (pot.quantity - COALESCE(ru.quantity, 0) > 0))
               AND (-1 = :status OR poh.status = :status)
             """)
     Stream<PoHeaderDTO> getList(

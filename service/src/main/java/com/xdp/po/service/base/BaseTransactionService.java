@@ -3,8 +3,8 @@ package com.xdp.po.service.base;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.request.IDTypeRequest;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 public abstract class BaseTransactionService<H extends BaseTransactionDTO> {
 
     @Autowired
-    protected SharedItemAPI sharedItemAPI;
+    protected ItemClient itemClient;
 
     @Autowired
     protected SharedItemWarehouseAPI sharedItemWarehouseAPI;

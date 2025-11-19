@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.lib.utils.CompareUtil;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.model.PoHeader;
@@ -11,11 +12,16 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
+import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
+import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.request.RefUsageRequest;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -29,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -43,6 +50,9 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
 
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
+    final PrTransactionRepo prTransactionRepo;
+
+    final RefUsageService<PrTransactionDTO, PoTransactionDTO> refUsageService;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -128,7 +138,7 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
         // Gom nhom theo poHeaderCode
         Map<Long, List<PoTransactionDTO>> grouped = list
                 .stream()
-                .collect(Collectors.groupingBy(PoTransactionDTO::getPoHeaderId, LinkedHashMap::new, Collectors.toList()));
+                .collect(Collectors.groupingBy(PoTransactionDTO::getHeaderId, LinkedHashMap::new, Collectors.toList()));
 
         return poHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
                 .peek(header -> {
@@ -224,6 +234,9 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
         log.info("---> PoHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
 
+        // Xu ly luu du lieu
+        handleRefUsage(context, entity.getCode(), entity.getId(), refUsageService::processSave);
+
         PoHeader result = workflowService.startRequest(
                 entity, context.getCompanyId(), context.getRequester(), entityName, null,
                 workflowConfig.getWorkflowCode(), entity.getName(), context.getLocale()
@@ -248,6 +261,9 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
             poHeaderRepo.save(rootEntity);
             return rootEntity;
         }
+
+        // Xu ly huy du lieu
+        handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), refUsageService::processCancel);
 
         PoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
         result.setStatus(ApplicationConstants.STATUS_CANCELLED);
@@ -350,7 +366,7 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
     private void processItemPriceBank(RequestContext context, PoHeader header) {
         Map<String, Map<Long, Double>> req = new HashMap<>();
         Map<Long, Double> items = new HashMap<>();
-        Stream<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndPoHeaderId(context.getCompanyId(), header.getId())
+        Stream<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), header.getId())
                 .peek(transaction -> {
            if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
                items.put(transaction.getItemId(), transaction.getUnitCost().doubleValue());
@@ -359,6 +375,63 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
         req.put(header.getSupplier(), items);
         itemPriceBankService.create(context.getCompanyId(), header.getId(), req);
 
+    }
+
+    public void handleRefUsage(
+            RequestContext context,
+            String targetCode,
+            Long targetId,
+            BiFunction<RequestContext, RefUsageRequest<PrTransactionDTO, PoTransactionDTO>, Map<Long, List<InfoMessageDTO>>> action
+    ) {
+        // Build request
+        RefUsageRequest<PrTransactionDTO, PoTransactionDTO> request = new RefUsageRequest<>();
+        request.setSourceType(ApplicationConstants.BusinessType.PR.getValue());
+        request.setTargetType(ApplicationConstants.BusinessType.PO.getValue());
+        request.setTargetCode(targetCode);
+
+        // Lay transaction PO (Target)
+        List<PoTransactionDTO> targetTransactions = poTransactionRepo
+                .getPoTransactionDTOsBy(context.getCompanyId(), targetId, Set.of(-1L))
+                .toList();
+        request.setTargetTransactions(targetTransactions);
+
+        // Lay refIds tu Target
+        Set<Long> refIds = targetTransactions.stream()
+                .map(BaseTransactionDTO::getRefId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        // Lay source PR (Source)
+        List<PrTransactionDTO> sourceTransactions = prTransactionRepo
+                .getByIds(context.getCompanyId(), refIds)
+                .toList();
+        request.setSourceTransactions(sourceTransactions);
+
+        // Goi action (save/cancel/check)
+        Map<Long, List<InfoMessageDTO>> infoMessages = action.apply(context, request);
+
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.data_save_error);
+        }
+    }
+
+    public Map<Long, List<InfoMessageDTO>> handleRefUsageWithData(
+            RequestContext context,
+            boolean showError,
+            String targetCode,
+            List<PrTransactionDTO> sourceTransactions,
+            List<PoTransactionDTO> targetTransactions,
+            BiFunction<RequestContext, RefUsageRequest<PrTransactionDTO, PoTransactionDTO>, Map<Long, List<InfoMessageDTO>>> action
+    ) {
+        RefUsageRequest<PrTransactionDTO, PoTransactionDTO> request = new RefUsageRequest<>();
+        request.setShowError(showError);
+        request.setSourceType(ApplicationConstants.BusinessType.PR.getValue());
+        request.setTargetType(ApplicationConstants.BusinessType.PO.getValue());
+        request.setTargetCode(targetCode);
+        request.setSourceTransactions(sourceTransactions);
+        request.setTargetTransactions(targetTransactions);
+
+        return action.apply(context, request);
     }
 
 }

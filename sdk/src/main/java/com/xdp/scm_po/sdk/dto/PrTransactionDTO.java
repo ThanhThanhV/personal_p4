@@ -8,10 +8,11 @@ import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
-import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.Date;
+import java.util.List;
+import java.util.Optional;
 
 @Setter
 @Getter
@@ -28,7 +29,11 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     String code;
 
-    Long prHeaderId;
+    // ID yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
+    Long headerId;
+
+    // Ma yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
+    String headerCode;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     Long siteId;
@@ -50,9 +55,9 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     Double quantity;
 
-    Double poQuantityReceived;
-
     Double quantityRemain;
+
+    RefUsageDTO poRefUsage;
 
     // Tong tien nguyen te
     BigDecimal totalAmount;
@@ -71,15 +76,15 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         return baseAmount.multiply(BigDecimal.valueOf(rate));
     }
 
-    public PrTransactionDTO(Long id, String code, Long prHeaderId, Long siteId, Long warehouseId,
+    public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, Long siteId, Long warehouseId,
                             Long itemId, String itemCode, String itemName, String unit, String unitBase,
-                            Double unitCost, Double quantity, Double poQuantityReceived,
-                            BigDecimal totalAmount, BigDecimal baseAmount, String description,
+                            Double unitCost, Double quantity, BigDecimal totalAmount, BigDecimal baseAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
-        this.prHeaderId = prHeaderId;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
         this.siteId = siteId;
         this.warehouseId = warehouseId;
         this.itemId = itemId;
@@ -89,15 +94,15 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.unitBase = unitBase;
         this.unitCost = unitCost;
         this.quantity = quantity;
-        this.poQuantityReceived = poQuantityReceived;
-        this.quantityRemain = (quantity != null ? quantity : 0.0) - (poQuantityReceived != null ? poQuantityReceived : 0.0);
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;
         this.description = description;
+
+        // Info Autit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    public static PrTransactionDTO create(RequestContext context, Long prHeaderId, Double rate, PrTransactionDTO dto) {
+    public static PrTransactionDTO create(RequestContext context, PrHeaderDTO prHeaderDTO, PrTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return PrTransactionDTO.builder()
                 .id(Optional.ofNullable(dto.getId()).orElse(id))
@@ -105,7 +110,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .prHeaderId(prHeaderId)
+                .headerId(prHeaderDTO.getId())
+                .headerCode(prHeaderDTO.getCode())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
                 .itemId(dto.getItemId())
@@ -115,7 +121,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .unit(dto.getUnit())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
-                .baseAmount(dto.getBaseAmount(rate))
+                .baseAmount(dto.getBaseAmount(prHeaderDTO.getExchangeRate()))
                 .quantity(dto.getQuantity())
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())

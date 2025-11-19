@@ -105,14 +105,6 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     List<GrTransactionDTO> transactions;
 
-    public GrHeaderDTO(GrTransactionDTO first, String supplier, List<GrTransactionDTO> transactions) {
-        this.id = first.getGrHeaderId();
-        this.code = first.getGrHeaderCode();
-        this.documentDate = first.getGrHeaderDocumentDate();
-        this.supplier = supplier;
-        this.transactions = transactions;
-    }
-
     public GrHeaderDTO(
             Long id, String code, String name, String type, String refCode, String refType,
             String transCode, String transType, Date transDate,
@@ -143,6 +135,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
         this.state = state;
+
+        // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
@@ -177,6 +171,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.responsibleId = responsibleId;
         this.processInstanceId = processInstanceId;
         this.state = state;
+
+        // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 

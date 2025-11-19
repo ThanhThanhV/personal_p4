@@ -30,13 +30,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     String code;
 
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
-    Long poHeaderId;
+    Long headerId;
 
     // Code don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
-    String poHeaderCode;
-
-    // Ngay dat hang
-    Date poHeaderOrderDate;
+    String headerCode;
 
     // ID tham chieu Giao dich
     Long refId;
@@ -71,9 +68,6 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // So luong
     Double quantity;
 
-    // So luong da nhan
-    Double grQuantityReceived;
-
     // So luong con lai = quantity - quantityReceived
     Double quantityRemain;
 
@@ -99,16 +93,16 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
     List<InfoExchangeDTO> infoExchanges;
 
-    public PoTransactionDTO(Long id, String code, Long poHeaderId, String poHeaderCode,
-                            Long refId, String refCode, String refHeaderCode, Long itemId, String itemCode, String itemName, Long siteId,
-                            Long warehouseId, String unit, Double quantity, Double grQuantityReceived, BigDecimal unitCost,
-                            String taxType, double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
-                            BigDecimal totalAmount, String description, Long companyId, Date createDate, String createBy, Date modifiedDate,
+    public PoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
+                            Double quantity, BigDecimal unitCost, String taxType, double taxRate, BigDecimal taxAmount,
+                            BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
+                            Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
-        this.poHeaderId = poHeaderId;
-        this.poHeaderCode = poHeaderCode;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
@@ -119,8 +113,6 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.warehouseId = warehouseId;
         this.unit = unit;
         this.quantity = quantity;
-        this.grQuantityReceived = grQuantityReceived;
-        this.quantityRemain = (quantity != null ? quantity : 0.0) - (grQuantityReceived != null ? grQuantityReceived : 0.0);
         this.unitCost = unitCost;
         this.taxType = taxType;
         this.taxRate = taxRate;
@@ -128,10 +120,12 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.totalAmountAfterTax = totalAmountAfterTax;
         this.totalAmount = totalAmount;
         this.description = description;
+
+        // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    public static PoTransactionDTO create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
+    public static PoTransactionDTO create(RequestContext context, PoHeaderDTO headerDTO, PoTransactionDTO dto) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
                 .quantity(BigDecimal.valueOf(dto.getQuantity()))
@@ -142,7 +136,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         return PoTransactionDTO.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .poHeaderId(poHeaderId)
+                .headerId(headerDTO.getId())
+                .headerCode(headerDTO.getCode())
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
@@ -154,7 +149,6 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
-                .grQuantityReceived(dto.getGrQuantityReceived())
                 .unitCost(dto.getUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())

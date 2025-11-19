@@ -24,14 +24,14 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "RefUsageController", description = "Ref Usage Controller")
 public class RefUsageController {
 
-    final RefUsageService<BaseTransactionDTO> service;
+    final RefUsageService<BaseTransactionDTO, BaseTransactionDTO> service;
 
     @PostMapping("/get-data-by-map")
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> getDataByMap(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO> request
+            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getDataByMap(RequestContext.of(cid, uid), request));
@@ -45,7 +45,7 @@ public class RefUsageController {
     ResponseEntity<?> processCheck(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO> request
+            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.processCheck(RequestContext.of(cid, uid), request));
@@ -59,7 +59,7 @@ public class RefUsageController {
     ResponseEntity<?> processSave(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO> request
+            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.processSave(RequestContext.of(cid, uid), request));
@@ -73,7 +73,7 @@ public class RefUsageController {
     ResponseEntity<?> processCancel(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO> request
+            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.processCancel(RequestContext.of(cid, uid), request));

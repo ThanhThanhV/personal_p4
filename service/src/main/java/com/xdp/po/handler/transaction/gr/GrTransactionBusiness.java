@@ -90,7 +90,7 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
         validateConfirm(showError, infoMessages, record.getCheckId(), record);
 
         // Cap nhap du lieu giao dich
-        refResponse.getTransactionDTOMap().put(transaction.getId(), transaction);
+        refResponse.getProcessTransactionDTOMap().put(transaction.getId(), transaction);
     }
 
     private void validateConfirm(

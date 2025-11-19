@@ -101,7 +101,8 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> searchForRef(
             RequestContext context, String keyword,
-            Long siteId, boolean remainingStock, Pageable pageable
+            Long siteId, boolean remainingStock,
+            Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteId = Optional.ofNullable(siteId).orElse(-1L);
@@ -110,7 +111,7 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
                 context.getCompanyId(),
                 keyword,
                 siteId,
-                remainingStock,
+                // remainingStock,
                 pageable
         );
     }
@@ -127,7 +128,7 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
                 poHeaderCodes,
                 search.getFromDocumentDate(),
                 search.getToDocumentDate(),
-                search.isRemainingStock(),
+                // search.isRemainingStock(),
                 STATUS_APPROVED
         ).toList();
 
@@ -138,7 +139,7 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
         // Gom nhom theo grHeaderCode
         Map<Long, List<GrTransactionDTO>> grouped = list
                 .stream()
-                .collect(Collectors.groupingBy(GrTransactionDTO::getGrHeaderId, LinkedHashMap::new, Collectors.toList()));
+                .collect(Collectors.groupingBy(GrTransactionDTO::getHeaderId, LinkedHashMap::new, Collectors.toList()));
 
         return grHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
                 .peek(header -> {
@@ -203,7 +204,7 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
         }
     }
 
-    @Transactional
+    /*@Transactional
     public void calculateTotalAmount(RequestContext context, GrHeader header, Set<Long> ignoreTransactionIds) {
         if (ObjectUtils.isEmpty(header)) {
             return;
@@ -217,7 +218,7 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
 
         header.setTotalAmount(totalAmount);
         grHeaderRepo.save(header);
-    }
+    }*/
 
     @Transactional
     public GrHeader startRequest(RequestContext context, Long id) {

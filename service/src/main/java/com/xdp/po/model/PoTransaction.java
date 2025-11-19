@@ -26,7 +26,7 @@ import java.util.Optional;
         indexes = {
                 @Index(name = "po_transaction_idx_status", columnList = "companyId, status"),
                 @Index(name = "po_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
-                @Index(name = "po_transaction_idx_po_header", columnList = "companyId, poHeaderId"),
+                @Index(name = "po_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
                 @Index(name = "po_transaction_idx_ref_id", columnList = "companyId, refId"),
                 @Index(name = "po_transaction_idx_ref_code", columnList = "companyId, refCode"),
                 @Index(name = "po_transaction_idx_ref_header_code", columnList = "companyId, refHeaderCode"),
@@ -46,8 +46,11 @@ public class PoTransaction extends PersistableEntity<Long> {
     String code;
 
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
-    @Column(nullable = false)
-    Long poHeaderId;
+    Long headerId;
+
+    // Ma don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
+    @Column(length = 50)
+    String headerCode;
 
     // ID tham chieu Giao dich
     Long refId;
@@ -88,9 +91,6 @@ public class PoTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Double quantity;
 
-    // So luong da nhan
-    Double grQuantityReceived;
-
     // Don gia
     BigDecimal unitCost;
 
@@ -112,7 +112,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
-    public static PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
+    public static PoTransaction create(RequestContext context, PoHeader poHeader, PoTransactionDTO dto) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
                 .quantity(BigDecimal.valueOf(dto.getQuantity()))
@@ -123,7 +123,8 @@ public class PoTransaction extends PersistableEntity<Long> {
         return PoTransaction.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .poHeaderId(poHeaderId)
+                .headerId(poHeader.getId())
+                .headerCode(poHeader.getCode())
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
@@ -135,7 +136,6 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
-                .grQuantityReceived(dto.getGrQuantityReceived())
                 .unitCost(dto.getUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())

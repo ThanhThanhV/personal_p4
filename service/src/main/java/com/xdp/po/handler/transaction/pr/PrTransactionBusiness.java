@@ -61,13 +61,13 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
         if (ObjectUtils.isEmpty(transaction)) {
             record.setUnitBase(itemDTO.getUnit());
             record.setCode("PR_TRANS_" + record.getId());
-            transaction = PrTransactionDTO.create(context, prHeaderDTO.getId(), prHeaderDTO.getExchangeRate(), record);
+            transaction = PrTransactionDTO.create(context, prHeaderDTO, record);
         } else {
             transaction.update(context, record, prHeaderDTO.getExchangeRate());
         }
 
         // Cap nhap du lieu giao dich
-        refResponse.getTransactionDTOMap().put(transaction.getId(), transaction);
+        refResponse.getProcessTransactionDTOMap().put(transaction.getId(), transaction);
     }
 
 }

@@ -29,7 +29,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     Stream<PrHeader> getPrHeaderByCodes(@Param("companyId") Long companyId, @Param("codes") Set<String> codes);
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+            SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
                 prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.paymentTerm, prh.paymentTermDay,
@@ -38,9 +38,10 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
-            INNER JOIN PrTransaction prt ON prt.prHeaderId = prh.id
+            INNER JOIN PrTransaction prt ON prt.headerId = prh.id
+            LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
             LEFT JOIN PoTransaction pot ON pot.refId = prt.id
-            INNER JOIN PoHeader poh ON poh.id = pot.poHeaderId
+            INNER JOIN PoHeader poh ON poh.id = pot.headerId
             WHERE prh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
@@ -48,7 +49,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     OR :keyword = '#'
                   )
               AND ('#' = :supplier OR poh.supplier = :supplier)
-              AND (:remainingStock = false OR (prt.quantity - COALESCE(prt.poQuantityReceived, 0) > 0))
+              AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
               AND (-1 = :status OR prh.status = :status)
             """)
     Stream<PrHeaderDTO> getList(
@@ -131,8 +132,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("codes") Set<String> codes
     );
 
-    @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+    @Query(value = """
+            SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
                 prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.paymentTerm, prh.paymentTermDay,
@@ -141,12 +142,26 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
+            JOIN PrTransaction prt ON prt.headerId = prh.id
+            LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
             WHERE prh.companyId = :cid
               AND prh.status = 1
+              AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
             ORDER BY prh.createDate DESC
-            """)
+            """,
+            countQuery = """
+                    SELECT COUNT(DISTINCT prh.id)
+                    FROM PrHeader prh
+                    JOIN PrTransaction prt ON prt.headerId = prh.id
+                    LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
+                    WHERE prh.companyId = :cid
+                      AND prh.status = 1
+                      AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
+                    """
+    )
     Page<PrHeaderDTO> search(
             @Param("cid") Long cid,
+            @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 
@@ -186,14 +201,15 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT prh
             FROM PrHeader prh
-            JOIN PrTransaction prt ON prt.prHeaderId = prh.id
+            JOIN PrTransaction prt ON prt.headerId = prh.id
+            LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
             WHERE prh.companyId = :companyId
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (:remainingStock = false OR (prt.quantity - COALESCE(prt.poQuantityReceived, 0) > 0))
+              AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
               AND (-1 = :siteId OR prt.siteId = :siteId)
               AND (prh.status = 1)
             """)

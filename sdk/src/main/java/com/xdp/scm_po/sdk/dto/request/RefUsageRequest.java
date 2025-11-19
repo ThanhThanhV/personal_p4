@@ -15,9 +15,10 @@ import java.util.Set;
 @NoArgsConstructor
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class RefUsageRequest<H extends BaseTransactionDTO> {
+public class RefUsageRequest<H extends BaseTransactionDTO, Z extends BaseTransactionDTO> {
 
-    boolean showError;
+    @Builder.Default
+    boolean showError = false;
 
     // Loai Nguon
     String sourceType;
@@ -43,6 +44,6 @@ public class RefUsageRequest<H extends BaseTransactionDTO> {
 
     // Danh sach giao dich Dich
     @Builder.Default
-    List<H> targetTransactions = new ArrayList<>();
+    List<Z> targetTransactions = new ArrayList<>();
 
 }

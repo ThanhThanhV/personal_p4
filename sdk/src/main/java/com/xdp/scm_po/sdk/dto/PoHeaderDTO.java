@@ -127,14 +127,6 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     List<PoTransactionDTO> transactions;
 
-    public PoHeaderDTO(PoTransactionDTO first, List<PoTransactionDTO> transactions) {
-        this.id = first.getPoHeaderId();
-        this.code = first.getPoHeaderCode();
-        this.orderDate = first.getPoHeaderOrderDate();
-        this.supplier = supplier;
-        this.transactions = transactions;
-    }
-
     public PoHeaderDTO(
             Long id, String code, String name, String type, String transCode, String supplier, String address, Long purOrgId, Long purGroupId,
             String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
