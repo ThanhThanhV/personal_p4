@@ -51,7 +51,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         return refUsageRepo
                 .getListBy(context.getCompanyId(), request.getSourceType(), request.getSourceTransIds(), request.getTargetType())
                 .collect(Collectors.toMap(
-                        r -> key(request.getSourceType(), r.getSourceTransId()),
+                        r -> key(request.getSourceType(), r.getSourceCode(), r.getSourceTransId()),
                         r -> r
                 ));
     }
@@ -83,7 +83,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
 
         // Build map Nguon/Dich
         Map<String, H> sourceMap = mapBy(request.getSourceTransactions(), H::getId, request.getSourceType());
-        Map<String, Z> targetMap = mapBy(request.getTargetTransactions(), Z::getRefId, request.getTargetType());
+        Map<String, Z> targetMap = mapBy(request.getTargetTransactions(), Z::getHeaderCode, Z::getId, request.getTargetType());
 
         // Load Item
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
@@ -101,12 +101,18 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
             return Collections.emptyMap();
         }
 
-        Map<String, RefUsageDTO> refUsageDTOByMap = refUsageRepo
+        Map<String, RefUsageDTO> processRefUsageDTOByMap = new HashMap<>();
+        Map<String, RefUsageDTO> refUsageDTOByMap = new HashMap<>();
+        Map<String, Double> usedQuantityByMap = new HashMap<>();
+        refUsageRepo
                 .getListBy(context.getCompanyId(), request.getSourceType(), refIds, request.getTargetType())
-                .collect(Collectors.toMap(
-                        r -> key(request.getSourceType(), r.getSourceTransId()),
-                        r -> r
-                ));
+                .forEach(record -> {
+                    String key1 = key(request.getTargetType(), record.getTargetCode(), record.getTargetTransId());
+                    refUsageDTOByMap.put(key1, record);
+
+                    String key2 = key(request.getSourceType(), record.getSourceTransId());
+                    usedQuantityByMap.merge(key2, record.getQuantity(), Double::sum);
+                });
 
         for (Map.Entry<String, Z> entry : targetMap.entrySet()) {
             String targetKey = entry.getKey();
@@ -149,7 +155,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
             double usedSourceUnit = exchange.get(source.getUnit());
 
             // Lay du lieu hoac tao moi
-            RefUsageDTO refUsageDTO = refUsageDTOByMap.get(sourceKey);
+            RefUsageDTO refUsageDTO = refUsageDTOByMap.get(targetKey);
             if (ObjectUtils.isEmpty(refUsageDTO) && !isCheckOnly) {
                 refUsageDTO = create(context, request, source, target, baseUnit);
             }
@@ -157,23 +163,25 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 refUsageDTO.setBaseQuantity(refUsageDTO.getBaseQuantity() + sign * baseQty);
                 refUsageDTO.setQuantity(refUsageDTO.getQuantity() + sign * usedSourceUnit);
 
-                if (isCheckOnly && (refUsageDTO.getQuantity() - source.getQuantity() == 0)) {
+                double usedQuantity = usedQuantityByMap.getOrDefault(sourceKey, 0.0) + refUsageDTO.getQuantity();
+                usedQuantityByMap.put(sourceKey, usedQuantity);
+
+                if (isCheckOnly && (usedQuantity - source.getQuantity() == 0)) {
                     continue;
                 }
                 // Validate so luong vuot qua hay khong ?
-                if (refUsageDTO.getQuantity() - source.getQuantity() > EPSILON ||
-                        refUsageDTO.getQuantity() < -EPSILON) {
+                if (usedQuantity - source.getQuantity() > EPSILON || usedQuantity < -EPSILON) {
                     handleInfoMessages(showError, infoMessages, checkId, "quantity", ValidationCode.ref_usage_validate_check_value_quantity);
                 }
             }
 
             // Gan lai gia tri
-            refUsageDTOByMap.put(targetKey, refUsageDTO);
+            processRefUsageDTOByMap.put(targetKey, refUsageDTO);
         }
 
         // Luu du lieu
         if (!isCheckOnly && ObjectUtils.isEmpty(infoMessages)) {
-            List<RefUsageDTO> refUsageDTOs = refUsageDTOByMap.values().stream().toList();
+            List<RefUsageDTO> refUsageDTOs = processRefUsageDTOByMap.values().stream().toList();
 
             Connection connection = DataSourceUtils.getConnection(dataSource);
             try {
@@ -205,15 +213,6 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         if (ObjectUtils.isEmpty(request.getTargetType())) {
             throw new BusinessException(ValidationCode.ref_usage_validate_not_blank_target_type);
         }
-    }
-
-    private <T, K> Map<String, T> mapBy(List<T> list, Function<T, K> keyFunc, String type) {
-        return list.stream()
-                .filter(r -> keyFunc.apply(r) != null)
-                .collect(Collectors.toMap(
-                        r -> key(type, keyFunc.apply(r)),
-                        r -> r
-                ));
     }
 
     private Set<Long> collectItemIds(List<H> source, List<Z> target) {
@@ -248,8 +247,49 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 .build();
     }
 
-    private String key(String code, Object id) {
-        return StringUtils.buildMultiKey(code, id);
+    private <T, K> Map<String, T> mapBy(
+            List<T> list,
+            Function<T, K> codeFunc,
+            Function<T, K> refIdFunc,
+            String type
+    ) {
+        if (ObjectUtils.isEmpty(list)) {
+            return Collections.emptyMap();
+        }
+
+        return list.stream()
+                .filter(r -> codeFunc.apply(r) != null && refIdFunc.apply(r) != null)
+                .collect(Collectors.toMap(
+                        r -> key(type, (String) codeFunc.apply(r), refIdFunc.apply(r)),
+                        r -> r,
+                        (a, b) -> b
+                ));
+    }
+
+    private <T, K> Map<String, T> mapBy(
+            List<T> list,
+            Function<T, K> singleKeyFunc,
+            String type
+    ) {
+        if (ObjectUtils.isEmpty(list)) {
+            return Collections.emptyMap();
+        }
+
+        return list.stream()
+                .filter(r -> singleKeyFunc.apply(r) != null)
+                .collect(Collectors.toMap(
+                        r -> key(type, singleKeyFunc.apply(r)),
+                        r -> r,
+                        (a, b) -> b
+                ));
+    }
+
+    private String key(String type, Object refId) {
+        return StringUtils.buildMultiKey(type, refId);
+    }
+
+    private String key(String type, String code, Object refId) {
+        return StringUtils.buildMultiKey(type, code, refId);
     }
 
 }
