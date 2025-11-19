@@ -3,6 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.CompareUtil;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.model.PoHeader;
@@ -46,6 +47,7 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PoHeader> workflowService;
+    final ItemPriceBankService itemPriceBankService;
 
     @Override
     @Transactional(readOnly = true)
@@ -273,6 +275,9 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
             rootEntity.setState(state);
         }
 
+        if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)){
+            processItemPriceBank(context, rootEntity);
+        }
         poHeaderRepo.save(rootEntity);
     }
 
@@ -340,6 +345,20 @@ public class PoHeaderService implements IBaseHeaderService<PoHeaderDTO, PoHeader
 
     public String generateCode(RequestContext context, PoHeaderDTO dto) {
         return supportService.generateCode(context, ApplicationConstants.EntityType.po_header);
+    }
+
+    private void processItemPriceBank(RequestContext context, PoHeader header) {
+        Map<String, Map<Long, Double>> req = new HashMap<>();
+        Map<Long, Double> items = new HashMap<>();
+        Stream<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndPoHeaderId(context.getCompanyId(), header.getId())
+                .peek(transaction -> {
+           if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
+               items.put(transaction.getItemId(), transaction.getUnitCost().doubleValue());
+           }
+        });
+        req.put(header.getSupplier(), items);
+        itemPriceBankService.create(context.getCompanyId(), header.getId(), req);
+
     }
 
 }
