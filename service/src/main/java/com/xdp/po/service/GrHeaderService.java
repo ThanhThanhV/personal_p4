@@ -7,6 +7,7 @@ import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
+import com.xdp.po.intergration.InventoryProcess;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.WorkflowConfig;
@@ -23,6 +24,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -50,6 +52,16 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
     final WorkflowService<GrHeader> workflowService;
 
     final TransactionTypeSharedService transactionTypeSharedService;
+
+    @Autowired
+    private InventoryProcess inventoryProcess;
+
+    @Transactional(readOnly = true)
+    public void syncInventory(RequestContext context, Long grHeaderId) {
+        GrHeaderDTO grHeader = getById(context, grHeaderId);
+        List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        inventoryProcess.syncToInventory(context, grHeader,transactions);
+    }
 
     @Override
     @Transactional(readOnly = true)

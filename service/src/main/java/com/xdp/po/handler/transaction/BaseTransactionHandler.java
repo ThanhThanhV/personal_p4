@@ -138,12 +138,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
     protected RefTransactionResponse<Z> loadReferences(RequestContext context, IdCollector idCollector, Set<Long> deleteIds) {
         try {
             CompletableFuture<Map<Long, ItemDTO>> itemF =
-                    CompletableFuture.supplyAsync(() -> {
-                        List<ItemDTO> itemDTOs = itemClient.getByIds(context, idCollector.getItemIds());
-                        return ObjectUtils.isNotEmpty(itemDTOs)
-                                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
-                                : new HashMap<>();
-                    }, IO_POOL);
+                    CompletableFuture.supplyAsync(() -> itemClient.getMapByID(context,idCollector.getItemIds()), IO_POOL);
 
             CompletableFuture.allOf(itemF)
                     .orTimeout(30, TimeUnit.SECONDS)
