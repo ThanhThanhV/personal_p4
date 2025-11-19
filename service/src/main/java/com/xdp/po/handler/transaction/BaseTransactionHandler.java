@@ -3,7 +3,7 @@ package com.xdp.po.handler.transaction;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
     @Autowired
-    protected SharedItemAPI sharedItemAPI;
+    protected ItemClient itemClient;
 
     protected final DataSource dataSource;
 
@@ -92,6 +92,9 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
         // 3.2, Bo sung lay du lieu mo rong (ItemWarehouse, LotTransaction,...)
         enrichReferences(context, showError, header, idCollector, refResponse, records, infoMessages);
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            return infoMessages;
+        }
 
         // 4, Goi handler nghiep vu tuong ung
         BusinessHandler<H, Z> handler = getBusinessHandler();
@@ -136,7 +139,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         try {
             CompletableFuture<Map<Long, ItemDTO>> itemF =
                     CompletableFuture.supplyAsync(() -> {
-                        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), idCollector.getItemIds());
+                        List<ItemDTO> itemDTOs = itemClient.getByIds(context, idCollector.getItemIds());
                         return ObjectUtils.isNotEmpty(itemDTOs)
                                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
                                 : new HashMap<>();

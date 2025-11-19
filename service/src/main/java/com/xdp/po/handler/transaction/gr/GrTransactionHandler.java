@@ -125,7 +125,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
 
     @Override
     protected void persistAll(RequestContext context, GrHeaderDTO grHeaderDTO, RefTransactionResponse<GrTransactionDTO> response, Set<Long> deleteIds) {
-        List<GrTransactionDTO> grTransactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
+        List<GrTransactionDTO> grTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
 
         Connection connection = DataSourceUtils.getConnection(dataSource);
         try {

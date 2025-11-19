@@ -12,8 +12,8 @@ import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.service.base.BaseTransactionService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -59,7 +59,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     final TransactionProcessor transactionProcessor;
 
-    final SharedItemAPI sharedItemAPI;
+    final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     @Transactional(readOnly = true)
@@ -70,7 +70,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
                 search.getItemId(),
                 search.getSiteId(),
                 search.getWarehouseId(),
-                search.isRemainingStock(),
+                // search.isRemainingStock(),
                 search.getStatus(),
                 pageable
         );
@@ -434,7 +434,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         return response;
     }*/
 
-    @Transactional
+    /*@Transactional
     public void updateQuantityInv(RequestContext context, Map<String, Double> updateByMap) {
         if (ObjectUtils.isEmpty(updateByMap)) {
             return;
@@ -446,14 +446,14 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
                 .findByCompanyIdAndCodeIn(context.getCompanyId(), refCodes)
                 .peek(transaction -> {
                     Double updateQuantity = updateByMap.getOrDefault(transaction.getCode(), 0.0);
-                    transaction.setInvQuantityReceived(updateQuantity);
+                    // transaction.setInvQuantityReceived(updateQuantity);
                     transaction.setModifiedDate(new Date());
                     transaction.setUpdateBy(context.getRequester());
                 })
                 .collect(Collectors.toList());
 
         grTransactionRepo.saveAll(transactions);
-    }
+    }*/
 
     @Transactional
     public GrTransaction create(RequestContext context, Long grHeaderId, GrTransactionDTO dto) {
@@ -477,7 +477,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     @Transactional
     public void delete(RequestContext context, Long id) {
         GrTransaction entity = getById(context, id);
-        GrHeader poHeader = grHeaderService.findById(context, entity.getGrHeaderId());
+        GrHeader poHeader = grHeaderService.findById(context, entity.getHeaderId());
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(poHeader.getStatus(), STATUS_NEW)) {
@@ -540,7 +540,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         list.forEach(dto -> {
             if (hasRef) {
                 // Bind du lieu cho FE do phai tu gan lai
-                dto.setRefHeaderCode(dto.getGrHeaderCode());
+                dto.setRefHeaderCode(dto.getHeaderCode());
                 dto.setRefCode(dto.getCode());
                 dto.setRefId(dto.getId());
             }
@@ -556,7 +556,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
                 : new HashMap<>();
@@ -625,14 +625,14 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         if (ObjectUtils.isNotEmpty(entity)) {
             dto.setId(entity.getId());
 
-            if (ObjectUtils.isEmpty(dto.getGrHeaderId())) {
+            if (ObjectUtils.isEmpty(dto.getHeaderId())) {
                 throw new BusinessException(ValidationCode.gr_transaction_not_blank_gr_header_id);
             } else {
-                GrHeader header = grHeaderService.findById(context, dto.getGrHeaderId());
-                dto.setGrHeaderCode(header.getCode());
+                GrHeader header = grHeaderService.findById(context, dto.getHeaderId());
+                dto.setHeaderCode(header.getCode());
             }
 
-            if (!Objects.equals(entity.getGrHeaderId(), dto.getGrHeaderId())) {
+            if (!Objects.equals(entity.getHeaderId(), dto.getHeaderId())) {
                 throw new BusinessException(ValidationCode.gr_transaction_not_change_gr_header_id);
             }
             if (!Objects.equals(entity.getRefHeaderCode(), dto.getRefHeaderCode())) {

@@ -22,7 +22,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
 import java.util.Set;
 
 @Slf4j
@@ -79,7 +78,7 @@ public class GrTransactionController {
         }
     }
 
-    @PutMapping("/update-quantity-inv")
+    /*@PutMapping("/update-quantity-inv")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> updateQuantityInv(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -91,7 +90,7 @@ public class GrTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
     @PostMapping("/by-header/{grHeaderId}")
     @ActionMapping(action = ApplicationPermission.CREATE)

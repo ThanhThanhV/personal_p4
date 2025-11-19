@@ -39,7 +39,7 @@ public class GrTransactionCustomRepo implements XDPBaseSqlProvider {
         String textSymbol = "(" + StringUtils.generateSymbolByQuantity(24, "?") + ")";
         sql.append("INSERT INTO {db_schema}.gr_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, code, gr_header_id, ref_id, ref_code, ref_header_code, \n");
+        sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
         sql.append("item_id, item_code, item_name, site_id, warehouse_id, unit, quantity, location, \n");
         sql.append("unit_cost, total_amount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
@@ -127,21 +127,22 @@ public class GrTransactionCustomRepo implements XDPBaseSqlProvider {
         preparedStatement.setObject(7, 0);
         preparedStatement.setObject(8, dto.getId());
         preparedStatement.setObject(9, dto.getCode());
-        preparedStatement.setObject(10, dto.getGrHeaderId());
-        preparedStatement.setObject(11, dto.getRefId());
-        preparedStatement.setObject(12, dto.getRefCode());
-        preparedStatement.setObject(13, dto.getRefHeaderCode());
-        preparedStatement.setObject(14, dto.getItemId());
-        preparedStatement.setObject(15, dto.getItemCode());
-        preparedStatement.setObject(16, dto.getItemName());
-        preparedStatement.setObject(17, dto.getSiteId());
-        preparedStatement.setObject(18, dto.getWarehouseId());
-        preparedStatement.setObject(19, dto.getUnit());
-        preparedStatement.setObject(20, dto.getQuantity());
-        preparedStatement.setObject(21, dto.getLocation());
-        preparedStatement.setObject(22, dto.getUnitCost());
-        preparedStatement.setObject(23, dto.getTotalAmount());
-        preparedStatement.setObject(24, dto.getDescription());
+        preparedStatement.setObject(10, dto.getHeaderId());
+        preparedStatement.setObject(11, dto.getHeaderCode());
+        preparedStatement.setObject(12, dto.getRefId());
+        preparedStatement.setObject(13, dto.getRefCode());
+        preparedStatement.setObject(14, dto.getRefHeaderCode());
+        preparedStatement.setObject(15, dto.getItemId());
+        preparedStatement.setObject(16, dto.getItemCode());
+        preparedStatement.setObject(17, dto.getItemName());
+        preparedStatement.setObject(18, dto.getSiteId());
+        preparedStatement.setObject(19, dto.getWarehouseId());
+        preparedStatement.setObject(20, dto.getUnit());
+        preparedStatement.setObject(21, dto.getQuantity());
+        preparedStatement.setObject(22, dto.getLocation());
+        preparedStatement.setObject(23, dto.getUnitCost());
+        preparedStatement.setObject(24, dto.getTotalAmount());
+        preparedStatement.setObject(25, dto.getDescription());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, GrTransactionDTO dto) throws SQLException {

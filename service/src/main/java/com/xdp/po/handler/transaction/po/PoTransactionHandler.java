@@ -11,6 +11,8 @@ import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.custom.PoHeaderCustomRepo;
 import com.xdp.po.repository.custom.PoTransactionCustomRepo;
+import com.xdp.po.service.PoHeaderService;
+import com.xdp.po.service.RefUsageService;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
@@ -30,10 +32,7 @@ import org.springframework.stereotype.Component;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.sql.Connection;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -44,6 +43,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
 
     final DataSource dataSource;
 
+    final RefUsageService<PrTransactionDTO, PoTransactionDTO> refUsageService;
+    final PoHeaderService poHeaderService;
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
     final PoHeaderCustomRepo poHeaderCustomRepo;
@@ -57,6 +58,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     protected PoTransactionHandler(
             TenantManager tenantManager,
             DataSource dataSource,
+            RefUsageService<PrTransactionDTO, PoTransactionDTO> refUsageService,
+            PoHeaderService poHeaderService,
             PrHeaderRepo prHeaderRepo,
             PrTransactionRepo prTransactionRepo,
             PoHeaderCustomRepo poHeaderCustomRepo,
@@ -65,6 +68,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     ) {
         super(tenantManager);
         this.dataSource = dataSource;
+        this.refUsageService = refUsageService;
+        this.poHeaderService = poHeaderService;
         this.prHeaderRepo = prHeaderRepo;
         this.prTransactionRepo = prTransactionRepo;
         this.poHeaderCustomRepo = poHeaderCustomRepo;
@@ -118,15 +123,30 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                 .collect(Collectors.toMap(PrHeaderDTO::getCode, header -> header));
         refResponse.setPrHeaderDTOMap(prHeaderDTOByMap);
 
-        // Lay du lieu PrTransaction theo prTransactionIds
-        Map<Long, PrTransactionDTO> prTransasctionDTOByMap = prTransactionRepo.getByIds(context.getCompanyId(), refIds)
-                .collect(Collectors.toMap(PrTransactionDTO::getId, transaction -> transaction));
-        refResponse.setPrTransactionDTOMap(prTransasctionDTOByMap);
+        // Lay du lieu PrTransaction theo prTransactionIds (Nguon)
+        List<PrTransactionDTO> prTransactionDTOs = new ArrayList<>();
+        Map<Long, PrTransactionDTO> prTransactionDTOMap = new HashMap<>();
+        prTransactionRepo
+                .getByIds(context.getCompanyId(), refIds)
+                .forEach(transactionDTO -> {
+                    prTransactionDTOs.add(transactionDTO);
+                    prTransactionDTOMap.put(transactionDTO.getId(), transactionDTO);
+                });
+        refResponse.setPrTransactionDTOMap(prTransactionDTOMap);
+
+        // Xu ly check du lieu
+        if (ObjectUtils.isEmpty(infoMessages)) {
+            Map<Long, List<InfoMessageDTO>> checkInfoMessages = poHeaderService.handleRefUsageWithData(
+                    context, showError, poHeaderDTO.getCode(), prTransactionDTOs, records,
+                    refUsageService::processCheck
+            );
+            infoMessages.putAll(checkInfoMessages);
+        }
     }
 
     @Override
     protected void persistAll(RequestContext context, PoHeaderDTO poHeaderDTO, RefTransactionResponse<PoTransactionDTO> response, Set<Long> deleteIds) {
-        List<PoTransactionDTO> poTransactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
+        List<PoTransactionDTO> poTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
 
         Connection connection = DataSourceUtils.getConnection(dataSource);
         try {

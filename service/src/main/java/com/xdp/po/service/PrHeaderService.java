@@ -157,7 +157,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional(readOnly = true)
     public Page<PrHeaderDTO> searchBy(RequestContext context, PrTransactionSearch search, Pageable pageable) {
-        Page<PrHeaderDTO> page = prHeaderRepo.search(context.getCompanyId(), pageable);
+        Page<PrHeaderDTO> page = prHeaderRepo.search(context.getCompanyId(), search.isRemainingStock(), pageable);
 
         if (page.isEmpty()) {
             return Page.empty(pageable);
@@ -171,14 +171,15 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         // Lay danh sach giao dich
         List<PrTransactionDTO> allTransactions = prTransactionRepo.getPrTransactionDTOsBy(
                 context.getCompanyId(),
-                headerMap.keySet()
+                headerMap.keySet(),
+                search.isRemainingStock()
         ).toList();
 
         getPrTransactionService().processBindData(context, allTransactions);
 
         // Group
         Map<Long, List<PrTransactionDTO>> group = allTransactions.stream()
-                .collect(Collectors.groupingBy(PrTransactionDTO::getPrHeaderId));
+                .collect(Collectors.groupingBy(PrTransactionDTO::getHeaderId));
 
         List<PrHeaderDTO> results = page.getContent().stream()
                 .peek(header -> header.setPrTransactionDTOs(group.get(header.getId())))

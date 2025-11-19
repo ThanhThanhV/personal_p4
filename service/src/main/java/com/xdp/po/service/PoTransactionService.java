@@ -17,8 +17,8 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -37,7 +37,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -63,7 +62,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     final TransactionProcessor transactionProcessor;
 
-    final SharedItemAPI sharedItemAPI;
+    final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     @Transactional(readOnly = true)
@@ -378,7 +377,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         validate(context, null, dto);
         PoHeader poHeader = poHeaderService.findById(context, poHeaderId);
         dto.setCode(generateCode(context, poHeader));
-        PoTransaction entity = PoTransaction.create(context, poHeader.getId(), dto);
+        PoTransaction entity = PoTransaction.create(context, poHeader, dto);
         return poTransactionRepo.save(entity);
     }
 
@@ -393,7 +392,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     @Transactional
     public void delete(RequestContext context, Long id) {
         PoTransaction entity = getById(context, id);
-        PoHeader poHeader = poHeaderService.findById(context, entity.getPoHeaderId());
+        PoHeader poHeader = poHeaderService.findById(context, entity.getHeaderId());
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(poHeader.getStatus(), ApplicationConstants.STATUS_NEW)) {
@@ -419,7 +418,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         return poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
     }
 
-    @Transactional
+    /*@Transactional
     public void updateQuantityPo(RequestContext context, Map<String, Double> updateByMap) {
         if (ObjectUtils.isEmpty(updateByMap)) {
             return;
@@ -431,14 +430,14 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 .findByCompanyIdAndCodeIn(context.getCompanyId(), codes)
                 .peek(transaction -> {
                     Double updateQuantity = updateByMap.getOrDefault(transaction.getCode(), 0.0);
-                    transaction.setGrQuantityReceived(updateQuantity);
+                    // transaction.setGrQuantityReceived(updateQuantity);
                     transaction.setModifiedDate(new Date());
                     transaction.setUpdateBy(context.getRequester());
                 })
                 .collect(Collectors.toList());
 
         poTransactionRepo.saveAll(transactions);
-    }
+    }*/
 
     /*@Transactional
     public void restoreData(RequestContext context, Set<Long> grTransactionIds) {
@@ -490,7 +489,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         );
     }*/
 
-    private void updateTransactionReceivedQuantityInternal(RequestContext context,
+    /*private void updateTransactionReceivedQuantityInternal(RequestContext context,
                                                            Long id,
                                                            Long poTransactionId,
                                                            Double quantity,
@@ -514,9 +513,9 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         }
 
         poTransactionRepo.save(entity);
-    }
+    }*/
 
-    public void processTotalAmount(List<PoTransaction> transactions, PoHeader header) {
+    /*public void processTotalAmount(List<PoTransaction> transactions, PoHeader header) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (PoTransaction transaction : transactions) {
             if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
@@ -527,7 +526,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
 
         poHeaderRepo.save(header);
-    }
+    }*/
 
     private void processBindData(RequestContext context, List<PoTransactionDTO> list, boolean hasRef) {
         if (ObjectUtils.isEmpty(list)) {
@@ -539,7 +538,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         list.forEach(dto -> {
             if (hasRef) {
                 // Bind du lieu cho FE do phai tu gan lai
-                dto.setRefHeaderCode(dto.getPoHeaderCode());
+                dto.setRefHeaderCode(dto.getHeaderCode());
                 dto.setRefCode(dto.getCode());
                 dto.setRefId(dto.getId());
             }
@@ -555,7 +554,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
                 : new HashMap<>();
@@ -623,14 +622,14 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         if (ObjectUtils.isNotEmpty(entity)) {
             dto.setId(entity.getId());
 
-            if (ObjectUtils.isEmpty(dto.getPoHeaderId())) {
+            if (ObjectUtils.isEmpty(dto.getHeaderId())) {
                 throw new BusinessException(ValidationCode.po_transaction_not_blank_po_header_id);
             } else {
-                PoHeader header = poHeaderService.findById(context, dto.getPoHeaderId());
-                dto.setPoHeaderCode(header.getCode());
+                PoHeader header = poHeaderService.findById(context, dto.getHeaderId());
+                dto.setHeaderCode(header.getCode());
             }
 
-            if (!Objects.equals(entity.getPoHeaderId(), dto.getPoHeaderId())) {
+            if (!Objects.equals(entity.getHeaderId(), dto.getHeaderId())) {
                 throw new BusinessException(ValidationCode.po_transaction_not_change_po_header_id);
             }
             if (!Objects.equals(entity.getRefHeaderCode(), dto.getRefHeaderCode())) {

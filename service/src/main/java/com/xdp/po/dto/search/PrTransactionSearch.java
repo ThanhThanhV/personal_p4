@@ -17,7 +17,7 @@ import java.util.Date;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PrTransactionSearch extends BasicSearch {
 
-    Long prHeaderId;
+    Long headerId;
 
     @Builder.Default
     Long itemId = -1L;

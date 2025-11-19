@@ -92,7 +92,7 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
 
     @Override
     protected void persistAll(RequestContext context, PrHeaderDTO prHeaderDTO, RefTransactionResponse<PrTransactionDTO> response, Set<Long> deleteIds) {
-        List<PrTransactionDTO> prTransactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
+        List<PrTransactionDTO> prTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
 
         Connection connection = DataSourceUtils.getConnection(dataSource);
         try {

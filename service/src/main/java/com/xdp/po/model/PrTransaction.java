@@ -1,10 +1,10 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
 import jakarta.persistence.*;
 import lombok.*;
@@ -28,7 +28,7 @@ import java.util.Optional;
                 @Index(name = "pr_transaction_idx_item", columnList = "companyId, itemId"),
                 @Index(name = "pr_transaction_idx_site_id", columnList = "companyId, siteId"),
                 @Index(name = "pr_transaction_idx_warehouse_id", columnList = "companyId, warehouseId"),
-                @Index(name = "pr_transaction_idx_pr_header", columnList = "companyId, prHeaderId"),
+                @Index(name = "pr_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
         }
 )
 @IdClass(Identity.class)
@@ -44,7 +44,12 @@ public class PrTransaction extends PersistableEntity<Long> {
     @Column(nullable = false, length = 50)
     String code;
 
-    Long prHeaderId;
+    // ID yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
+    Long headerId;
+
+    // Ma yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
+    @Column(length = 50)
+    String headerCode;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     Long siteId;
@@ -68,8 +73,6 @@ public class PrTransaction extends PersistableEntity<Long> {
 
     Double quantity;
 
-    Double poQuantityReceived;
-
     // Tong tien nguyen te
     BigDecimal totalAmount;
 
@@ -79,16 +82,13 @@ public class PrTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
-    public static PrTransaction create(RequestContext context, Double rate, PrTransactionDTO dto) {
-        return of(context, dto.getPrHeaderId(), rate, dto);
+    public static PrTransaction create(RequestContext context, PrHeader prHeader, PrTransactionDTO dto) {
+        return of(context, prHeader, dto);
     }
 
-    public static PrTransaction create(RequestContext context, Long invHeaderId, Double rate, PrTransactionDTO dto) {
-        return of(context, invHeaderId, rate, dto);
-    }
-
-    public void update(RequestContext context, PrTransactionDTO dto, Double rate) {
-        this.setPrHeaderId(dto.getPrHeaderId());
+    public void update(RequestContext context, PrTransactionDTO dto, PrHeader prHeader) {
+        this.setHeaderId(prHeader.getId());
+        this.setHeaderCode(prHeader.getCode());
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
         this.setItemId(dto.getItemId());
@@ -97,7 +97,7 @@ public class PrTransaction extends PersistableEntity<Long> {
         this.setUnitBase(dto.getUnitBase());
         this.setUnit(dto.getUnit());
         this.setTotalAmount(dto.getTotalAmount());
-        this.setBaseAmount(dto.getBaseAmount(rate));
+        this.setBaseAmount(dto.getBaseAmount(prHeader.getExchangeRate()));
         this.setUnitCost(dto.getUnitCost());
         this.setQuantity(dto.getQuantity());
         this.setDescription(dto.getDescription());
@@ -113,7 +113,7 @@ public class PrTransaction extends PersistableEntity<Long> {
         this.setUpdateBy(context.getRequester());
     }
 
-    private static PrTransaction of(RequestContext context, Long prHeaderId, Double rate, PrTransactionDTO dto) {
+    private static PrTransaction of(RequestContext context, PrHeader prHeader, PrTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return PrTransaction.builder()
                 .id(id)
@@ -121,7 +121,8 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .prHeaderId(prHeaderId)
+                .headerId(prHeader.getId())
+                .headerCode(prHeader.getCode())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
                 .itemId(dto.getItemId())
@@ -131,7 +132,7 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .unit(dto.getUnit())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
-                .baseAmount(dto.getBaseAmount(rate))
+                .baseAmount(dto.getBaseAmount(prHeader.getExchangeRate()))
                 .quantity(dto.getQuantity())
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
