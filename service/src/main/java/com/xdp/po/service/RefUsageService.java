@@ -8,7 +8,7 @@ import com.xdp.po.repository.custom.RefUsageCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -43,7 +43,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
     final RefUsageRepo refUsageRepo;
     final RefUsageCustomRepo refUsageCustomRepo;
 
-    final SharedItemAPI sharedItemAPI;
+    final ItemClient itemClient;
 
     final DataSource dataSource;
 
@@ -87,7 +87,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
 
         // Load Item
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
-        List<ItemDTO> itemDTOs = sharedItemAPI.getByIds(context.getCompanyId(), context.getRequester(), itemIds);
+        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
                 : new HashMap<>();
@@ -134,18 +134,22 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 handleInfoMessages(showError, infoMessages, checkId, "itemExchange", ValidationCode.ref_usage_validate_not_found_item_exchange);
                 continue;
             }
+            String baseUnit = itemDTO.getUnit();
             double baseQty = exchange.get(itemDTO.getUnit());
             double usedSourceUnit = exchange.get(source.getUnit());
 
             // Lay du lieu hoac tao moi
-            RefUsageDTO refUsageDTO = refUsageDTOByMap.get(targetKey);
+            RefUsageDTO refUsageDTO = refUsageDTOByMap.get(sourceKey);
             if (ObjectUtils.isEmpty(refUsageDTO) && !isCheckOnly) {
-                refUsageDTO = create(context, request, source, target);
+                refUsageDTO = create(context, request, source, target, baseUnit);
             }
             if (ObjectUtils.isNotEmpty(refUsageDTO)) {
                 refUsageDTO.setBaseQuantity(refUsageDTO.getBaseQuantity() + sign * baseQty);
                 refUsageDTO.setQuantity(refUsageDTO.getQuantity() + sign * usedSourceUnit);
 
+                if (isCheckOnly && (refUsageDTO.getQuantity() - source.getQuantity() == 0)) {
+                    continue;
+                }
                 // Validate so luong vuot qua hay khong ?
                 if (refUsageDTO.getQuantity() - source.getQuantity() > EPSILON ||
                         refUsageDTO.getQuantity() < -EPSILON) {
@@ -188,9 +192,6 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         if (ObjectUtils.isEmpty(request.getSourceType())) {
             throw new BusinessException(ValidationCode.ref_usage_validate_not_blank_source_type);
         }
-        if (ObjectUtils.isEmpty(request.getSourceCode())) {
-            throw new BusinessException(ValidationCode.ref_usage_validate_not_blank_source_code);
-        }
         if (ObjectUtils.isEmpty(request.getTargetType())) {
             throw new BusinessException(ValidationCode.ref_usage_validate_not_blank_target_type);
         }
@@ -214,17 +215,17 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 .collect(Collectors.toSet());
     }
 
-    private RefUsageDTO create(RequestContext ctx, RefUsageRequest<H, Z> req, H source, Z target) {
+    private RefUsageDTO create(RequestContext ctx, RefUsageRequest<H, Z> req, H source, Z target, String baseUnit) {
         return RefUsageDTO.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .sourceType(req.getSourceType())
-                .sourceCode(req.getSourceCode())
+                .sourceCode(target.getRefHeaderCode())
                 .sourceTransId(source.getId())
                 .targetType(req.getTargetType())
-                .targetCode(req.getTargetCode())
+                .targetCode(target.getHeaderCode())
                 .targetTransId(target.getId())
                 .unit(source.getUnit())
-                .baseUnit(null)
+                .baseUnit(baseUnit)
                 .baseQuantity(0.0)
                 .quantity(0.0)
                 .companyId(ctx.getCompanyId())
