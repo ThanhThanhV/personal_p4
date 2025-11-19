@@ -143,7 +143,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
-                grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode,
+                grt.id, grt.code, grh.id, grh.code,
                 grt.refId, grt.refCode, grt.refHeaderCode,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
                 grt.unit, grt.location, pot.quantity, pot.grQuantityReceived, grt.invQuantityReceived, grt.invoiceQuantityReceived, grt.quantity,
@@ -152,6 +152,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.updateBy, grt.version, grt.status
             )
             FROM GrTransaction grt
+            JOIN GrHeader grh ON grh.id = grt.grHeaderId
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
             WHERE grt.companyId = :cid
               AND (grt.code IN :codes)
@@ -164,7 +165,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
-                grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode,
+                grt.id, grt.code, grh.id, grh.code,
                 grt.refId, grt.refCode, grt.refHeaderCode,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
                 grt.unit, grt.location, pot.quantity, pot.grQuantityReceived, grt.invQuantityReceived, grt.invoiceQuantityReceived, grt.quantity,
@@ -173,6 +174,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.updateBy, grt.version, grt.status
             )
             FROM GrTransaction grt
+            JOIN GrHeader grh ON grh.id = grt.grHeaderId
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
             WHERE grt.companyId = :cid
               AND (grt.grHeaderCode = :grHeaderCode)
@@ -186,7 +188,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
-                grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode,
+                grt.id, grt.code, grh.id, grh.code,
                 grt.refId, grt.refCode, grt.refHeaderCode,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
                 grt.unit, grt.location, pot.quantity, pot.grQuantityReceived, grt.invQuantityReceived, grt.invoiceQuantityReceived, grt.quantity,
@@ -195,6 +197,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.updateBy, grt.version, grt.status
             )
             FROM GrTransaction grt
+            JOIN GrHeader grh ON grh.id = grt.grHeaderId
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
             WHERE grt.companyId = :cid
               AND (grt.grHeaderId = :grHeaderId)
@@ -208,7 +211,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
-                grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode,
+                grt.id, grt.code, grh.id, grh.code,
                 grt.refId, grt.refCode, grt.refHeaderCode,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
                 grt.unit, grt.location, pot.quantity, pot.grQuantityReceived, grt.invQuantityReceived, grt.invoiceQuantityReceived, grt.quantity,
@@ -217,6 +220,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.updateBy, grt.version, grt.status
             )
             FROM GrTransaction grt
+            JOIN GrHeader grh ON grh.id = grt.grHeaderId
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
             WHERE grt.companyId = :cid
               AND (-1 = :grHeaderId OR grt.grHeaderId = :grHeaderId)
@@ -234,7 +238,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
-                grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode,
+                grt.id, grt.code, grh.id, grh.code,
                 grt.refId, grt.refCode, grt.refHeaderCode,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
                 grt.unit, grt.location, pot.quantity, pot.grQuantityReceived, grt.invQuantityReceived, grt.invoiceQuantityReceived, grt.quantity,
@@ -243,6 +247,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.updateBy, grt.version, grt.status
             )
             FROM GrTransaction grt
+            JOIN GrHeader grh ON grh.id = grt.grHeaderId
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
             WHERE grt.companyId = :cid
               AND (-1 = :siteId OR grt.siteId = :siteId)
@@ -257,7 +262,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
-                grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode,
+                grt.id, grt.code, grh.id, grh.code,
                 grt.refId, grt.refCode, grt.refHeaderCode,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
                 grt.unit, grt.location, pot.quantity, pot.grQuantityReceived, grt.invQuantityReceived, grt.invoiceQuantityReceived, grt.quantity,
@@ -266,6 +271,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.updateBy, grt.version, grt.status
             )
             FROM GrTransaction grt
+            JOIN GrHeader grh ON grh.id = grt.grHeaderId
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
             WHERE grt.companyId = :cid
               AND (-1 = :siteId OR grt.siteId = :siteId)
@@ -280,7 +286,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.GrTransactionDTO(
-                grt.id, grt.code, grt.grHeaderId, grt.grHeaderCode,
+                grt.id, grt.code, grh.id, grh.code,
                 grt.refId, grt.refCode, grt.refHeaderCode,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
                 grt.unit, grt.location, pot.quantity, pot.grQuantityReceived, grt.invQuantityReceived, grt.invoiceQuantityReceived, grt.quantity,
