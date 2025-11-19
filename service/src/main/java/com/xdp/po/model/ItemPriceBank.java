@@ -36,4 +36,6 @@ public class ItemPriceBank extends PersistableEntity<Long> {
     //Nhà cung cấp
     Long supplierId;
 
+    Long poId;
+
 }
