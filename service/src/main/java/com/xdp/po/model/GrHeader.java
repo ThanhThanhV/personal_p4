@@ -83,6 +83,8 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(nullable = false, length = 15)
     String period;
 
+    Long siteId;
+
     // Loai tien te
     @Column(nullable = false, length = 15)
     String currency;
@@ -155,6 +157,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .transaction(transaction)
                 .type(dto.getType())
                 .period(dto.getPeriod())
+                .siteId(dto.getSiteId())
                 .currency(dto.getCurrency())
                 .exchangeType(dto.getExchangeType())
                 .exchangeRate(dto.getExchangeRate())
@@ -194,6 +197,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.transaction = transaction;
         this.type = dto.getType();
         this.period = dto.getPeriod();
+        this.siteId = dto.getSiteId();
         this.currency = dto.getCurrency();
         this.exchangeType = dto.getExchangeType();
         this.exchangeRate = dto.getExchangeRate();
