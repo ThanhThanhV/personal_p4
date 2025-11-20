@@ -47,6 +47,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     String code;
 
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
+    @Column(nullable = false)
     Long headerId;
 
     // Ma don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)

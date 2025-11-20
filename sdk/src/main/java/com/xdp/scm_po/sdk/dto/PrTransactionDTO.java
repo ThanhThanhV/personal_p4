@@ -47,6 +47,10 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     String itemName;
 
+    Long orgId;
+
+    String orgCode;
+
     String unit;
 
     String unitBase;
@@ -90,6 +94,33 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
+        this.unit = unit;
+        this.unitBase = unitBase;
+        this.unitCost = unitCost;
+        this.quantity = quantity;
+        this.totalAmount = totalAmount;
+        this.baseAmount = baseAmount;
+        this.description = description;
+
+        // Info Autit
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, Long siteId, Long warehouseId,
+                            Long itemId, String itemCode, String itemName, Long orgId, String unit, String unitBase,
+                            Double unitCost, Double quantity, BigDecimal totalAmount, BigDecimal baseAmount, String description,
+                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.code = code;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.itemId = itemId;
+        this.itemCode = itemCode;
+        this.itemName = itemName;
+        this.orgId = orgId;
         this.unit = unit;
         this.unitBase = unitBase;
         this.unitCost = unitCost;
