@@ -62,6 +62,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // OrgId lay ngam theo du lieu cua thang PR_Header
     Long orgId;
 
+    // OrgCode lay ngam theo du lieu cua thang PR_Header
+    String orgCode;
+
     // Don vi tinh
     String unit;
 
@@ -94,9 +97,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     List<InfoExchangeDTO> infoExchanges;
 
     public PoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long refId, String refCode, String refHeaderCode,
-                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, String unit,
-                            Double quantity, BigDecimal unitCost, String taxType, double taxRate, BigDecimal taxAmount,
-                            BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
+                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId, String orgCode,
+                            String unit, Double quantity, BigDecimal unitCost, String taxType, double taxRate,
+                            BigDecimal taxAmount, BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -111,6 +114,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.itemName = itemName;
         this.siteId = siteId;
         this.warehouseId = warehouseId;
+        this.orgId = orgId;
+        this.orgCode = orgCode;
         this.unit = unit;
         this.quantity = quantity;
         this.unitCost = unitCost;
@@ -147,6 +152,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
                 .orgId(dto.getOrgId())
+                .orgCode(dto.getOrgCode())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
@@ -181,6 +187,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
         this.setOrgId(dto.getOrgId());
+        this.setOrgCode(dto.getOrgCode());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
