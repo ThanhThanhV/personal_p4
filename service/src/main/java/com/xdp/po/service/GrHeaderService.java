@@ -60,13 +60,13 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
     public void syncInventory(RequestContext context, Long grHeaderId) {
         GrHeaderDTO grHeader = getById(context, grHeaderId);
         List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
-        inventoryProcess.syncToInventory(context, grHeader,transactions);
+        inventoryProcess.syncToInventory(context, grHeader, transactions);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<GrHeaderDTO> getList(RequestContext context, GrHeaderSearch search) {
-        return grHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getStatus()).toList();
+        return grHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getIgnoreTransTypes(), search.getStatus()).toList();
     }
 
     @Override

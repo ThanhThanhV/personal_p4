@@ -24,6 +24,9 @@ public class GrHeaderSearch extends BasicSearch {
     @Builder.Default
     Set<String> grHeaderCodes = Set.of("#");
 
+    @Builder.Default
+    Set<String> ignoreTransTypes = Set.of("#");
+
     String supplier;
 
     @Temporal(TemporalType.TIMESTAMP)
@@ -48,6 +51,10 @@ public class GrHeaderSearch extends BasicSearch {
 
     public void setGrHeaderCodes(Set<String> grHeaderCodes) {
         this.grHeaderCodes = grHeaderCodes == null ? Set.of("#") : grHeaderCodes;
+    }
+
+    public void setSetIgnoreTransTypes(Set<String> ignoreTransTypes) {
+        this.ignoreTransTypes = ignoreTransTypes == null ? Set.of("#") : ignoreTransTypes;
     }
 
 }
