@@ -298,7 +298,9 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
             rootEntity.setState(state);
         }
 
-        if (status.equals(ApplicationConstants.STATUS_APPROVED)) {
+        String transType = rootEntity.getTransType();
+        if (status.equals(ApplicationConstants.STATUS_APPROVED)
+                && Objects.equals(transType, BusinessType.GR_PO.getValue())) {
             log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}", rootEntity.getCode());
             syncInventory(context, rootEntity.getId());
         }
