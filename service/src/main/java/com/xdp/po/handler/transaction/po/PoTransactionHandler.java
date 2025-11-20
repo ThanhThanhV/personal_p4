@@ -13,6 +13,7 @@ import com.xdp.po.repository.custom.PoHeaderCustomRepo;
 import com.xdp.po.repository.custom.PoTransactionCustomRepo;
 import com.xdp.po.service.PoHeaderService;
 import com.xdp.po.service.RefUsageService;
+import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
@@ -138,7 +139,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
             Map<Long, List<InfoMessageDTO>> checkInfoMessages = poHeaderService.handleRefUsageWithData(
                     context, showError, poHeaderDTO.getCode(), prTransactionDTOs, records,
-                    refUsageService::processCheck
+                    BaseRefUsageService.ActionType.CHECK
             );
             infoMessages.putAll(checkInfoMessages);
         }
