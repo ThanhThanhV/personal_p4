@@ -36,7 +36,7 @@ public class GrTransactionCustomRepo implements XDPBaseSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(24, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(25, "?") + ")";
         sql.append("INSERT INTO {db_schema}.gr_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");

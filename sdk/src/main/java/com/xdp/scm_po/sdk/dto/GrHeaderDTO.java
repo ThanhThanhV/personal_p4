@@ -52,6 +52,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     String transaction;
 
+    Long siteId;
+
     // Ky hach toan
     String period;
 
@@ -107,8 +109,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     public GrHeaderDTO(
             Long id, String code, String name, String type, String refCode, String refType,
-            String transCode, String transType, Date transDate,
-            String period, String transaction, String currency, String exchangeType, Double exchangeRate,
+            String transCode, String transType, Date transDate, String period, String transaction,
+            Long siteId, String currency, String exchangeType, Double exchangeRate,
             Date exchangeEffectDate, Date documentDate, Date expiredDate, BigDecimal totalAmount,
             String responsibleId, Long processInstanceId, String state,
             Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -125,6 +127,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.transDate = transDate;
         this.period = period;
         this.transaction = transaction;
+        this.siteId = siteId;
         this.currency = currency;
         this.exchangeType = exchangeType;
         this.exchangeRate = exchangeRate;
@@ -142,8 +145,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     public GrHeaderDTO(
             Long id, String code, String name, String type, String refCode, String refType,
-            String transCode, String transType, Date transDate,
-            String period, String transaction, String currency, String exchangeType, Double exchangeRate,
+            String transCode, String transType, Date transDate, String period, String transaction,
+            Long siteId, String currency, String exchangeType, Double exchangeRate,
             Date exchangeEffectDate, Date documentDate, Date expiredDate, BigDecimal totalAmount, Map<String, Object> description,
             String responsibleId, Long processInstanceId, String state,
             Long companyId, Date createDate, String createBy, Date modifiedDate,
