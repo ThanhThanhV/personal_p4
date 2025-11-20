@@ -71,10 +71,6 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // Vi tri trong kho (Ke...)
     String location;
 
-    String taxType;
-
-    Long orgId;
-
     // So luong
     Double quantity;
 
@@ -87,6 +83,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     String description;
 
     String key;
+
+    PoTransactionDTO poInfo;
 
     List<InfoExchangeDTO> infoExchanges;
 
@@ -121,10 +119,15 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
                             Long refId, String refCode, String refHeaderCode, Long itemId,
                             String itemCode, String itemName, Long siteId, Long warehouseId,
-                            String unit, String taxType, Long orgId, String location,
+                            String unit, String poUnit, String poTaxType, Long poOrgId, String location,
                             Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
+        PoTransactionDTO poInfo = PoTransactionDTO.builder().build();
+        poInfo.setOrgId(poOrgId);
+        poInfo.setTaxType(poTaxType);
+        poInfo.setUnit(poUnit);
+
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -139,13 +142,12 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.siteId = siteId;
         this.warehouseId = warehouseId;
         this.unit = unit;
-        this.taxType = taxType;
-        this.orgId = orgId;
         this.location = location;
         this.quantity = quantity;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;
+        this.poInfo = poInfo;
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
