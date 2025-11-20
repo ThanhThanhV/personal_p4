@@ -45,6 +45,7 @@ public class PrTransaction extends PersistableEntity<Long> {
     String code;
 
     // ID yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
+    @Column(nullable = false)
     Long headerId;
 
     // Ma yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)

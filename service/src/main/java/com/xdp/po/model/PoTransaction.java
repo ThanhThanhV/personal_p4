@@ -27,6 +27,7 @@ import java.util.Optional;
                 @Index(name = "po_transaction_idx_status", columnList = "companyId, status"),
                 @Index(name = "po_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
                 @Index(name = "po_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
+                @Index(name = "po_transaction_idx_org", columnList = "companyId, orgId, orgCode"),
                 @Index(name = "po_transaction_idx_ref_id", columnList = "companyId, refId"),
                 @Index(name = "po_transaction_idx_ref_code", columnList = "companyId, refCode"),
                 @Index(name = "po_transaction_idx_ref_header_code", columnList = "companyId, refHeaderCode"),
@@ -46,6 +47,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     String code;
 
     // ID don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
+    @Column(nullable = false)
     Long headerId;
 
     // Ma don dat hang (Lay tu Yeu cau mua hang trong po_service.po_header)
@@ -82,6 +84,9 @@ public class PoTransaction extends PersistableEntity<Long> {
 
     // OrgId lay ngam theo du lieu cua thang PR_Header
     Long orgId;
+
+    // OrgCode lay ngam theo du lieu cua thang PR_Header
+    String orgCode;
 
     // Don vi tinh
     @Column(nullable = false, length = 15)
@@ -134,6 +139,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
                 .orgId(dto.getOrgId())
+                .orgCode(dto.getOrgCode())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
@@ -165,6 +171,7 @@ public class PoTransaction extends PersistableEntity<Long> {
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
         this.setOrgId(dto.getOrgId());
+        this.setOrgCode(dto.getOrgCode());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());

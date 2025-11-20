@@ -20,9 +20,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.unit, pot.quantity,
-                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
-                pot.totalAmount, pot.description,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -51,9 +51,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.unit, pot.quantity,
-                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
-                pot.totalAmount, pot.description,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -85,9 +85,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.unit, pot.quantity,
-                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
-                pot.totalAmount, pot.description,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -121,52 +121,12 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("ignoreIds") Set<Long> ignoreIds
     );
 
-    /*@Query("""
-            SELECT pot
-            FROM PoTransaction pot
-            WHERE pot.companyId = :companyId
-              AND (pot.refCode IN :prTransactionCodes)
-              AND (-1 IN :ignoreIds OR pot.id NOT IN :ignoreIds)
-            """)
-    Stream<PoTransaction> getPoTransactionBy(
-            @Param("companyId") Long companyId,
-            @Param("prTransactionCodes") Set<String> prTransactionCodes,
-            @Param("ignoreIds") Set<Long> ignoreIds
-    );*/
-
-    /*@Query("""
-            SELECT pot
-            FROM PoTransaction pot
-            JOIN PoHeader poh ON pot.headerId = poh.id
-            WHERE pot.companyId = :companyId
-              AND (-1 IN :headerIds OR pot.headerId IN :headerIds)
-              AND (-1 IN :ignoreIds OR pot.id NOT IN :ignoreIds)
-              AND (-1 = :status OR pot.status = :status)
-            """)
-    Stream<PoTransaction> getPoTransactionBy(
-            @Param("companyId") Long companyId,
-            @Param("headerIds") Set<Long> headerIds,
-            @Param("ignoreIds") Set<Long> ignoreIds,
-            @Param("status") Integer status
-    );*/
-
-    /*@Query("""
-            SELECT pot
-            FROM PoTransaction pot
-            WHERE pot.companyId = :companyId
-              AND (pot.id IN :ids)
-            """)
-    Stream<PoTransaction> getPoTransactionByIds(
-            @Param("companyId") Long companyId,
-            @Param("ids") Set<Long> ids
-    );*/
-
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.unit, pot.quantity,
-                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
-                pot.totalAmount, pot.description,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -186,9 +146,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.unit, pot.quantity,
-                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
-                pot.totalAmount, pot.description,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -208,9 +168,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.unit, pot.quantity,
-                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
-                pot.totalAmount, pot.description,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -229,9 +189,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.unit, pot.quantity,
-                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
-                pot.totalAmount, pot.description,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -254,9 +214,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.unit, pot.quantity,
-                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
-                pot.totalAmount, pot.description,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
             )
@@ -271,28 +231,5 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
-
-    /*@Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.unit, pot.quantity,
-                pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax,
-                pot.totalAmount, pot.description,
-                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
-            )
-            FROM PoTransaction pot
-            JOIN PoHeader poh ON pot.headerId = poh.id
-            WHERE pot.companyId = :companyId
-              AND (-1 IN :headerIds OR pot.headerId IN :headerIds)
-              AND (-1 IN :ignoreIds OR pot.id NOT IN :ignoreIds)
-              AND (-1 = :status OR pot.status = :status)
-            """)
-    Stream<PoTransactionDTO> getPoTransactionDTOsBy(
-            @Param("companyId") Long companyId,
-            @Param("poHeaderIds") Set<Long> poHeaderIds,
-            @Param("ignoreIds") Set<Long> ignoreIds,
-            @Param("status") Integer status
-    );*/
 
 }

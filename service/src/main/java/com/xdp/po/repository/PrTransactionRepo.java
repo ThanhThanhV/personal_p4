@@ -102,7 +102,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
+                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
@@ -141,7 +141,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
+                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
@@ -161,7 +161,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     @Query("""
             SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
+                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
