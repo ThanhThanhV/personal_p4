@@ -123,6 +123,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
+        // Pr Info
+        PrTransactionDTO prInfo = PrTransactionDTO.builder().build();
+        prInfo.setHeaderCode(prHeaderCode);
+
+        // Po Info
         PoTransactionDTO poInfo = PoTransactionDTO.builder().build();
         poInfo.setOrgId(poOrgId);
         poInfo.setTaxType(poTaxType);
