@@ -3,6 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.request.WorkflowRequest;
@@ -28,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -56,7 +58,7 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
     @Autowired
     private InventoryProcess inventoryProcess;
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     public void syncInventory(RequestContext context, Long grHeaderId) {
         GrHeaderDTO grHeader = getById(context, grHeaderId);
         List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
@@ -294,6 +296,11 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
         rootEntity.setStatus(status);
         if (ObjectUtils.isEmpty(state)) {
             rootEntity.setState(state);
+        }
+
+        if (status.equals(ApplicationConstants.STATUS_APPROVED)) {
+            log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}", rootEntity.getCode());
+            syncInventory(context, rootEntity.getId());
         }
 
         grHeaderRepo.save(rootEntity);
