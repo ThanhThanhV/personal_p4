@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -512,7 +513,9 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             throw new BusinessException(ValidationCode.gr_header_exists_trans_code);
         }
 
+        AtomicReference<BigDecimal> totalAmount = new AtomicReference<>(BigDecimal.ZERO);
         List<GrTransactionDTO> cloneTransactions = new ArrayList<>();
+
         grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), refCode)
                 .forEach(transaction -> {
                     transaction.setRefId(transaction.getId());
@@ -523,7 +526,12 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
                     transaction.setId(SnowflakeId.getInstance().nextId());
                     transaction.setCode("GR_TRANS_" + transaction.getId());
                     transaction.setNew(true);
+
                     transaction.updateAudit(context);
+
+                    totalAmount.updateAndGet(t ->
+                            t.add(transaction.updateAmount(transaction))
+                    );
 
                     cloneTransactions.add(transaction);
                 });
@@ -531,6 +539,9 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         if (ObjectUtils.isEmpty(cloneTransactions)) {
             throw new BusinessException(ValidationCode.gr_header_not_found_transaction);
         }
+
+        // Gan tien cho Header
+        header.setTotalAmount(totalAmount.get());
 
         // Luu du lieu
         grTransactionCustomRepo.processSaveAll(context, cloneTransactions);
