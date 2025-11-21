@@ -10,7 +10,6 @@ import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.intergration.InventoryProcess;
 import com.xdp.po.model.GrHeader;
-import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
@@ -25,14 +24,12 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -52,17 +49,25 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<GrHeader> workflowService;
-
     final TransactionTypeSharedService transactionTypeSharedService;
+    final InventoryProcess inventoryProcess;
 
-    @Autowired
-    private InventoryProcess inventoryProcess;
+    public GrTransactionService getGrTransactionService() {
+        return StaticContextAccessor.getBean(GrTransactionService.class);
+    }
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
-    public void syncInventory(RequestContext context, Long grHeaderId) {
+    public void syncInventoryByGR(RequestContext context, Long grHeaderId) {
         GrHeaderDTO grHeader = getById(context, grHeaderId);
         List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
-        inventoryProcess.syncToInventory(context, grHeader, transactions);
+        inventoryProcess.syncInventoryByGR(context, grHeader, transactions);
+    }
+
+    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
+    public void syncInventoryByGI(RequestContext context, Long grHeaderId) {
+        GrHeaderDTO grHeader = getById(context, grHeaderId);
+        List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        inventoryProcess.syncInventoryByGI(context, grHeader, transactions);
     }
 
     @Override
@@ -170,6 +175,9 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
         dto.setCode(generateCode(context, dto));
         GrHeader entity = GrHeader.of(context, dto);
 
+        // Tao du lieu cho Loai tra hang Nha cung cap
+        getGrTransactionService().cloneTransactions(context, entity);
+
         return grHeaderRepo.save(entity);
     }
 
@@ -235,6 +243,11 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
         if (!statusAllows.contains(entity.getStatus())) {
             throw new BusinessException(ValidationCode.not_change_record);
         }
+
+        grTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), id)
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_blank_transaction));
 
         String entityName = Pattern
                 .compile("(?=\\p{Upper})")
@@ -302,7 +315,7 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
         if (status.equals(ApplicationConstants.STATUS_APPROVED)
                 && Objects.equals(transType, BusinessType.GR_PO.getValue())) {
             log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}", rootEntity.getCode());
-            syncInventory(context, rootEntity.getId());
+            syncInventoryByGR(context, rootEntity.getId());
         }
 
         grHeaderRepo.save(rootEntity);
@@ -328,12 +341,12 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
         );
 
         if (ObjectUtils.isEmpty(typeDTO)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_validate_not_found_transaction_type);
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_found_transaction_type);
         }
 
         String type = typeDTO.getType();
         if (StringUtils.isBlank(type)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_validate_not_found_trans_code);
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_found_trans_code);
         }
 
         dto.setTransType(type);
@@ -351,7 +364,12 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
                 throw new BusinessException(ValidationCode.gr_header_not_change_code);
             }
             if (!Objects.equals(dto.getTransCode(), entity.getTransCode())) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_validate_not_change_trans_code);
+                throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_change_trans_code);
+            }
+            // Loai tra hang NCC khong duoc phep thay doi ma tham chieu
+            if (Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType())
+                    && !Objects.equals(dto.getRefCode(), entity.getRefCode())) {
+                throw new BusinessException(ValidationCode.gr_header_not_change_ref_code);
             }
         }
     }
@@ -375,7 +393,7 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
     }
 
     public String generateCode(RequestContext context, GrHeaderDTO dto) {
-        return supportService.generateCode(context, EntityType.gr_header, Map.of(GenCodeType.TRANSCODE.getValue(), dto.getTransCode()));
+        return supportService.generateCode(context, EntityType.gr_header, Map.of(GenCodeType.TRANSTYPE.getValue(), dto.getTransCode()));
     }
 
 }

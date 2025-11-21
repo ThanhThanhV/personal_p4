@@ -96,6 +96,25 @@ public class GrTransactionCustomRepo implements XDPBaseSqlProvider {
         );
     }
 
+    public void processSaveAll(RequestContext context, List<GrTransactionDTO> records) {
+        Connection connection = DataSourceUtils.getConnection(dataSource);
+        try {
+            XDPBaseBatchSaver.processSaveAll(
+                    connection,
+                    context,
+                    records,
+                    GrTransactionCustomRepo.class.getSimpleName(),
+                    this,
+                    this::insertPrePared,
+                    this::updatePrePared,
+                    GrTransactionDTO::isNew, // Kiem tra dieu kien tao moi
+                    record -> record.setId(Optional.ofNullable(record.getId()).orElse(snowflakeId.nextId()))  // Bo sung them cua Insert neu chua co ID tu tao ID
+            );
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
+    }
+
     public void deleteByIds(RequestContext context, Set<Long> ids) {
         Connection connection = null;
         try {

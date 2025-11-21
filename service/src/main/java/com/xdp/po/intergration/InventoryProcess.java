@@ -27,15 +27,47 @@ public class InventoryProcess {
     EventPublish eventPublish;
 
     @Transactional(readOnly = true)
-    public void syncToInventory(RequestContext context, GrHeaderDTO header, List<GrTransactionDTO> transactions) {
+    public void syncInventoryByGR(
+            RequestContext context,
+            GrHeaderDTO header,
+            List<GrTransactionDTO> transactions
+    ) {
+        syncToInventory(context, header, transactions, GrHeader.class.getSimpleName());
+    }
+
+    @Transactional(readOnly = true)
+    public void syncInventoryByGI(
+            RequestContext context,
+            GrHeaderDTO header,
+            List<GrTransactionDTO> transactions
+    ) {
+        syncToInventory(context, header, transactions, "gr-header-by-gi");
+    }
+
+    private void syncToInventory(
+            RequestContext context,
+            GrHeaderDTO header,
+            List<GrTransactionDTO> transactions,
+            String eventName
+    ) {
         try {
             Map<String, Object> data = new HashMap<>();
             data.put("transactions", transactions);
             data.put("header", header);
-            eventPublish.publish(inventoryTopic, context.getCompanyId(),
-                    EventRequest.builder().companyId(context.getCompanyId()).event(GrHeader.class.getSimpleName()).payload(data).build());
-        } catch (Exception ex) {
-            log.error("sync gr error", ex);
+
+            eventPublish.publish(
+                    inventoryTopic,
+                    context.getCompanyId(),
+                    EventRequest.builder()
+                            .companyId(context.getCompanyId())
+                            .event(eventName)
+                            .payload(data)
+                            .build()
+            );
+
+        } catch (Exception e) {
+            log.error("---> Sync to Inventory error ---> event: {}", eventName, e);
         }
     }
+
 }
