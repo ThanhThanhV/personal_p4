@@ -217,6 +217,11 @@ public class PoHeaderService extends BaseRefUsageService<PrTransactionDTO, PoTra
             throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
         }
 
+        poTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), id)
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_transaction));
+
         String entityName = Pattern
                 .compile("(?=\\p{Upper})")
                 .splitAsStream(PoHeader.class.getSimpleName())

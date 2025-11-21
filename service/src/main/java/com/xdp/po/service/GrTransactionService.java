@@ -3,12 +3,14 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
+import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.service.base.BaseTransactionService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.StringUtils;
@@ -31,6 +33,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -49,6 +52,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     final GrHeaderRepo grHeaderRepo;
     final GrTransactionRepo grTransactionRepo;
+    final GrTransactionCustomRepo grTransactionCustomRepo;
     // final PoHeaderRepo poHeaderRepo;
     // final PoTransactionRepo poTransactionRepo;
 
@@ -487,6 +491,49 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         // poTransactionService.updateTransactionReceivedQuantity(context, entity);
 
         grTransactionRepo.delete(entity);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void cloneTransactions(RequestContext context, GrHeader header) {
+        if (ObjectUtils.isEmpty(header)) {
+            return;
+        }
+        if (!Objects.equals(header.getTransType(), BusinessType.GI_RET.getValue())) {
+            return;
+        }
+
+        String refCode = header.getRefCode();
+        if (ObjectUtils.isEmpty(refCode)) {
+            throw new BusinessException(ValidationCode.gr_header_not_blank_ref_code);
+        }
+
+        boolean checkExists = grTransactionRepo.checkExitsByRefCode(context.getCompanyId(), refCode) > 0;
+        if (checkExists) {
+            throw new BusinessException(ValidationCode.gr_header_exists_trans_code);
+        }
+
+        List<GrTransactionDTO> cloneTransactions = new ArrayList<>();
+        grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), refCode)
+                .forEach(transaction -> {
+                    transaction.setRefId(transaction.getId());
+                    transaction.setRefCode(transaction.getCode());
+                    transaction.setRefHeaderCode(refCode);
+                    transaction.setHeaderId(header.getId());
+                    transaction.setHeaderCode(header.getCode());
+                    transaction.setId(SnowflakeId.getInstance().nextId());
+                    transaction.setCode("GR_TRANS_" + transaction.getId());
+                    transaction.setNew(true);
+                    transaction.updateAudit(context);
+
+                    cloneTransactions.add(transaction);
+                });
+
+        if (ObjectUtils.isEmpty(cloneTransactions)) {
+            throw new BusinessException(ValidationCode.gr_header_not_found_transaction);
+        }
+
+        // Luu du lieu
+        grTransactionCustomRepo.processSaveAll(context, cloneTransactions);
     }
 
     @Transactional(readOnly = true)

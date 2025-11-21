@@ -83,7 +83,8 @@ public class ApplicationConstants extends Constants {
         PR("PR"),
         PO("PO"),
         GR("GR"),
-        GR_PO("GR-PO");
+        GR_PO("GR-PO"),
+        GI_RET("GI-RET");
 
         private final String value;
 
@@ -104,6 +105,7 @@ public class ApplicationConstants extends Constants {
     @Getter
     public enum GenCodeType {
         TRANSCODE("TRANSCODE"),
+        TRANSTYPE("TRANSTYPE"),
         PR_HEADER("PR_HEADER"),
         PO_HEADER("PO_HEADER"),
         GR_HEADER("GR_HEADER");
@@ -320,16 +322,20 @@ public class ApplicationConstants extends Constants {
         po_transaction_check_exceed_received_quantity("6400", "po_transaction.validate.check_exceed.received_quantity", "po_transaction.validate.check_exceed.received_quantity"),
         // GRN Header
         gr_header_not_found("7000", "gr_header.validate.not_found", "gr_header.validate.not_found"),
-        gr_header_validate_not_found_transaction_type("7001", "gr_header.validate.not_found.transaction_type", "gr_header.validate.not_found.transaction_type"),
-        gr_header_validate_not_found_trans_code("7002", "gr_header.validate.not_found.trans_code", "gr_header.validate.not_found.trans_code"),
+        gr_header_not_found_transaction("7001", "gr_header.validate.not_found.transaction", "gr_header.validate.not_found.transaction"),
+        gr_header_not_found_transaction_type("7002", "gr_header.validate.not_found.transaction_type", "gr_header.validate.not_found.transaction_type"),
+        gr_header_not_found_trans_code("7003", "gr_header.validate.not_found.trans_code", "gr_header.validate.not_found.trans_code"),
         gr_header_not_blank_transaction("7100", "gr_header.validate.not_blank.transaction", "gr_header.validate.not_blank.transaction"),
         gr_header_not_blank_type("7101", "gr_header.validate.not_blank.type", "gr_header.validate.not_blank.type"),
         gr_header_not_blank_trans_code("7102", "gr_header.validate.not_blank.trans_code", "gr_header.validate.not_blank.trans_code"),
         gr_header_not_blank_exchange_rate("7103", "gr_header.validate.not_blank.exchange_rate", "gr_header.validate.not_blank.exchange_rate"),
         gr_header_not_blank_currency("7104", "gr_header.validate.not_blank.currency", "gr_header.validate.not_blank.currency"),
         gr_header_not_blank_period("7105", "gr_header.validate.not_blank.period", "gr_header.validate.not_blank.period"),
+        gr_header_not_blank_ref_code("7106", "gr_header.validate.not_blank.ref_code", "gr_header.validate.not_blank.ref_code"),
         gr_header_not_change_code("7200", "gr_header.validate.not_change.code", "gr_header.validate.not_change.code"),
-        gr_header_validate_not_change_trans_code("7201", "gr_header.validate.not_change.trans_code", "gr_header.validate.not_change.trans_code"),
+        gr_header_not_change_ref_code("7201", "gr_header.validate.not_change.ref_code", "gr_header.validate.not_change.ref_code"),
+        gr_header_not_change_trans_code("7202", "gr_header.validate.not_change.trans_code", "gr_header.validate.not_change.trans_code"),
+        gr_header_exists_trans_code("7202", "gr_header.validate.exists.ref_code", "gr_header.validate.exists.ref_code"),
         // PO Transaction
         gr_transaction_not_found("8100", "gr_transaction.validate.not_found", "gr_transaction.validate.not_found"),
         gr_transaction_not_found_item_id("8101", "gr_transaction.validate.not_found.item_id", "gr_transaction.validate.not_found.item_id"),
@@ -344,6 +350,7 @@ public class ApplicationConstants extends Constants {
         gr_transaction_not_blank_warehouse_id("8205", "gr_transaction.validate.not_blank.warehouse_id", "gr_transaction.validate.not_blank.warehouse_id"),
         gr_transaction_not_blank_unit("8206", "gr_transaction.validate.not_blank.unit", "gr_transaction.validate.not_blank.unit"),
         gr_transaction_not_blank_quantity("8207", "gr_transaction.validate.not_blank.quantity", "gr_transaction.validate.not_blank.quantity"),
+        gr_transaction_not_blank_ref_code("8208", "gr_transaction.validate.not_blank.ref_code", "gr_transaction.validate.not_blank.ref_code"),
         gr_transaction_not_change_gr_header_id("8300", "gr_transaction.validate.not_change.gr_header_id", "gr_transaction.validate.not_change.gr_header_id"),
         gr_transaction_not_change_po_header_id("8301", "gr_transaction.validate.not_change.po_header_id", "gr_transaction.validate.not_change.po_header_id"),
         gr_transaction_not_change_po_transaction_id("8302", "gr_transaction.validate.not_change.po_transaction_id", "gr_transaction.validate.not_change.po_transaction_id"),

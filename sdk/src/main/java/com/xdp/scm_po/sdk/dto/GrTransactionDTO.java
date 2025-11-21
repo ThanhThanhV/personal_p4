@@ -208,4 +208,12 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setUpdateBy(context.getRequester());
     }
 
+    public void updateAudit(RequestContext context) {
+        // Audit
+        this.setModifiedDate(context.getRequestTime());
+        this.setCreateDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+        this.setCreateBy(context.getRequester());
+    }
+
 }
