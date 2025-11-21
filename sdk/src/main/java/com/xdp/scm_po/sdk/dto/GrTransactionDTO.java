@@ -208,6 +208,17 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setUpdateBy(context.getRequester());
     }
 
+    public BigDecimal updateAmount(GrTransactionDTO dto) {
+        BigDecimal quantity = Optional.ofNullable(dto.getQuantity())
+                .map(BigDecimal::valueOf)
+                .orElse(BigDecimal.ZERO);
+        BigDecimal unitCost = Optional.ofNullable(dto.getUnitCost())
+                .orElse(BigDecimal.ZERO);
+        dto.setTotalAmount(quantity.multiply(unitCost));
+
+        return totalAmount.add(dto.getTotalAmount());
+    }
+
     public void updateAudit(RequestContext context) {
         // Audit
         this.setModifiedDate(context.getRequestTime());
