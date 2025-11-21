@@ -64,7 +64,6 @@ public class InventoryProcess {
                             .payload(data)
                             .build()
             );
-
         } catch (Exception e) {
             log.error("---> Sync to Inventory error ---> event: {}", eventName, e);
         }

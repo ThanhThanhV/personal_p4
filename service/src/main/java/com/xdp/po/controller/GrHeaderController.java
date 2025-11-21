@@ -251,7 +251,7 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
             @Parameter(description = "gr header ") @PathVariable(value = "id") Long id
     ) {
         try {
-            grHeaderService.syncInventoryByGR(RequestContext.of(cid, uid), id);
+            grHeaderService.syncInventoryByGI(RequestContext.of(cid, uid), id);
             return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
