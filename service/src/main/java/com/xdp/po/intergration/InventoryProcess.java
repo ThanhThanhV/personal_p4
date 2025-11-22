@@ -27,21 +27,12 @@ public class InventoryProcess {
     EventPublish eventPublish;
 
     @Transactional(readOnly = true)
-    public void syncInventoryByGR(
+    public void syncInventory(
             RequestContext context,
             GrHeaderDTO header,
             List<GrTransactionDTO> transactions
     ) {
         syncToInventory(context, header, transactions, GrHeader.class.getSimpleName());
-    }
-
-    @Transactional(readOnly = true)
-    public void syncInventoryByGI(
-            RequestContext context,
-            GrHeaderDTO header,
-            List<GrTransactionDTO> transactions
-    ) {
-        syncToInventory(context, header, transactions, "gr-header-by-gi");
     }
 
     private void syncToInventory(
@@ -64,7 +55,6 @@ public class InventoryProcess {
                             .payload(data)
                             .build()
             );
-
         } catch (Exception e) {
             log.error("---> Sync to Inventory error ---> event: {}", eventName, e);
         }
