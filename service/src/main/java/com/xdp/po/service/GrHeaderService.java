@@ -57,17 +57,10 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
     }
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
-    public void syncInventoryByGR(RequestContext context, Long grHeaderId) {
+    public void syncInventory(RequestContext context, Long grHeaderId) {
         GrHeaderDTO grHeader = getById(context, grHeaderId);
         List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
-        inventoryProcess.syncInventoryByGR(context, grHeader, transactions);
-    }
-
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
-    public void syncInventoryByGI(RequestContext context, Long grHeaderId) {
-        GrHeaderDTO grHeader = getById(context, grHeaderId);
-        List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
-        inventoryProcess.syncInventoryByGI(context, grHeader, transactions);
+        inventoryProcess.syncInventory(context, grHeader, transactions);
     }
 
     @Override
@@ -311,11 +304,10 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
             rootEntity.setState(state);
         }
 
-        String transType = rootEntity.getTransType();
-        if (status.equals(ApplicationConstants.STATUS_APPROVED)
-                && Objects.equals(transType, BusinessType.GR_PO.getValue())) {
-            log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}", rootEntity.getCode());
-            syncInventoryByGR(context, rootEntity.getId());
+        boolean allowType = Set.of(BusinessType.GR_PO.getValue(), BusinessType.GI_RET.getValue()).contains(rootEntity.getTransType());
+        if (status.equals(ApplicationConstants.STATUS_APPROVED) && allowType) {
+            log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}", rootEntity.getCode(), rootEntity.getTransType());
+            syncInventory(context, rootEntity.getId());
         }
 
         grHeaderRepo.save(rootEntity);
