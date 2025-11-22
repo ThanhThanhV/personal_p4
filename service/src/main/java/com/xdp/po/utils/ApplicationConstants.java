@@ -362,6 +362,7 @@ public class ApplicationConstants extends Constants {
         gr_header_not_change_ref_code("7201", "gr_header.validate.not_change.ref_code", "gr_header.validate.not_change.ref_code"),
         gr_header_not_change_trans_code("7202", "gr_header.validate.not_change.trans_code", "gr_header.validate.not_change.trans_code"),
         gr_header_exists_trans_code("7202", "gr_header.validate.exists.ref_code", "gr_header.validate.exists.ref_code"),
+        gr_header_check_value_ref_site_id("7202", "gr_header.validate.check_value.ref.site_id", "gr_header.validate.check_value.ref.site_id"),
         // PO Transaction
         gr_transaction_not_found("8100", "gr_transaction.validate.not_found", "gr_transaction.validate.not_found"),
         gr_transaction_not_found_item_id("8101", "gr_transaction.validate.not_found.item_id", "gr_transaction.validate.not_found.item_id"),
