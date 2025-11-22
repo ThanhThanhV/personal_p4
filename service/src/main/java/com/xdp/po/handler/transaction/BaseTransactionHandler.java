@@ -3,6 +3,7 @@ package com.xdp.po.handler.transaction;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
+import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
@@ -16,16 +17,13 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 import javax.sql.DataSource;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.*;
-import java.util.stream.Collectors;
 
 @Slf4j
 public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
@@ -33,30 +31,27 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
     @Autowired
     protected ItemClient itemClient;
 
-    protected final DataSource dataSource;
+    @Autowired
+    @Qualifier("ioPool")
+    protected ExecutorService IO_POOL;
 
     @Autowired
-    protected BaseTransactionHandler(TenantManager tenantManager) {
-        this.dataSource = tenantManager.getCurrentDataSource();
+    @Qualifier("cpuPool")
+    protected ExecutorService CPU_POOL;
+
+    @Autowired
+    protected TenantManager tenantManager;
+
+    public DataSource getDataSource(RequestContext context) {
+        try {
+            TenantManager tenantManager = StaticContextAccessor.getBean(TenantManager.class);
+            tenantManager.setCurrentTenant(context.getCompanyId().toString());
+            return tenantManager.getCurrentDataSource();
+        } catch (Exception e) {
+            log.error("---> BaseTransactionHandler.getDataSource() ---> Error: {}", e.getMessage(), e);
+        }
+        return null;
     }
-
-    protected Connection getConnection() throws SQLException {
-        return dataSource.getConnection();
-    }
-
-    // Thread pool chung IO-bound
-    protected static final ExecutorService IO_POOL = new ThreadPoolExecutor(
-            Math.max(4, Runtime.getRuntime().availableProcessors() / 2),
-            Math.max(8, Runtime.getRuntime().availableProcessors()),
-            60L, TimeUnit.SECONDS,
-            new LinkedBlockingQueue<>(20000),
-            new ThreadPoolExecutor.CallerRunsPolicy()
-    );
-
-    // Thread pool chung CPU-bound
-    protected static final ExecutorService CPU_POOL = Executors.newWorkStealingPool(
-            Math.max(4, Runtime.getRuntime().availableProcessors())
-    );
 
     @PreDestroy
     public void shutdownPools() {
@@ -138,7 +133,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
     protected RefTransactionResponse<Z> loadReferences(RequestContext context, IdCollector idCollector, Set<Long> deleteIds) {
         try {
             CompletableFuture<Map<Long, ItemDTO>> itemF =
-                    CompletableFuture.supplyAsync(() -> itemClient.getMapByID(context,idCollector.getItemIds()), IO_POOL);
+                    CompletableFuture.supplyAsync(() -> itemClient.getMapByID(context, idCollector.getItemIds()), IO_POOL);
 
             CompletableFuture.allOf(itemF)
                     .orTimeout(30, TimeUnit.SECONDS)

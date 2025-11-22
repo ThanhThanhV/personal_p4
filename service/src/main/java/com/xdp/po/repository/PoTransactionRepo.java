@@ -223,7 +223,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id
             WHERE pot.companyId = :companyId
-              AND (-1 IN :headerId OR poh.id IN :headerId)
+              AND (-1 = :headerId OR poh.id = :headerId)
               AND (-1 IN :ignoreIds OR pot.id NOT IN :ignoreIds)
             """)
     Stream<PoTransactionDTO> getPoTransactionDTOsBy(

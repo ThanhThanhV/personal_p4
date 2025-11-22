@@ -1,7 +1,6 @@
 package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.RefUsageDTO;
@@ -9,11 +8,8 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Service;
 
-import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -21,20 +17,22 @@ import java.sql.Types;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class RefUsageCustomRepo implements XDPBaseSqlProvider {
+public class RefUsageCustomRepo extends AbstractSqlProvider {
 
-    @Value("${DB_SCHEMA:scm_po_service}")
-    String dbSchema;
+    @Override
+    protected String getName() {
+        return RefUsageCustomRepo.class.getSimpleName();
+    }
 
-    final SnowflakeId snowflakeId = SnowflakeId.getInstance();
-
-    final DataSource dataSource;
+    @Override
+    protected String getTableName() {
+        return ApplicationConstants.Entity.ref_usage.getValue();
+    }
 
     @Override
     public StringBuilder getInsertSql() {
@@ -46,7 +44,7 @@ public class RefUsageCustomRepo implements XDPBaseSqlProvider {
         sql.append("quantity, unit, base_quantity, base_unit) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
-        return new StringBuilder(sql.toString().replace("{db_schema}", dbSchema));
+        return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
     }
 
     @Override
@@ -59,13 +57,13 @@ public class RefUsageCustomRepo implements XDPBaseSqlProvider {
                 WHERE company_id = ? AND id = ? \s
                 """;
 
-        return new StringBuilder(sql.replace("{db_schema}", dbSchema));
+        return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
     }
 
     @Override
     public StringBuilder getDeleteSql() {
         String sql = "DELETE FROM {db_schema}.ref_usage WHERE company_id = ? AND id = ?";
-        return new StringBuilder(sql.replace("{db_schema}", dbSchema));
+        return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
     }
 
     @Override
@@ -78,31 +76,13 @@ public class RefUsageCustomRepo implements XDPBaseSqlProvider {
                 connection,
                 context,
                 records,
-                RefUsageCustomRepo.class.getSimpleName(),
+                getDBSchema(),
                 this,
                 this::insertPrePared,
                 this::updatePrePared,
                 RefUsageDTO::isNew, // Kiem tra dieu kien tao moi
                 record -> record.setId(Optional.ofNullable(record.getId()).orElse(snowflakeId.nextId())) // Bo sung them cua Insert neu chua co ID tu tao ID
         );
-    }
-
-    public void deleteByIds(RequestContext context, Set<Long> ids) {
-        Connection connection = null;
-        try {
-            connection = DataSourceUtils.getConnection(dataSource);
-
-            XDPBaseBatchSaver.processDeleteAll(
-                    connection,
-                    context,
-                    ids,
-                    RefUsageCustomRepo.class.getSimpleName(),
-                    this,
-                    this::deletePrepared
-            );
-        } finally {
-            DataSourceUtils.releaseConnection(connection, dataSource);
-        }
     }
 
     private void insertPrePared(PreparedStatement preparedStatement, RequestContext context, RefUsageDTO dto) throws SQLException {
@@ -143,11 +123,6 @@ public class RefUsageCustomRepo implements XDPBaseSqlProvider {
         preparedStatement.setObject(14, dto.getBaseUnit());
         preparedStatement.setObject(15, context.getCompanyId());
         preparedStatement.setObject(16, dto.getId());
-    }
-
-    private void deletePrepared(PreparedStatement ps, RequestContext context, Long id) throws SQLException {
-        ps.setLong(1, context.getCompanyId());
-        ps.setLong(2, id);
     }
 
 }

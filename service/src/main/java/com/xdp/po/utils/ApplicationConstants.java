@@ -79,6 +79,32 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum Entity {
+        pr_header("pr_header"),
+        pr_transaction("pr_transaction"),
+        po_header("po_header"),
+        po_transaction("po_transaction"),
+        gr_header("gr_header"),
+        gr_transaction("gr_transaction"),
+        ref_usage("ref_usage");
+
+        private final String value;
+
+        Entity(String value) {
+            this.value = value;
+        }
+
+        public static Entity fromValue(String value) {
+            for (Entity entity : Entity.values()) {
+                if (entity.getValue().equalsIgnoreCase(value)) {
+                    return entity;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Entity cho giá trị: " + value);
+        }
+    }
+
+    @Getter
     public enum BusinessType {
         PR("PR"),
         PO("PO"),

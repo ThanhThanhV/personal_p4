@@ -42,7 +42,9 @@ import static com.xdp.po.utils.ApplicationConstants.STATUS_APPROVED;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class PoHeaderService extends BaseRefUsageService<PrTransactionDTO, PoTransactionDTO> implements IBaseHeaderService<PoHeaderDTO, PoHeaderSearch> {
+public class PoHeaderService
+        extends BaseRefUsageService<PrTransactionDTO, PoTransactionDTO>
+        implements IBaseHeaderService<PoHeaderDTO, PoHeaderSearch> {
 
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;

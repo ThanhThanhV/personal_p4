@@ -23,15 +23,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PROTECTED)
-public abstract class BaseHeaderCustomRepo<T extends XDPBaseDTO>
-        implements XDPBaseSqlProvider {
-
-    @Value("${DB_SCHEMA:scm_service}")
-    String dbSchema;
-
-    final DataSource dataSource;
-
-    protected abstract String getTableName();
+public abstract class BaseHeaderCustomRepo<T extends XDPBaseDTO> extends AbstractSqlProvider {
 
     public void updateFields(
             Connection connection,
@@ -54,7 +46,7 @@ public abstract class BaseHeaderCustomRepo<T extends XDPBaseDTO>
                 SET %s
                 WHERE company_id = ? AND id = ?
                 """.formatted(getTableName(), setClause)
-                .replace("{schema}", dbSchema);
+                .replace("{schema}", getDBSchema());
 
         java.util.Date now = new java.util.Date();
 

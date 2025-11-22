@@ -1,7 +1,6 @@
 package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
@@ -9,29 +8,28 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Service;
 
-import javax.sql.DataSource;
 import java.sql.*;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class PoTransactionCustomRepo implements XDPBaseSqlProvider {
+public class PoTransactionCustomRepo extends AbstractSqlProvider {
 
-    @Value("${DB_SCHEMA:scm_po_service}")
-    String dbSchema;
+    @Override
+    protected String getName() {
+        return PoTransactionCustomRepo.class.getSimpleName();
+    }
 
-    final SnowflakeId snowflakeId = SnowflakeId.getInstance();
-
-    final DataSource dataSource;
+    @Override
+    protected String getTableName() {
+        return ApplicationConstants.Entity.po_transaction.getValue();
+    }
 
     @Override
     public StringBuilder getInsertSql() {
@@ -44,7 +42,7 @@ public class PoTransactionCustomRepo implements XDPBaseSqlProvider {
         sql.append("tax_type, tax_rate, tax_amount, total_amount_after_tax, total_amount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
-        return new StringBuilder(sql.toString().replace("{db_schema}", dbSchema));
+        return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
     }
 
     @Override
@@ -58,13 +56,13 @@ public class PoTransactionCustomRepo implements XDPBaseSqlProvider {
                 WHERE company_id = ? AND id = ? \s
                 """;
 
-        return new StringBuilder(sql.replace("{db_schema}", dbSchema));
+        return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
     }
 
     @Override
     public StringBuilder getDeleteSql() {
         String sql = "DELETE FROM {db_schema}.po_transaction WHERE company_id = ? AND id = ?";
-        return new StringBuilder(sql.replace("{db_schema}", dbSchema));
+        return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
     }
 
     @Override
@@ -72,47 +70,18 @@ public class PoTransactionCustomRepo implements XDPBaseSqlProvider {
         return null;
     }
 
-    public void deleteByIds(Connection connection, RequestContext context, Set<Long> ids) {
-        XDPBaseBatchSaver.processDeleteAll(
-                connection,
-                context,
-                ids,
-                PoTransactionCustomRepo.class.getSimpleName(),
-                this,
-                this::deletePrepared
-        );
-    }
-
     public void processSaveAll(Connection connection, RequestContext context, List<PoTransactionDTO> records) {
         XDPBaseBatchSaver.processSaveAll(
                 connection,
                 context,
                 records,
-                PoTransactionCustomRepo.class.getSimpleName(),
+                getName(),
                 this,
                 this::insertPrePared,
                 this::updatePrePared,
                 PoTransactionDTO::isNew, // Kiem tra dieu kien tao moi
                 record -> record.setId(Optional.ofNullable(record.getId()).orElse(snowflakeId.nextId()))  // Bo sung them cua Insert neu chua co ID tu tao ID
         );
-    }
-
-    public void deleteByIds(RequestContext context, Set<Long> ids) {
-        Connection connection = null;
-        try {
-            connection = DataSourceUtils.getConnection(dataSource);
-
-            XDPBaseBatchSaver.processDeleteAll(
-                    connection,
-                    context,
-                    ids,
-                    PoTransactionCustomRepo.class.getSimpleName(),
-                    this,
-                    this::deletePrepared
-            );
-        } finally {
-            DataSourceUtils.releaseConnection(connection, dataSource);
-        }
     }
 
     private void insertPrePared(PreparedStatement preparedStatement, RequestContext context, PoTransactionDTO dto) throws SQLException {
@@ -174,11 +143,6 @@ public class PoTransactionCustomRepo implements XDPBaseSqlProvider {
         preparedStatement.setObject(20, dto.getDescription());
         preparedStatement.setObject(21, context.getCompanyId());
         preparedStatement.setObject(22, dto.getId());
-    }
-
-    private void deletePrepared(PreparedStatement ps, RequestContext context, Long id) throws SQLException {
-        ps.setLong(1, context.getCompanyId());
-        ps.setLong(2, id);
     }
 
 }

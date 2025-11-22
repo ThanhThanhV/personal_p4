@@ -2,7 +2,6 @@ package com.xdp.po.handler.transaction.pr;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
 import com.xdp.po.handler.transaction.BusinessHandler;
@@ -36,8 +35,6 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PROTECTED)
 public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, PrTransactionDTO> {
 
-    final DataSource dataSource;
-
     final PrHeaderCustomRepo prHeaderCustomRepo;
     final PrTransactionRepo prTransactionRepo;
     final PrTransactionCustomRepo prTransactionCustomRepo;
@@ -47,14 +44,10 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
     }
 
     protected PrTransactionHandler(
-            TenantManager tenantManager,
-            DataSource dataSource,
             PrHeaderCustomRepo prHeaderCustomRepo,
             PrTransactionRepo prTransactionRepo,
             PrTransactionCustomRepo prTransactionCustomRepo
     ) {
-        super(tenantManager);
-        this.dataSource = dataSource;
         this.prHeaderCustomRepo = prHeaderCustomRepo;
         this.prTransactionRepo = prTransactionRepo;
         this.prTransactionCustomRepo = prTransactionCustomRepo;
@@ -94,8 +87,11 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
     protected void persistAll(RequestContext context, PrHeaderDTO prHeaderDTO, RefTransactionResponse<PrTransactionDTO> response, Set<Long> deleteIds) {
         List<PrTransactionDTO> prTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
 
-        Connection connection = DataSourceUtils.getConnection(dataSource);
+        DataSource dataSource = null;
+        Connection connection = null;
         try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
             connection.setAutoCommit(false);
 
             if (ObjectUtils.isNotEmpty(deleteIds)) {
