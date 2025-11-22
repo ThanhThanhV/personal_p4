@@ -66,7 +66,11 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
     @Override
     @Transactional(readOnly = true)
     public List<GrHeaderDTO> getList(RequestContext context, GrHeaderSearch search) {
-        return grHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getIgnoreTransTypes(), search.getStatus()).toList();
+        return grHeaderRepo.getList(
+                        context.getCompanyId(), search.getKeyword(), search.getSiteId(),
+                        search.getIgnoreTransTypes(), search.getStatus()
+                )
+                .toList();
     }
 
     @Override

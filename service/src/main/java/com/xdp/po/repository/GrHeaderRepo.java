@@ -120,6 +120,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
+              AND (-1 = :siteId OR grh.siteId = :siteId)
               AND ('#' IN :ignoreTransTypes OR grh.transType NOT IN :ignoreTransTypes)
               AND (-1 = :status OR grh.status = :status)
             ORDER BY grh.createDate DESC
@@ -127,6 +128,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     Stream<GrHeaderDTO> getList(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
+            @Param("siteId") Long siteId,
             @Param("ignoreTransTypes") Set<String> ignoreTransTypes,
             @Param("status") Integer status
     );
