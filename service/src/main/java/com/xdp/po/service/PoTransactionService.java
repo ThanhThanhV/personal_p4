@@ -49,7 +49,7 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PoTransactionService extends BaseTransactionService<PoTransactionDTO> {
 
-    final PoHeaderRepo poHeaderRepo;
+    // final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
     // final PrHeaderRepo prHeaderRepo;
     // final PrTransactionRepo prTransactionRepo;

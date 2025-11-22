@@ -7,9 +7,10 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import javax.sql.DataSource;
 import java.sql.Connection;
 import java.util.Map;
+
+import static com.xdp.po.utils.ApplicationConstants.Entity;
 
 
 @Service
@@ -17,13 +18,14 @@ import java.util.Map;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PrHeaderCustomRepo extends BaseHeaderCustomRepo<PrHeaderDTO> {
 
-    public PrHeaderCustomRepo(DataSource dataSource) {
-        super(dataSource);
+    @Override
+    protected String getName() {
+        return PrHeaderCustomRepo.class.getSimpleName();
     }
 
     @Override
     protected String getTableName() {
-        return "pr_header";
+        return Entity.pr_header.getValue();
     }
 
     @Override

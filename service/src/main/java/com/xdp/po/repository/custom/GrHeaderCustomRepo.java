@@ -1,13 +1,14 @@
 package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.ApplicationConstants.Entity;
 import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import javax.sql.DataSource;
 import java.sql.Connection;
 import java.util.Map;
 
@@ -16,13 +17,14 @@ import java.util.Map;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
 
-    public GrHeaderCustomRepo(DataSource dataSource) {
-        super(dataSource);
+    @Override
+    public String getName() {
+        return GrHeaderCustomRepo.class.getSimpleName();
     }
 
     @Override
     protected String getTableName() {
-        return "gr_header";
+        return Entity.gr_header.getValue();
     }
 
     @Override

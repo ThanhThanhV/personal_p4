@@ -13,11 +13,14 @@ import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
+import com.xdp.po.repository.PoTransactionRepo;
+import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -41,10 +44,13 @@ import static com.xdp.po.utils.ApplicationConstants.*;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeaderSearch> {
+public class GrHeaderService
+        extends BaseRefUsageService<PoTransactionDTO, GrTransactionDTO>
+        implements IBaseHeaderService<GrHeaderDTO, GrHeaderSearch> {
 
     final GrHeaderRepo grHeaderRepo;
     final GrTransactionRepo grTransactionRepo;
+    final PoTransactionRepo poTransactionRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -257,6 +263,9 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
         log.info("---> GrnHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
 
+        // Xu ly luu du lieu
+        handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE);
+
         GrHeader result = workflowService.startRequest(
                 entity, context.getCompanyId(), context.getRequester(), entityName, null,
                 workflowConfig.getWorkflowCode(), entity.getCode(), context.getLocale()
@@ -281,6 +290,9 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
             grHeaderRepo.save(rootEntity);
             return rootEntity;
         }
+
+        // Xu ly huy du lieu
+        handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL);
 
         GrHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
         result.setStatus(STATUS_CANCELLED);
@@ -390,6 +402,30 @@ public class GrHeaderService implements IBaseHeaderService<GrHeaderDTO, GrHeader
 
     public String generateCode(RequestContext context, GrHeaderDTO dto) {
         return supportService.generateCode(context, EntityType.gr_header, Map.of(GenCodeType.TRANSTYPE.getValue(), dto.getTransCode()));
+    }
+
+    @Override
+    protected String getSourceType() {
+        return BusinessType.PO.getValue();
+    }
+
+    @Override
+    protected String getTargetType() {
+        return BusinessType.GR.getValue();
+    }
+
+    @Override
+    protected List<GrTransactionDTO> loadTargetTransactions(RequestContext context, Long targetId) {
+        return grTransactionRepo
+                .getGrTransactionDTOsBy(context.getCompanyId(), targetId, Set.of(-1L))
+                .toList();
+    }
+
+    @Override
+    protected List<PoTransactionDTO> loadSourceTransactions(RequestContext context, Set<Long> refIds) {
+        return poTransactionRepo
+                .getByIds(context.getCompanyId(), refIds)
+                .toList();
     }
 
 }
