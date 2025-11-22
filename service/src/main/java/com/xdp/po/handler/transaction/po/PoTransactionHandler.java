@@ -2,7 +2,6 @@ package com.xdp.po.handler.transaction.po;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
 import com.xdp.po.handler.transaction.BusinessHandler;
@@ -42,8 +41,6 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PROTECTED)
 public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, PoTransactionDTO> {
 
-    final DataSource dataSource;
-
     final RefUsageService<PrTransactionDTO, PoTransactionDTO> refUsageService;
     final PoHeaderService poHeaderService;
     final PrHeaderRepo prHeaderRepo;
@@ -57,8 +54,6 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     }
 
     protected PoTransactionHandler(
-            TenantManager tenantManager,
-            DataSource dataSource,
             RefUsageService<PrTransactionDTO, PoTransactionDTO> refUsageService,
             PoHeaderService poHeaderService,
             PrHeaderRepo prHeaderRepo,
@@ -67,8 +62,6 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             PoTransactionRepo poTransactionRepo,
             PoTransactionCustomRepo poTransactionCustomRepo
     ) {
-        super(tenantManager);
-        this.dataSource = dataSource;
         this.refUsageService = refUsageService;
         this.poHeaderService = poHeaderService;
         this.prHeaderRepo = prHeaderRepo;
@@ -149,8 +142,11 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     protected void persistAll(RequestContext context, PoHeaderDTO poHeaderDTO, RefTransactionResponse<PoTransactionDTO> response, Set<Long> deleteIds) {
         List<PoTransactionDTO> poTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
 
-        Connection connection = DataSourceUtils.getConnection(dataSource);
+        DataSource dataSource = null;
+        Connection connection = null;
         try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
             connection.setAutoCommit(false);
 
             if (ObjectUtils.isNotEmpty(deleteIds)) {

@@ -428,4 +428,9 @@ public class GrHeaderService
                 .toList();
     }
 
+    @Override
+    protected boolean isRefRequiredForEmpty() {
+        return true;
+    }
+
 }

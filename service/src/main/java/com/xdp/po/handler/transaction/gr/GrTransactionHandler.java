@@ -2,7 +2,6 @@ package com.xdp.po.handler.transaction.gr;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
 import com.xdp.po.handler.transaction.BusinessHandler;
@@ -11,6 +10,9 @@ import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.custom.GrHeaderCustomRepo;
 import com.xdp.po.repository.custom.GrTransactionCustomRepo;
+import com.xdp.po.service.GrHeaderService;
+import com.xdp.po.service.RefUsageService;
+import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
@@ -29,10 +31,7 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -41,7 +40,8 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PROTECTED)
 public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, GrTransactionDTO> {
 
-    final DataSource dataSource;
+    final RefUsageService<PoTransactionDTO, GrTransactionDTO> refUsageService;
+    final GrHeaderService grHeaderService;
 
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
@@ -54,16 +54,16 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
     }
 
     protected GrTransactionHandler(
-            TenantManager tenantManager,
-            DataSource dataSource,
+            RefUsageService<PoTransactionDTO, GrTransactionDTO> refUsageService,
+            GrHeaderService grHeaderService,
             PoHeaderRepo poHeaderRepo,
             PoTransactionRepo poTransactionRepo,
             GrHeaderCustomRepo grHeaderCustomRepo,
             GrTransactionRepo grTransactionRepo,
             GrTransactionCustomRepo grTransactionCustomRepo
     ) {
-        super(tenantManager);
-        this.dataSource = dataSource;
+        this.refUsageService = refUsageService;
+        this.grHeaderService = grHeaderService;
         this.poHeaderRepo = poHeaderRepo;
         this.poTransactionRepo = poTransactionRepo;
         this.grHeaderCustomRepo = grHeaderCustomRepo;
@@ -117,18 +117,36 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
                 .collect(Collectors.toMap(PoHeaderDTO::getCode, header -> header));
         refResponse.setPoHeaderDTOMap(poHeaderDTOByMap);
 
-        // Lay du lieu PoTransaction theo poTransactionIds
-        Map<Long, PoTransactionDTO> poTransasctionDTOByMap = poTransactionRepo.getByIds(context.getCompanyId(), refIds)
-                .collect(Collectors.toMap(PoTransactionDTO::getId, transaction -> transaction));
-        refResponse.setPoTransactionDTOMap(poTransasctionDTOByMap);
+        // Lay du lieu PoTransaction theo poTransactionIds (Nguon)
+        List<PoTransactionDTO> poTransactionDTOs = new ArrayList<>();
+        Map<Long, PoTransactionDTO> poTransactionDTOMap = new HashMap<>();
+        poTransactionRepo
+                .getByIds(context.getCompanyId(), refIds)
+                .forEach(transactionDTO -> {
+                    poTransactionDTOs.add(transactionDTO);
+                    poTransactionDTOMap.put(transactionDTO.getId(), transactionDTO);
+                });
+        refResponse.setPoTransactionDTOMap(poTransactionDTOMap);
+
+        // Xu ly check du lieu
+        if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
+            Map<Long, List<InfoMessageDTO>> checkInfoMessages = grHeaderService.handleRefUsageWithData(
+                    context, showError, grHeaderDTO.getCode(), poTransactionDTOs, records,
+                    BaseRefUsageService.ActionType.CHECK
+            );
+            infoMessages.putAll(checkInfoMessages);
+        }
     }
 
     @Override
     protected void persistAll(RequestContext context, GrHeaderDTO grHeaderDTO, RefTransactionResponse<GrTransactionDTO> response, Set<Long> deleteIds) {
         List<GrTransactionDTO> grTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
 
-        Connection connection = DataSourceUtils.getConnection(dataSource);
+        DataSource dataSource = null;
+        Connection connection = null;
         try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
             connection.setAutoCommit(false);
 
             if (ObjectUtils.isNotEmpty(deleteIds)) {
