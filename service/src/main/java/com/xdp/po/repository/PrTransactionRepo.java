@@ -69,25 +69,35 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         prt.updateBy, prt.version, prt.status
                     )
                     FROM PrTransaction prt
-                    LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'PR'
+                        GROUP BY ru.sourceTransId
+                    ) prUsageSum ON prUsageSum.sid = prt.id
+                    
                     WHERE prt.companyId = :companyId
                       AND (-1L = :headerId OR prt.headerId = :headerId)
                       AND (-1L = :itemId OR prt.itemId = :itemId)
                       AND (-1L = :siteId OR prt.siteId = :siteId)
                       AND (-1 = :status OR prt.status = :status)
-                      AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
+                      AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
                     """,
-
             countQuery = """
                     SELECT COUNT(DISTINCT prt.id)
                     FROM PrTransaction prt
-                    LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'PR'
+                        GROUP BY ru.sourceTransId
+                    ) prUsageSum ON prUsageSum.sid = prt.id
                     WHERE prt.companyId = :companyId
                       AND (-1L = :headerId OR prt.headerId = :headerId)
                       AND (-1L = :itemId OR prt.itemId = :itemId)
                       AND (-1L = :siteId OR prt.siteId = :siteId)
                       AND (-1 = :status OR prt.status = :status)
-                      AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
+                      AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
                     """
     )
     Page<PrTransactionDTO> search(
@@ -97,7 +107,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             @Param("siteId") Long siteId,
             @Param("status") Integer status,
             @Param("remainingStock") boolean remainingStock,
-            Pageable pageable);
+            Pageable pageable
+    );
 
     @Query("""
             SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
@@ -159,19 +170,24 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     );
 
     @Query("""
-            SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
-                prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
-                prt.updateBy, prt.version, prt.status
-            )
-            FROM PrTransaction prt
-            JOIN PrHeader prh ON prt.headerId = prh.id
-            LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
-            WHERE prt.companyId = :companyId
-              AND (prt.headerId IN :headerIds)
-              AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
+                SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+                    prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
+                    prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
+                    prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                    prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
+                    prt.updateBy, prt.version, prt.status
+                )
+                FROM PrTransaction prt
+                JOIN PrHeader prh ON prt.headerId = prh.id
+                LEFT JOIN (
+                    SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                    FROM RefUsage ru
+                    WHERE ru.sourceType = 'PR'
+                    GROUP BY ru.sourceTransId
+                ) prUsageSum ON prUsageSum.sid = prt.id
+                WHERE prt.companyId = :companyId
+                  AND prt.headerId IN :headerIds
+                  AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
             """)
     Stream<PrTransactionDTO> getPrTransactionDTOsBy(
             @Param("companyId") Long companyId,

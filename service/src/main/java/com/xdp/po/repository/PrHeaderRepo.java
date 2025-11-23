@@ -132,31 +132,42 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("codes") Set<String> codes
     );
 
-    @Query(value = """
-            SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
-                prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
-                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
-                prh.updateBy, prh.version, prh.status
-            )
-            FROM PrHeader prh
-            JOIN PrTransaction prt ON prt.headerId = prh.id
-            LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
-            WHERE prh.companyId = :cid
-              AND prh.status = 1
-              AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
-            ORDER BY prh.createDate DESC
-            """,
-            countQuery = """
-                    SELECT COUNT(DISTINCT prh.id)
+    @Query(
+            value = """
+                    SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+                        prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
+                        prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                        prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.paymentTerm, prh.paymentTermDay,
+                        prh.responsibleId, prh.processInstanceId, prh.state,
+                        prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
+                        prh.updateBy, prh.version, prh.status
+                    )
                     FROM PrHeader prh
                     JOIN PrTransaction prt ON prt.headerId = prh.id
-                    LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'PR'
+                        GROUP BY ru.sourceTransId
+                    ) prUsageSum ON prUsageSum.sid = prt.id
                     WHERE prh.companyId = :cid
                       AND prh.status = 1
-                      AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
+                      AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
+                    ORDER BY prh.createDate DESC
+                    """,
+            countQuery = """
+                        SELECT COUNT(DISTINCT prh.id)
+                        FROM PrHeader prh
+                        JOIN PrTransaction prt ON prt.headerId = prh.id
+                        LEFT JOIN (
+                            SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                            FROM RefUsage ru
+                            WHERE ru.sourceType = 'PR'
+                            GROUP BY ru.sourceTransId
+                        ) prUsageSum ON prUsageSum.sid = prt.id
+                        WHERE prh.companyId = :cid
+                          AND prh.status = 1
+                          AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
                     """
     )
     Page<PrHeaderDTO> search(
@@ -199,19 +210,24 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     );
 
     @Query("""
-            SELECT prh
+            SELECT DISTINCT prh
             FROM PrHeader prh
             JOIN PrTransaction prt ON prt.headerId = prh.id
-            LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PR'
+                GROUP BY ru.sourceTransId
+            ) prUsageSum ON prUsageSum.sid = prt.id
             WHERE prh.companyId = :companyId
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
+              AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
               AND (-1 = :siteId OR prt.siteId = :siteId)
-              AND (prh.status = 1)
+              AND prh.status = 1
             """)
     Page<PrHeader> searchForRef(
             @Param("companyId") Long companyId,

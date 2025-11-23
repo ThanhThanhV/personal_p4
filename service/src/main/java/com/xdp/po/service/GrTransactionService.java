@@ -508,6 +508,13 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             throw new BusinessException(ValidationCode.gr_header_not_blank_ref_code);
         }
 
+        GrHeaderDTO refGrHeader = grHeaderRepo.getByCode(context.getCompanyId(), refCode)
+                .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, refCode));
+
+        if (!Objects.equals(refGrHeader.getSiteId(), header.getSiteId())) {
+            throw new BusinessException(ValidationCode.gr_header_check_value_ref_site_id);
+        }
+
         boolean checkExists = grTransactionRepo.checkExitsByRefCode(context.getCompanyId(), refCode) > 0;
         if (checkExists) {
             throw new BusinessException(ValidationCode.gr_header_exists_trans_code);
