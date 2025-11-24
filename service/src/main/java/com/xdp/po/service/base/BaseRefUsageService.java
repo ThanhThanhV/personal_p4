@@ -8,12 +8,10 @@ import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_po.sdk.dto.request.RefUsageRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -28,11 +26,12 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
         CANCEL
     }
 
-    public void handleRefUsage(
+    public Map<Long, List<InfoMessageDTO>> handleRefUsage(
             RequestContext context,
             String targetCode,
             Long targetId,
-            ActionType actionType
+            ActionType actionType,
+            boolean showError
     ) {
         RefUsageRequest<SRC, TAR> request = new RefUsageRequest<>();
         request.setSourceType(getSourceType());
@@ -55,7 +54,7 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
                 throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
             } else {
                 log.warn("---> handleRefUsage() Empty RefIDs ALLOWED for type: {}", getTargetType());
-                return;
+                return new HashMap<>();
             }
         }
 
@@ -70,9 +69,11 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
             case CANCEL -> refUsageService.processCancel(context, request);
         };
 
-        if (!messages.isEmpty()) {
+        if (!showError && ObjectUtils.isNotEmpty(messages)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.data_save_error);
         }
+
+        return messages;
     }
 
     public Map<Long, List<InfoMessageDTO>> handleRefUsageWithData(
