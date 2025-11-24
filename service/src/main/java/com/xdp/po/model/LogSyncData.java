@@ -20,7 +20,8 @@ import java.util.Date;
 @Table(
         name = "log_sync_data",
         indexes = {
-                @Index(name = "log_sync_data_idx_code", columnList = "companyId, headerCode"),
+                @Index(name = "log_sync_data_idx_header_code", columnList = "companyId, headerCode"),
+                @Index(name = "log_sync_data_idx_type", columnList = "companyId, type"),
                 @Index(name = "log_sync_data_idx_status", columnList = "companyId, status"),
         }
 )
