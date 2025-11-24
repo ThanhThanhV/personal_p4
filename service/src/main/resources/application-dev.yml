@@ -137,13 +137,13 @@ cache:
 
 nspace:
   business:
-    pr:
+    PR:
       actions:
         137: SEND
-    po:
+    PO:
       actions:
         137: APPROVED
-    gr:
+    GR:
       actions:
         137: APPROVED
 

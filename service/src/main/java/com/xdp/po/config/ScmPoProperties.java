@@ -41,8 +41,8 @@ public class ScmPoProperties {
         }
     }
 
-    public boolean isAllowed(String bizType, Long cid, ApplicationConstants.ActionType action) {
-        BusinessConfig cfg = businessConfigMap.get(bizType.toLowerCase());
+    public boolean isAllowed(String businessType, Long cid, ApplicationConstants.ActionType action) {
+        BusinessConfig cfg = businessConfigMap.get(businessType.toLowerCase());
         if (cfg == null) return false;
 
         return cfg.isAction(cid, action);
