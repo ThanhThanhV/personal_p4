@@ -247,10 +247,10 @@ public class GrHeaderService
             throw new BusinessException(ValidationCode.not_change_record);
         }
 
-        grTransactionRepo
-                .findByCompanyIdAndHeaderId(context.getCompanyId(), id)
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_blank_transaction));
+        boolean checkExits = grTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id).findAny().isPresent();
+        if (!checkExits) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_blank_transaction);
+        }
 
         String entityName = Pattern
                 .compile("(?=\\p{Upper})")

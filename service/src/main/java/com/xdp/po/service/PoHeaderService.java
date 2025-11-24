@@ -219,10 +219,10 @@ public class PoHeaderService
             throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
         }
 
-        poTransactionRepo
-                .findByCompanyIdAndHeaderId(context.getCompanyId(), id)
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_transaction));
+        boolean checkExits = poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id).findAny().isPresent();
+        if (!checkExits) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_transaction);
+        }
 
         String entityName = Pattern
                 .compile("(?=\\p{Upper})")
