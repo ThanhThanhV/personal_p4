@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -19,7 +20,7 @@ public class ItemPriceBankService {
     private final ItemPriceBankRepo repo;
 
     @Transactional
-    public void create(Long companyId, Long poId, Map<String, Map<Long, Double>> req) {
+    public void create(Long companyId, Long poId, Map<String, Map<Long, BigDecimal>> req) {
         if (req == null || req.isEmpty()) {
             return;
         }
@@ -27,7 +28,7 @@ public class ItemPriceBankService {
         List<ItemPriceBank> exists = repo.findByCompanyIdAndSupplierIn(companyId, suppliers);
         List<ItemPriceBank> saves = new ArrayList<>();
         for (String supplier: req.keySet()) {
-            Map<Long, Double> items = req.get(supplier);
+            Map<Long, BigDecimal> items = req.get(supplier);
             if (items == null || items.isEmpty()) {
                 continue;
             }
@@ -35,22 +36,23 @@ public class ItemPriceBankService {
                     .filter(e -> CompareUtil.compare(e.getSupplier(), supplier))
                     .toList();
             for (Long itemId: items.keySet()) {
-                Double cost = items.getOrDefault(itemId, 0D);
+                BigDecimal cost = items.getOrDefault(itemId, BigDecimal.ZERO);
                 ItemPriceBank item = itemExists.stream()
                         .filter(e -> CompareUtil.compare(e.getItemId(), itemId))
                         .findFirst()
                         .orElse(null);
                 if (item == null) {
-                    item = ItemPriceBank.of(companyId, itemId, cost, supplier, poId);
+                    item = ItemPriceBank.of(companyId, poId, cost, cost, cost, supplier, itemId);
                 } else {
-                    Double currentCost = item.getCost() != null ? item.getCost() : 0D;
-                    if (cost < currentCost) {
-                        item.setCost(cost);
-                        item.setPoId(poId);
-                        item.setLastUpdate(new Date());
-                    } else {
-                        continue;
+                    BigDecimal maxCost = item.getMaxCost();
+                    BigDecimal minCost = item.getMinCost();
+                    if (cost.compareTo(minCost) < 0) {
+                        item.setMinCost(cost);
                     }
+                    if (cost.compareTo(maxCost) > 0) {
+                        item.setMaxCost(cost);
+                    }
+                    item.setLastCost(cost);
                 }
                 saves.add(item);
             }

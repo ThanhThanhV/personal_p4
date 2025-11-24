@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 @Entity
@@ -39,7 +40,9 @@ public class ItemPriceBank extends BaseEntity<Long> {
     //Item
     private Long itemId;
     //Giá
-    private Double cost;
+    private BigDecimal lastCost;
+    private BigDecimal maxCost;
+    private BigDecimal minCost;
     //Nhà cung cấp
     private String supplier;
 
@@ -48,14 +51,16 @@ public class ItemPriceBank extends BaseEntity<Long> {
     private Long companyId;
 
 
-    public static ItemPriceBank of(Long companyId, Long itemId, Double cost, String supplier, Long poId) {
+    public static ItemPriceBank of(Long companyId, Long itemId, BigDecimal lastCost, BigDecimal maxCost, BigDecimal minCost, String supplier, Long poId) {
         return ItemPriceBank.builder()
                 .companyId(companyId)
                 .lastUpdate(new Date())
                 .itemId(itemId)
-                .cost(cost)
                 .supplier(supplier)
                 .poId(poId)
+                .lastCost(lastCost)
+                .maxCost(maxCost)
+                .minCost(minCost)
                 .build();
     }
 
