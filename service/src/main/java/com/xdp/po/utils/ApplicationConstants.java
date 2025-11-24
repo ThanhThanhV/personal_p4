@@ -128,6 +128,11 @@ public class ApplicationConstants extends Constants {
         }
     }
 
+    public enum ActionType {
+        SEND,
+        APPROVED
+    }
+
     @Getter
     public enum GenCodeType {
         TRANSCODE("TRANSCODE"),

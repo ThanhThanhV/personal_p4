@@ -125,8 +125,18 @@ cache:
   expireAfter: write
 
 nspace:
+  business:
+    pr:
+      actions:
+        137: SEND
+    po:
+      actions:
+        137: APPROVED
+    gr:
+      actions:
+        137: APPROVED
   error:
-    prefix: SCM-INV
+    prefix: SCM-PO
   zip-expiry:
     max-download-size: 104857600
     path-delete: zipExpire
