@@ -27,7 +27,8 @@ public class GrHeaderSearch extends BasicSearch {
     @Builder.Default
     Set<String> ignoreTransTypes = Set.of("#");
 
-    String supplier;
+    @Builder.Default
+    String supplier = "#";
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -55,6 +56,10 @@ public class GrHeaderSearch extends BasicSearch {
 
     public void setSetIgnoreTransTypes(Set<String> ignoreTransTypes) {
         this.ignoreTransTypes = ignoreTransTypes == null ? Set.of("#") : ignoreTransTypes;
+    }
+
+    public void setSupplier(String supplier) {
+        this.supplier = supplier == null ? "#" : supplier;
     }
 
 }

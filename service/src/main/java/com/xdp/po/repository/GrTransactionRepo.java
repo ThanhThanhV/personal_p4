@@ -61,7 +61,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
             INNER JOIN PoHeader poh ON poh.id = pot.headerId
             WHERE grt.companyId = :cid
-              AND (poh.supplier = :supplier)
+              AND ('#' = :supplier OR poh.supplier = :supplier)
               AND ('#' IN :grHeaderCodes OR grh.code IN :grHeaderCodes)
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
