@@ -220,10 +220,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
         }
 
-        prTransactionRepo
-                .findByCompanyIdAndHeaderId(context.getCompanyId(), id)
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_transaction));
+        boolean checkExits = prTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id).findAny().isPresent();
+        if (!checkExits) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_transaction);
+        }
 
         // String type = Optional.ofNullable(entity.getType()).orElse(StringUtils.EMPTY);
         // PurType purType = purTypeService.findByCode(context, type);
