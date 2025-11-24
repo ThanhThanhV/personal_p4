@@ -4,7 +4,6 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
-import com.xdp.po.config.ScmPoProperties;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.model.LogSyncData;
@@ -47,7 +46,7 @@ public class PoHeaderService
         extends BaseRefUsageService<PrTransactionDTO, PoTransactionDTO>
         implements IBaseHeaderService<PoHeaderDTO, PoHeaderSearch> {
 
-    final ScmPoProperties scmPoProperties;
+    // final ScmPoProperties scmPoProperties;
 
     final PrHeaderRepo prHeaderRepo;
     final PoHeaderRepo poHeaderRepo;

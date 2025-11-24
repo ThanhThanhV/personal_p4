@@ -17,26 +17,51 @@ import java.util.stream.Stream;
 @Repository
 public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
-    @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
-                pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
-                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
-                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
-                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
-            )
-            FROM PoTransaction pot
-            JOIN PoHeader poh ON pot.headerId = poh.id
-            LEFT JOIN RefUsage ru ON ru.sourceTransId = pot.id AND ru.sourceType = 'PO'
-            WHERE pot.companyId = :companyId
-              AND (pot.headerId = :headerId)
-              AND (:itemId = -1L OR pot.itemId = :itemId)
-              AND (:siteId = -1L OR pot.siteId = :siteId)
-              AND (:warehouseId = -1L OR pot.warehouseId = :warehouseId)
-              AND (:remainingStock = false OR (pot.quantity - COALESCE(ru.quantity, 0) > 0))
-              AND (:status = -1 OR pot.status = :status)
-            """)
+    @Query(
+            value = """
+                    SELECT NEW com.xdp.scm_po.sdk.dto.PoTransactionDTO(
+                        pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
+                        pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                        pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                        pot.totalAmountAfterTax, pot.totalAmount, pot.description,
+                        pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                        pot.updateBy, pot.version, pot.status
+                    )
+                    FROM PoTransaction pot
+                    JOIN PoHeader poh ON pot.headerId = poh.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'PO'
+                        GROUP BY ru.sourceTransId
+                    ) poUsageSum ON poUsageSum.sid = pot.id
+                    WHERE pot.companyId = :companyId
+                      AND (pot.headerId = :headerId)
+                      AND (:itemId = -1L OR pot.itemId = :itemId)
+                      AND (:siteId = -1L OR pot.siteId = :siteId)
+                      AND (:warehouseId = -1L OR pot.warehouseId = :warehouseId)
+                      AND (:remainingStock = false OR (pot.quantity - COALESCE(poUsageSum.totalQty, 0) > 0))
+                      AND (:status = -1 OR pot.status = :status)
+                    """,
+            countQuery = """
+                    SELECT COUNT(DISTINCT pot.id)
+                    FROM PoTransaction pot
+                    JOIN PoHeader poh ON pot.headerId = poh.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'PO'
+                        GROUP BY ru.sourceTransId
+                    ) poUsageSum ON poUsageSum.sid = pot.id
+                    WHERE pot.companyId = :companyId
+                      AND (pot.headerId = :headerId)
+                      AND (:itemId = -1L OR pot.itemId = :itemId)
+                      AND (:siteId = -1L OR pot.siteId = :siteId)
+                      AND (:warehouseId = -1L OR pot.warehouseId = :warehouseId)
+                      AND (:remainingStock = false OR (pot.quantity - COALESCE(poUsageSum.totalQty, 0) > 0))
+                      AND (:status = -1 OR pot.status = :status)
+                    """
+    )
     Page<PoTransactionDTO> search(
             @Param("companyId") Long companyId,
             @Param("headerId") Long headerId,
@@ -60,15 +85,20 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             FROM PoTransaction pot
             INNER JOIN PoHeader poh ON poh.id = pot.headerId
             LEFT JOIN PrTransaction prt ON prt.id = pot.refId
-            LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
             INNER JOIN PrHeader prh ON prh.id = prt.headerId
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO'
+                GROUP BY ru.sourceTransId
+            ) poUsageSum ON poUsageSum.sid = pot.id
             WHERE pot.companyId = :cid
               AND ('#' = :supplier OR poh.supplier = :supplier)
               AND ('#' IN :prHeaderCodes OR prh.code IN :prHeaderCodes)
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (poh.orderDate >= COALESCE(:fromOrderDate, poh.orderDate))
               AND (poh.orderDate <= COALESCE(:toOrderDate, poh.orderDate))
-              AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
+              AND (:remainingStock = false OR (pot.quantity - COALESCE(poUsageSum.totalQty, 0) > 0))
               AND (-1 = :status OR poh.status = :status)
             """)
     Stream<PoTransactionDTO> getListBy(

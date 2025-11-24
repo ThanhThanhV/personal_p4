@@ -75,7 +75,6 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         WHERE ru.sourceType = 'PR'
                         GROUP BY ru.sourceTransId
                     ) prUsageSum ON prUsageSum.sid = prt.id
-                    
                     WHERE prt.companyId = :companyId
                       AND (-1L = :headerId OR prt.headerId = :headerId)
                       AND (-1L = :itemId OR prt.itemId = :itemId)
