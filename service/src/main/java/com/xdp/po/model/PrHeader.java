@@ -175,7 +175,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setPromiseDate(dto.getPromiseDate());
         this.setPaymentTerm(dto.getPaymentTerm());
         this.setPaymentTermDay(dto.getPaymentTermDay());
-        this.setRequestStatus(dto.getRequestStatus());
+        // this.setRequestStatus(dto.getRequestStatus());
         this.setDescription(dto.getDescription());
 
         // Audit

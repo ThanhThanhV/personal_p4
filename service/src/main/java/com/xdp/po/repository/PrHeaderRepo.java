@@ -5,9 +5,11 @@ import com.xdp.po.model.PrHeader;
 import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
@@ -247,5 +249,15 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                    OR (:id = 0 AND prh.processInstanceId = :processInstanceId))
             """)
     Optional<PrHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
+
+    @Transactional
+    @Modifying
+    @Query("""
+            UPDATE PrHeader prh
+            SET prh.requestStatus = 'close'
+            WHERE prh.companyId = :cid
+                AND prh.code IN :closeHeaderCodes
+            """)
+    int updateRequestStatusClose(@Param("cid") Long cid, @Param("closeHeaderCodes") Set<String> closeHeaderCodes);
 
 }

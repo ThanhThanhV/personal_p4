@@ -4,27 +4,27 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.po.config.ScmPoProperties;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.WorkflowConfig;
-import com.xdp.po.repository.PoHeaderRepo;
-import com.xdp.po.repository.PoTransactionRepo;
-import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
 import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.RefUsageWithSummaryDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -46,9 +46,13 @@ public class PoHeaderService
         extends BaseRefUsageService<PrTransactionDTO, PoTransactionDTO>
         implements IBaseHeaderService<PoHeaderDTO, PoHeaderSearch> {
 
+    final ScmPoProperties scmPoProperties;
+
+    final PrHeaderRepo prHeaderRepo;
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
     final PrTransactionRepo prTransactionRepo;
+    final RefUsageRepo refUsageRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -235,8 +239,16 @@ public class PoHeaderService
         log.info("---> PoHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
 
+        // Kiem tra xem cau hinh la gi
+        /*boolean isApproved = scmPoProperties.isAllowed(
+                ApplicationConstants.BusinessType.PO.getValue(),
+                context.getCompanyId(),
+                ApplicationConstants.ActionType.APPROVED
+        );*/
+
         // Xu ly luu du lieu
-        handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE);
+        handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+
 
         PoHeader result = workflowService.startRequest(
                 entity, context.getCompanyId(), context.getRequester(), entityName, null,
@@ -264,7 +276,7 @@ public class PoHeaderService
         }
 
         // Xu ly huy du lieu
-        handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL);
+        handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
 
         PoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
         result.setStatus(ApplicationConstants.STATUS_CANCELLED);
@@ -294,6 +306,8 @@ public class PoHeaderService
 
         if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
             processItemPriceBank(context, rootEntity);
+            // Xu ly dong trang thai PR khi so luong ve 0
+            processCloseStatus(context, rootId);
         }
         poHeaderRepo.save(rootEntity);
     }
@@ -376,6 +390,39 @@ public class PoHeaderService
         req.put(header.getSupplier(), items);
         itemPriceBankService.create(context.getCompanyId(), header.getId(), req);
 
+    }
+
+    private void processCloseStatus(RequestContext context, Long headerId) {
+        // 1. Lay PoTransaction refHeaderCodes
+        Set<String> refHeaderCodes = poTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
+                .filter(Objects::nonNull)
+                .map(PoTransaction::getRefHeaderCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        // 2. Lay Map sourceCode -> remainQuantity
+        Map<String, Double> refUsageWithSummaryDTOByMap = refUsageRepo
+                .getRefUsageSummaryWithPR(context.getCompanyId(), refHeaderCodes)
+                .collect(Collectors.toMap(
+                        dto -> StringUtils.buildMultiKey(dto.getSourceCode()),
+                        RefUsageWithSummaryDTO::getRemainQuantity,
+                        (a, b) -> a
+                ));
+
+        // 3. Lay closeHeaderCodes de mang di cap nhap trang thai
+        Set<String> closeHeaderCodes = refHeaderCodes.stream()
+                .filter(code -> {
+                    Double remain = refUsageWithSummaryDTOByMap.get(code);
+                    return remain != null && Double.compare(remain, 0.0) == 0;
+                })
+                .collect(Collectors.toSet());
+
+        // 4. Cap nhap du lieu
+        if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
+            int updateRecord = prHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes);
+            log.info("---> PoHeaderService.processCloseStatus() ---> Updated {} PrHeader records to requestStatus=close", updateRecord);
+        }
     }
 
     @Override
