@@ -17,4 +17,4 @@ variables:
   PROD_BUILD: native
   KUBE_NAMESPACE: scm
   KUBE_DEPLOYMENT: scm-po-service
-
+ 

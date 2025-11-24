@@ -152,6 +152,10 @@ nspace:
       actions:
         137: APPROVED
 
+  publish-handler:
+    inventory:
+      topic-sync-gr: 'scm-inv-service-sync-gr'
+
   error:
     prefix: SCM-PO
   zip-expiry:
