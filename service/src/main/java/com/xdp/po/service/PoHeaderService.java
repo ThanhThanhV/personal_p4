@@ -7,6 +7,7 @@ import com.xdp.lib.utils.CompareUtil;
 import com.xdp.po.config.ScmPoProperties;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
+import com.xdp.po.model.LogSyncData;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.WorkflowConfig;
@@ -54,6 +55,7 @@ public class PoHeaderService
     final PrTransactionRepo prTransactionRepo;
     final RefUsageRepo refUsageRepo;
 
+    final LogSyncDataService logSyncDataService;
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PoHeader> workflowService;
@@ -298,6 +300,7 @@ public class PoHeaderService
         PoHeader rootEntity = poHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
+        Integer prevStatus = rootEntity.getStatus();
 
         rootEntity.setStatus(status);
         if (ObjectUtils.isEmpty(state)) {
@@ -305,9 +308,28 @@ public class PoHeaderService
         }
 
         if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
-            processItemPriceBank(context, rootEntity);
+            LogSyncData logSyncData1 = logSyncDataService.logProcessVoid(
+                    context,
+                    rootEntity.getCode(),
+                    "PoHeaderService ---> finishRequest() ---> processItemPriceBank()",
+                    "APPROVED",
+                    () -> processItemPriceBank(context, rootEntity)
+            );
+            // processItemPriceBank(context, rootEntity);
+
             // Xu ly dong trang thai PR khi so luong ve 0
-            processCloseStatus(context, rootId);
+            LogSyncData logSyncData2 = logSyncDataService.logProcessVoid(
+                    context,
+                    rootEntity.getCode(),
+                    "PoHeaderService ---> finishRequest() ---> processCloseStatus()",
+                    "APPROVED",
+                    () -> processCloseStatus(context, rootEntity.getId())
+            );
+
+            if (ObjectUtils.isNotEmpty(logSyncData1.getMessageError())
+                    || ObjectUtils.isNotEmpty(logSyncData2.getMessageError())) {
+                rootEntity.setStatus(prevStatus);
+            }
         }
         poHeaderRepo.save(rootEntity);
     }

@@ -55,6 +55,10 @@ public class LogSyncData extends PersistableEntity<Long> {
     @Column(name = "time_sync")
     Double timeSync;
 
+    // Ten ham
+    @Column(name = "method")
+    String method;
+
     // Thong tin loi
     @Column(name = "message_error", columnDefinition = "TEXT")
     String messageError;
@@ -72,6 +76,7 @@ public class LogSyncData extends PersistableEntity<Long> {
                 .startDate(dto.getStartDate())
                 .endDate(dto.getEndDate())
                 .timeSync(dto.getTimeSync())
+                .method(dto.getMethod())
                 .messageError(dto.getMessageError())
                 .stackTrace(dto.getStackTrace())
                 .companyId(cid)

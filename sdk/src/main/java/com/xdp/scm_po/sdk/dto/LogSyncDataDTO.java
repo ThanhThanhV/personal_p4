@@ -30,6 +30,9 @@ public class LogSyncDataDTO extends XDPBaseDTO {
     // Thoi gian dong bo
     Double timeSync;
 
+    // Ten ham
+    String method;
+
     // Thong tin loi
     String messageError;
 
