@@ -49,14 +49,19 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             SELECT poh
             FROM PoHeader poh
             JOIN PoTransaction pot ON pot.headerId = poh.id
-            LEFT JOIN RefUsage ru ON ru.sourceTransId = pot.id AND ru.sourceType = 'PO'
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO'
+                GROUP BY ru.sourceTransId
+            ) poUsageSum ON poUsageSum.sid = pot.id
             WHERE poh.companyId = :companyId
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (:remainingStock = false OR (pot.quantity - COALESCE(ru.quantity, 0) > 0))
+              AND (:remainingStock = false OR (pot.quantity - COALESCE(poUsageSum.totalQty, 0) > 0))
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND (poh.status = 1)
             ORDER BY poh.createDate DESC
@@ -96,7 +101,12 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             )
             FROM PoHeader poh
             JOIN PoTransaction pot ON pot.headerId = poh.id
-            LEFT JOIN RefUsage ru ON ru.sourceTransId = pot.id AND ru.sourceType = 'PO'
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO'
+                GROUP BY ru.sourceTransId
+            ) poUsageSum ON poUsageSum.sid = pot.id
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -104,7 +114,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     OR :keyword = '#'
                   )
               AND ('#' = :supplier OR poh.supplier = :supplier)
-              AND (:remainingStock = false OR (pot.quantity - COALESCE(ru.quantity, 0) > 0))
+              AND (:remainingStock = false OR (pot.quantity - COALESCE(poUsageSum.totalQty, 0) > 0))
               AND (-1 = :status OR poh.status = :status)
             """)
     Stream<PoHeaderDTO> getList(
