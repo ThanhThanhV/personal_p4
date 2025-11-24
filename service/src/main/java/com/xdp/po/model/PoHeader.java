@@ -227,7 +227,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         // this.setTotalAmount(dto.getTotalAmount());
         // this.setBaseAmount(dto.getBaseAmount());
         this.setRequester(dto.getRequester());
-        this.setOrderStatus(dto.getOrderStatus());
+        // this.setOrderStatus(dto.getOrderStatus());
         this.setDescription(dto.getDescription());
 
         // Audit

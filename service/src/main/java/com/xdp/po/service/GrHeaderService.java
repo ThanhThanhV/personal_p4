@@ -264,7 +264,7 @@ public class GrHeaderService
                 workflowConfig.getWorkflowCode(), entityName);
 
         // Xu ly luu du lieu
-        handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE);
+        handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
 
         GrHeader result = workflowService.startRequest(
                 entity, context.getCompanyId(), context.getRequester(), entityName, null,
@@ -292,7 +292,7 @@ public class GrHeaderService
         }
 
         // Xu ly huy du lieu
-        handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL);
+        handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
 
         GrHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
         result.setStatus(STATUS_CANCELLED);

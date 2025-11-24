@@ -3,6 +3,7 @@ package com.xdp.po.repository;
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.model.RefUsage;
 import com.xdp.scm_po.sdk.dto.RefUsageDTO;
+import com.xdp.scm_po.sdk.dto.RefUsageWithSummaryDTO;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -59,6 +60,41 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             @Param("sourceType") String sourceType,
             @Param("sourceTransIds") Set<Long> sourceTransIds,
             @Param("targetType") String targetType
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.RefUsageWithSummaryDTO(
+                ru.sourceType,
+                ru.sourceCode,
+                ru.sourceTransId,
+                prt.quantity,
+                prt.unit,
+                ru.targetType,
+                SUM(ru.quantity),
+                ru.unit,
+                CAST(prt.quantity - SUM(ru.quantity) AS double),
+                prh.status
+            )
+            FROM RefUsage ru
+            JOIN PrTransaction prt ON prt.id = ru.sourceTransId
+            JOIN PrHeader prh ON prh.id = prt.headerId
+            WHERE ru.companyId = :cid
+              AND ru.targetType = 'PR'
+              AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
+              AND prh.status = 1
+            GROUP BY
+                ru.sourceType,
+                ru.sourceCode,
+                ru.sourceTransId,
+                prt.quantity,
+                prt.unit,
+                ru.targetType,
+                ru.unit,
+                prh.status
+            """)
+    Stream<RefUsageWithSummaryDTO> getRefUsageSummaryWithPR(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes
     );
 
 }
