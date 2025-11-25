@@ -441,7 +441,7 @@ public class PoHeaderService
 
         // 4. Cap nhap du lieu
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
-            int updateRecord = prHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes);
+            int updateRecord = prHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes, new Date());
             log.info("---> PoHeaderService.processCloseStatus() ---> Updated {} PrHeader records to requestStatus=close", updateRecord);
         }
     }
