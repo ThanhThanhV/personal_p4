@@ -50,7 +50,6 @@ spring:
       ddl-auto: update
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: ${DB_SCHEMA}
   datasource:
     driver-class-name: org.postgresql.Driver
@@ -136,19 +135,8 @@ cache:
   expireAfter: write
 
 nspace:
-  business:
-    PR:
-      actions:
-        137: SEND
-    PO:
-      actions:
-        137: APPROVED
-    GR:
-      actions:
-        137: APPROVED
-
   error:
-    prefix: SCM-PO
+    prefix: SCM
   zip-expiry:
     max-download-size: 104857600
     path-delete: zipExpire
