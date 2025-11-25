@@ -24,7 +24,7 @@ import java.util.Set;
 
 @Slf4j
 @RestController
-@RequestMapping("/gr-header")
+@RequestMapping("gr-header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "GrHeaderController", description = "Gr Header Controller")
 public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHeaderSearch> {

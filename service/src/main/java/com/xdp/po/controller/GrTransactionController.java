@@ -26,7 +26,7 @@ import java.util.Set;
 
 @Slf4j
 @RestController
-@RequestMapping("/gr-transaction")
+@RequestMapping("gr-transaction")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "GrTransactionController", description = "Gr Transaction Controller")
