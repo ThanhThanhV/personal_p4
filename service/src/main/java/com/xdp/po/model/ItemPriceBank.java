@@ -1,7 +1,6 @@
 package com.xdp.po.model;
 
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -17,17 +16,15 @@ import java.util.Date;
 @Entity
 @Data
 @SuperBuilder
-@NoArgsConstructor
 @AllArgsConstructor
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = false)
 @Table(
         indexes = {
                 @Index(name = "price_bank_item_unq", columnList = "companyId, itemId, supplierId", unique = true),
                 @Index(name = "price_bank_item_idx", columnList = "companyId, supplierId")
         }
 )
-@IdClass(Identity.class)
-@EqualsAndHashCode(callSuper = false)
-@JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 public class ItemPriceBank extends BaseEntity<Long> {
 
     @Id

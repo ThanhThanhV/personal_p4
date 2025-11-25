@@ -1,11 +1,9 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.po.model.ItemPriceBank;
 import com.xdp.po.repository.ItemPriceBankRepo;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -67,9 +65,12 @@ public class ItemPriceBankService {
     @Transactional(readOnly = true)
     public List<ItemPriceBank> list(RequestContext context, Map<String, Object> payload) {
         List<String> suppliers= MapUtils.getObjectToList(payload, "suppliers");
-        List<Long> itemIds = MapUtils.getLongs(payload, "itemIds", List.of(0L));
+        List<Long> itemIds = MapUtils.getLongs(payload, "itemIds", new ArrayList<>());
         if (suppliers.isEmpty()) {
             suppliers.add("#");
+        }
+        if (itemIds.isEmpty()) {
+            itemIds.add(0L);
         }
         return repo.list(context.getCompanyId(), itemIds, suppliers);
     }
