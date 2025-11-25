@@ -77,7 +77,18 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
-    public GrResponse getListBy(Long cid, String uid, GrRequest request) {
+    public List<GrTransactionDTO> getByIds(Long cid, String uid, Set<Long> ids) {
+        String URI = UriComponentsBuilder
+                .fromHttpUrl(this.scmPoServiceURL)
+                .path("/gr-transaction/get-by-ids")
+                .toUriString();
+
+        return exchange(URI, HttpMethod.POST, ids, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
+    /*public GrResponse getListBy(Long cid, String uid, GrRequest request) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/gr-transaction/header/list-by")
@@ -86,9 +97,9 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
         return exchange(URI, HttpMethod.POST, request, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
                 }, false
         );
-    }
+    }*/
 
-    public void updateQuantityInv(Long cid, String uid, Map<String, Double> updateByMap) {
+    /*public void updateQuantityInv(Long cid, String uid, Map<String, Double> updateByMap) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/gr-transaction/update-quantity-inv")
@@ -97,6 +108,6 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
         exchange(URI, HttpMethod.PUT, updateByMap, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
                 }, false
         );
-    }
+    }*/
 
 }
