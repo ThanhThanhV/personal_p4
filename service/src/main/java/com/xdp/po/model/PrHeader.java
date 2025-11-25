@@ -93,7 +93,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     Long empId;
 
     //Ngày hết hạn
-    Date duaDate;
+    Date dueDate;
     //Ngày đóng PR
     Date closeDate;
 
@@ -142,7 +142,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .requester(dto.getRequester())
                 .orgId(dto.getOrgId())
                 .empId(dto.getEmpId())
-                .duaDate(dto.getDueDate())
+                .dueDate(dto.getDueDate())
                 .closeDate(dto.getCloseDate())
                 .promiseDate(dto.getPromiseDate())
                 .paymentTerm(dto.getPaymentTerm())
@@ -170,7 +170,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setCurrency(dto.getCurrency());
         this.setExchangeRate(dto.getExchangeRate());
         this.setExchangeEffectDate(dto.getExchangeEffectDate());
-        this.setDuaDate(dto.getDueDate());
+        this.setDueDate(dto.getDueDate());
         this.setCloseDate(dto.getCloseDate());
         // this.setTotalAmount(dto.getTotalAmount());
         // this.setBaseAmount(dto.getBaseAmount());
