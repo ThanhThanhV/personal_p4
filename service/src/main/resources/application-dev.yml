@@ -50,7 +50,6 @@ spring:
       ddl-auto: update
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: ${DB_SCHEMA}
   datasource:
     driver-class-name: org.postgresql.Driver
@@ -144,12 +143,8 @@ nspace:
       actions:
         137: APPROVED
     GR:
-    actions:
-      137: APPROVED
-
-  publish-handler:
-    inventory:
-      topic-sync-gr: 'scm-inv-service-sync-gr-test'
+      actions:
+        137: APPROVED
 
   error:
     prefix: SCM-PO
