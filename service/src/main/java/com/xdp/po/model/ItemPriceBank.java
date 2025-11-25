@@ -3,9 +3,6 @@ package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.BaseEntity;
-import com.xdp.lib.models.PersistableEntity;
-import com.xdp.po.dto.RequestContext;
-import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;

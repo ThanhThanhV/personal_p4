@@ -19,6 +19,10 @@ public class ApplicationConstants extends Constants {
     public static final Integer ENTITY_ACTIVE = 1;
     public static final Integer ENTITY_INACTIVE = 0;
 
+    public enum STATE {
+        INIT, PENDING, CANCELED, REJECTED, APPROVED, ERROR
+    }
+
     public enum ReaderType {
         excel, rest, list
     }
@@ -102,6 +106,10 @@ public class ApplicationConstants extends Constants {
             }
             throw new IllegalArgumentException("Không tìm thấy Entity cho giá trị: " + value);
         }
+    }
+
+    public enum LogSyncDataStatus {
+        APPROVED, ERROR, INIT, SUCCESS
     }
 
     @Getter
