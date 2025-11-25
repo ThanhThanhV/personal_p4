@@ -18,42 +18,50 @@ import java.util.Set;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class BasicSearch {
 
+    // ===== Default constants =====
+    static final String DEFAULT_STRING = "#";
+    static final Long DEFAULT_LONG = -1L;
+    static final Integer DEFAULT_INT = -1;
+    static final Set<String> DEFAULT_STRING_SET = Set.of(DEFAULT_STRING);
+    static final Set<Long> DEFAULT_LONG_SET = Set.of(DEFAULT_LONG);
+    static final Set<Integer> DEFAULT_INT_SET = Set.of(DEFAULT_INT);
+
     // Tìm kiếm theo mã giao dịch, mã hóa đơn , số chứng từ
     @Builder.Default
-    String keyword = "#";
+    String keyword = DEFAULT_STRING;
 
     @Builder.Default
-    Integer status = -1;
+    Integer status = DEFAULT_INT;
 
     @Builder.Default
-    Long siteId = -1L;
+    Long siteId = DEFAULT_LONG;
 
     @Builder.Default
-    String code = "#";
+    String code = DEFAULT_STRING;
 
     @Builder.Default
-    String name = "#";
+    String name = DEFAULT_STRING;
 
     @Builder.Default
-    String type = "#";
+    String type = DEFAULT_STRING;
 
     @Builder.Default
-    Set<String> types = Set.of("#");
+    Set<String> types = DEFAULT_STRING_SET;
 
     @Builder.Default
-    Set<String> transCodes = Set.of("#");
+    Set<String> transCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
-    Set<Integer> statuses = Set.of(-1);
+    Set<Integer> statuses = DEFAULT_INT_SET;
 
     @Builder.Default
-    Set<String> prHeaderCodes = Set.of("#");
+    Set<String> prHeaderCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
-    Set<String> poHeaderCodes = Set.of("#");
+    Set<String> poHeaderCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
-    Set<String> grHeaderCodes = Set.of("#");
+    Set<String> grHeaderCodes = DEFAULT_STRING_SET;
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -75,63 +83,63 @@ public class BasicSearch {
     boolean remainingStock = false;
 
     public String getKeyword() {
-        return (keyword == null || keyword.isEmpty()) ? "#" : keyword.toLowerCase();
+        return (keyword == null || keyword.isEmpty()) ? DEFAULT_STRING : keyword.toLowerCase();
     }
 
     public Integer getStatus() {
-        return status == null ? -1 : status;
+        return status == null ? DEFAULT_INT : status;
     }
 
     public String getCode() {
-        return (code == null || code.isEmpty()) ? "#" : code;
+        return (code == null || code.isEmpty()) ? DEFAULT_STRING : code;
     }
 
     public String getName() {
-        return (name == null || name.isEmpty()) ? "#" : name;
+        return (name == null || name.isEmpty()) ? DEFAULT_STRING : name;
     }
 
     public String getType() {
-        return (type == null || type.isEmpty()) ? "#" : type;
+        return (type == null || type.isEmpty()) ? DEFAULT_STRING : type;
     }
 
     public void setKeyword(String keyword) {
-        this.keyword = keyword == null ? "#" : keyword;
+        this.keyword = keyword == null ? DEFAULT_STRING : keyword;
     }
 
     public void setStatus(Integer status) {
-        this.status = status == null ? -1 : status;
+        this.status = status == null ? DEFAULT_INT : status;
     }
 
     public void setSiteId(Long siteId) {
-        this.siteId = siteId == null ? -1L : siteId;
+        this.siteId = siteId == null ? DEFAULT_LONG : siteId;
     }
 
     public void setType(String type) {
-        this.type = type == null ? "#" : type;
+        this.type = type == null ? DEFAULT_STRING : type;
     }
 
     public void setTypes(Set<String> types) {
-        this.types = ObjectUtils.isEmpty(types) ? Set.of("#") : types;
+        this.types = ObjectUtils.isEmpty(types) ? DEFAULT_STRING_SET : types;
     }
 
     public void setTransCodes(Set<String> transCodes) {
-        this.transCodes = ObjectUtils.isEmpty(transCodes) ? Set.of("#") : transCodes;
+        this.transCodes = ObjectUtils.isEmpty(transCodes) ? DEFAULT_STRING_SET : transCodes;
     }
 
     public void setStatuses(Set<Integer> statuses) {
-        this.statuses = ObjectUtils.isEmpty(statuses) ? Set.of(-1) : statuses;
+        this.statuses = ObjectUtils.isEmpty(statuses) ? DEFAULT_INT_SET : statuses;
     }
 
     public void setPrHeaderCodes(Set<String> prHeaderCodes) {
-        this.prHeaderCodes = ObjectUtils.isEmpty(prHeaderCodes) ? Set.of("#") : prHeaderCodes;
+        this.prHeaderCodes = ObjectUtils.isEmpty(prHeaderCodes) ? DEFAULT_STRING_SET : prHeaderCodes;
     }
 
     public void setPoHeaderCodes(Set<String> poHeaderCodes) {
-        this.poHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? Set.of("#") : poHeaderCodes;
+        this.poHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? DEFAULT_STRING_SET : poHeaderCodes;
     }
 
     public void setGrHeaderCodes(Set<String> grHeaderCodes) {
-        this.grHeaderCodes = ObjectUtils.isEmpty(grHeaderCodes) ? Set.of("#") : grHeaderCodes;
+        this.grHeaderCodes = ObjectUtils.isEmpty(grHeaderCodes) ? DEFAULT_STRING_SET : grHeaderCodes;
     }
 
 }
