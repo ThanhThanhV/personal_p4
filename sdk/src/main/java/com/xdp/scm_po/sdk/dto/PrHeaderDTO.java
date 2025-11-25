@@ -187,10 +187,13 @@ public class PrHeaderDTO extends XDPBaseDTO {
     }
 
     public Date getDueDate() {
-        if (requestDate != null && paymentTermDay != null) {
-            return Date.from(requestDate.toInstant().plus(paymentTermDay.longValue(), ChronoUnit.DAYS));
+        if (dueDate == null) {
+            if (requestDate != null && paymentTermDay != null) {
+                dueDate = Date.from(requestDate.toInstant().plus(paymentTermDay.longValue(), ChronoUnit.DAYS));
+            }
+            return null;
         }
-        return null;
+        return dueDate;
     }
 
 }
