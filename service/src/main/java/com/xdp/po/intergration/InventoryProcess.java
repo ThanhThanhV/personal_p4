@@ -20,7 +20,7 @@ import java.util.Map;
 @Slf4j
 public class InventoryProcess {
 
-    @Value("${nspace.publish-handler.inventory.topic-sync-gr:scm-inv-service}")
+    @Value("${nspace.publish-handler.inventory.topic-sync:scm-inv-service}")
     String inventoryTopic;
 
     @Autowired
