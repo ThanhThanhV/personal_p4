@@ -80,7 +80,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             JOIN PrTransaction prt ON prt.id = ru.sourceTransId
             JOIN PrHeader prh ON prh.id = prt.headerId
             WHERE ru.companyId = :cid
-              AND ru.targetCode = 'PR'
+              AND ru.sourceType = 'PR'
               AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
               AND prh.status = 1
               AND poh.status = 1
