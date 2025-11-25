@@ -1,7 +1,6 @@
 package com.xdp.scm_po.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Column;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
@@ -9,6 +8,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -173,6 +173,13 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.processInstanceId = processInstanceId;
         this.state = state;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public Date getDueDate() {
+        if (requestDate != null && paymentTermDay != null) {
+            return Date.from(requestDate.toInstant().plus(paymentTermDay.longValue(), ChronoUnit.DAYS));
+        }
+        return null;
     }
 
 }
