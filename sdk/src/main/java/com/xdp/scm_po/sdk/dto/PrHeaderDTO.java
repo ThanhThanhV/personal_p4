@@ -68,7 +68,12 @@ public class PrHeaderDTO extends XDPBaseDTO {
     Long orgId;
 
     Long empId;
-
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     // Ngay co hang
     Date promiseDate;
 
@@ -80,6 +85,21 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     // Trang thai yeu cau
     String requestStatus;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date dueDate;
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date closeDate;
 
     Map<String, Object> description;
 
