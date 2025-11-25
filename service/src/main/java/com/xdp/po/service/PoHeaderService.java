@@ -326,8 +326,9 @@ public class PoHeaderService
                     false
             );
 
-            if (ObjectUtils.isNotEmpty(logSyncDataRecord1.log().getMessageError())
-                    || ObjectUtils.isNotEmpty(logSyncDataRecord2.log().getMessageError())) {
+            if (Objects.equals(logSyncDataRecord1.log().getState(), ApplicationConstants.LogSyncDataStatus.ERROR.name())
+                    || Objects.equals(logSyncDataRecord2.log().getState(), ApplicationConstants.LogSyncDataStatus.ERROR.name())) {
+                log.error("---> PoHeaderService.finishRequest() ---> Error rollback status: {}", prevStatus);
                 rootEntity.setStatus(prevStatus);
             }
         }
