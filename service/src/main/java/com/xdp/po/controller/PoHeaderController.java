@@ -24,7 +24,7 @@ import java.util.Set;
 
 @Slf4j
 @RestController
-@RequestMapping("/po-header")
+@RequestMapping("po-header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "PoHeaderController", description = "Po Header Controller")
 public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHeaderSearch> {

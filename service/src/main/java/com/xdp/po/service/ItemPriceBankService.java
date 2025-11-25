@@ -1,5 +1,6 @@
 package com.xdp.po.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.po.model.ItemPriceBank;
@@ -62,17 +63,14 @@ public class ItemPriceBankService {
         }
     }
 
-    @Transactional(readOnly = true)
-    public List<ItemPriceBank> getBySupplier(Long companyId, String supplier) {
-        return repo.findByCompanyIdAndSupplier(companyId, supplier);
-    }
 
     @Transactional(readOnly = true)
-    public List<ItemPriceBank> getBySupplierIds(Long companyId, Map<String, Object> payload) {
-        if (!payload.containsKey("suppliers")) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
-        }
+    public List<ItemPriceBank> list(RequestContext context, Map<String, Object> payload) {
         List<String> suppliers= MapUtils.getObjectToList(payload, "suppliers");
-        return repo.findByCompanyIdAndSupplierIn(companyId, new HashSet<>(suppliers));
+        List<Long> itemIds = MapUtils.getLongs(payload, "itemIds", List.of(0L));
+        if (suppliers.isEmpty()) {
+            suppliers.add("#");
+        }
+        return repo.list(context.getCompanyId(), itemIds, suppliers);
     }
 }

@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/pr-header")
+@RequestMapping("pr-header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "PrHeaderController", description = "Pr Header Controller")
 public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHeaderSearch> {

@@ -1,12 +1,12 @@
 package com.xdp.po.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.fm.sdk.utils.AppConstants;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.LogSyncDataRecord;
 import com.xdp.po.model.LogSyncData;
 import com.xdp.po.repository.LogSyncDataRepo;
+import com.xdp.po.utils.ApplicationConstants.LogSyncDataStatus;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.stereotype.Service;
 
@@ -20,58 +20,59 @@ public class LogSyncDataService {
     private final LogSyncDataRepo logSyncDataRepo;
     private final ObjectMapper objectMapper;
 
-    public <T> LogSyncData logProcess(RequestContext context,
-                                      String headerCode, String method, String type,
-                                      Supplier<T> supplier) {
+    public <H> LogSyncDataRecord<H> logProcess(RequestContext context,
+                                               String code,
+                                               String method,
+                                               String type,
+                                               Supplier<H> supplier,
+                                               boolean throwOnError) {
+
         Date start = new Date();
-        LogSyncData log = LogSyncData.builder()
-                .companyId(context.getCompanyId())
-                .headerCode(headerCode)
-                .method(method)
-                .type(type)
-                .startDate(start)
-                .status(AppConstants.STATUS_ACTIVE)
-                .createDate(start)
-                .modifiedDate(start)
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
-                .build();
+        LogSyncData log = LogSyncData.of(context, code, method, type, LogSyncDataStatus.INIT.name());
+
+        H result = null;
 
         try {
-            T result = supplier.get();
+            result = supplier.get();
 
-            if (ObjectUtils.isNotEmpty(result)) {
+            if (result != null) {
                 try {
                     log.setMessageError(objectMapper.writeValueAsString(result));
                 } catch (Exception e) {
                     log.setMessageError("---> Serialize error: " + e.getMessage());
                 }
             }
+
         } catch (Exception e) {
-            log.setType("ERROR");
+            log.setState(LogSyncDataStatus.ERROR.name());
             log.setMessageError(e.getMessage());
             log.setStackTrace(ExceptionUtils.getStackTrace(e));
+
+            if (throwOnError) throw e;
         } finally {
             Date end = new Date();
             log.setEndDate(end);
             log.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
             log.setModifiedDate(end);
             log.setUpdateBy(context.getRequester());
+            log.setState(LogSyncDataStatus.SUCCESS.name());
 
             logSyncDataRepo.save(log);
         }
 
-        return log;
+        return new LogSyncDataRecord<>(result, log);
     }
 
-    public LogSyncData logProcessVoid(RequestContext context,
-                                      String headerCode, String method, String type,
-                                      Runnable runnable) {
-        return logProcess(context, headerCode, method, type, () -> {
+    public LogSyncDataRecord<Void> logProcessVoid(RequestContext context,
+                                                  String code,
+                                                  String method,
+                                                  String type,
+                                                  Runnable runnable,
+                                                  boolean throwOnError) {
+        return logProcess(context, code, method, type, () -> {
             runnable.run();
             return null;
-        });
+        }, throwOnError);
     }
 
 }
-

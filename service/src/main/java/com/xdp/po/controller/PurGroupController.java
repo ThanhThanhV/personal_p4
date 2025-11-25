@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/group")
+@RequestMapping("group")
 @RequiredArgsConstructor
 public class PurGroupController {
 
