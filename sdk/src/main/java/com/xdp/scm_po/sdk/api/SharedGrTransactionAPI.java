@@ -2,8 +2,6 @@ package com.xdp.scm_po.sdk.api;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.GrRequest;
-import com.xdp.scm_po.sdk.dto.response.GrResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.ParameterizedTypeReference;
@@ -13,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -33,57 +30,57 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
-    public List<GrTransactionDTO> getByHeaderId(Long cid, String uid, Long headerId) {
+    public List<GrTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .pathSegment("gr-transaction", "header", String.valueOf(headerId))
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
 
-    public List<GrTransactionDTO> getByHeaderCode(Long cid, String uid, String headerCode) {
+    public List<GrTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .pathSegment("gr-transaction", "header", headerCode)
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
 
-    public GrTransactionDTO getByCode(Long cid, String uid, String code) {
+    public GrTransactionDTO getByCode(RequestContext context, String code) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .pathSegment("gr-transaction", "get-by-code", code)
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
 
-    public List<GrTransactionDTO> getByCodes(Long cid, String uid, Set<String> codes) {
+    public List<GrTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/gr-transaction/get-by-codes")
                 .toUriString();
 
-        return exchange(URI, HttpMethod.POST, codes, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
 
-    public List<GrTransactionDTO> getByIds(Long cid, String uid, Set<Long> ids) {
+    public List<GrTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/gr-transaction/get-by-ids")
                 .toUriString();
 
-        return exchange(URI, HttpMethod.POST, ids, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.POST, ids, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
