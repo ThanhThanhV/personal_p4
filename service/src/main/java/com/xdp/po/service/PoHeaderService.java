@@ -404,12 +404,16 @@ public class PoHeaderService
     private void processItemPriceBank(RequestContext context, PoHeader header) {
         Map<String, Map<Long, BigDecimal>> req = new HashMap<>();
         Map<Long, BigDecimal> items = new HashMap<>();
-        Stream<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), header.getId())
-                .peek(transaction -> {
-                    if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
-                        items.put(transaction.getItemId(), transaction.getUnitCost());
-                    }
-                });
+        List<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(),
+                header.getId()).toList();
+        if (ObjectUtils.isEmpty(transactions)) {
+            return;
+        }
+        for (PoTransaction transaction : transactions) {
+            if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
+                items.put(transaction.getItemId(), transaction.getUnitCost());
+            }
+        }
         req.put(header.getSupplier(), items);
         itemPriceBankService.create(context.getCompanyId(), header.getId(), req);
     }
