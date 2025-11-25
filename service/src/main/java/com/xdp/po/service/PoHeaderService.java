@@ -4,9 +4,9 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.po.dto.LogSyncDataRecord;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
-import com.xdp.po.model.LogSyncData;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.WorkflowConfig;
@@ -307,26 +307,27 @@ public class PoHeaderService
         }
 
         if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
-            LogSyncData logSyncData1 = logSyncDataService.logProcessVoid(
+            LogSyncDataRecord<Void> logSyncDataRecord1 = logSyncDataService.logProcessVoid(
                     context,
                     rootEntity.getCode(),
                     "PoHeaderService ---> finishRequest() ---> processItemPriceBank()",
-                    "APPROVED",
-                    () -> processItemPriceBank(context, rootEntity)
+                    ApplicationConstants.STATE.APPROVED.name(),
+                    () -> processItemPriceBank(context, rootEntity),
+                    false
             );
-            // processItemPriceBank(context, rootEntity);
 
             // Xu ly dong trang thai PR khi so luong ve 0
-            LogSyncData logSyncData2 = logSyncDataService.logProcessVoid(
+            LogSyncDataRecord<Void> logSyncDataRecord2 = logSyncDataService.logProcessVoid(
                     context,
                     rootEntity.getCode(),
                     "PoHeaderService ---> finishRequest() ---> processCloseStatus()",
-                    "APPROVED",
-                    () -> processCloseStatus(context, rootEntity.getId())
+                    ApplicationConstants.STATE.APPROVED.name(),
+                    () -> processCloseStatus(context, rootEntity.getId()),
+                    false
             );
 
-            if (ObjectUtils.isNotEmpty(logSyncData1.getMessageError())
-                    || ObjectUtils.isNotEmpty(logSyncData2.getMessageError())) {
+            if (ObjectUtils.isNotEmpty(logSyncDataRecord1.log().getMessageError())
+                    || ObjectUtils.isNotEmpty(logSyncDataRecord2.log().getMessageError())) {
                 rootEntity.setStatus(prevStatus);
             }
         }
