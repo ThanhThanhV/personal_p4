@@ -8,6 +8,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -183,6 +184,16 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.processInstanceId = processInstanceId;
         this.state = state;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public Date getDueDate() {
+        if (dueDate == null) {
+            if (requestDate != null && paymentTermDay != null) {
+                dueDate = Date.from(requestDate.toInstant().plus(paymentTermDay.longValue(), ChronoUnit.DAYS));
+            }
+            return null;
+        }
+        return dueDate;
     }
 
 }
