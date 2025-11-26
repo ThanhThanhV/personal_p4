@@ -1,8 +1,8 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.model.GrHeader;
 import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.model.GrHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
+            SELECT NEW com.xdp.po.dto.GrHeaderDTO(
                 grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType, grh.transCode, grh.transType,
                 grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType, grh.exchangeRate,
                 grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
@@ -55,7 +55,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query(
             value = """
-                    SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
+                    SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
                         grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType, grh.transCode, grh.transType,
                         grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType, grh.exchangeRate,
                         grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
@@ -104,7 +104,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     Stream<GrHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
     @Query("""
-            SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
+            SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
                 grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType, grh.transCode, grh.transType,
                 grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType, grh.exchangeRate,
                 grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
@@ -134,7 +134,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     );
 
     @Query("""
-            SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
+            SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
                 grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType, grh.transCode, grh.transType,
                 grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType, grh.exchangeRate,
                 grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
@@ -156,7 +156,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
+            SELECT NEW com.xdp.po.dto.GrHeaderDTO(
                 grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType, grh.transCode, grh.transType,
                 grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType,
                 grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount,
@@ -171,7 +171,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     Optional<GrHeaderDTO> getById(Long cid, Long id);
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
+            SELECT NEW com.xdp.po.dto.GrHeaderDTO(
                 grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType, grh.transCode, grh.transType,
                 grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType,
                 grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount,
@@ -186,7 +186,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     Optional<GrHeaderDTO> getByCode(Long cid, String code);
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.GrHeaderDTO(
+            SELECT NEW com.xdp.po.dto.GrHeaderDTO(
                 grh.id, grh.code, grh.name, grh.type, grh.refCode, grh.refType, grh.transCode, grh.transType,
                 grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType,
                 grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount,
