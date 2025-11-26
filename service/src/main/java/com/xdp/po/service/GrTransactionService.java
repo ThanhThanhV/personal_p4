@@ -647,6 +647,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
+            System.out.println("-----> XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
         });
     }
 
