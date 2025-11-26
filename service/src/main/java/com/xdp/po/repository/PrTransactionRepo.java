@@ -1,8 +1,8 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.model.PrTransaction;
 import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.model.PrTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -32,7 +32,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     List<PrTransaction> findByHeaderIds(@Param("companyId") Long companyId, @Param("headerIds") Set<Long> headerIds);
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+            SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
@@ -46,7 +46,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     Stream<PrTransactionDTO> getByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+            SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
@@ -61,7 +61,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query(
             value = """
-                    SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+                    SELECT DISTINCT NEW com.xdp.po.dto.PrTransactionDTO(
                         prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                         prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
                         prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
@@ -110,7 +110,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+            SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
@@ -149,7 +149,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+            SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
@@ -169,7 +169,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     );
 
     @Query("""
-                SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrTransactionDTO(
+                SELECT DISTINCT NEW com.xdp.po.dto.PrTransactionDTO(
                     prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
                     prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                     prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
