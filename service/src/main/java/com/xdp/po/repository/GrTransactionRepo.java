@@ -2,7 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.model.GrTransaction;
-import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
+import com.xdp.po.dto.GrTransactionDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;

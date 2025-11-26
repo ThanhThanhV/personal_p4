@@ -6,7 +6,7 @@ import com.xdp.po.service.RefUsageService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_po.sdk.dto.request.RefUsageRequest;
+import com.xdp.po.dto.request.RefUsageRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;

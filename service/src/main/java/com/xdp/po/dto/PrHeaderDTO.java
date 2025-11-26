@@ -1,6 +1,7 @@
-package com.xdp.scm_po.sdk.dto;
+package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;

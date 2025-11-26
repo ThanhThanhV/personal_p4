@@ -3,7 +3,7 @@ package com.xdp.po.intergration.fm;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
+import com.xdp.po.dto.PoTransactionDTO;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

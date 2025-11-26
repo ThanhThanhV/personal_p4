@@ -11,7 +11,7 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
-import com.xdp.scm_po.sdk.dto.response.RefTransactionResponse;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import jakarta.annotation.PreDestroy;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;

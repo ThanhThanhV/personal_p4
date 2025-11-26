@@ -1,4 +1,4 @@
-package com.xdp.scm_po.sdk.dto;
+package com.xdp.po.dto;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;

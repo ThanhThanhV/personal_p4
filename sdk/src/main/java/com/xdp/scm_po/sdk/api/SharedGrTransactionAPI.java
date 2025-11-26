@@ -85,26 +85,4 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
-    /*public GrResponse getListBy(Long cid, String uid, GrRequest request) {
-        String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
-                .path("/gr-transaction/header/list-by")
-                .toUriString();
-
-        return exchange(URI, HttpMethod.POST, request, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
-                }, false
-        );
-    }*/
-
-    /*public void updateQuantityInv(Long cid, String uid, Map<String, Double> updateByMap) {
-        String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
-                .path("/gr-transaction/update-quantity-inv")
-                .toUriString();
-
-        exchange(URI, HttpMethod.PUT, updateByMap, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
-                }, false
-        );
-    }*/
-
 }

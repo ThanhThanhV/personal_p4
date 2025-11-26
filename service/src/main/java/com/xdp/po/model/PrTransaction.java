@@ -5,7 +5,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
+import com.xdp.po.dto.PrTransactionDTO;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;

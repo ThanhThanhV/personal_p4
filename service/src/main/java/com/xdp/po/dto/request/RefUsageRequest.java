@@ -1,4 +1,4 @@
-package com.xdp.scm_po.sdk.dto.request;
+package com.xdp.po.dto.request;
 
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import lombok.*;

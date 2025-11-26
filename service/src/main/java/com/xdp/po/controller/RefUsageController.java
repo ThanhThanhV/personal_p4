@@ -6,7 +6,7 @@ import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.policy.utils.Permission;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.RefUsageRequest;
+import com.xdp.po.dto.request.RefUsageRequest;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AccessLevel;

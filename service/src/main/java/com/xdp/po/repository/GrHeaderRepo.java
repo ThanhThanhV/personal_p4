@@ -2,7 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.model.GrHeader;
-import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrHeaderDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;

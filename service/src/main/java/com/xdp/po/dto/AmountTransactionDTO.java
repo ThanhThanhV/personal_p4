@@ -1,4 +1,4 @@
-package com.xdp.scm_po.sdk.dto;
+package com.xdp.po.dto;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
