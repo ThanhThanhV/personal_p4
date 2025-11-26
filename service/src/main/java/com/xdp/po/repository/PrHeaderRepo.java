@@ -1,8 +1,8 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.model.PrHeader;
 import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.model.PrHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
@@ -31,7 +31,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     Stream<PrHeader> getPrHeaderByCodes(@Param("companyId") Long companyId, @Param("codes") Set<String> codes);
 
     @Query("""
-            SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+            SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
                 prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
@@ -64,7 +64,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
                 prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
@@ -83,7 +83,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
                 prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
@@ -102,7 +102,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
                 prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
@@ -121,7 +121,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
                 prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
@@ -141,7 +141,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query(
             value = """
-                    SELECT DISTINCT NEW com.xdp.scm_po.sdk.dto.PrHeaderDTO(
+                    SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
                         prh.id, prh.code, prh.name, prh.type, prh.currency, prh.exchangeRate, prh.exchangeType,
                         prh.referType, prh.referNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                         prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
