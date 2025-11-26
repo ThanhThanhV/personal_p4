@@ -1,4 +1,4 @@
-package com.xdp.scm_po.sdk.dto;
+package com.xdp.po.dto;
 
 import lombok.AccessLevel;
 import lombok.Getter;

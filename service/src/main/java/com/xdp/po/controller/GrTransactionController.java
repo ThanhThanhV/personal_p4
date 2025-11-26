@@ -8,7 +8,7 @@ import com.xdp.po.service.GrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
+import com.xdp.po.dto.GrTransactionDTO;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

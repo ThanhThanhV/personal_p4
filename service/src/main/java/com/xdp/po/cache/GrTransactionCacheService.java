@@ -1,23 +1,12 @@
 package com.xdp.po.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.repository.GrTransactionRepo;
-import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.GrRequest;
-import com.xdp.scm_po.sdk.dto.response.GrResponse;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.ObjectUtils;
-import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
@@ -57,7 +46,7 @@ public class GrTransactionCacheService {
     // =========================
     // Get List By (Cache + DB)
     // =========================
-    @Transactional(readOnly = true)
+    /*@Transactional(readOnly = true)
     public GrResponse getListBy(RequestContext context, GrRequest request) {
         if (ObjectUtils.isEmpty(request)) {
             return GrResponse.builder().build();
@@ -133,7 +122,7 @@ public class GrTransactionCacheService {
             // Fallback: loi cache thi tra rong (hoac log + fallback DB)
             return GrResponse.builder().build();
         }
-    }
+    }*/
 
     // =========================
     // Clear cache when update/delete

@@ -1,3 +1,4 @@
+/*
 package com.xdp.scm_po.sdk.api;
 
 import com.xdp.lib.dto.RequestContext;
@@ -78,3 +79,4 @@ public class SharedRefUsageAPI extends XDPAbstractApiClient {
     }
 
 }
+*/

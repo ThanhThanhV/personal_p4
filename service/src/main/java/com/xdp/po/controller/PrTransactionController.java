@@ -7,7 +7,7 @@ import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.service.PrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
+import com.xdp.po.dto.PrTransactionDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

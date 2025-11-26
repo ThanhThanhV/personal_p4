@@ -2,8 +2,8 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.model.RefUsage;
-import com.xdp.scm_po.sdk.dto.RefUsageDTO;
-import com.xdp.scm_po.sdk.dto.RefUsageWithSummaryDTO;
+import com.xdp.po.dto.RefUsageDTO;
+import com.xdp.po.dto.RefUsageWithSummaryDTO;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
