@@ -4,6 +4,9 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.GrHeader;
@@ -22,9 +25,6 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.po.dto.GrHeaderDTO;
-import com.xdp.po.dto.GrTransactionDTO;
-import com.xdp.po.dto.PoHeaderDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -647,7 +647,6 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
-            System.out.println("-----> XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
         });
     }
 
