@@ -140,7 +140,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
 
     @Override
     protected void persistAll(RequestContext context, PoHeaderDTO poHeaderDTO, RefTransactionResponse<PoTransactionDTO> response, Set<Long> deleteIds) {
-        List<PoTransactionDTO> poTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        List<PoTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        List<PoTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
         Connection connection = null;
@@ -153,12 +154,12 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                 poTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(poTransactionDTOs)) {
-                poTransactionCustomRepo.processSaveAll(connection, context, poTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(processTransactionDTOs)) {
+                poTransactionCustomRepo.processSaveAll(connection, context, processTransactionDTOs);
             }
 
             // Tinh tong
-            TransactionTotalDTO totalDTO = calculateTotals(poTransactionDTOs);
+            TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
             poHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
             poHeaderDTO.setBaseAmount(totalDTO.getTotalAmount().multiply(BigDecimal.valueOf(poHeaderDTO.getExchangeRate())));
             // Luu PrHeader

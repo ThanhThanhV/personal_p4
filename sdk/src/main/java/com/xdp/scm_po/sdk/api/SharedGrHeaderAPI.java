@@ -30,24 +30,24 @@ public class SharedGrHeaderAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
-    public GrHeaderDTO getByCode(Long cid, String uid, String code) {
+    public GrHeaderDTO getByCode(RequestContext context, String code) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .pathSegment("gr-header", "get-by-code", code)
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
 
-    public List<GrHeaderDTO> getByCodes(Long cid, String uid, Set<String> codes) {
+    public List<GrHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/gr-header/get-by-codes")
                 .toUriString();
 
-        return exchange(URI, HttpMethod.POST, codes, createHeader(RequestContext.of(cid, uid)), new ParameterizedTypeReference<>() {
+        return exchange(URI, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
