@@ -93,8 +93,10 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             transaction.update(context, record);
         }
 
-        // Cap nhap du lieu giao dich
+        // Process chi de thuc hien cap nhap vao DB du lieu thay doi, tao moi
         refResponse.getProcessTransactionDTOMap().put(transaction.getId(), transaction);
+        // Giao dich nay thi gan lai de mang di tinh tong du lieu
+        refResponse.getTransactionDTOMap().put(transaction.getId(), transaction);
     }
 
 }
