@@ -9,7 +9,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.List;
 import java.util.Map;
 
 @Setter
@@ -104,79 +103,5 @@ public class GrHeaderDTO extends XDPBaseDTO {
     Long processInstanceId;
 
     String state;
-
-    List<GrTransactionDTO> transactions;
-
-    public GrHeaderDTO(
-            Long id, String code, String name, String type, String refCode, String refType,
-            String transCode, String transType, Date transDate, String period, String transaction,
-            Long siteId, String currency, String exchangeType, Double exchangeRate,
-            Date exchangeEffectDate, Date documentDate, Date expiredDate, BigDecimal totalAmount,
-            String responsibleId, Long processInstanceId, String state,
-            Long companyId, Date createDate, String createBy, Date modifiedDate,
-            String updateBy, Long version, Integer status
-    ) {
-        this.id = id;
-        this.code = code;
-        this.name = name;
-        this.type = type;
-        this.refCode = refCode;
-        this.refType = refType;
-        this.transCode = transCode;
-        this.transType = transType;
-        this.transDate = transDate;
-        this.period = period;
-        this.transaction = transaction;
-        this.siteId = siteId;
-        this.currency = currency;
-        this.exchangeType = exchangeType;
-        this.exchangeRate = exchangeRate;
-        this.exchangeEffectDate = exchangeEffectDate;
-        this.documentDate = documentDate;
-        this.expiredDate = expiredDate;
-        this.totalAmount = totalAmount;
-        this.responsibleId = responsibleId;
-        this.processInstanceId = processInstanceId;
-        this.state = state;
-
-        // Info Audit
-        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
-    }
-
-    public GrHeaderDTO(
-            Long id, String code, String name, String type, String refCode, String refType,
-            String transCode, String transType, Date transDate, String period, String transaction,
-            Long siteId, String currency, String exchangeType, Double exchangeRate,
-            Date exchangeEffectDate, Date documentDate, Date expiredDate, BigDecimal totalAmount, Map<String, Object> description,
-            String responsibleId, Long processInstanceId, String state,
-            Long companyId, Date createDate, String createBy, Date modifiedDate,
-            String updateBy, Long version, Integer status
-    ) {
-        this.id = id;
-        this.code = code;
-        this.name = name;
-        this.type = type;
-        this.refCode = refCode;
-        this.refType = refType;
-        this.transCode = transCode;
-        this.transType = transType;
-        this.transDate = transDate;
-        this.period = period;
-        this.transaction = transaction;
-        this.currency = currency;
-        this.exchangeType = exchangeType;
-        this.exchangeRate = exchangeRate;
-        this.exchangeEffectDate = exchangeEffectDate;
-        this.documentDate = documentDate;
-        this.expiredDate = expiredDate;
-        this.totalAmount = totalAmount;
-        this.description = description;
-        this.responsibleId = responsibleId;
-        this.processInstanceId = processInstanceId;
-        this.state = state;
-
-        // Info Audit
-        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
-    }
 
 }
