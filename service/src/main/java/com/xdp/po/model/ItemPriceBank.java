@@ -45,7 +45,7 @@ public class ItemPriceBank extends BaseEntity<Long> {
     private Long companyId;
 
 
-    public static ItemPriceBank of(Long companyId, Long itemId, BigDecimal lastCost, BigDecimal maxCost, BigDecimal minCost, String supplier, Long poId) {
+    public static ItemPriceBank of(Long companyId, Long poId, BigDecimal lastCost, BigDecimal maxCost, BigDecimal minCost, String supplier, Long itemId) {
         return ItemPriceBank.builder()
                 .companyId(companyId)
                 .lastUpdate(new Date())
