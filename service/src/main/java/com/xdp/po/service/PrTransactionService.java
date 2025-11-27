@@ -3,6 +3,8 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PrHeader;
@@ -18,8 +20,6 @@ import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.po.dto.PrHeaderDTO;
-import com.xdp.po.dto.PrTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -239,6 +239,11 @@ public class PrTransactionService {
         processBindData(context, list);
 
         return list;
+    }
+
+    @Transactional(readOnly = true)
+    public Stream<PrTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
+        return prTransactionRepo.getByHeaderId(context.getCompanyId(), headerId);
     }
 
     @Transactional(readOnly = true)

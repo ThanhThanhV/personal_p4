@@ -1,11 +1,13 @@
 package com.xdp.po.intergration.fm;
 
-import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
+import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
+import com.xdp.fm.sdk.payload.response.CarryoverOrCloseResponse;
+import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
+import com.xdp.lib.dto.RequestContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -18,11 +20,19 @@ public class FmHandlerRegistry {
         return (FmHandler<T, Z>) handlers.stream()
                 .filter(a -> a.getType().equalsIgnoreCase(type))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No FM adapter found for type: " + type));
+                .orElseThrow(() -> new IllegalArgumentException("---> No FM adapter found for type: " + type));
     }
 
-    public <H, Z> IntegratedTransactionRequest bind(String type, H header, List<Z> transactions, Set<String> deleteKeys) {
-        return getHandler(type).toFmRequest(header, transactions, deleteKeys);
+    public BudgetTransactionResponse checkData(RequestContext context, String type, Long headerId) {
+        return getHandler(type).checkData(context, headerId);
+    }
+
+    public IntegratedTransactionResponse cancelData(RequestContext context, String type, Long headerId) {
+        return getHandler(type).cancelData(context, headerId);
+    }
+
+    public CarryoverOrCloseResponse closeData(RequestContext context, String type, Long headerId) {
+        return getHandler(type).closeData(context, headerId);
     }
 
 }
