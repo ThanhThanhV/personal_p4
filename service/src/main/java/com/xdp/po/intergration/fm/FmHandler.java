@@ -19,6 +19,9 @@ public interface FmHandler<H, Z> {
     // Kiem tra du lieu
     BudgetTransactionResponse checkData(RequestContext context, Long headerId);
 
+    // Tao moi du lieu
+    IntegratedTransactionResponse createData(RequestContext context, Long headerId);
+
     // Huy du lieu
     IntegratedTransactionResponse cancelData(RequestContext context, Long headerId);
 

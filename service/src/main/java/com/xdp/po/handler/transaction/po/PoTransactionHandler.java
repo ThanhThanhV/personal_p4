@@ -85,7 +85,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     protected void enrichReferences(
             RequestContext context,
             boolean showError,
-            PoHeaderDTO poHeaderDTO,
+            PoHeaderDTO headerDTO,
             IdCollector idCollector,
             RefTransactionResponse<PoTransactionDTO> refResponse,
             List<PoTransactionDTO> records,
@@ -108,7 +108,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         });
 
         // Lay du lieu cu de cap nhap
-        Map<Long, PoTransactionDTO> poTransactionByMap = poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), poHeaderDTO.getId(), refResponse.getDeleteIds())
+        Map<Long, PoTransactionDTO> poTransactionByMap = poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())
                 .collect(Collectors.toMap(PoTransactionDTO::getId, transaction -> transaction));
         refResponse.setTransactionDTOMap(poTransactionByMap);
 
@@ -131,7 +131,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         // Xu ly check du lieu
         if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
             Map<Long, List<InfoMessageDTO>> checkInfoMessages = poHeaderService.handleRefUsageWithData(
-                    context, showError, poHeaderDTO.getCode(), prTransactionDTOs, records,
+                    context, showError, headerDTO.getCode(), prTransactionDTOs, records,
                     BaseRefUsageService.ActionType.CHECK
             );
             infoMessages.putAll(checkInfoMessages);
