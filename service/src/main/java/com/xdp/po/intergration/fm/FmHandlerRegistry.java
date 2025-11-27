@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -28,11 +29,12 @@ public class FmHandlerRegistry {
     @Value("${spring.application.name:scm-pr-service}")
     String application;
 
-    final Map<String, FmHandler<?, ?>> handlerMap = new HashMap<>();
-    final SharedFmSupportAPI fmSupportAPI;
+    @Autowired
+    SharedFmSupportAPI fmSupportAPI;
 
-    public FmHandlerRegistry(List<FmHandler<?, ?>> handlers, SharedFmSupportAPI fmSupportAPI) {
-        this.fmSupportAPI = fmSupportAPI;
+    final Map<String, FmHandler<?, ?>> handlerMap = new HashMap<>();
+
+    public FmHandlerRegistry(List<FmHandler<?, ?>> handlers) {
         for (FmHandler<?, ?> h : handlers) {
             String key = h.getType().toUpperCase(Locale.ROOT);
             if (handlerMap.containsKey(key)) {
