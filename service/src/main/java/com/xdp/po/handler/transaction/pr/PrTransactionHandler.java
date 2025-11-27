@@ -12,9 +12,9 @@ import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
-import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.response.RefTransactionResponse;
+import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -85,7 +85,8 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
 
     @Override
     protected void persistAll(RequestContext context, PrHeaderDTO prHeaderDTO, RefTransactionResponse<PrTransactionDTO> response, Set<Long> deleteIds) {
-        List<PrTransactionDTO> prTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        List<PrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        List<PrTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
         Connection connection = null;
@@ -98,12 +99,12 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
                 prTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(prTransactionDTOs)) {
-                prTransactionCustomRepo.processSaveAll(connection, context, prTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(processTransactionDTOs)) {
+                prTransactionCustomRepo.processSaveAll(connection, context, processTransactionDTOs);
             }
 
             // Tinh tong
-            TransactionTotalDTO totalDTO = calculateTotals(prTransactionDTOs);
+            TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
             prHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu PrHeader
             prHeaderCustomRepo.updateAmount(connection, context, prHeaderDTO);

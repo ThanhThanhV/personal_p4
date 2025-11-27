@@ -1,10 +1,9 @@
 package com.xdp.po.service;
 
-import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.po.model.ItemPriceBank;
 import com.xdp.po.repository.ItemPriceBankRepo;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -62,17 +61,17 @@ public class ItemPriceBankService {
         }
     }
 
-    @Transactional(readOnly = true)
-    public List<ItemPriceBank> getBySupplier(Long companyId, String supplier) {
-        return repo.findByCompanyIdAndSupplier(companyId, supplier);
-    }
 
     @Transactional(readOnly = true)
-    public List<ItemPriceBank> getBySupplierIds(Long companyId, Map<String, Object> payload) {
-        if (!payload.containsKey("suppliers")) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
-        }
+    public List<ItemPriceBank> list(RequestContext context, Map<String, Object> payload) {
         List<String> suppliers= MapUtils.getObjectToList(payload, "suppliers");
-        return repo.findByCompanyIdAndSupplierIn(companyId, new HashSet<>(suppliers));
+        List<Long> itemIds = MapUtils.getLongs(payload, "itemIds", new ArrayList<>());
+        if (suppliers.isEmpty()) {
+            suppliers.add("#");
+        }
+        if (itemIds.isEmpty()) {
+            itemIds.add(0L);
+        }
+        return repo.list(context.getCompanyId(), itemIds, suppliers);
     }
 }

@@ -3,14 +3,12 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.cache.GrTransactionCacheService;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.service.GrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.request.GrRequest;
+import com.xdp.po.dto.GrTransactionDTO;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -26,14 +24,14 @@ import java.util.Set;
 
 @Slf4j
 @RestController
-@RequestMapping("/gr-transaction")
+@RequestMapping("gr-transaction")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "GrTransactionController", description = "Gr Transaction Controller")
 public class GrTransactionController {
 
     final GrTransactionService grTransactionService;
-    final GrTransactionCacheService grTransactionCacheService;
+    // final GrTransactionCacheService grTransactionCacheService;
 
     @PostMapping("/search")
     @ActionMapping(action = ApplicationPermission.VIEW)
@@ -165,6 +163,20 @@ public class GrTransactionController {
         }
     }
 
+    @PostMapping("/get-by-ids")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByIds(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload IDs") @RequestBody Set<Long> ids
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grTransactionService.getByIds(RequestContext.of(cid, uid), ids));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/get-by-codes")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByCodes(
@@ -207,7 +219,7 @@ public class GrTransactionController {
         }
     }
 
-    @PostMapping("/header/list-by")
+    /*@PostMapping("/header/list-by")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getListBy(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -219,6 +231,6 @@ public class GrTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
 }

@@ -8,7 +8,7 @@ import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
-import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrHeaderDTO;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -24,7 +24,7 @@ import java.util.Set;
 
 @Slf4j
 @RestController
-@RequestMapping("/gr-header")
+@RequestMapping("gr-header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "GrHeaderController", description = "Gr Header Controller")
 public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHeaderSearch> {

@@ -7,7 +7,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
@@ -95,6 +95,12 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay co hang
     Date promiseDate;
 
+    // Ngay het han (Dao han)
+    Date dueDate;
+
+    // Ngay dong yeu cau
+    Date closeDate;
+
     // Ky han thanh toan (Lay tu Category Ky han thanh toan)
     String paymentTerm;
 
@@ -137,6 +143,8 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .requester(dto.getRequester())
                 .orgId(dto.getOrgId())
                 .empId(dto.getEmpId())
+                .dueDate(dto.getDueDate())
+                .closeDate(dto.getCloseDate())
                 .promiseDate(dto.getPromiseDate())
                 .paymentTerm(dto.getPaymentTerm())
                 .paymentTermDay(dto.getPaymentTermDay())
@@ -163,6 +171,8 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setCurrency(dto.getCurrency());
         this.setExchangeRate(dto.getExchangeRate());
         this.setExchangeEffectDate(dto.getExchangeEffectDate());
+        this.setDueDate(dto.getDueDate());
+        // this.setCloseDate(dto.getCloseDate());
         // this.setTotalAmount(dto.getTotalAmount());
         // this.setBaseAmount(dto.getBaseAmount());
         this.setRequestDate(dto.getRequestDate());

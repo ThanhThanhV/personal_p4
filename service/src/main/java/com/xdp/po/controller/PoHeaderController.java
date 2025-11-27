@@ -8,7 +8,7 @@ import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.service.PoHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
-import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoHeaderDTO;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -24,7 +24,7 @@ import java.util.Set;
 
 @Slf4j
 @RestController
-@RequestMapping("/po-header")
+@RequestMapping("po-header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "PoHeaderController", description = "Po Header Controller")
 public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHeaderSearch> {

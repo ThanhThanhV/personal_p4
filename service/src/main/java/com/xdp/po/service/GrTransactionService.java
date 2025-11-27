@@ -4,6 +4,9 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.GrHeader;
@@ -22,9 +25,6 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
-import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -558,6 +558,13 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     public GrTransaction getById(RequestContext context, Long id) {
         return grTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(GrTransaction.class, id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<GrTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<GrTransactionDTO> stream = grTransactionRepo.getByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)

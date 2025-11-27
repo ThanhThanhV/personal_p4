@@ -17,11 +17,11 @@ import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
-import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
-import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
-import com.xdp.scm_po.sdk.dto.response.RefTransactionResponse;
+import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -140,7 +140,8 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
 
     @Override
     protected void persistAll(RequestContext context, GrHeaderDTO grHeaderDTO, RefTransactionResponse<GrTransactionDTO> response, Set<Long> deleteIds) {
-        List<GrTransactionDTO> grTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        List<GrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        List<GrTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
         Connection connection = null;
@@ -153,12 +154,12 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
                 grTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(grTransactionDTOs)) {
-                grTransactionCustomRepo.processSaveAll(connection, context, grTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(processTransactionDTOs)) {
+                grTransactionCustomRepo.processSaveAll(connection, context, processTransactionDTOs);
             }
 
             // Tinh tong
-            TransactionTotalDTO totalDTO = calculateTotals(grTransactionDTOs);
+            TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
             grHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu PrHeader
             grHeaderCustomRepo.updateAmount(connection, context, grHeaderDTO);

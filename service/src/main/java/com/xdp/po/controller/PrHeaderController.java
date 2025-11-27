@@ -9,7 +9,7 @@ import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.service.PrHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
-import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrHeaderDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/pr-header")
+@RequestMapping("pr-header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "PrHeaderController", description = "Pr Header Controller")
 public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHeaderSearch> {

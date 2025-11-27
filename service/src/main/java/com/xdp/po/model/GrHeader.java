@@ -7,7 +7,7 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_po.sdk.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;

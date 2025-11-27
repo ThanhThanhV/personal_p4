@@ -2,7 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.model.PoHeader;
-import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoHeaderDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -92,7 +92,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     Optional<PoHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PoHeaderDTO(
+            SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
                 poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,
@@ -126,7 +126,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PoHeaderDTO(
+            SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
                 poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,
@@ -145,7 +145,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PoHeaderDTO(
+            SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
                 poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,
@@ -162,7 +162,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PoHeaderDTO(
+            SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
                 poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,
@@ -179,7 +179,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.PoHeaderDTO(
+            SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.supplier, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate, poh.orderDate,
                 poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm, poh.deliveryTerms, poh.totalGoodsReceiptValue,

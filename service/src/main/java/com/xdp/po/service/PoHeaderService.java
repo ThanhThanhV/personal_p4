@@ -4,9 +4,9 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.po.dto.LogSyncDataRecord;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
-import com.xdp.po.model.LogSyncData;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.WorkflowConfig;
@@ -16,10 +16,10 @@ import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
-import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.RefUsageWithSummaryDTO;
+import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.RefUsageWithSummaryDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -307,26 +307,28 @@ public class PoHeaderService
         }
 
         if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
-            LogSyncData logSyncData1 = logSyncDataService.logProcessVoid(
+            LogSyncDataRecord<Void> logSyncDataRecord1 = logSyncDataService.logProcessVoid(
                     context,
                     rootEntity.getCode(),
                     "PoHeaderService ---> finishRequest() ---> processItemPriceBank()",
-                    "APPROVED",
-                    () -> processItemPriceBank(context, rootEntity)
+                    ApplicationConstants.STATE.APPROVED.name(),
+                    () -> processItemPriceBank(context, rootEntity),
+                    false
             );
-            // processItemPriceBank(context, rootEntity);
 
             // Xu ly dong trang thai PR khi so luong ve 0
-            LogSyncData logSyncData2 = logSyncDataService.logProcessVoid(
+            LogSyncDataRecord<Void> logSyncDataRecord2 = logSyncDataService.logProcessVoid(
                     context,
                     rootEntity.getCode(),
                     "PoHeaderService ---> finishRequest() ---> processCloseStatus()",
-                    "APPROVED",
-                    () -> processCloseStatus(context, rootEntity.getId())
+                    ApplicationConstants.STATE.APPROVED.name(),
+                    () -> processCloseStatus(context, rootEntity.getId()),
+                    false
             );
 
-            if (ObjectUtils.isNotEmpty(logSyncData1.getMessageError())
-                    || ObjectUtils.isNotEmpty(logSyncData2.getMessageError())) {
+            if (Objects.equals(logSyncDataRecord1.log().getState(), ApplicationConstants.LogSyncDataStatus.ERROR.name())
+                    || Objects.equals(logSyncDataRecord2.log().getState(), ApplicationConstants.LogSyncDataStatus.ERROR.name())) {
+                log.error("---> PoHeaderService.finishRequest() ---> Error rollback status: {}", prevStatus);
                 rootEntity.setStatus(prevStatus);
             }
         }
@@ -402,12 +404,16 @@ public class PoHeaderService
     private void processItemPriceBank(RequestContext context, PoHeader header) {
         Map<String, Map<Long, BigDecimal>> req = new HashMap<>();
         Map<Long, BigDecimal> items = new HashMap<>();
-        Stream<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), header.getId())
-                .peek(transaction -> {
-                    if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
-                        items.put(transaction.getItemId(), transaction.getUnitCost());
-                    }
-                });
+        List<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(),
+                header.getId()).toList();
+        if (ObjectUtils.isEmpty(transactions)) {
+            return;
+        }
+        for (PoTransaction transaction : transactions) {
+            if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
+                items.put(transaction.getItemId(), transaction.getUnitCost());
+            }
+        }
         req.put(header.getSupplier(), items);
         itemPriceBankService.create(context.getCompanyId(), header.getId(), req);
     }
@@ -440,7 +446,7 @@ public class PoHeaderService
 
         // 4. Cap nhap du lieu
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
-            int updateRecord = prHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes);
+            int updateRecord = prHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes, new Date());
             log.info("---> PoHeaderService.processCloseStatus() ---> Updated {} PrHeader records to requestStatus=close", updateRecord);
         }
     }

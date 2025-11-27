@@ -7,7 +7,7 @@ import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.service.PrTransactionService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
+import com.xdp.po.dto.PrTransactionDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/pr-transaction")
+@RequestMapping("pr-transaction")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Tag(name = "PrTransactionController", description = "Pr Transaction Controller")

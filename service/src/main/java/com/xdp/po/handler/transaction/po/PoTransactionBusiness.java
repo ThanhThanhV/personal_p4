@@ -6,11 +6,11 @@ import com.xdp.po.handler.transaction.AbstractBusinessHandler;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
-import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.response.RefTransactionResponse;
+import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -93,8 +93,10 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             transaction.update(context, record);
         }
 
-        // Cap nhap du lieu giao dich
+        // Process chi de thuc hien cap nhap vao DB du lieu thay doi, tao moi
         refResponse.getProcessTransactionDTOMap().put(transaction.getId(), transaction);
+        // Giao dich nay thi gan lai de mang di tinh tong du lieu
+        refResponse.getTransactionDTOMap().put(transaction.getId(), transaction);
     }
 
 }

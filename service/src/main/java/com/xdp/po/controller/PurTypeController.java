@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/type")
+@RequestMapping("type")
 @RequiredArgsConstructor
 public class PurTypeController {
 

@@ -1,7 +1,7 @@
 package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrHeaderDTO;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;

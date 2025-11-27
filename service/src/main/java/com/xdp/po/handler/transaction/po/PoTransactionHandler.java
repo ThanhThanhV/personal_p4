@@ -17,11 +17,11 @@ import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
-import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PoTransactionDTO;
-import com.xdp.scm_po.sdk.dto.PrHeaderDTO;
-import com.xdp.scm_po.sdk.dto.PrTransactionDTO;
-import com.xdp.scm_po.sdk.dto.response.RefTransactionResponse;
+import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -140,7 +140,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
 
     @Override
     protected void persistAll(RequestContext context, PoHeaderDTO poHeaderDTO, RefTransactionResponse<PoTransactionDTO> response, Set<Long> deleteIds) {
-        List<PoTransactionDTO> poTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        List<PoTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        List<PoTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
         Connection connection = null;
@@ -153,12 +154,12 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                 poTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(poTransactionDTOs)) {
-                poTransactionCustomRepo.processSaveAll(connection, context, poTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(processTransactionDTOs)) {
+                poTransactionCustomRepo.processSaveAll(connection, context, processTransactionDTOs);
             }
 
             // Tinh tong
-            TransactionTotalDTO totalDTO = calculateTotals(poTransactionDTOs);
+            TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
             poHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
             poHeaderDTO.setBaseAmount(totalDTO.getTotalAmount().multiply(BigDecimal.valueOf(poHeaderDTO.getExchangeRate())));
             // Luu PrHeader

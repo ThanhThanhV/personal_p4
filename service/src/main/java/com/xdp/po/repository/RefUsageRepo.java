@@ -1,9 +1,9 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.dto.RefUsageDTO;
+import com.xdp.po.dto.RefUsageWithSummaryDTO;
 import com.xdp.po.model.RefUsage;
-import com.xdp.scm_po.sdk.dto.RefUsageDTO;
-import com.xdp.scm_po.sdk.dto.RefUsageWithSummaryDTO;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.RefUsageDTO(
+            SELECT NEW com.xdp.po.dto.RefUsageDTO(
                 ru.id, ru.sourceType, ru.sourceCode, ru.sourceTransId, ru.targetType, ru.targetCode, ru.targetTransId,
                 ru.quantity, ru.unit, ru.baseQuantity, ru.baseUnit, ru.status
             )
@@ -45,7 +45,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.RefUsageDTO(
+            SELECT NEW com.xdp.po.dto.RefUsageDTO(
                 ru.id, ru.sourceType, ru.sourceCode, ru.sourceTransId, ru.targetType, ru.targetCode, ru.targetTransId,
                 ru.quantity, ru.unit, ru.baseQuantity, ru.baseUnit, ru.status
             )
@@ -63,7 +63,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.scm_po.sdk.dto.RefUsageWithSummaryDTO(
+            SELECT NEW com.xdp.po.dto.RefUsageWithSummaryDTO(
                 ru.sourceType,
                 ru.sourceCode,
                 ru.sourceTransId,
@@ -80,7 +80,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             JOIN PrTransaction prt ON prt.id = ru.sourceTransId
             JOIN PrHeader prh ON prh.id = prt.headerId
             WHERE ru.companyId = :cid
-              AND ru.targetType = 'PR'
+              AND ru.sourceType = 'PR'
               AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
               AND prh.status = 1
               AND poh.status = 1
