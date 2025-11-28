@@ -54,6 +54,11 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
     }
 
     @Override
+    protected Integer extractStatus(PoHeaderDTO header) {
+        return header.getStatus();
+    }
+
+    @Override
     protected List<BudgetTransactionDTO> buildBudgetTransactions(
             RequestContext context,
             PoHeaderDTO header,
@@ -89,8 +94,9 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
     }
 
     @Override
-    public IntegratedTransactionResponse createData(RequestContext context, Long headerId) {
+    public IntegratedTransactionResponse createData(RequestContext context, Long headerId, Integer status) {
         PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
+        headerDTO.setStatus(status);
         List<PoTransactionDTO> transactionDTOs = poTransactionService.getByHeaderId(context, headerId);
         IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
         return fmShareAPI.create(context.getCompanyId(), context.getRequester(), request);
@@ -106,6 +112,12 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
     public CarryoverOrCloseResponse closeData(RequestContext context, Long headerId) {
         PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
         return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
+    }
+
+    @Override
+    public IntegratedTransactionResponse changeStatusData(RequestContext context, Long headerId, Integer status) {
+        PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
+        return fmShareAPI.changeStatusBy(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode(), status);
     }
 
 }

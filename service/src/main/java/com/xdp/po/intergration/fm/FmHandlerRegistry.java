@@ -57,8 +57,8 @@ public class FmHandlerRegistry {
         return execWithFMCheck(context, type, () -> getHandler(type).checkData(context, headerId));
     }
 
-    public FMResponse createData(RequestContext context, String type, Long headerId) {
-        return execWithFMCheck(context, type, () -> getHandler(type).createData(context, headerId));
+    public FMResponse createData(RequestContext context, String type, Long headerId, Integer status) {
+        return execWithFMCheck(context, type, () -> getHandler(type).createData(context, headerId, status));
     }
 
     public FMResponse cancelData(RequestContext context, String type, Long headerId) {
@@ -67,6 +67,10 @@ public class FmHandlerRegistry {
 
     public FMResponse closeData(RequestContext context, String type, Long headerId) {
         return execWithFMCheck(context, type, () -> getHandler(type).closeData(context, headerId));
+    }
+
+    public FMResponse changeStatusData(RequestContext context, String type, Long headerId, Integer status) {
+        return execWithFMCheck(context, type, () -> getHandler(type).changeStatusData(context, headerId, status));
     }
 
     private <T> FMResponse execWithFMCheck(RequestContext context, String type, Supplier<T> supplier) {

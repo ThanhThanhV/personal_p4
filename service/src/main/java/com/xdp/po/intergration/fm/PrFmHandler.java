@@ -54,6 +54,11 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
     }
 
     @Override
+    protected Integer extractStatus(PrHeaderDTO header) {
+        return header.getStatus();
+    }
+
+    @Override
     protected List<BudgetTransactionDTO> buildBudgetTransactions(
             RequestContext context,
             PrHeaderDTO header,
@@ -86,8 +91,9 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
     }
 
     @Override
-    public IntegratedTransactionResponse createData(RequestContext context, Long headerId) {
+    public IntegratedTransactionResponse createData(RequestContext context, Long headerId, Integer status) {
         PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
+        headerDTO.setStatus(status);
         List<PrTransactionDTO> transactionDTOs = prTransactionService.getByHeaderId(context, headerId).toList();
         IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
         return fmShareAPI.create(context.getCompanyId(), context.getRequester(), request);
@@ -103,6 +109,12 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
     public CarryoverOrCloseResponse closeData(RequestContext context, Long headerId) {
         PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
         return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
+    }
+
+    @Override
+    public IntegratedTransactionResponse changeStatusData(RequestContext context, Long headerId, Integer status) {
+        PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
+        return fmShareAPI.changeStatusBy(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode(), status);
     }
 
 }

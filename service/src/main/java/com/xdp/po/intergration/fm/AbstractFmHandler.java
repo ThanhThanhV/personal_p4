@@ -104,20 +104,19 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
                 .transactionType(getType())
                 .transactionDate(extractTransactionDate(header))
                 .budgetTransactionDTOs(budgetTransactionDTOs)
+                .status(extractStatus(header))
                 .build();
     }
 
     protected abstract Collection<Long> extractItemIds(Z transactions);
 
-
     protected abstract Collection<Long> extractOrgIds(H header, Z transactions);
-
 
     protected abstract Date extractTransactionDate(H header);
 
-
     protected abstract String extractDocumentCode(H header);
 
+    protected abstract Integer extractStatus(H header);
 
     protected abstract List<BudgetTransactionDTO> buildBudgetTransactions(RequestContext ctx,
                                                                           H header,

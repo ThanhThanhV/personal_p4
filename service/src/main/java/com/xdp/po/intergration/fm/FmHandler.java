@@ -20,12 +20,14 @@ public interface FmHandler<H, Z> {
     BudgetTransactionResponse checkData(RequestContext context, Long headerId);
 
     // Tao moi du lieu
-    IntegratedTransactionResponse createData(RequestContext context, Long headerId);
+    IntegratedTransactionResponse createData(RequestContext context, Long headerId, Integer status);
 
     // Huy du lieu
     IntegratedTransactionResponse cancelData(RequestContext context, Long headerId);
 
     // Dong du lieu
     CarryoverOrCloseResponse closeData(RequestContext context, Long headerId);
+
+    IntegratedTransactionResponse changeStatusData(RequestContext context, Long headerId, Integer status);
 
 }
