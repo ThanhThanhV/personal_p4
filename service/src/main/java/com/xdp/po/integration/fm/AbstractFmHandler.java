@@ -81,11 +81,10 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
             Map<String, Object> org,
             AssetDTO assessDTO
     ) {
-
         Map<String, Object> conversionField = new HashMap<>();
         conversionField.put("orgCode", ObjectUtils.isNotEmpty(org) ? org.get("code") : null);
         conversionField.put("itemGroupScm", ObjectUtils.isNotEmpty(item) ? item.getGoodsGroupCode() : null);
-        conversionField.put("assetGroupScm", ObjectUtils.isNotEmpty(assessDTO) ? assessDTO.getAssetGroupCode() : null);
+        // conversionField.put("assetGroupScm", ObjectUtils.isNotEmpty(assessDTO) ? assessDTO.getAssetGroupCode() : null);
 
         log.info("---> BaseFmHandler.defaultConversionFields() ---> Value: {}", conversionField);
 

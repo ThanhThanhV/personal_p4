@@ -35,7 +35,7 @@ public class MasterDataService {
     @Getter
     public enum ContextPath {
         TRANSACTION_TYPE("/transaction-type/list?status=1"),
-        ASSET("/erp/asset/list?status=1");
+        ASSET("/erp/asset/list-by-status");
 
         private final String path;
 
@@ -82,7 +82,6 @@ public class MasterDataService {
                         if (item.containsKey(key)) {
                             data.put(item.get(key).toString(), new JsonObject(item).mapTo(clazz));
                         }
-
                     });
                     results.put(requestContext.getCompanyId(), data);
                 }
