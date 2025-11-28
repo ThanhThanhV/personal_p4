@@ -12,6 +12,13 @@ import static com.xdp.po.utils.ApplicationConstants.*;
 
 public class StringUtils extends org.apache.commons.lang3.StringUtils {
 
+    public static String toEntityName(Class<?> clazz) {
+        return clazz.getSimpleName()
+                .replaceAll("([A-Z])", "_$1")
+                .toLowerCase()
+                .substring(1);
+    }
+
     public static String replaceFormula(Map<String, Object> mapper, String temp) {
         return replace(mapper, "(", ")", temp);
     }

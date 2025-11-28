@@ -1,28 +1,113 @@
 package com.xdp.po.intergration.fm;
 
-import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
+import com.xdp.fm.sdk.api.SharedFmSupportAPI;
+import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
+import com.xdp.fm.sdk.payload.response.CarryoverOrCloseResponse;
+import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
+import com.xdp.lib.dto.RequestContext;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Supplier;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class FmHandlerRegistry {
 
-    private final List<FmHandler<?, ?>> handlers;
+    @Value("${spring.application.name:scm-pr-service}")
+    String application;
+
+    @Autowired
+    SharedFmSupportAPI fmSupportAPI;
+
+    final Map<String, FmHandler<?, ?>> handlerMap = new HashMap<>();
+
+    public FmHandlerRegistry(List<FmHandler<?, ?>> handlers) {
+        for (FmHandler<?, ?> h : handlers) {
+            String key = h.getType().toUpperCase(Locale.ROOT);
+            if (handlerMap.containsKey(key)) {
+                throw new IllegalStateException("---> Duplicate FM handler registered for type: " + key);
+            }
+            handlerMap.put(key, h);
+            log.info("---> Registered FM handler: {} -> {}", key, h.getClass().getSimpleName());
+        }
+    }
 
     @SuppressWarnings("unchecked")
     public <T, Z> FmHandler<T, Z> getHandler(String type) {
-        return (FmHandler<T, Z>) handlers.stream()
-                .filter(a -> a.getType().equalsIgnoreCase(type))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No FM adapter found for type: " + type));
+        if (ObjectUtils.isEmpty(type)) throw new IllegalArgumentException("Type cannot be null");
+        FmHandler<?, ?> handler = handlerMap.get(type.toUpperCase(Locale.ROOT));
+        if (handler == null) throw new IllegalArgumentException("---> No FM adapter found for type: " + type);
+        return (FmHandler<T, Z>) handler;
     }
 
-    public <H, Z> IntegratedTransactionRequest bind(String type, H header, List<Z> transactions, Set<String> deleteKeys) {
-        return getHandler(type).toFmRequest(header, transactions, deleteKeys);
+    public FMResponse checkData(RequestContext context, String type, Long headerId) {
+        return execWithFMCheck(context, type, () -> getHandler(type).checkData(context, headerId));
+    }
+
+    public FMResponse createData(RequestContext context, String type, Long headerId, Integer status) {
+        return execWithFMCheck(context, type, () -> getHandler(type).createData(context, headerId, status));
+    }
+
+    public FMResponse cancelData(RequestContext context, String type, Long headerId) {
+        return execWithFMCheck(context, type, () -> getHandler(type).cancelData(context, headerId));
+    }
+
+    public FMResponse closeData(RequestContext context, String type, Long headerId) {
+        return execWithFMCheck(context, type, () -> getHandler(type).closeData(context, headerId));
+    }
+
+    public FMResponse changeStatusData(RequestContext context, String type, Long headerId, Integer status) {
+        return execWithFMCheck(context, type, () -> getHandler(type).changeStatusData(context, headerId, status));
+    }
+
+    private <T> FMResponse execWithFMCheck(RequestContext context, String type, Supplier<T> supplier) {
+        FMResponse fmResponse = FMResponse.builder()
+                .checkFM(true)
+                .build();
+
+        if (isBlockedByFM(context)) {
+            fmResponse.setCheckFM(false);
+            return fmResponse;
+        }
+
+        T result = supplier.get();
+
+        if (result instanceof BudgetTransactionResponse budgetResponse) {
+            fmResponse.setBudgetTransactionResponse(budgetResponse);
+        } else if (result instanceof IntegratedTransactionResponse integratedResponse) {
+            fmResponse.setIntegratedTransactionResponse(integratedResponse);
+        } else if (result instanceof CarryoverOrCloseResponse closeResponse) {
+            fmResponse.setCarryoverOrCloseResponse(closeResponse);
+        }
+
+        return fmResponse;
+    }
+
+    private boolean isBlockedByFM(RequestContext context) {
+        try {
+            boolean allowed = fmSupportAPI.checkConfigFM(context, application);
+            if (!allowed) {
+                log.warn("---> FM check blocked for application {} -> skip execution", application);
+                return true;
+            }
+            return false;
+        } catch (Exception e) {
+            log.error("---> FM check failed for application {} -> treat as blocked, cause={}", application, e.getMessage(), e);
+            return true;
+        }
     }
 
 }

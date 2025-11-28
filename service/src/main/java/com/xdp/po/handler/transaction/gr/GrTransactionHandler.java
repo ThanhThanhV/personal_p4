@@ -85,7 +85,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
     protected void enrichReferences(
             RequestContext context,
             boolean showError,
-            GrHeaderDTO grHeaderDTO,
+            GrHeaderDTO headerDTO,
             IdCollector idCollector,
             RefTransactionResponse<GrTransactionDTO> refResponse,
             List<GrTransactionDTO> records,
@@ -108,7 +108,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
         });
 
         // Lay du lieu cu de cap nhap
-        Map<Long, GrTransactionDTO> grTransactionByMap = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderDTO.getId(), refResponse.getDeleteIds())
+        Map<Long, GrTransactionDTO> grTransactionByMap = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())
                 .collect(Collectors.toMap(GrTransactionDTO::getId, transaction -> transaction));
         refResponse.setTransactionDTOMap(grTransactionByMap);
 
@@ -131,7 +131,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
         // Xu ly check du lieu
         if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
             Map<Long, List<InfoMessageDTO>> checkInfoMessages = grHeaderService.handleRefUsageWithData(
-                    context, showError, grHeaderDTO.getCode(), poTransactionDTOs, records,
+                    context, showError, headerDTO.getCode(), poTransactionDTOs, records,
                     BaseRefUsageService.ActionType.CHECK
             );
             infoMessages.putAll(checkInfoMessages);

@@ -2,13 +2,13 @@ package com.xdp.po.handler.transaction.pr;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.AbstractBusinessHandler;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.po.dto.PrHeaderDTO;
-import com.xdp.po.dto.PrTransactionDTO;
-import com.xdp.po.dto.response.RefTransactionResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +34,7 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
     @Override
     protected void processRecord(
             RequestContext context,
-            PrHeaderDTO prHeaderDTO,
+            PrHeaderDTO headerDTO,
             PrTransactionDTO record,
             RefTransactionResponse<PrTransactionDTO> refResponse,
             boolean showError,
@@ -61,9 +61,9 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
         if (ObjectUtils.isEmpty(transaction)) {
             record.setUnitBase(itemDTO.getUnit());
             record.setCode("PR_TRANS_" + record.getId());
-            transaction = PrTransactionDTO.create(context, prHeaderDTO, record);
+            transaction = PrTransactionDTO.create(context, headerDTO, record);
         } else {
-            transaction.update(context, record, prHeaderDTO.getExchangeRate());
+            transaction.update(context, headerDTO, record);
         }
 
         // Process chi de thuc hien cap nhap vao DB du lieu thay doi, tao moi

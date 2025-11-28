@@ -1,16 +1,32 @@
 package com.xdp.po.intergration.fm;
 
+import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
-import com.xdp.po.model.PrHeader;
-import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
+import com.xdp.fm.sdk.payload.response.CarryoverOrCloseResponse;
+import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
-import org.springframework.stereotype.Component;
+import com.xdp.po.service.PoHeaderService;
+import com.xdp.po.service.PoTransactionService;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
-@Component
-public class PoFmHandler implements FmHandler<PrHeader, List<PoTransactionDTO>> {
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransactionDTO>> {
+
+    final PoHeaderService poHeaderService;
+    final PoTransactionService poTransactionService;
 
     @Override
     public String getType() {
@@ -18,8 +34,90 @@ public class PoFmHandler implements FmHandler<PrHeader, List<PoTransactionDTO>> 
     }
 
     @Override
-    public IntegratedTransactionRequest toFmRequest(PrHeader header, List<PoTransactionDTO> transactions, Set<String> deleteKeys) {
-        return null;
+    protected Collection<Long> extractItemIds(List<PoTransactionDTO> transactions) {
+        return transactions.stream().map(PoTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+    }
+
+    @Override
+    protected Collection<Long> extractOrgIds(PoHeaderDTO header, List<PoTransactionDTO> transactions) {
+        return transactions.stream().map(PoTransactionDTO::getOrgId).filter(Objects::nonNull).collect(Collectors.toSet());
+    }
+
+    @Override
+    protected Date extractTransactionDate(PoHeaderDTO header) {
+        return header.getOrderDate();
+    }
+
+    @Override
+    protected String extractDocumentCode(PoHeaderDTO header) {
+        return header.getCode();
+    }
+
+    @Override
+    protected Integer extractStatus(PoHeaderDTO header) {
+        return header.getStatus();
+    }
+
+    @Override
+    protected List<BudgetTransactionDTO> buildBudgetTransactions(
+            RequestContext context,
+            PoHeaderDTO header,
+            List<PoTransactionDTO> transactions,
+            Map<Long, ItemDTO> itemMap,
+            Map<Long, Map<String, Object>> orgMap,
+            Set<String> deleteKeys
+    ) {
+        return transactions.stream().map(transaction -> {
+            ItemDTO item = itemMap.getOrDefault(transaction.getItemId(), new ItemDTO());
+            Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
+            Map<String, Object> conversionField = defaultConversionFields(item, org);
+
+            return BudgetTransactionDTO.builder()
+                    .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
+                    .refTransactionType(ApplicationConstants.BusinessType.PR.getValue())
+                    .refDocumentCode(transaction.getRefHeaderCode())
+                    .refTransactionKey(transaction.getRefCode())
+                    .amountBeforeTax(transaction.getTotalAmount())
+                    .amountAfterTax(transaction.getTotalAmountAfterTax())
+                    .unit(header.getCurrency())
+                    .conversionField(conversionField)
+                    .build();
+        }).collect(Collectors.toList());
+    }
+
+    @Override
+    public BudgetTransactionResponse checkData(RequestContext context, Long headerId) {
+        PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
+        List<PoTransactionDTO> transactionDTOs = poTransactionService.getByHeaderId(context, headerId);
+        IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
+        return fmShareAPI.checkData(context.getCompanyId(), context.getRequester(), request);
+    }
+
+    @Override
+    public IntegratedTransactionResponse createData(RequestContext context, Long headerId, Integer status) {
+        PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
+        headerDTO.setStatus(status);
+        List<PoTransactionDTO> transactionDTOs = poTransactionService.getByHeaderId(context, headerId);
+        IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
+        return fmShareAPI.create(context.getCompanyId(), context.getRequester(), request);
+    }
+
+    @Override
+    public IntegratedTransactionResponse cancelData(RequestContext context, Long headerId) {
+        PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
+        return fmShareAPI.cancelBy(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
+    }
+
+    @Override
+    public CarryoverOrCloseResponse closeData(RequestContext context, Long headerId) {
+        PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
+        return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
+    }
+
+    @Override
+    public IntegratedTransactionResponse changeStatusData(RequestContext context, Long headerId, Integer status) {
+        PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
+        return fmShareAPI.changeStatusBy(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode(), status);
     }
 
 }
