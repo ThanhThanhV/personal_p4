@@ -8,6 +8,8 @@ import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.md.AssetDTO;
+import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.service.PoHeaderService;
 import com.xdp.po.service.PoTransactionService;
 import com.xdp.po.utils.ApplicationConstants;
@@ -59,6 +61,11 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
     }
 
     @Override
+    protected String extractTransType(PoHeaderDTO header) {
+        return header.getTransType();
+    }
+
+    @Override
     protected List<BudgetTransactionDTO> buildBudgetTransactions(
             RequestContext context,
             PoHeaderDTO header,
@@ -70,11 +77,12 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
         return transactions.stream().map(transaction -> {
             ItemDTO item = itemMap.getOrDefault(transaction.getItemId(), new ItemDTO());
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
-            Map<String, Object> conversionField = defaultConversionFields(item, org);
+            AssetDTO assetDTO = MasterDataService.getAssetById(context, transaction.getItemId());
+            Map<String, Object> conversionField = defaultConversionFields(header, item, org, assetDTO);
 
             return BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
-                    .refTransactionType(ApplicationConstants.BusinessType.PR.getValue())
+                    .refTransactionType(getSource() + ApplicationConstants.BusinessType.PR.getValue())
                     .refDocumentCode(transaction.getRefHeaderCode())
                     .refTransactionKey(transaction.getRefCode())
                     .amountBeforeTax(transaction.getTotalAmount())

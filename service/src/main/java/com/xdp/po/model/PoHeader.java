@@ -51,9 +51,13 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(nullable = false, length = 15)
     String type;
 
-    // Loai giao dich (Lay tu Category loai giao dich)
-    @Column(length = 30)
+    // Loai giao dich lay tu MD transactionType lay truong Code
+    @Column(length = 15)
     String transCode;
+
+    // Loai giao dich lay tu MD transactionType lay truong Type
+    @Column(length = 15)
+    String transType;
 
     // Nha cung cap (Lay tu MD Category Nha cung cap)
     @Column(nullable = false)
@@ -172,6 +176,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .name(dto.getName())
                 .type(dto.getType())
                 .transCode(dto.getTransCode())
+                .transType(dto.getTransType())
                 .supplier(dto.getSupplier())
                 .address(dto.getAddress())
                 .purOrgId(dto.getPurOrgId())
@@ -209,6 +214,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setName(dto.getName());
         this.setType(dto.getType());
         this.setTransCode(dto.getTransCode());
+        this.setTransType(dto.getTransType());
         this.setSupplier(dto.getSupplier());
         this.setAddress(dto.getAddress());
         this.setPurOrgId(dto.getPurOrgId());
