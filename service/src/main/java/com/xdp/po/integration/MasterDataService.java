@@ -1,4 +1,4 @@
-package com.xdp.po.intergration;
+package com.xdp.po.integration;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.md.TransactionTypeDto;

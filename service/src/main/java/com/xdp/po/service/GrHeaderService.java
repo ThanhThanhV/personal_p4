@@ -8,7 +8,7 @@ import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
-import com.xdp.po.intergration.InventoryProcess;
+import com.xdp.po.integration.InventoryProcess;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.GrHeaderRepo;
