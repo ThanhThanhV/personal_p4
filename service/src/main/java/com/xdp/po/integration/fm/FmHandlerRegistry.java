@@ -34,6 +34,7 @@ public class FmHandlerRegistry {
 
     final Map<String, FmHandler<?, ?>> handlerMap = new HashMap<>();
 
+    @Autowired
     public FmHandlerRegistry(List<FmHandler<?, ?>> handlers) {
         for (FmHandler<?, ?> h : handlers) {
             String key = h.getType().toUpperCase(Locale.ROOT);
@@ -54,26 +55,26 @@ public class FmHandlerRegistry {
     }
 
     public FMResponse checkData(RequestContext context, String type, Long headerId) {
-        return execWithFMCheck(context, type, () -> getHandler(type).checkData(context, headerId));
+        return execWithFMCheck(context, () -> getHandler(type).checkData(context, headerId));
     }
 
     public FMResponse createData(RequestContext context, String type, Long headerId, Integer status) {
-        return execWithFMCheck(context, type, () -> getHandler(type).createData(context, headerId, status));
+        return execWithFMCheck(context, () -> getHandler(type).createData(context, headerId, status));
     }
 
     public FMResponse cancelData(RequestContext context, String type, Long headerId) {
-        return execWithFMCheck(context, type, () -> getHandler(type).cancelData(context, headerId));
+        return execWithFMCheck(context, () -> getHandler(type).cancelData(context, headerId));
     }
 
     public FMResponse closeData(RequestContext context, String type, Long headerId) {
-        return execWithFMCheck(context, type, () -> getHandler(type).closeData(context, headerId));
+        return execWithFMCheck(context, () -> getHandler(type).closeData(context, headerId));
     }
 
     public FMResponse changeStatusData(RequestContext context, String type, Long headerId, Integer status) {
-        return execWithFMCheck(context, type, () -> getHandler(type).changeStatusData(context, headerId, status));
+        return execWithFMCheck(context, () -> getHandler(type).changeStatusData(context, headerId, status));
     }
 
-    private <T> FMResponse execWithFMCheck(RequestContext context, String type, Supplier<T> supplier) {
+    private <T> FMResponse execWithFMCheck(RequestContext context, Supplier<T> supplier) {
         FMResponse fmResponse = FMResponse.builder()
                 .checkFM(true)
                 .build();
