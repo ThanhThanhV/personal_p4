@@ -66,6 +66,13 @@ public class FmHandlerRegistry {
         return execWithFMCheck(context, () -> getHandler(type).cancelData(context, headerId));
     }
 
+    public void deleteData(RequestContext context, String type, Long headerId) {
+        if (isBlockedByFM(context)) {
+            return;
+        }
+        getHandler(type).deleteData(context, headerId);
+    }
+
     public FMResponse closeData(RequestContext context, String type, Long headerId) {
         return execWithFMCheck(context, () -> getHandler(type).closeData(context, headerId));
     }

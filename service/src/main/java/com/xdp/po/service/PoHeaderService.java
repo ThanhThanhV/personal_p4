@@ -12,6 +12,7 @@ import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
+import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
@@ -226,42 +227,59 @@ public class PoHeaderService
         PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
 
-        // 2. Validate status
+        // 2. Validate
         ValidateUtils.validateStatus(entity.getStatus());
 
-        // 3. Validate ton tai transaction
+        // 3. Validate ton tai transaction khong?
         validateHasTransaction(context, id);
 
-        // 4. Build entityName: po_header
+        // 4. Lay ten entityName
         String entityName = StringUtils.toEntityName(PoHeader.class);
 
         // 5. Workflow config
-        WorkflowConfig workflowConfig =
-                workflowConfigService.findByEntityAndType(context, entityName, null);
+        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
         log.info("---> startRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
 
-        try {
-            // 6. Xu ly luu du lieu
-            handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+        FMResponse fmResponse;
 
-            // 7. Start workflow
-            PoHeader result = workflowService.startRequest(
-                    entity,
-                    context.getCompanyId(),
-                    context.getRequester(),
-                    entityName,
-                    null,
-                    workflowConfig.getWorkflowCode(),
-                    entity.getName(),
-                    context.getLocale()
+        try {
+            // ---- 1) Goi createData() truoc
+            fmResponse = getFmHandlerRegistry().createData(
+                    context,
+                    ApplicationConstants.BusinessType.PO.getValue(),
+                    id,
+                    processStatus
             );
 
-            result.setStatus(processStatus);
-            poHeaderRepo.save(result);
+            // ---- 2) Neu createData OK -> goi startRequest()
+            try {
+                PoHeader result = workflowService.startRequest(
+                        entity,
+                        context.getCompanyId(),
+                        context.getRequester(),
+                        entityName,
+                        null,
+                        workflowConfig.getWorkflowCode(),
+                        entity.getName(),
+                        context.getLocale()
+                );
 
-            return getFmHandlerRegistry().createData(context, ApplicationConstants.BusinessType.PO.getValue(), id, processStatus);
+                result.setStatus(processStatus);
+                poHeaderRepo.save(result);
+
+            } catch (Exception workflowEx) {
+                // ---- 3) startRequest loi -> rollback createData
+                log.error("---> startRequest() ---> FAILED ---> rollback createData via deleteData()");
+                try {
+                    getFmHandlerRegistry().deleteData(context, ApplicationConstants.BusinessType.PO.getValue(), id);
+                } catch (Exception deleteEx) {
+                    log.error("---> deleteData() ---> FAILED: {}", deleteEx.getMessage(), deleteEx);
+                }
+                throw workflowEx;
+            }
+            return fmResponse;
         } catch (Exception e) {
             log.error("---> PoHeaderService.startRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e.getMessage());
@@ -285,6 +303,7 @@ public class PoHeaderService
             if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
                 rootEntity.setStatus(processStatus);
                 poHeaderRepo.save(rootEntity);
+                return null;
             }
 
             // 3. Xu ly huy du lieu
@@ -301,7 +320,12 @@ public class PoHeaderService
             poHeaderRepo.save(result);
 
             // 5. FM Handler (success)
-            return handleFmCancelSuccess(context, rootId, prevStatus, processStatus);
+            return getFmHandlerRegistry().changeStatusData(
+                    context,
+                    ApplicationConstants.BusinessType.PO.getValue(),
+                    rootId,
+                    processStatus
+            );
         } catch (Exception e) {
             log.error("---> PoHeaderService.cancelRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
@@ -372,28 +396,6 @@ public class PoHeaderService
             log.error("---> PoHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
         }
-    }
-
-    private FMResponse handleFmCancelSuccess(
-            RequestContext context,
-            Long rootId,
-            Integer prevStatus,
-            Integer processStatus
-    ) {
-        if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
-            return getFmHandlerRegistry().changeStatusData(
-                    context,
-                    ApplicationConstants.BusinessType.PO.getValue(),
-                    rootId,
-                    processStatus
-            );
-        }
-
-        return getFmHandlerRegistry().cancelData(
-                context,
-                ApplicationConstants.BusinessType.PO.getValue(),
-                rootId
-        );
     }
 
     @Transactional(readOnly = true)
