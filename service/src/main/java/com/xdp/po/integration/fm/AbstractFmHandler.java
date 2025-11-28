@@ -49,7 +49,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
     }
 
     protected String getSource() {
-        return "SCM-";
+        return "SCM_";
     }
 
     protected final ExecutorService executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
@@ -115,6 +115,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
 
         return IntegratedTransactionRequest.builder()
                 .source(getApplication())
+                .name(getSource() + getType() + "_" + extractDocumentCode(header))
                 .documentCode(extractDocumentCode(header))
                 .transactionType(getSource() + getType())
                 .transactionDate(extractTransactionDate(header))

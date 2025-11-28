@@ -225,39 +225,59 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         PrHeader entity = prHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
 
-        // 2. Validate status
+        // 2. Validate
         ValidateUtils.validateStatus(entity.getStatus());
 
-        // 3. Validate ton tai transaction
+        // 3. Validate ton tai transaction khong?
         validateHasTransaction(context, id);
 
-        // 4. Build entityName: pr_header
+        // 4. Lay ten entityName
         String entityName = StringUtils.toEntityName(PrHeader.class);
 
         // 5. Workflow config
-        WorkflowConfig workflowConfig =
-                workflowConfigService.findByEntityAndType(context, entityName, null);
+        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
         log.info("---> startRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
 
+        FMResponse fmResponse;
+
         try {
-            // 6. Start workflow
-            PrHeader result = workflowService.startRequest(
-                    entity,
-                    context.getCompanyId(),
-                    context.getRequester(),
-                    entityName,
-                    null,
-                    workflowConfig.getWorkflowCode(),
-                    entity.getName(),
-                    context.getLocale()
+            // ---- 1) Goi createData() truoc
+            fmResponse = getFmHandlerRegistry().createData(
+                    context,
+                    ApplicationConstants.BusinessType.PR.getValue(),
+                    id,
+                    processStatus
             );
 
-            result.setStatus(processStatus);
-            prHeaderRepo.save(result);
+            // ---- 2) Neu createData OK -> goi startRequest()
+            try {
+                PrHeader result = workflowService.startRequest(
+                        entity,
+                        context.getCompanyId(),
+                        context.getRequester(),
+                        entityName,
+                        null,
+                        workflowConfig.getWorkflowCode(),
+                        entity.getName(),
+                        context.getLocale()
+                );
 
-            return getFmHandlerRegistry().createData(context, ApplicationConstants.BusinessType.PR.getValue(), id, processStatus);
+                result.setStatus(processStatus);
+                prHeaderRepo.save(result);
+
+            } catch (Exception workflowEx) {
+                // ---- 3) startRequest loi -> rollback createData
+                log.error("---> startRequest() ---> FAILED ---> rollback createData via deleteData()");
+                try {
+                    getFmHandlerRegistry().deleteData(context, ApplicationConstants.BusinessType.PR.getValue(), id);
+                } catch (Exception deleteEx) {
+                    log.error("---> deleteData() ---> FAILED: {}", deleteEx.getMessage(), deleteEx);
+                }
+                throw workflowEx;
+            }
+            return fmResponse;
         } catch (Exception e) {
             log.error("---> PrHeaderService.startRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e.getMessage());
@@ -281,6 +301,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
                 rootEntity.setStatus(processStatus);
                 prHeaderRepo.save(rootEntity);
+                return null;
             }
 
             // 3. Workflow cancel
@@ -294,7 +315,12 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             prHeaderRepo.save(result);
 
             // 4. FM Handler (success)
-            return handleFmCancelSuccess(context, rootId, prevStatus, processStatus);
+            return getFmHandlerRegistry().changeStatusData(
+                    context,
+                    ApplicationConstants.BusinessType.PR.getValue(),
+                    rootId,
+                    processStatus
+            );
         } catch (Exception e) {
             log.error("---> PrHeaderService.cancelRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
@@ -334,28 +360,6 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             log.error("---> PrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
         }
-    }
-
-    private FMResponse handleFmCancelSuccess(
-            RequestContext context,
-            Long rootId,
-            Integer prevStatus,
-            Integer processStatus
-    ) {
-        if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
-            return getFmHandlerRegistry().changeStatusData(
-                    context,
-                    ApplicationConstants.BusinessType.PR.getValue(),
-                    rootId,
-                    processStatus
-            );
-        }
-
-        return getFmHandlerRegistry().cancelData(
-                context,
-                ApplicationConstants.BusinessType.PR.getValue(),
-                rootId
-        );
     }
 
     @Transactional(readOnly = true)

@@ -25,6 +25,8 @@ public interface FmHandler<H, Z> {
     // Huy du lieu
     IntegratedTransactionResponse cancelData(RequestContext context, Long headerId);
 
+    void deleteData(RequestContext context, Long headerId);
+
     // Dong du lieu
     CarryoverOrCloseResponse closeData(RequestContext context, Long headerId);
 
