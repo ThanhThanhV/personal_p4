@@ -49,6 +49,14 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     String type;
 
+    // Loai giao dich lay tu MD transactionType lay truong Code
+    @Column(length = 15)
+    String transCode;
+
+    // Loai giao dich lay tu MD transactionType lay truong Type
+    @Column(length = 15)
+    String transType;
+
     @Column(nullable = false, length = 15)
     String currency;
 
@@ -131,6 +139,8 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .name(dto.getName())
                 .type(dto.getType())
+                .transCode(dto.getTransCode())
+                .transType(dto.getTransType())
                 .currency(dto.getCurrency())
                 .exchangeRate(dto.getExchangeRate())
                 .exchangeEffectDate(dto.getExchangeEffectDate())
@@ -168,6 +178,8 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     public void update(RequestContext context, PrHeaderDTO dto) {
         this.setName(dto.getName());
         this.setType(dto.getType());
+        this.setTransCode(dto.getTransCode());
+        this.setTransType(dto.getTransType());
         this.setCurrency(dto.getCurrency());
         this.setExchangeRate(dto.getExchangeRate());
         this.setExchangeEffectDate(dto.getExchangeEffectDate());

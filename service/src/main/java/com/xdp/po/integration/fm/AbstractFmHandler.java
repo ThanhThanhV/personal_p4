@@ -1,4 +1,4 @@
-package com.xdp.po.intergration.fm;
+package com.xdp.po.integration.fm;
 
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;

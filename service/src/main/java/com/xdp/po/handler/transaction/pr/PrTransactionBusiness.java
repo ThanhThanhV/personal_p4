@@ -6,7 +6,6 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.AbstractBusinessHandler;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.extern.slf4j.Slf4j;
@@ -17,8 +16,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
-import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
 @Component
@@ -49,10 +46,10 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
         Long itemId = record.getItemId();
 
         ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
-        if (ObjectUtils.isEmpty(itemDTO.getId())) {
+        /*if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ApplicationConstants.ValidationCode.pr_transaction_not_found_item_id);
-        }
+        }*/
         record.setItemCode(itemDTO.getCode());
         record.setItemName(itemDTO.getName());
         record.setUnitBase(itemDTO.getUnit());

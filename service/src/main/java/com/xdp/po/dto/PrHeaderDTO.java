@@ -2,6 +2,7 @@ package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
+import jakarta.persistence.Column;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
@@ -28,6 +29,14 @@ public class PrHeaderDTO extends XDPBaseDTO {
     String name;
 
     String type;
+
+    // Loai giao dich lay tu MD transactionType lay truong Code
+    @Column(length = 15)
+    String transCode;
+
+    // Loai giao dich lay tu MD transactionType lay truong Type
+    @Column(length = 15)
+    String transType;
 
     String currency;
 
@@ -117,10 +126,10 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     List<PrTransactionDTO> prTransactionDTOs;
 
-    public PrHeaderDTO(Long id, String code, String name, String type, String currency, Double exchangeRate,
-                       Double exchangeType, String referType, String referNo, Date exchangeEffectDate,
-                       BigDecimal totalAmount, BigDecimal baseAmount, Date requestDate, String requester,
-                       Long orgId, Long empId, Date promiseDate, Date dueDate, Date closeDate,
+    public PrHeaderDTO(Long id, String code, String name, String type, String transCode, String transType,
+                       String currency, Double exchangeRate, Double exchangeType, String referType, String referNo,
+                       Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount, Date requestDate,
+                       String requester, Long orgId, Long empId, Date promiseDate, Date dueDate, Date closeDate,
                        String paymentTerm, Double paymentTermDay,
                        String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -129,6 +138,8 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.code = code;
         this.name = name;
         this.type = type;
+        this.transCode = transCode;
+        this.transType = transType;
         this.currency = currency;
         this.exchangeRate = exchangeRate;
         this.exchangeType = exchangeType;
@@ -152,9 +163,10 @@ public class PrHeaderDTO extends XDPBaseDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    public PrHeaderDTO(Long id, String code, String name, String type, String currency, Double exchangeRate,
-                       Double exchangeType, String referType, String referNo, Date exchangeEffectDate,
-                       BigDecimal totalAmount, BigDecimal baseAmount, Date requestDate, String requester,
+    // Lay mo ta
+    public PrHeaderDTO(Long id, String code, String name, String type, String transCode, String transType,
+                       String currency, Double exchangeRate, Double exchangeType, String referType, String referNo,
+                       Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount, Date requestDate, String requester,
                        Long orgId, Long empId, Date promiseDate, Date dueDate, Date closeDate, String paymentTerm, Double paymentTermDay,
                        Map<String, Object> description, String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -163,6 +175,8 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.code = code;
         this.name = name;
         this.type = type;
+        this.transCode = transCode;
+        this.transType = transType;
         this.currency = currency;
         this.exchangeRate = exchangeRate;
         this.exchangeType = exchangeType;
