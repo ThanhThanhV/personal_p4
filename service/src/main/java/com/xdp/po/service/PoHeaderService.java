@@ -253,7 +253,7 @@ public class PoHeaderService
                     processStatus
             );
 
-            // ---- 2) Neu createData OK -> goi startRequest()
+            // ---- 2) Neu createData OK -> goi startRequest(), handleRefUsage()
             try {
                 PoHeader result = workflowService.startRequest(
                         entity,
@@ -266,11 +266,14 @@ public class PoHeaderService
                         context.getLocale()
                 );
 
+                // Xu ly luu du lieu so luong tham chieu
+                handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+
                 result.setStatus(processStatus);
                 poHeaderRepo.save(result);
 
             } catch (Exception workflowEx) {
-                // ---- 3) startRequest loi -> rollback createData
+                // ---- 3) Neu startRequest() hoac handleRefUsage() bi loi -> rollback createData
                 log.error("---> startRequest() ---> FAILED ---> rollback createData via deleteData()");
                 try {
                     getFmHandlerRegistry().deleteData(context, ApplicationConstants.BusinessType.PO.getValue(), id);
@@ -306,7 +309,7 @@ public class PoHeaderService
                 return null;
             }
 
-            // 3. Xu ly huy du lieu
+            // 3. Xu ly huy du lieu so luong tham chieu
             handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
 
             // 4. Workflow cancel
