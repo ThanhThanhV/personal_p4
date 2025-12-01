@@ -78,7 +78,9 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
         }
 
         // Kiem tra la loai tai san hay hang hoa
-        boolean isAsset = headerDTO.getTransType().equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue());
+        boolean isAsset = Optional.ofNullable(headerDTO.getTransType())
+                .map(t -> t.equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue()))
+                .orElse(false);
 
         if (!isAsset) {
             ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemId, new ItemDTO());

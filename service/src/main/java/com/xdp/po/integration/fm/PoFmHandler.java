@@ -13,6 +13,7 @@ import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.service.PoHeaderService;
 import com.xdp.po.service.PoTransactionService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -62,7 +63,7 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
 
     @Override
     protected String extractTransType(PoHeaderDTO header) {
-        return header.getTransType();
+        return Optional.ofNullable(header.getTransType()).orElse(StringUtils.EMPTY);
     }
 
     @Override

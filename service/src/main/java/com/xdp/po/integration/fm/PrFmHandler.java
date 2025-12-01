@@ -13,6 +13,7 @@ import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.service.PrHeaderService;
 import com.xdp.po.service.PrTransactionService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -62,7 +63,7 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
 
     @Override
     protected String extractTransType(PrHeaderDTO header) {
-        return header.getTransType();
+        return Optional.ofNullable(header.getTransType()).orElse(StringUtils.EMPTY);
     }
 
     @Override
