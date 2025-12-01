@@ -83,8 +83,14 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
     ) {
         Map<String, Object> conversionField = new HashMap<>();
         conversionField.put("orgCode", ObjectUtils.isNotEmpty(org) ? org.get("code") : null);
-        conversionField.put("itemGroupScm", ObjectUtils.isNotEmpty(item) ? item.getGoodsGroupCode() : null);
-        // conversionField.put("assetGroupScm", ObjectUtils.isNotEmpty(assessDTO) ? assessDTO.getAssetGroupCode() : null);
+
+        // Kiem tra la loai tai san hay hang hoa
+        boolean isAsset = extractTransType(header).equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue());
+        if (isAsset) {
+            conversionField.put("assetClass", ObjectUtils.isNotEmpty(assessDTO) ? assessDTO.getAssetGroupCode() : null);
+        } else {
+            conversionField.put("itemGroupScm", ObjectUtils.isNotEmpty(item) ? item.getGoodsGroupCode() : null);
+        }
 
         log.info("---> BaseFmHandler.defaultConversionFields() ---> Value: {}", conversionField);
 
@@ -115,12 +121,13 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
 
         return IntegratedTransactionRequest.builder()
                 .source(getApplication())
-                .name(getSource() + getType() + "_" + extractDocumentCode(header))
+                .name(getSource() + getType() + ApplicationConstants.Symbol.UNDERSCORE + extractDocumentCode(header))
                 .documentCode(extractDocumentCode(header))
                 .transactionType(getSource() + getType())
                 .transactionDate(extractTransactionDate(header))
                 .budgetTransactionDTOs(budgetTransactionDTOs)
                 .status(extractStatus(header))
+                .isThrow(true)
                 .build();
     }
 

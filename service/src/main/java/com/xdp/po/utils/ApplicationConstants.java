@@ -46,11 +46,27 @@ public class ApplicationConstants extends Constants {
         GRN, GI, ADJUSTMENT, TRANSFER, SPLIT, MERGE, CREATE
     }
 
-    /**
-     * LOT
-     */
+
+    @Getter
     public enum TransactionType {
-        LOT, ADJUSTMENT
+        AP_AS("AP-AS"), // Tai san
+        LOT("LOT"),
+        ADJUSTMENT("ADJUSTMENT");
+
+        private final String value;
+
+        TransactionType(String value) {
+            this.value = value;
+        }
+
+        public static TransactionType fromValue(String value) {
+            for (TransactionType transactionType : TransactionType.values()) {
+                if (transactionType.getValue().equalsIgnoreCase(value)) {
+                    return transactionType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Transaction Type cho giá trị: " + value);
+        }
     }
 
     public enum Command {
@@ -170,7 +186,8 @@ public class ApplicationConstants extends Constants {
         COLON(":", "colon"),
         DOT(".", "dot"),
         COMMA(",", "comma"),
-        HASHTAG("#", "hashtag");
+        HASHTAG("#", "hashtag"),
+        UNDERSCORE("_", "underscore");
 
         private final String value;
         private final String name;
