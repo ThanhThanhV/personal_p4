@@ -49,7 +49,9 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
         Long itemId = record.getItemId();
 
         // Kiem tra la loai tai san hay hang hoa
-        boolean isAsset = headerDTO.getTransType().equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue());
+        boolean isAsset = Optional.ofNullable(headerDTO.getTransType())
+                .map(t -> t.equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue()))
+                .orElse(false);
 
         if (!isAsset) {
             ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
