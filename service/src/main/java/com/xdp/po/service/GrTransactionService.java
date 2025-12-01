@@ -16,6 +16,7 @@ import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.service.base.BaseTransactionService;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
@@ -95,15 +96,18 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             RequestContext context, Long headerId,
             TransactionRequest<GrTransactionDTO> request
     ) {
-        GrHeaderDTO grHeaderDTO = grHeaderService.getById(context, headerId);
+        GrHeaderDTO headerDTO = grHeaderService.getById(context, headerId);
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, headerDTO.getTransDate());
 
         // Chi xoa duoc khi PO Header o trang thai MOI
-        if (!Objects.equals(grHeaderDTO.getStatus(), STATUS_NEW)) {
+        if (!Objects.equals(headerDTO.getStatus(), STATUS_NEW)) {
             return InfoResponse.builder().error(false).build();
         }
 
         // Xu ly luu du lieu
-        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.GR.getValue(), grHeaderDTO, request);
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.GR.getValue(), headerDTO, request);
 
         InfoResponse response = InfoResponse.builder().build();
         if (ObjectUtils.isNotEmpty(infoMessages)) {

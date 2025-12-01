@@ -133,7 +133,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    public static PrTransactionDTO create(RequestContext context, PrHeaderDTO prHeaderDTO, PrTransactionDTO dto) {
+    public static PrTransactionDTO create(RequestContext context, PrHeaderDTO headerDTO, PrTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return PrTransactionDTO.builder()
                 .id(Optional.ofNullable(dto.getId()).orElse(id))
@@ -141,8 +141,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .headerId(prHeaderDTO.getId())
-                .headerCode(prHeaderDTO.getCode())
+                .headerId(headerDTO.getId())
+                .headerCode(headerDTO.getCode())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
                 .itemId(dto.getItemId())
@@ -152,7 +152,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .unit(dto.getUnit())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
-                .baseAmount(dto.getBaseAmount(prHeaderDTO.getExchangeRate()))
+                .baseAmount(dto.getBaseAmount(headerDTO.getExchangeRate()))
                 .quantity(dto.getQuantity())
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
@@ -162,7 +162,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .build();
     }
 
-    public void update(RequestContext context, PrTransactionDTO dto, Double rate) {
+    public void update(RequestContext context, PrHeaderDTO headerDTO, PrTransactionDTO dto) {
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
         this.setItemId(dto.getItemId());
@@ -171,7 +171,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.setUnitBase(dto.getUnitBase());
         this.setUnit(dto.getUnit());
         this.setTotalAmount(dto.getTotalAmount());
-        this.setBaseAmount(dto.getBaseAmount(rate));
+        this.setBaseAmount(dto.getBaseAmount(headerDTO.getExchangeRate()));
         this.setUnitCost(dto.getUnitCost());
         this.setQuantity(dto.getQuantity());
         this.setDescription(dto.getDescription());

@@ -84,7 +84,7 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
     }
 
     @Override
-    protected void persistAll(RequestContext context, PrHeaderDTO prHeaderDTO, RefTransactionResponse<PrTransactionDTO> response, Set<Long> deleteIds) {
+    protected void persistAll(RequestContext context, PrHeaderDTO headerDTO, RefTransactionResponse<PrTransactionDTO> response, Set<Long> deleteIds) {
         List<PrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
         List<PrTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
@@ -105,9 +105,9 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
 
             // Tinh tong
             TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
-            prHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
+            headerDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu PrHeader
-            prHeaderCustomRepo.updateAmount(connection, context, prHeaderDTO);
+            prHeaderCustomRepo.updateAmount(connection, context, headerDTO);
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);

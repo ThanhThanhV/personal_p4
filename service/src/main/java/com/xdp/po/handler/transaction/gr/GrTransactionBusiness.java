@@ -36,7 +36,7 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
     @Override
     protected void processRecord(
             RequestContext context,
-            GrHeaderDTO grHeaderDTO,
+            GrHeaderDTO headerDTO,
             GrTransactionDTO record,
             RefTransactionResponse<GrTransactionDTO> refResponse,
             boolean showError,
@@ -82,7 +82,7 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
         GrTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
         if (ObjectUtils.isEmpty(transaction)) {
             record.setCode("GR_TRANS_" + record.getId());
-            transaction = GrTransactionDTO.create(context, grHeaderDTO, record);
+            transaction = GrTransactionDTO.create(context, headerDTO, record);
         } else {
             transaction.update(context, record);
         }

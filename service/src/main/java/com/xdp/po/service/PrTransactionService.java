@@ -3,6 +3,8 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PrHeader;
@@ -10,6 +12,7 @@ import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
@@ -18,8 +21,6 @@ import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.po.dto.PrHeaderDTO;
-import com.xdp.po.dto.PrTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -86,15 +87,18 @@ public class PrTransactionService {
             RequestContext context, Long headerId,
             TransactionRequest<PrTransactionDTO> request
     ) {
-        PrHeaderDTO prHeaderDTO = prHeaderService.getById(context, headerId);
+        PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, headerDTO.getRequestDate());
 
         // Chi xoa duoc khi PO Header o trang thai MOI
-        if (!Objects.equals(prHeaderDTO.getStatus(), STATUS_NEW)) {
+        if (!Objects.equals(headerDTO.getStatus(), STATUS_NEW)) {
             return InfoResponse.builder().error(false).build();
         }
 
         // Xu ly luu du lieu
-        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PR.getValue(), prHeaderDTO, request);
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PR.getValue(), headerDTO, request);
 
         InfoResponse response = InfoResponse.builder().build();
         if (ObjectUtils.isNotEmpty(infoMessages)) {
@@ -242,6 +246,11 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
+    public Stream<PrTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
+        return prTransactionRepo.getByHeaderId(context.getCompanyId(), headerId);
+    }
+
+    @Transactional(readOnly = true)
     public List<PrTransaction> findByHeaderIds(RequestContext context, Set<Long> headerIds) {
         return prTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds);
     }
@@ -339,9 +348,11 @@ public class PrTransactionService {
                 : new HashMap<>();
 
         list.forEach(dto -> {
-            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
-            dto.setItemCode(itemDTO.getCode());
-            dto.setItemName(itemDTO.getName());
+            ItemDTO itemDTO = itemDTOByMap.get(dto.getItemId());
+            if (ObjectUtils.isNotEmpty(itemDTO)) {
+                dto.setItemCode(itemDTO.getCode());
+                dto.setItemName(itemDTO.getName());
+            }
 
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);

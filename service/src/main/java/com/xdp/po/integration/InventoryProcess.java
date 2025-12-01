@@ -1,4 +1,4 @@
-package com.xdp.po.intergration;
+package com.xdp.po.integration;
 
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;

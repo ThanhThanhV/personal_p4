@@ -4,9 +4,12 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
-import com.xdp.po.dto.LogSyncDataRecord;
+import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.po.dto.*;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
+import com.xdp.po.integration.fm.FMResponse;
+import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.WorkflowConfig;
@@ -16,10 +19,7 @@ import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.po.dto.PoHeaderDTO;
-import com.xdp.po.dto.PoTransactionDTO;
-import com.xdp.po.dto.PrTransactionDTO;
-import com.xdp.po.dto.RefUsageWithSummaryDTO;
+import com.xdp.po.utils.ValidateUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -32,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -59,6 +58,10 @@ public class PoHeaderService
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PoHeader> workflowService;
     final ItemPriceBankService itemPriceBankService;
+
+    protected FmHandlerRegistry getFmHandlerRegistry() {
+        return StaticContextAccessor.getBean(FmHandlerRegistry.class);
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -163,6 +166,10 @@ public class PoHeaderService
         validate(dto);
         dto.setCode(generateCode(context, dto));
         PoHeader entity = PoHeader.create(context, dto);
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
+
         return poHeaderRepo.save(entity);
     }
 
@@ -171,6 +178,10 @@ public class PoHeaderService
         PoHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
+
         return poHeaderRepo.save(entity);
     }
 
@@ -211,128 +222,196 @@ public class PoHeaderService
     }
 
     @Transactional
-    public PoHeader startRequest(RequestContext context, Long id) {
-        PoHeader entity = poHeaderRepo
-                .findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
-
-        Set<Integer> statusAllows = Set.of(
-                ApplicationConstants.STATUS_NEW,
-                ApplicationConstants.STATUS_RE_OPEN
-        );
-        if (!statusAllows.contains(entity.getStatus())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_change_record);
-        }
-
-        boolean checkExits = poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id).findAny().isPresent();
-        if (!checkExits) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_transaction);
-        }
-
-        String entityName = Pattern
-                .compile("(?=\\p{Upper})")
-                .splitAsStream(PoHeader.class.getSimpleName())
-                .map(String::toLowerCase)
-                .collect(Collectors.joining("_"));
-
-        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
-
-        log.info("---> PoHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
-                workflowConfig.getWorkflowCode(), entityName);
-
-        // Kiem tra xem cau hinh la gi
-        /*boolean isApproved = scmPoProperties.isAllowed(
-                ApplicationConstants.BusinessType.PO.getValue(),
-                context.getCompanyId(),
-                ApplicationConstants.ActionType.APPROVED
-        );*/
-
-        // Xu ly luu du lieu
-        handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
-
-
-        PoHeader result = workflowService.startRequest(
-                entity, context.getCompanyId(), context.getRequester(), entityName, null,
-                workflowConfig.getWorkflowCode(), entity.getName(), context.getLocale()
-        );
-
-        result.setStatus(ApplicationConstants.STATUS_PENDING);
-        poHeaderRepo.save(result);
-
-        return result;
+    public FMResponse checkDataFM(RequestContext context, Long id) {
+        return getFmHandlerRegistry().checkData(context, ApplicationConstants.BusinessType.PO.getValue(), id);
     }
 
     @Transactional
-    public PoHeader cancelRequest(RequestContext context, WorkflowRequest request) {
-        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+    public FMResponse startRequest(RequestContext context, Long id) {
+        Integer processStatus = ApplicationConstants.STATUS_PENDING;
 
+        // 1. Lay entity
+        PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
+
+        // 2. Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
+
+        // 3.1 Validate
+        ValidateUtils.validateStatus(entity.getStatus());
+
+        // 3.2. Validate ton tai transaction khong?
+        validateHasTransaction(context, id);
+
+        // 4. Lay ten entityName
+        String entityName = StringUtils.toEntityName(PoHeader.class);
+
+        // 5. Workflow config
+        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
+
+        log.info("---> startRequest() ---> workflowCode: {}, entityName: {}",
+                workflowConfig.getWorkflowCode(), entityName);
+
+        FMResponse fmResponse;
+
+        try {
+            // ---- 1) Goi createData() truoc
+            fmResponse = getFmHandlerRegistry().createData(
+                    context,
+                    ApplicationConstants.BusinessType.PO.getValue(),
+                    id,
+                    processStatus
+            );
+
+            // ---- 2) Neu createData OK -> goi startRequest(), handleRefUsage()
+            try {
+                PoHeader result = workflowService.startRequest(
+                        entity,
+                        context.getCompanyId(),
+                        context.getRequester(),
+                        entityName,
+                        null,
+                        workflowConfig.getWorkflowCode(),
+                        entity.getName(),
+                        context.getLocale()
+                );
+
+                // Xu ly luu du lieu so luong tham chieu
+                handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+
+                result.setStatus(processStatus);
+                poHeaderRepo.save(result);
+
+            } catch (Exception workflowEx) {
+                // ---- 3) Neu startRequest() hoac handleRefUsage() bi loi -> rollback createData
+                log.error("---> startRequest() ---> FAILED ---> rollback createData via deleteData()");
+                try {
+                    getFmHandlerRegistry().deleteData(context, ApplicationConstants.BusinessType.PO.getValue(), id);
+                } catch (Exception deleteEx) {
+                    log.error("---> deleteData() ---> FAILED: {}", deleteEx.getMessage(), deleteEx);
+                }
+                throw workflowEx;
+            }
+            return fmResponse;
+        } catch (Exception e) {
+            log.error("---> PoHeaderService.startRequest() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException(e.getMessage());
+        }
+    }
+
+    @Transactional
+    public FMResponse cancelRequest(RequestContext context, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Integer processStatus = ApplicationConstants.STATUS_CANCELLED;
+
+        // 1. Lay entity
         PoHeader rootEntity = poHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
 
-        if (Objects.equals(rootEntity.getStatus(), ApplicationConstants.STATUS_NEW)) {
-            rootEntity.setStatus(ApplicationConstants.STATUS_CANCELLED);
-            poHeaderRepo.save(rootEntity);
-            return rootEntity;
+        Integer prevStatus = rootEntity.getStatus();
+
+        try {
+            // 2. Neu NEW → update truc tiep khong can qua workflow
+            if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
+                rootEntity.setStatus(processStatus);
+                poHeaderRepo.save(rootEntity);
+                return null;
+            }
+
+            // 3. Xu ly huy du lieu so luong tham chieu
+            handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
+
+            // 4. Workflow cancel
+            PoHeader result = workflowService.cancelRequest(
+                    rootEntity,
+                    context.getCompanyId(),
+                    context.getRequester()
+            );
+
+            result.setStatus(processStatus);
+            poHeaderRepo.save(result);
+
+            // 5. FM Handler (success)
+            return getFmHandlerRegistry().changeStatusData(
+                    context,
+                    ApplicationConstants.BusinessType.PO.getValue(),
+                    rootId,
+                    processStatus
+            );
+        } catch (Exception e) {
+            log.error("---> PoHeaderService.cancelRequest() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException(e);
         }
-
-        // Xu ly huy du lieu
-        handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
-
-        PoHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
-        result.setStatus(ApplicationConstants.STATUS_CANCELLED);
-        poHeaderRepo.save(result);
-
-        return result;
     }
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
-        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
+        String state = Optional.ofNullable(request.getState()).orElse("");
 
-        if (Objects.equals(rootId, 0L) && Objects.equals(processInstanceId, 0L)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
-        }
+        validateFinishRequestInput(rootId, processInstanceId);
 
-        PoHeader rootEntity = poHeaderRepo
+        // 1. Lay entity
+        PoHeader entity = poHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
-        Integer prevStatus = rootEntity.getStatus();
+        Integer prevStatus = entity.getStatus();
+        boolean allowUpdate = true;
+        try {
+            // 2. Kiem tra chan ky
+            supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
 
-        rootEntity.setStatus(status);
-        if (ObjectUtils.isEmpty(state)) {
-            rootEntity.setState(state);
-        }
-
-        if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
-            LogSyncDataRecord<Void> logSyncDataRecord1 = logSyncDataService.logProcessVoid(
-                    context,
-                    rootEntity.getCode(),
-                    "PoHeaderService ---> finishRequest() ---> processItemPriceBank()",
-                    ApplicationConstants.STATE.APPROVED.name(),
-                    () -> processItemPriceBank(context, rootEntity),
-                    false
-            );
-
-            // Xu ly dong trang thai PR khi so luong ve 0
-            LogSyncDataRecord<Void> logSyncDataRecord2 = logSyncDataService.logProcessVoid(
-                    context,
-                    rootEntity.getCode(),
-                    "PoHeaderService ---> finishRequest() ---> processCloseStatus()",
-                    ApplicationConstants.STATE.APPROVED.name(),
-                    () -> processCloseStatus(context, rootEntity.getId()),
-                    false
-            );
-
-            if (Objects.equals(logSyncDataRecord1.log().getState(), ApplicationConstants.LogSyncDataStatus.ERROR.name())
-                    || Objects.equals(logSyncDataRecord2.log().getState(), ApplicationConstants.LogSyncDataStatus.ERROR.name())) {
-                log.error("---> PoHeaderService.finishRequest() ---> Error rollback status: {}", prevStatus);
-                rootEntity.setStatus(prevStatus);
+            // 3. Update status & state
+            entity.setStatus(status);
+            if (!ObjectUtils.isEmpty(state)) {
+                entity.setState(state);
             }
+
+            if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
+                LogSyncDataRecord<Void> logSyncDataRecord1 = logSyncDataService.logProcessVoid(
+                        context,
+                        entity.getCode(),
+                        "PoHeaderService ---> finishRequest() ---> processItemPriceBank()",
+                        ApplicationConstants.STATE.APPROVED.name(),
+                        () -> processItemPriceBank(context, entity),
+                        false
+                );
+
+                // Xu ly dong trang thai PR khi so luong ve 0
+                LogSyncDataRecord<Void> logSyncDataRecord2 = logSyncDataService.logProcessVoid(
+                        context,
+                        entity.getCode(),
+                        "PoHeaderService ---> finishRequest() ---> processCloseStatus()",
+                        ApplicationConstants.STATE.APPROVED.name(),
+                        () -> processCloseStatus(context, entity.getId()),
+                        false
+                );
+
+                if (Objects.equals(logSyncDataRecord1.log().getState(), ApplicationConstants.LogSyncDataStatus.ERROR.name())
+                        || Objects.equals(logSyncDataRecord2.log().getState(), ApplicationConstants.LogSyncDataStatus.ERROR.name())) {
+                    log.error("---> PoHeaderService.finishRequest() ---> Error rollback status: {}", prevStatus);
+                    entity.setStatus(prevStatus);
+                    allowUpdate = false;
+                }
+            }
+
+            poHeaderRepo.save(entity);
+
+            if (allowUpdate) {
+                // 3. Success → FM Handler
+                getFmHandlerRegistry().changeStatusData(
+                        context,
+                        ApplicationConstants.BusinessType.PO.getValue(),
+                        rootId,
+                        status
+                );
+            }
+        } catch (Exception e) {
+            log.error("---> PoHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException(e);
         }
-        poHeaderRepo.save(rootEntity);
     }
 
     @Transactional(readOnly = true)
@@ -399,6 +478,23 @@ public class PoHeaderService
 
     public String generateCode(RequestContext context, PoHeaderDTO dto) {
         return supportService.generateCode(context, ApplicationConstants.EntityType.po_header);
+    }
+
+    private void validateHasTransaction(RequestContext context, Long headerId) {
+        boolean exists = poTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
+                .findAny()
+                .isPresent();
+
+        if (!exists) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_transaction);
+        }
+    }
+
+    private void validateFinishRequestInput(Long rootId, Long processInstanceId) {
+        if (rootId == 0L && processInstanceId == 0L) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+        }
     }
 
     private void processItemPriceBank(RequestContext context, PoHeader header) {

@@ -8,9 +8,16 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import static com.xdp.po.utils.ApplicationConstants.*;
+import static com.xdp.po.utils.ApplicationConstants.Symbol;
 
 public class StringUtils extends org.apache.commons.lang3.StringUtils {
+
+    public static String toEntityName(Class<?> clazz) {
+        return clazz.getSimpleName()
+                .replaceAll("([A-Z])", "_$1")
+                .toLowerCase()
+                .substring(1);
+    }
 
     public static String replaceFormula(Map<String, Object> mapper, String temp) {
         return replace(mapper, "(", ")", temp);

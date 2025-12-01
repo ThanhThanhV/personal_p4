@@ -6,16 +6,24 @@ import com.xdp.lib.utils.MessageContext;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import org.apache.commons.lang3.ObjectUtils;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Pattern;
 
 public class ValidateUtils {
 
     // Regex: chi cho phep chu, so, gach duoi va gach ngang
     private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]+$");
+
+    public static void validateStatus(Integer status) {
+        Set<Integer> allowed = Set.of(
+                ApplicationConstants.STATUS_NEW,
+                ApplicationConstants.STATUS_RE_OPEN
+        );
+
+        if (!allowed.contains(status)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+    }
 
     public static void validateAndUpdateQuantity(
             boolean showError,
