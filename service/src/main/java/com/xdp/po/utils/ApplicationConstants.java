@@ -186,7 +186,8 @@ public class ApplicationConstants extends Constants {
         COLON(":", "colon"),
         DOT(".", "dot"),
         COMMA(",", "comma"),
-        HASHTAG("#", "hashtag");
+        HASHTAG("#", "hashtag"),
+        UNDERSCORE("_", "underscore");
 
         private final String value;
         private final String name;
