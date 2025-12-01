@@ -405,7 +405,7 @@ public class GrHeaderService
     }
 
     public String generateCode(RequestContext context, GrHeaderDTO dto) {
-        return supportService.generateCode(context, EntityType.gr_header, Map.of(GenCodeType.TRANSTYPE.getValue(), dto.getTransCode()));
+        return supportService.generateCode(context, EntityType.gr_header, Map.of(GenCodeType.TRANSTYPE.getValue(), dto.getTransType()));
     }
 
     @Override
