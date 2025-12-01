@@ -2,15 +2,15 @@ package com.xdp.po.handler.transaction.po;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.handler.transaction.AbstractBusinessHandler;
-import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
+import com.xdp.po.handler.transaction.AbstractBusinessHandler;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +48,7 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
         if (id < 0) {
             record.setId(newId);
         }
+        Long itemId = record.getItemId();
 
         String refHeaderCode = record.getRefHeaderCode();
         if (ObjectUtils.isNotEmpty(refHeaderCode)) {
@@ -76,14 +77,19 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             record.setRefCode(prTransactionDTO.getCode());
         }
 
-        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemId(), new ItemDTO());
-        if (ObjectUtils.isEmpty(itemDTO.getId())) {
-            handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
-                    ApplicationConstants.ValidationCode.po_transaction_not_found_item_id);
-            return;
+        // Kiem tra la loai tai san hay hang hoa
+        boolean isAsset = headerDTO.getTransType().equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue());
+
+        if (!isAsset) {
+            ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+            if (ObjectUtils.isEmpty(itemDTO.getId())) {
+                handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
+                        ApplicationConstants.ValidationCode.po_transaction_not_found_item_id);
+                return;
+            }
+            record.setItemCode(itemDTO.getCode());
+            record.setItemName(itemDTO.getName());
         }
-        record.setItemCode(itemDTO.getCode());
-        record.setItemName(itemDTO.getName());
 
         PoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
         if (ObjectUtils.isEmpty(transaction)) {
