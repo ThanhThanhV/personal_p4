@@ -35,7 +35,7 @@ public class MasterDataService {
     @Getter
     public enum ContextPath {
         TRANSACTION_TYPE("/transaction-type/list?status=1"),
-        ASSET("/erp/asset/list-by-status"),
+        ASSET("/erp/asset/info-by-status?status=1"),
         PERIOD_IS_OPEN("/erp/period/check-period-is-open");
 
         private final String path;
