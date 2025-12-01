@@ -51,7 +51,6 @@ public class PrTransactionService {
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
-    final MasterDataService masterDataService;
 
     final TransactionProcessor transactionProcessor;
 
@@ -92,7 +91,7 @@ public class PrTransactionService {
         PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
 
         // Kiem tra chan ky
-        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), headerDTO.getRequestDate(), true);
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, headerDTO.getRequestDate());
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(headerDTO.getStatus(), STATUS_NEW)) {

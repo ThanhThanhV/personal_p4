@@ -49,7 +49,6 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final PrTransactionRepo prTransactionRepo;
 
     final SupportService supportService;
-    final MasterDataService masterDataService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
 
@@ -88,7 +87,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         PrHeader entity = PrHeader.of(context, dto);
 
         // Kiem tra chan ky
-        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getRequestDate(), true);
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getRequestDate());
 
         return prHeaderRepo.save(entity);
     }
@@ -100,7 +99,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         entity.update(context, dto);
 
         // Kiem tra chan ky
-        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getRequestDate(), true);
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getRequestDate());
 
         return prHeaderRepo.save(entity);
     }
@@ -236,7 +235,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
 
         // 2. Kiem tra chan ky
-        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getRequestDate(), true);
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getRequestDate());
 
         // 3.1. Validate
         ValidateUtils.validateStatus(entity.getStatus());
@@ -355,7 +354,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
         try {
             // 2. Kiem tra chan ky
-            masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getRequestDate(), true);
+            supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getRequestDate());
 
             // 3. Update status & state
             entity.setStatus(status);

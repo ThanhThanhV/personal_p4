@@ -8,7 +8,6 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.*;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
-import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PoHeader;
@@ -56,7 +55,6 @@ public class PoHeaderService
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
-    final MasterDataService masterDataService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PoHeader> workflowService;
     final ItemPriceBankService itemPriceBankService;
@@ -170,7 +168,7 @@ public class PoHeaderService
         PoHeader entity = PoHeader.create(context, dto);
 
         // Kiem tra chan ky
-        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getOrderDate(), true);
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
 
         return poHeaderRepo.save(entity);
     }
@@ -182,7 +180,7 @@ public class PoHeaderService
         entity.update(context, dto);
 
         // Kiem tra chan ky
-        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getOrderDate(), true);
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
 
         return poHeaderRepo.save(entity);
     }
@@ -237,7 +235,7 @@ public class PoHeaderService
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
 
         // 2. Kiem tra chan ky
-        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getOrderDate(), true);
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
 
         // 3.1 Validate
         ValidateUtils.validateStatus(entity.getStatus());
@@ -363,7 +361,7 @@ public class PoHeaderService
         boolean allowUpdate = true;
         try {
             // 2. Kiem tra chan ky
-            masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getOrderDate(), true);
+            supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
 
             // 3. Update status & state
             entity.setStatus(status);

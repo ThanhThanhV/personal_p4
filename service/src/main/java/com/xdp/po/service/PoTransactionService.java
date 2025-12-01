@@ -3,10 +3,10 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
-import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
@@ -26,8 +26,6 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.po.dto.PoHeaderDTO;
-import com.xdp.po.dto.PoTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -40,7 +38,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static com.xdp.po.utils.ApplicationConstants.STATUS_NEW;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
@@ -61,7 +58,6 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     final PrHeaderService prHeaderService;
     // final PrTransactionService prTransactionService;
     final PoHeaderService poHeaderService;
-    final MasterDataService masterDataService;
 
     final TransactionProcessor transactionProcessor;
 
@@ -98,8 +94,8 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     ) {
         PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
 
-        // 2. Kiem tra chan ky
-        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), headerDTO.getOrderDate(), true);
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, headerDTO.getOrderDate());
 
         // Chi xoa duoc khi PO Header o trang thai MOI
         if (!Objects.equals(headerDTO.getStatus(), STATUS_NEW)) {

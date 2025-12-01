@@ -178,6 +178,9 @@ public class GrHeaderService
         dto.setCode(generateCode(context, dto));
         GrHeader entity = GrHeader.of(context, dto);
 
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getTransDate());
+
         // Tao du lieu cho Loai tra hang Nha cung cap
         getGrTransactionService().cloneTransactions(context, entity);
 
@@ -189,6 +192,10 @@ public class GrHeaderService
         GrHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getTransDate());
+
         return grHeaderRepo.save(entity);
     }
 
@@ -246,6 +253,9 @@ public class GrHeaderService
         if (!statusAllows.contains(entity.getStatus())) {
             throw new BusinessException(ValidationCode.not_change_record);
         }
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getTransDate());
 
         boolean checkExits = grTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id).findAny().isPresent();
         if (!checkExits) {
@@ -318,6 +328,9 @@ public class GrHeaderService
         GrHeader rootEntity = grHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, rootId));
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, rootEntity.getTransDate());
 
         rootEntity.setStatus(status);
         if (ObjectUtils.isEmpty(state)) {
