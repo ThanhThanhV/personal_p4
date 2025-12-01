@@ -29,13 +29,13 @@ public class SupportService {
     final MdServiceShare mdServiceShare;
     final MasterDataService masterDataService;
 
-    public String generateCode(RequestContext context, ApplicationConstants.EntityType entityType) {
-        return generateCode(context, entityType, null);
-    }
-
     public void checkIsOpenPeriod(RequestContext context, ApplicationConstants.MODULE_ID moduleId, Date checkDate) {
         masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.ALL.name(), checkDate, true);
         masterDataService.checkPeriodIsOpen(context, moduleId.name(), checkDate, true);
+    }
+
+    public String generateCode(RequestContext context, ApplicationConstants.EntityType entityType) {
+        return generateCode(context, entityType, null);
     }
 
     public String generateCode(
