@@ -127,7 +127,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
                 .transactionDate(extractTransactionDate(header))
                 .budgetTransactionDTOs(budgetTransactionDTOs)
                 .status(extractStatus(header))
-                .isThrow(true)
+                //.isThrow(true)
                 .build();
     }
 
