@@ -3,7 +3,8 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PoHeader;
@@ -25,8 +26,6 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.po.dto.PoHeaderDTO;
-import com.xdp.po.dto.PoTransactionDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +38,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static com.xdp.po.utils.ApplicationConstants.STATUS_NEW;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
@@ -94,15 +92,18 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             RequestContext context, Long headerId,
             TransactionRequest<PoTransactionDTO> request
     ) {
-        PoHeaderDTO poHeaderDTO = poHeaderService.getById(context, headerId);
+        PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
+
+        // Kiem tra chan ky
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, headerDTO.getOrderDate());
 
         // Chi xoa duoc khi PO Header o trang thai MOI
-        if (!Objects.equals(poHeaderDTO.getStatus(), STATUS_NEW)) {
+        if (!Objects.equals(headerDTO.getStatus(), STATUS_NEW)) {
             return InfoResponse.builder().error(false).build();
         }
 
         // Xu ly luu du lieu
-        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PO.getValue(), poHeaderDTO, request);
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PO.getValue(), headerDTO, request);
 
         InfoResponse response = InfoResponse.builder().build();
         if (ObjectUtils.isNotEmpty(infoMessages)) {
@@ -566,9 +567,11 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 : new HashMap<>();
 
         list.forEach(dto -> {
-            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
-            dto.setItemCode(itemDTO.getCode());
-            dto.setItemName(itemDTO.getName());
+            ItemDTO itemDTO = itemDTOByMap.get(dto.getItemId());
+            if (ObjectUtils.isNotEmpty(itemDTO)) {
+                dto.setItemCode(itemDTO.getCode());
+                dto.setItemName(itemDTO.getName());
+            }
 
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);

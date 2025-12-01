@@ -3,6 +3,7 @@ package com.xdp.po.service.support;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.MdServiceShare;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -25,9 +27,15 @@ public class SupportService {
     public String application;
 
     final MdServiceShare mdServiceShare;
+    final MasterDataService masterDataService;
 
     public String generateCode(RequestContext context, ApplicationConstants.EntityType entityType) {
         return generateCode(context, entityType, null);
+    }
+
+    public void checkIsOpenPeriod(RequestContext context, ApplicationConstants.MODULE_ID moduleId, Date checkDate) {
+        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.ALL.name(), checkDate, true);
+        masterDataService.checkPeriodIsOpen(context, moduleId.name(), checkDate, true);
     }
 
     public String generateCode(
