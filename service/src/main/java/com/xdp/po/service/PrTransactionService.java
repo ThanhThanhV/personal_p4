@@ -7,11 +7,13 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
+import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
@@ -49,6 +51,7 @@ public class PrTransactionService {
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
+    final MasterDataService masterDataService;
 
     final TransactionProcessor transactionProcessor;
 
@@ -86,15 +89,18 @@ public class PrTransactionService {
             RequestContext context, Long headerId,
             TransactionRequest<PrTransactionDTO> request
     ) {
-        PrHeaderDTO prHeaderDTO = prHeaderService.getById(context, headerId);
+        PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
+
+        // Kiem tra chan ky
+        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), headerDTO.getRequestDate(), true);
 
         // Chi xoa duoc khi PO Header o trang thai MOI
-        if (!Objects.equals(prHeaderDTO.getStatus(), STATUS_NEW)) {
+        if (!Objects.equals(headerDTO.getStatus(), STATUS_NEW)) {
             return InfoResponse.builder().error(false).build();
         }
 
         // Xu ly luu du lieu
-        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PR.getValue(), prHeaderDTO, request);
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PR.getValue(), headerDTO, request);
 
         InfoResponse response = InfoResponse.builder().build();
         if (ObjectUtils.isNotEmpty(infoMessages)) {

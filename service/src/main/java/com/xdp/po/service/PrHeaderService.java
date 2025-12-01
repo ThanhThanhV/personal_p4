@@ -9,6 +9,7 @@ import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.dto.search.PrTransactionSearch;
+import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PrHeader;
@@ -48,6 +49,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final PrTransactionRepo prTransactionRepo;
 
     final SupportService supportService;
+    final MasterDataService masterDataService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
 
@@ -84,6 +86,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         validate(dto);
         dto.setCode(generateCode(context, dto));
         PrHeader entity = PrHeader.of(context, dto);
+
+        // Kiem tra chan ky
+        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getRequestDate(), true);
+
         return prHeaderRepo.save(entity);
     }
 
@@ -92,6 +98,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         PrHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
+
+        // Kiem tra chan ky
+        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getRequestDate(), true);
+
         return prHeaderRepo.save(entity);
     }
 
@@ -225,10 +235,13 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         PrHeader entity = prHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
 
-        // 2. Validate
+        // 2. Kiem tra chan ky
+        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getRequestDate(), true);
+
+        // 3.1. Validate
         ValidateUtils.validateStatus(entity.getStatus());
 
-        // 3. Validate ton tai transaction khong?
+        // 3.2. Validate ton tai transaction khong?
         validateHasTransaction(context, id);
 
         // 4. Lay ten entityName
@@ -341,7 +354,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, rootId));
 
         try {
-            // 2. Update status & state
+            // 2. Kiem tra chan ky
+            masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getRequestDate(), true);
+
+            // 3. Update status & state
             entity.setStatus(status);
             if (!ObjectUtils.isEmpty(state)) {
                 entity.setState(state);
@@ -349,7 +365,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
             prHeaderRepo.save(entity);
 
-            // 3. Success → FM Handler
+            // 4. Success → FM Handler
             getFmHandlerRegistry().changeStatusData(
                     context,
                     ApplicationConstants.BusinessType.PR.getValue(),

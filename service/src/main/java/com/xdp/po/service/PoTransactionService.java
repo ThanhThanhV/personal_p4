@@ -6,6 +6,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
+import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
@@ -60,6 +61,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     final PrHeaderService prHeaderService;
     // final PrTransactionService prTransactionService;
     final PoHeaderService poHeaderService;
+    final MasterDataService masterDataService;
 
     final TransactionProcessor transactionProcessor;
 
@@ -94,15 +96,18 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             RequestContext context, Long headerId,
             TransactionRequest<PoTransactionDTO> request
     ) {
-        PoHeaderDTO poHeaderDTO = poHeaderService.getById(context, headerId);
+        PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
+
+        // 2. Kiem tra chan ky
+        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), headerDTO.getOrderDate(), true);
 
         // Chi xoa duoc khi PO Header o trang thai MOI
-        if (!Objects.equals(poHeaderDTO.getStatus(), STATUS_NEW)) {
+        if (!Objects.equals(headerDTO.getStatus(), STATUS_NEW)) {
             return InfoResponse.builder().error(false).build();
         }
 
         // Xu ly luu du lieu
-        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PO.getValue(), poHeaderDTO, request);
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PO.getValue(), headerDTO, request);
 
         InfoResponse response = InfoResponse.builder().build();
         if (ObjectUtils.isNotEmpty(infoMessages)) {

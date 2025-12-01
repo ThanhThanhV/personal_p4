@@ -8,11 +8,11 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.*;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
+import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
-import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
@@ -56,6 +56,7 @@ public class PoHeaderService
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
+    final MasterDataService masterDataService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PoHeader> workflowService;
     final ItemPriceBankService itemPriceBankService;
@@ -167,6 +168,10 @@ public class PoHeaderService
         validate(dto);
         dto.setCode(generateCode(context, dto));
         PoHeader entity = PoHeader.create(context, dto);
+
+        // Kiem tra chan ky
+        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getOrderDate(), true);
+
         return poHeaderRepo.save(entity);
     }
 
@@ -175,6 +180,10 @@ public class PoHeaderService
         PoHeader entity = findById(context, id);
         validate(dto, entity);
         entity.update(context, dto);
+
+        // Kiem tra chan ky
+        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getOrderDate(), true);
+
         return poHeaderRepo.save(entity);
     }
 
@@ -227,10 +236,13 @@ public class PoHeaderService
         PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
 
-        // 2. Validate
+        // 2. Kiem tra chan ky
+        masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getOrderDate(), true);
+
+        // 3.1 Validate
         ValidateUtils.validateStatus(entity.getStatus());
 
-        // 3. Validate ton tai transaction khong?
+        // 3.2. Validate ton tai transaction khong?
         validateHasTransaction(context, id);
 
         // 4. Lay ten entityName
@@ -350,7 +362,10 @@ public class PoHeaderService
         Integer prevStatus = entity.getStatus();
         boolean allowUpdate = true;
         try {
-            // 2. Update status & state
+            // 2. Kiem tra chan ky
+            masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.PO.name(), entity.getOrderDate(), true);
+
+            // 3. Update status & state
             entity.setStatus(status);
             if (!ObjectUtils.isEmpty(state)) {
                 entity.setState(state);
