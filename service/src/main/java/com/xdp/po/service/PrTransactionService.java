@@ -344,9 +344,11 @@ public class PrTransactionService {
                 : new HashMap<>();
 
         list.forEach(dto -> {
-            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
-            dto.setItemCode(itemDTO.getCode());
-            dto.setItemName(itemDTO.getName());
+            ItemDTO itemDTO = itemDTOByMap.get(dto.getItemId());
+            if (ObjectUtils.isNotEmpty(itemDTO)) {
+                dto.setItemCode(itemDTO.getCode());
+                dto.setItemName(itemDTO.getName());
+            }
 
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
