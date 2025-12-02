@@ -252,6 +252,9 @@ public class PoHeaderService
         log.info("---> startRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
 
+        // Xu ly luu du lieu so luong tham chieu
+        handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+
         FMResponse fmResponse;
 
         try {
@@ -275,9 +278,6 @@ public class PoHeaderService
                         entity.getName(),
                         context.getLocale()
                 );
-
-                // Xu ly luu du lieu so luong tham chieu
-                handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
 
                 result.setStatus(processStatus);
                 poHeaderRepo.save(result);
@@ -444,9 +444,9 @@ public class PoHeaderService
         if (ObjectUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_type);
         }
-        /*if (ObjectUtils.isEmpty(dto.getTransCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_trans_code);
-        }*/
+        if (ObjectUtils.isEmpty(dto.getTransType())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_trans_type);
+        }
         if (ObjectUtils.isEmpty(dto.getCurrency())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_currency);
         }

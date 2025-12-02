@@ -60,9 +60,15 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
                         ApplicationConstants.ValidationCode.pr_transaction_not_found_item_id);
                 return;
             }
-            record.setItemCode(itemDTO.getCode());
-            record.setItemName(itemDTO.getName());
-            record.setUnitBase(itemDTO.getUnit());
+            if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
+                record.setItemCode(itemDTO.getCode());
+            }
+            if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
+                record.setItemName(itemDTO.getName());
+            }
+            if (ObjectUtils.isNotEmpty(itemDTO.getUnit())) {
+                record.setUnitBase(itemDTO.getUnit());
+            }
         }
 
         PrTransactionDTO transaction = refResponse.getTransactionDTOMap().get(record.getId());

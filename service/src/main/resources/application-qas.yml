@@ -153,8 +153,9 @@ nspace:
         137: APPROVED
 
   publish-handler:
-    inventory:
-      topic-sync: 'scm-inv-service-sync'
+    topic-sync:
+      inventory:
+        gr: 'scm-inv-service-sync-gr'
 
   error:
     prefix: SCM-PO

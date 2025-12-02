@@ -409,6 +409,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         if (ObjectUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_type);
         }
+        if (ObjectUtils.isEmpty(dto.getTransType())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_type);
+        }
         if (ObjectUtils.isEmpty(dto.getCurrency())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_currency);
         }

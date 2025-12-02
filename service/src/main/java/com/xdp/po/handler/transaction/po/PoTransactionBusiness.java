@@ -89,8 +89,12 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
                         ApplicationConstants.ValidationCode.po_transaction_not_found_item_id);
                 return;
             }
-            record.setItemCode(itemDTO.getCode());
-            record.setItemName(itemDTO.getName());
+            if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
+                record.setItemCode(itemDTO.getCode());
+            }
+            if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
+                record.setItemName(itemDTO.getName());
+            }
         }
 
         PoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
