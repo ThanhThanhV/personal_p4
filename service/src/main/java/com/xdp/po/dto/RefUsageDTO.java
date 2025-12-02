@@ -38,6 +38,8 @@ public class RefUsageDTO extends XDPBaseDTO {
 
     Double quantity;
 
+    Double remainQuantity;
+
     // Don vi hien tai
     String unit;
 
