@@ -6,10 +6,14 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
+import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.integration.InventoryProcess;
 import com.xdp.po.model.GrHeader;
+import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
@@ -18,15 +22,13 @@ import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.dto.GrHeaderDTO;
-import com.xdp.po.dto.GrTransactionDTO;
-import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.utils.StringUtils;
+import com.xdp.po.utils.ValidateUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -34,7 +36,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -242,51 +243,60 @@ public class GrHeaderService
 
     @Transactional
     public GrHeader startRequest(RequestContext context, Long id) {
-        GrHeader entity = grHeaderRepo
-                .findByCompanyIdAndId(context.getCompanyId(), id)
+        // 1. Lay entity
+        GrHeader entity = grHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, id));
 
-        Set<Integer> statusAllows = Set.of(
-                STATUS_NEW,
-                STATUS_RE_OPEN
-        );
-        if (!statusAllows.contains(entity.getStatus())) {
-            throw new BusinessException(ValidationCode.not_change_record);
-        }
-
-        // Kiem tra chan ky
+        // 2. Kiem tra chan ky
         supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getTransDate());
 
-        boolean checkExits = grTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id).findAny().isPresent();
-        if (!checkExits) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_blank_transaction);
-        }
+        // 3. Validate
+        ValidateUtils.validateStatus(entity.getStatus());
+        validateHasTransaction(context, id);
 
-        String entityName = Pattern
-                .compile("(?=\\p{Upper})")
-                .splitAsStream(GrHeader.class.getSimpleName())
-                .map(String::toLowerCase)
-                .collect(Collectors.joining("_"));
-
+        // 4. Kiem tra cau hinh quy trinh
+        String entityName = StringUtils.toEntityName(PoHeader.class);
         WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
-        log.info("---> GrnHeaderService.sendRequest() ---> workflowCode: {}, entityName: {}",
-                workflowConfig.getWorkflowCode(), entityName);
+        log.info("---> GrHeaderService.startRequest() ---> workflowCode: {}, entityName: {}", workflowConfig.getWorkflowCode(), entityName);
 
-        // Xu ly luu du lieu (Khong phai la loai tra hang)
-        if (!Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType()) && ObjectUtils.isEmpty(entity.getRefCode())) {
-            handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+        try {
+            // 5.1 Gui phe duyet workflow
+            GrHeader result = workflowService.startRequest(
+                    entity,
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    entityName,
+                    null,
+                    workflowConfig.getWorkflowCode(),
+                    entity.getName(),
+                    context.getLocale()
+            );
+
+            try {
+                // 5.2 SAVE ref usage
+                // Xu ly luu du lieu (Khong phai la loai tra hang)
+                if (!Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType()) && ObjectUtils.isEmpty(entity.getRefCode())) {
+                    handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+                }
+            } catch (Exception ex) {
+                log.error("---> GrHeaderService.sendRequest() ---> inner FAILED ---> Rollback RefUsage");
+
+                // --- Rollback Workflow
+                workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
+
+                throw ex;
+            }
+
+            // 6. Update status
+            result.setStatus(ApplicationConstants.STATUS_PENDING);
+            grHeaderRepo.save(result);
+        } catch (Exception e) {
+            log.error("---> GrHeaderService.startRequest() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException(e.getMessage());
         }
 
-        GrHeader result = workflowService.startRequest(
-                entity, context.getCompanyId(), context.getRequester(), entityName, null,
-                workflowConfig.getWorkflowCode(), entity.getCode(), context.getLocale()
-        );
-
-        result.setStatus(STATUS_PENDING);
-        grHeaderRepo.save(result);
-
-        return result;
+        return entity;
     }
 
     @Transactional
@@ -419,6 +429,17 @@ public class GrHeaderService
 
     public String generateCode(RequestContext context, GrHeaderDTO dto) {
         return supportService.generateCode(context, EntityType.gr_header, Map.of(GenCodeType.TRANSTYPE.getValue(), dto.getTransType()));
+    }
+
+    private void validateHasTransaction(RequestContext context, Long headerId) {
+        boolean exists = grTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
+                .findAny()
+                .isPresent();
+
+        if (!exists) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_blank_transaction);
+        }
     }
 
     @Override

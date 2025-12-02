@@ -248,7 +248,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         // 5. Workflow config
         WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
-        log.info("---> startRequest() ---> workflowCode: {}, entityName: {}",
+        log.info("---> PrHeaderService.startRequest() ---> workflowCode: {}, entityName: {}",
                 workflowConfig.getWorkflowCode(), entityName);
 
         FMResponse fmResponse;
@@ -407,6 +407,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_org_id);
         }
         if (ObjectUtils.isEmpty(dto.getType())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_type);
+        }
+        if (ObjectUtils.isEmpty(dto.getTransType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_type);
         }
         if (ObjectUtils.isEmpty(dto.getCurrency())) {

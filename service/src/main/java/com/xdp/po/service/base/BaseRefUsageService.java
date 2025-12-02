@@ -10,6 +10,7 @@ import com.xdp.po.dto.request.RefUsageRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -26,6 +27,7 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
         CANCEL
     }
 
+    @Transactional
     public Map<Long, List<InfoMessageDTO>> handleRefUsage(
             RequestContext context,
             String targetCode,

@@ -53,7 +53,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site) || Tai san se khong can nha may
     Long siteId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)

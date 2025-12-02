@@ -74,8 +74,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    @Column(nullable = false)
+    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site) || Tai san se khong can nha may
     Long siteId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)

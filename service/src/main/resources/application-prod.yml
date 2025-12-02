@@ -119,8 +119,23 @@ cache:
   expireAfter: write
 
 nspace:
+  business:
+    PR:
+      actions:
+        137: SEND
+    PO:
+      actions:
+        137: APPROVED
+    GR:
+      actions:
+        137: APPROVED
+
+  publish-handler:
+    topic-sync:
+      inventory:
+        gr: 'scm-inv-service-sync-gr'
   error:
-    prefix: SCM
+    prefix: SCM-PO
   zip-expiry:
     max-download-size: 104857600
     path-delete: zipExpire
@@ -206,6 +221,13 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       URL: ${ROUTE_CONTEXT}/v2/bpc
+      cache:
+        expires: 5
+        expiresAfter: write
+    fm-service:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/fm
       cache:
         expires: 5
         expiresAfter: write
