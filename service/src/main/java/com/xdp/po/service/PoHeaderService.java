@@ -237,61 +237,70 @@ public class PoHeaderService
         // 2. Kiem tra chan ky
         supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
 
-        // 3.1 Validate
+        // 3. Validate
         ValidateUtils.validateStatus(entity.getStatus());
-
-        // 3.2. Validate ton tai transaction khong?
         validateHasTransaction(context, id);
 
-        // 4. Lay ten entityName
+        // 4. Kiem tra cau hinh quy trinh
         String entityName = StringUtils.toEntityName(PoHeader.class);
-
-        // 5. Workflow config
         WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
-        log.info("---> startRequest() ---> workflowCode: {}, entityName: {}",
-                workflowConfig.getWorkflowCode(), entityName);
-
-        // Xu ly luu du lieu so luong tham chieu
-        handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
-
-        FMResponse fmResponse;
+        log.info("---> PoHeaderService.startRequest() ---> workflowCode: {}, entityName: {}", workflowConfig.getWorkflowCode(), entityName);
 
         try {
-            // ---- 1) Goi createData() truoc
-            fmResponse = getFmHandlerRegistry().createData(
-                    context,
-                    ApplicationConstants.BusinessType.PO.getValue(),
-                    id,
-                    processStatus
+            // 5.1 Gui phe duyet workflow
+            PoHeader result = workflowService.startRequest(
+                    entity,
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    entityName,
+                    null,
+                    workflowConfig.getWorkflowCode(),
+                    entity.getName(),
+                    context.getLocale()
             );
 
-            // ---- 2) Neu createData OK -> goi startRequest(), handleRefUsage()
+            FMResponse fmResponse;
+
             try {
-                PoHeader result = workflowService.startRequest(
-                        entity,
-                        context.getCompanyId(),
-                        context.getRequester(),
-                        entityName,
-                        null,
-                        workflowConfig.getWorkflowCode(),
-                        entity.getName(),
-                        context.getLocale()
+                // 5.2 SAVE ref usage
+                handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+
+                // 5.3 Goi FM createData
+                fmResponse = getFmHandlerRegistry().createData(
+                        context,
+                        ApplicationConstants.BusinessType.PO.getValue(),
+                        id,
+                        processStatus
                 );
 
-                result.setStatus(processStatus);
-                poHeaderRepo.save(result);
+            } catch (Exception ex) {
+                log.error("---> PoHeaderService.sendRequest() ---> inner FAILED ---> rollback FM + RefUsage");
 
-            } catch (Exception workflowEx) {
-                // ---- 3) Neu startRequest() hoac handleRefUsage() bi loi -> rollback createData
-                log.error("---> startRequest() ---> FAILED ---> rollback createData via deleteData()");
+                // --- Rollback FM
                 try {
                     getFmHandlerRegistry().deleteData(context, ApplicationConstants.BusinessType.PO.getValue(), id);
-                } catch (Exception deleteEx) {
-                    log.error("---> deleteData() ---> FAILED: {}", deleteEx.getMessage(), deleteEx);
+                } catch (Exception fmEx) {
+                    log.error("---> Rollback FM: deleteData() FAILED: {}", fmEx.getMessage(), fmEx);
                 }
-                throw workflowEx;
+
+                // --- Rollback RefUsage
+                try {
+                    handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.CANCEL, false);
+                } catch (Exception cancelRefEx) {
+                    log.error("---> Rollback handleRefUsage: handleRefUsage() CANCEL: {}", cancelRefEx.getMessage(), cancelRefEx);
+                }
+
+                // --- Rollback Workflow
+                workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
+
+                throw ex;
             }
+
+            // 6. Update status
+            result.setStatus(processStatus);
+            poHeaderRepo.save(result);
+
             return fmResponse;
         } catch (Exception e) {
             log.error("---> PoHeaderService.startRequest() ---> Error: {}", e.getMessage(), e);
