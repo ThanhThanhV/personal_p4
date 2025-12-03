@@ -8,7 +8,6 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
-import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PrHeader;
@@ -170,8 +169,18 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     }
 
     @Transactional(readOnly = true)
-    public Page<PrHeaderDTO> searchBy(RequestContext context, PrTransactionSearch search, Pageable pageable) {
-        Page<PrHeaderDTO> page = prHeaderRepo.search(context.getCompanyId(), search.isRemainingStock(), pageable);
+    public Page<PrHeaderDTO> searchBy(RequestContext context, PrHeaderSearch search, Pageable pageable) {
+        Page<PrHeaderDTO> page = prHeaderRepo.search(
+                context.getCompanyId(),
+                search.getKeyword(),
+                search.getTypes(),
+                search.getFromRequestDate(),
+                search.getToRequestDate(),
+                search.getFromPromiseDate(),
+                search.getToPromiseDate(),
+                search.isRemainingStock(),
+                pageable
+        );
 
         if (page.isEmpty()) {
             return Page.empty(pageable);

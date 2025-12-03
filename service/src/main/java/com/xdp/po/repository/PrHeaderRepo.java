@@ -159,7 +159,19 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         GROUP BY ru.sourceTransId
                     ) prUsageSum ON prUsageSum.sid = prt.id
                     WHERE prh.companyId = :cid
+                      AND (
+                        LOWER(
+                            CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
+                      )
+                      AND ('#' IN :types OR prh.type IN :types)
+                      AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
+                      AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+                      AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
+                      AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
                       AND prh.status = 1
+                      AND (prh.requestStatus IS NULL OR prh.requestStatus = 'open')
                       AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
                     ORDER BY prh.createDate DESC
                     """,
@@ -174,12 +186,30 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                             GROUP BY ru.sourceTransId
                         ) prUsageSum ON prUsageSum.sid = prt.id
                         WHERE prh.companyId = :cid
+                          AND (
+                            LOWER(
+                                CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
+                                LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                          AND ('#' IN :types OR prh.type IN :types)
+                          AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
+                          AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+                          AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
+                          AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
                           AND prh.status = 1
+                          AND (prh.requestStatus IS NULL OR prh.requestStatus = 'open')
                           AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
                     """
     )
     Page<PrHeaderDTO> search(
             @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("fromRequestDate") Date fromRequestDate,
+            @Param("toRequestDate") Date toRequestDate,
+            @Param("fromPromiseDate") Date fromPromiseDate,
+            @Param("toPromiseDate") Date toPromiseDate,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
