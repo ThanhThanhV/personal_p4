@@ -247,32 +247,34 @@ public class PoHeaderService
 
         log.info("---> PoHeaderService.startRequest() ---> workflowCode: {}, entityName: {}", workflowConfig.getWorkflowCode(), entityName);
 
+        FMResponse fmResponse;
         try {
-            // 5.1 Gui phe duyet workflow
-            PoHeader result = workflowService.startRequest(
-                    entity,
-                    context.getCompanyId(),
-                    context.getRequester(),
-                    entityName,
-                    null,
-                    workflowConfig.getWorkflowCode(),
-                    entity.getName(),
-                    context.getLocale()
+            // 5.1 SAVE ref usage
+            handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+
+            // 5.2 Goi FM createData
+            fmResponse = getFmHandlerRegistry().createData(
+                    context,
+                    ApplicationConstants.BusinessType.PO.getValue(),
+                    id,
+                    processStatus
             );
-
-            FMResponse fmResponse;
-
             try {
-                // 5.2 SAVE ref usage
-                handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
-
-                // 5.3 Goi FM createData
-                fmResponse = getFmHandlerRegistry().createData(
-                        context,
-                        ApplicationConstants.BusinessType.PO.getValue(),
-                        id,
-                        processStatus
+                // 5.3 Gui phe duyet workflow
+                PoHeader result = workflowService.startRequest(
+                        entity,
+                        context.getCompanyId(),
+                        context.getRequester(),
+                        entityName,
+                        null,
+                        workflowConfig.getWorkflowCode(),
+                        entity.getName(),
+                        context.getLocale()
                 );
+
+                // 6. Update status
+                result.setStatus(processStatus);
+                poHeaderRepo.save(result);
 
             } catch (Exception ex) {
                 log.error("---> PoHeaderService.sendRequest() ---> inner FAILED ---> rollback FM + RefUsage");
@@ -292,14 +294,10 @@ public class PoHeaderService
                 }
 
                 // --- Rollback Workflow
-                workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
+                // workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
 
                 throw ex;
             }
-
-            // 6. Update status
-            result.setStatus(processStatus);
-            poHeaderRepo.save(result);
 
             return fmResponse;
         } catch (Exception e) {
