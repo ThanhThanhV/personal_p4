@@ -315,7 +315,7 @@ public class GrHeaderService
 
         // Xu ly huy du lieu
         if (!Objects.equals(BusinessType.GI_RET.getValue(), rootEntity.getTransType()) && ObjectUtils.isEmpty(rootEntity.getRefCode())) {
-            handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
+            // handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
         }
 
         GrHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
