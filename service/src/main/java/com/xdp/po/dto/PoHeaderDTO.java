@@ -40,6 +40,9 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Nha cung cap (Lay tu MD Category Nha cung cap)
     String supplier;
 
+    // So hop dong
+    String contractNo;
+
     String address;
 
     // To chuc mua hang (Lay tu PurOrg)
@@ -136,7 +139,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     public PoHeaderDTO(
             Long id, String code, String name, String type, String transCode, String transType,
-            String supplier, String address, Long purOrgId, Long purGroupId,
+            String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
             String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
             Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, String paymentTerm,
             String deliveryTerms, BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
@@ -150,6 +153,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.transCode = transCode;
         this.transType = transType;
         this.supplier = supplier;
+        this.contractNo = contractNo;
         this.address = address;
         this.purOrgId = purOrgId;
         this.purGroupId = purGroupId;
@@ -178,7 +182,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     public PoHeaderDTO(
             Long id, String code, String name, String type, String transCode, String transType,
-            String supplier, String address, Long purOrgId, Long purGroupId,
+            String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
             String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
             Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, String paymentTerm,
             String deliveryTerms, BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
@@ -192,6 +196,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.transCode = transCode;
         this.transType = transType;
         this.supplier = supplier;
+        this.contractNo = contractNo;
         this.address = address;
         this.purOrgId = purOrgId;
         this.purGroupId = purGroupId;

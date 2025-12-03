@@ -38,6 +38,9 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Nha cung cap (Lay tu MD Category Nha cung cap)
     String supplier;
 
+    // So hop dong
+    String contractNo;
+
     String address;
 
     // To chuc mua hang (Lay tu PurOrg)

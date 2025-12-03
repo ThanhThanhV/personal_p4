@@ -53,6 +53,9 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     String name;
 
+    // So hop dong
+    String contractNo;
+
     @Column(length = 30)
     String refCode;
 
@@ -149,6 +152,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .name(dto.getName())
+                .contractNo(dto.getContractNo())
                 .refCode(dto.getRefCode())
                 .refType(dto.getRefType())
                 .transCode(dto.getTransCode())
@@ -189,6 +193,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
         this.code = dto.getCode();
         this.name = dto.getName();
+        this.contractNo = dto.getContractNo();
         this.refCode = dto.getRefCode();
         this.refType = dto.getRefType();
         this.transCode = dto.getTransCode();
