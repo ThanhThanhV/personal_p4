@@ -13,7 +13,6 @@ import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.integration.InventoryProcess;
 import com.xdp.po.model.GrHeader;
-import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
@@ -255,7 +254,7 @@ public class GrHeaderService
         validateHasTransaction(context, id);
 
         // 4. Kiem tra cau hinh quy trinh
-        String entityName = StringUtils.toEntityName(PoHeader.class);
+        String entityName = StringUtils.toEntityName(GrHeader.class);
         WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
         log.info("---> GrHeaderService.startRequest() ---> workflowCode: {}, entityName: {}", workflowConfig.getWorkflowCode(), entityName);
