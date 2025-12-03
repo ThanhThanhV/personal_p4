@@ -586,12 +586,26 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeaderId(RequestContext context, Long grHeaderId) {
-        return grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        List<GrTransactionDTO> list = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        if (ObjectUtils.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+
+        processBindData(context, list, false);
+
+        return list;
     }
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeaderCode(RequestContext context, String poHeaderCode) {
-        return grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        List<GrTransactionDTO> list = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        if (ObjectUtils.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+
+        processBindData(context, list, false);
+
+        return list;
     }
 
     public void processTotalAmount(List<GrTransaction> transactions, GrHeader header) {
