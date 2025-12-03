@@ -277,7 +277,7 @@ public class GrHeaderService
                 // 5.2 SAVE ref usage
                 // Xu ly luu du lieu (Khong phai la loai tra hang)
                 if (!Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType()) && ObjectUtils.isEmpty(entity.getRefCode())) {
-                    handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+                    // handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
                 }
             } catch (Exception ex) {
                 log.error("---> GrHeaderService.sendRequest() ---> inner FAILED ---> Rollback RefUsage");
@@ -315,7 +315,7 @@ public class GrHeaderService
 
         // Xu ly huy du lieu
         if (!Objects.equals(BusinessType.GI_RET.getValue(), rootEntity.getTransType()) && ObjectUtils.isEmpty(rootEntity.getRefCode())) {
-            handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
+            // handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
         }
 
         GrHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
@@ -350,7 +350,7 @@ public class GrHeaderService
         boolean allowType = Set.of(BusinessType.GR_PO.getValue(), BusinessType.GI_RET.getValue()).contains(rootEntity.getTransType());
         if (status.equals(ApplicationConstants.STATUS_APPROVED) && allowType) {
             log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}", rootEntity.getCode(), rootEntity.getTransType());
-            syncInventory(context, rootEntity.getId());
+            // syncInventory(context, rootEntity.getId());
         }
 
         grHeaderRepo.save(rootEntity);
