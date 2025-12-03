@@ -30,6 +30,9 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     String supplier;
 
+    // So hop dong
+    String contractNo;
+
     String refCode;
 
     String refType;
