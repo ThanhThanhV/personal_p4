@@ -350,7 +350,7 @@ public class GrHeaderService
         boolean allowType = Set.of(BusinessType.GR_PO.getValue(), BusinessType.GI_RET.getValue()).contains(rootEntity.getTransType());
         if (status.equals(ApplicationConstants.STATUS_APPROVED) && allowType) {
             log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}", rootEntity.getCode(), rootEntity.getTransType());
-            syncInventory(context, rootEntity.getId());
+            // syncInventory(context, rootEntity.getId());
         }
 
         grHeaderRepo.save(rootEntity);
