@@ -87,8 +87,9 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     // Co Trans Type
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
-                            Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, String unit, String unitBase,
-                            Double unitCost, Double quantity, BigDecimal totalAmount, BigDecimal baseAmount, String description,
+                            Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
+                            String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
+                            BigDecimal baseAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -102,6 +103,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
+        this.orgId = orgId;
         this.unit = unit;
         this.unitBase = unitBase;
         this.unitCost = unitCost;
