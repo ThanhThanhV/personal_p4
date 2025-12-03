@@ -4,9 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.dto.AmountTransactionDTO;
 import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -77,8 +77,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site) || Tai san se khong can nha may
     Long siteId;
 
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    @Column(nullable = false)
+    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse) || Tai san se khong can kho
     Long warehouseId;
 
     // OrgId lay ngam theo du lieu cua thang PR_Header

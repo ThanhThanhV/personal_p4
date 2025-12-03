@@ -53,6 +53,10 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     String name;
 
+    // So hop dong
+    @Column(length = 30)
+    String contractNo;
+
     @Column(length = 30)
     String refCode;
 
@@ -144,11 +148,12 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     public static GrHeader of(RequestContext context, GrHeaderDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         String transType = Optional.ofNullable(dto.getTransType()).map(String::toUpperCase).orElse("UNKNOWN");
-        String transaction = transType.contains("-")? transType.split("-")[0]: transType;
+        String transaction = transType.contains("-") ? transType.split("-")[0] : transType;
         return GrHeader.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .name(dto.getName())
+                .contractNo(dto.getContractNo())
                 .refCode(dto.getRefCode())
                 .refType(dto.getRefType())
                 .transCode(dto.getTransCode())
@@ -189,6 +194,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
         this.code = dto.getCode();
         this.name = dto.getName();
+        this.contractNo = dto.getContractNo();
         this.refCode = dto.getRefCode();
         this.refType = dto.getRefType();
         this.transCode = dto.getTransCode();

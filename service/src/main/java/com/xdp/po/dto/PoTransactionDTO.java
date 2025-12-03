@@ -56,7 +56,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site) || Tai san se khong can nha may
     Long siteId;
 
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse) || Tai san se khong can kho
     Long warehouseId;
 
     // OrgId lay ngam theo du lieu cua thang PR_Header

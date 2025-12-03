@@ -50,6 +50,9 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     String referNo;
 
+    // So hop dong
+    String contractNo;
+
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -128,7 +131,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     public PrHeaderDTO(Long id, String code, String name, String type, String transCode, String transType,
                        String currency, Double exchangeRate, Double exchangeType, String referType, String referNo,
-                       Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount, Date requestDate,
+                       String contractNo, Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount, Date requestDate,
                        String requester, Long orgId, Long empId, Date promiseDate, Date dueDate, Date closeDate,
                        String paymentTerm, Double paymentTermDay,
                        String responsibleId, Long processInstanceId, String state,
@@ -145,6 +148,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.exchangeType = exchangeType;
         this.referType = referType;
         this.referNo = referNo;
+        this.contractNo = contractNo;
         this.exchangeEffectDate = exchangeEffectDate;
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;
@@ -165,7 +169,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     // Lay mo ta
     public PrHeaderDTO(Long id, String code, String name, String type, String transCode, String transType,
-                       String currency, Double exchangeRate, Double exchangeType, String referType, String referNo,
+                       String currency, Double exchangeRate, Double exchangeType, String referType, String referNo, String contractNo,
                        Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount, Date requestDate, String requester,
                        Long orgId, Long empId, Date promiseDate, Date dueDate, Date closeDate, String paymentTerm, Double paymentTermDay,
                        Map<String, Object> description, String responsibleId, Long processInstanceId, String state,
@@ -182,6 +186,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.exchangeType = exchangeType;
         this.referType = referType;
         this.referNo = referNo;
+        this.contractNo = contractNo;
         this.exchangeEffectDate = exchangeEffectDate;
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;

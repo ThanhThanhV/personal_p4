@@ -63,6 +63,10 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(nullable = false)
     String supplier;
 
+    // So hop dong
+    @Column(length = 30)
+    String contractNo;
+
     String address;
 
     // To chuc mua hang (Lay tu PurOrg)
@@ -178,6 +182,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .transCode(dto.getTransCode())
                 .transType(dto.getTransType())
                 .supplier(dto.getSupplier())
+                .contractNo(dto.getContractNo())
                 .address(dto.getAddress())
                 .purOrgId(dto.getPurOrgId())
                 .purGroupId(dto.getPurGroupId())
@@ -216,6 +221,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setTransCode(dto.getTransCode());
         this.setTransType(dto.getTransType());
         this.setSupplier(dto.getSupplier());
+        this.setContractNo(dto.getContractNo());
         this.setAddress(dto.getAddress());
         this.setPurOrgId(dto.getPurOrgId());
         this.setPurGroupId(dto.getPurGroupId());

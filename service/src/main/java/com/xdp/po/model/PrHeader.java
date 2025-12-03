@@ -74,6 +74,10 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // @Column(nullable = false)
     String referNo;
 
+    // So hop dong
+    @Column(length = 30)
+    String contractNo;
+
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -149,6 +153,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .requestDate(dto.getRequestDate())
                 .referType(dto.getReferType())
                 .referNo(dto.getReferNo())
+                .contractNo(dto.getContractNo())
                 .exchangeType(dto.getExchangeType())
                 .requester(dto.getRequester())
                 .orgId(dto.getOrgId())
@@ -189,6 +194,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         // this.setBaseAmount(dto.getBaseAmount());
         this.setRequestDate(dto.getRequestDate());
         this.setReferNo(dto.getReferNo());
+        this.setContractNo(dto.getContractNo());
         this.setExchangeType(dto.getExchangeType());
         this.setReferType(dto.getReferType());
         this.setRequester(dto.getRequester());
