@@ -75,6 +75,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     String referNo;
 
     // So hop dong
+    @Column(length = 30)
     String contractNo;
 
     @Temporal(TemporalType.TIMESTAMP)

@@ -64,6 +64,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String supplier;
 
     // So hop dong
+    @Column(length = 30)
     String contractNo;
 
     String address;
