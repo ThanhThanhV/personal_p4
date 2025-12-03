@@ -6,7 +6,6 @@ import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
-import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.service.PrHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
@@ -151,7 +150,7 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
     public ResponseEntity<?> searchBy(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody PrTransactionSearch search,
+            @Parameter(description = "Payload Search") @RequestBody PrHeaderSearch search,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
