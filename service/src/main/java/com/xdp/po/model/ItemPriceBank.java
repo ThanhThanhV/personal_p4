@@ -21,8 +21,8 @@ import java.util.Date;
 @EqualsAndHashCode(callSuper = false)
 @Table(
         indexes = {
-                @Index(name = "price_bank_item_unq", columnList = "companyId, itemId, supplierId", unique = true),
-                @Index(name = "price_bank_item_idx", columnList = "companyId, supplierId")
+                @Index(name = "price_bank_item_unq", columnList = "companyId, itemId, supplier", unique = true),
+                @Index(name = "price_bank_item_idx", columnList = "companyId, supplier")
         }
 )
 public class ItemPriceBank extends BaseEntity<Long> {
