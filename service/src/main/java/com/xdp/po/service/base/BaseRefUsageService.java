@@ -2,11 +2,11 @@ package com.xdp.po.service.base;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.po.dto.request.RefUsageRequest;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.po.dto.request.RefUsageRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,12 +30,14 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
     @Transactional
     public Map<Long, List<InfoMessageDTO>> handleRefUsage(
             RequestContext context,
+            String transType,
             String targetCode,
             Long targetId,
             ActionType actionType,
             boolean showError
     ) {
         RefUsageRequest<SRC, TAR> request = new RefUsageRequest<>();
+        request.setType(transType);
         request.setSourceType(getSourceType());
         request.setTargetType(getTargetType());
         request.setTargetCode(targetCode);

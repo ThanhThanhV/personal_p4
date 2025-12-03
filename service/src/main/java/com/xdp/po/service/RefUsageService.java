@@ -133,26 +133,45 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 continue;
             }
 
-            ItemDTO itemDTO = itemDTOByMap.get(target.getItemId());
-            if (ObjectUtils.isEmpty(itemDTO)) {
-                handleInfoMessages(showError, infoMessages, checkId, "item", ValidationCode.ref_usage_validate_not_found_item);
-                continue;
-            }
 
             if (ObjectUtils.isEmpty(target.getRefHeaderCode())) {
                 handleInfoMessages(showError, infoMessages, checkId, "targetCode", ValidationCode.ref_usage_validate_not_blank_target_code);
                 continue;
             }
 
-            // Quy doi don vi co so
-            Map<String, Double> exchange = UnitConverter.convertAll(itemDTO, target.getUnit(), target.getQuantity());
-            if (ObjectUtils.isEmpty(exchange)) {
-                handleInfoMessages(showError, infoMessages, checkId, "itemExchange", ValidationCode.ref_usage_validate_not_found_item_exchange);
-                continue;
+            // Kiem tra la loai tai san hay hang hoa
+            boolean isAsset = Optional.ofNullable(request.getType())
+                    .map(t -> t.equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue()))
+                    .orElse(false);
+
+            String baseUnit = null;
+            Double baseQty = 0.0;
+            Double usedSourceUnit = 0.0;
+
+            // Xu ly khi la loai hang hoa
+            if (!isAsset) {
+                ItemDTO itemDTO = itemDTOByMap.get(target.getItemId());
+                if (ObjectUtils.isEmpty(itemDTO)) {
+                    handleInfoMessages(showError, infoMessages, checkId, "item", ValidationCode.ref_usage_validate_not_found_item);
+                    continue;
+                }
+                // Quy doi don vi co so
+                Map<String, Double> exchange = UnitConverter.convertAll(itemDTO, target.getUnit(), target.getQuantity());
+                if (ObjectUtils.isEmpty(exchange)) {
+                    handleInfoMessages(showError, infoMessages, checkId, "itemExchange", ValidationCode.ref_usage_validate_not_found_item_exchange);
+                    continue;
+                }
+
+                baseUnit = itemDTO.getUnit();
+                baseQty = exchange.get(itemDTO.getUnit());
+                usedSourceUnit = exchange.get(source.getUnit());
             }
-            String baseUnit = itemDTO.getUnit();
-            double baseQty = exchange.get(itemDTO.getUnit());
-            double usedSourceUnit = exchange.get(source.getUnit());
+            // Xu ly khi la loai tai san
+            else {
+                baseUnit = source.getUnit();
+                baseQty = target.getQuantity();
+                usedSourceUnit = target.getQuantity();
+            }
 
             // Lay du lieu hoac tao moi
             RefUsageDTO refUsageDTO = refUsageDTOByMap.get(targetKey);

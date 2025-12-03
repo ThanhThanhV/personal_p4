@@ -263,7 +263,7 @@ public class GrHeaderService
             // 5.1 SAVE ref usage
             // Xu ly luu du lieu (Khong phai la loai tra hang)
             if (!Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType()) && ObjectUtils.isEmpty(entity.getRefCode())) {
-                handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+                handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
             }
 
             try {
@@ -286,7 +286,7 @@ public class GrHeaderService
             } catch (Exception ex) {
                 // --- Rollback RefUsage
                 try {
-                    handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.CANCEL, false);
+                    handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.CANCEL, false);
                 } catch (Exception cancelRefEx) {
                     log.error("---> Rollback handleRefUsage: handleRefUsage() CANCEL: {}", cancelRefEx.getMessage(), cancelRefEx);
                 }
@@ -315,7 +315,7 @@ public class GrHeaderService
 
         // Xu ly huy du lieu
         if (!Objects.equals(BusinessType.GI_RET.getValue(), rootEntity.getTransType()) && ObjectUtils.isEmpty(rootEntity.getRefCode())) {
-            handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
+            handleRefUsage(context, rootEntity.getTransType(), rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
         }
 
         GrHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());

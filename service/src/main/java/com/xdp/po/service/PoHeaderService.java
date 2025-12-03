@@ -250,7 +250,7 @@ public class PoHeaderService
         FMResponse fmResponse;
         try {
             // 5.1 SAVE ref usage
-            handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+            handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
 
             // 5.2 Goi FM createData
             fmResponse = getFmHandlerRegistry().createData(
@@ -288,7 +288,7 @@ public class PoHeaderService
 
                 // --- Rollback RefUsage
                 try {
-                    handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.CANCEL, false);
+                    handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.CANCEL, false);
                 } catch (Exception cancelRefEx) {
                     log.error("---> Rollback handleRefUsage: handleRefUsage() CANCEL: {}", cancelRefEx.getMessage(), cancelRefEx);
                 }
@@ -327,7 +327,7 @@ public class PoHeaderService
             }
 
             // 3. Xu ly huy du lieu so luong tham chieu
-            handleRefUsage(context, rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
+            handleRefUsage(context, rootEntity.getTransType(), rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
 
             // 4. Workflow cancel
             PoHeader result = workflowService.cancelRequest(
