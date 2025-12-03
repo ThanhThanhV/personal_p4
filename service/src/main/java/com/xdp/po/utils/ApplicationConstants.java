@@ -403,6 +403,7 @@ public class ApplicationConstants extends Constants {
         po_transaction_not_change_pr_header_id("6301", "po_transaction.validate.not_change.pr_header_id", "po_transaction.validate.not_change.pr_header_id"),
         po_transaction_not_change_pr_transaction_id("6302", "po_transaction.validate.not_change.pr_transaction_id", "po_transaction.validate.not_change.pr_transaction_id"),
         po_transaction_check_exceed_received_quantity("6400", "po_transaction.validate.check_exceed.received_quantity", "po_transaction.validate.check_exceed.received_quantity"),
+        po_transaction_check_pr_same_type("6401", "po_transaction.validate.check_pr.same.type", "po_transaction.validate.check_pr.same.type"),
         // GRN Header
         gr_header_not_found("7000", "gr_header.validate.not_found", "gr_header.validate.not_found"),
         gr_header_not_found_transaction("7001", "gr_header.validate.not_found.transaction", "gr_header.validate.not_found.transaction"),

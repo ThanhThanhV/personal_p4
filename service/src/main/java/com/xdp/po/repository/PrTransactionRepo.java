@@ -33,13 +33,14 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
+                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
             FROM PrTransaction prt
+            JOIN PrHeader prh ON prh.id = prt.headerId
             WHERE prt.companyId = :cid
               AND (prt.id IN (:ids))
             """)
@@ -47,7 +48,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
@@ -63,13 +64,14 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     @Query(
             value = """
                     SELECT DISTINCT NEW com.xdp.po.dto.PrTransactionDTO(
-                        prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
-                        prt.itemId, prt.itemCode, prt.itemName, prt.unit, prt.unitBase,
+                        prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
+                        prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                         prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                         prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                         prt.updateBy, prt.version, prt.status
                     )
                     FROM PrTransaction prt
+                    JOIN PrHeader prh ON prt.headerId = prh.id
                     LEFT JOIN (
                         SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
                         FROM RefUsage ru
@@ -86,6 +88,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             countQuery = """
                     SELECT COUNT(DISTINCT prt.id)
                     FROM PrTransaction prt
+                    JOIN PrHeader prh ON prt.headerId = prh.id
                     LEFT JOIN (
                         SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
                         FROM RefUsage ru
@@ -112,7 +115,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
@@ -151,7 +154,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
@@ -171,7 +174,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
                 SELECT DISTINCT NEW com.xdp.po.dto.PrTransactionDTO(
-                    prt.id, prt.code, prt.headerId, prt.headerCode, prt.siteId, prt.warehouseId,
+                    prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                     prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                     prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                     prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,

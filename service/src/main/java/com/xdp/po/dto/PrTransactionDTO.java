@@ -29,11 +29,16 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     String code;
 
+    String transType;
+
     // ID yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
     Long headerId;
 
     // Ma yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
     String headerCode;
+
+    // Loai yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
+    String headerType;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     Long siteId;
@@ -80,41 +85,19 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         return baseAmount.multiply(BigDecimal.valueOf(rate));
     }
 
-    public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, Long siteId, Long warehouseId,
-                            Long itemId, String itemCode, String itemName, String unit, String unitBase,
-                            Double unitCost, Double quantity, BigDecimal totalAmount, BigDecimal baseAmount, String description,
+    // Co Trans Type
+    public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
+                            Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
+                            String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
+                            BigDecimal baseAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
         this.headerCode = headerCode;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
-        this.itemId = itemId;
-        this.itemCode = itemCode;
-        this.itemName = itemName;
-        this.unit = unit;
-        this.unitBase = unitBase;
-        this.unitCost = unitCost;
-        this.quantity = quantity;
-        this.totalAmount = totalAmount;
-        this.baseAmount = baseAmount;
-        this.description = description;
-
-        // Info Autit
-        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
-    }
-
-    public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, Long siteId, Long warehouseId,
-                            Long itemId, String itemCode, String itemName, Long orgId, String unit, String unitBase,
-                            Double unitCost, Double quantity, BigDecimal totalAmount, BigDecimal baseAmount, String description,
-                            Long companyId, Date createDate, String createBy, Date modifiedDate,
-                            String updateBy, Long version, Integer status) {
-        this.id = id;
-        this.code = code;
-        this.headerId = headerId;
-        this.headerCode = headerCode;
+        this.headerType = headerType;
+        this.transType = transType;
         this.siteId = siteId;
         this.warehouseId = warehouseId;
         this.itemId = itemId;
