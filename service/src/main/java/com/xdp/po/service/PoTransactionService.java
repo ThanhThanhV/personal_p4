@@ -5,6 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PoHeader;
@@ -412,12 +413,26 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByHeaderId(RequestContext context, Long poHeaderId) {
-        return poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), poHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        List<PoTransactionDTO> list = poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), poHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        if (ObjectUtils.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+
+        processBindData(context, list, false);
+
+        return list;
     }
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByHeaderCode(RequestContext context, String poHeaderCode) {
-        return poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        List<PoTransactionDTO> list = poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        if (ObjectUtils.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+
+        processBindData(context, list, false);
+
+        return list;
     }
 
     /*@Transactional
