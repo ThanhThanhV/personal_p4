@@ -277,7 +277,7 @@ public class GrHeaderService
                 // 5.2 SAVE ref usage
                 // Xu ly luu du lieu (Khong phai la loai tra hang)
                 if (!Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType()) && ObjectUtils.isEmpty(entity.getRefCode())) {
-                    handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+                    // handleRefUsage(context, entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
                 }
             } catch (Exception ex) {
                 log.error("---> GrHeaderService.sendRequest() ---> inner FAILED ---> Rollback RefUsage");
