@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
@@ -73,8 +74,16 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
                 );
                 return;
             }
+            if (!Objects.equals(prTransactionDTO.getHeaderType(), headerDTO.getType())) {
+                handleInfoMessages(
+                        showError, infoMessages, id, "prTransaction",
+                        ApplicationConstants.ValidationCode.po_transaction_check_pr_same_type
+                );
+                return;
+            }
             record.setRefId(refId);
             record.setRefCode(prTransactionDTO.getCode());
+            record.setUnit(prTransactionDTO.getUnit());
         }
 
         // Kiem tra la loai tai san hay hang hoa

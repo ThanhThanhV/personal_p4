@@ -20,6 +20,8 @@ public class RefUsageRequest<H extends BaseTransactionDTO, Z extends BaseTransac
     @Builder.Default
     boolean showError = false;
 
+    String type;
+
     // Loai Nguon
     String sourceType;
 
