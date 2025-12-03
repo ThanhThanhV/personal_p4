@@ -132,7 +132,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         poRefUsage.setSourceTransId(poRefSourceTransId);
         poRefUsage.setTargetTransId(id);
         poRefUsage.setQuantity(poRefQuantity);
-        poRefUsage.setRemainQuantity(poQuantity - poRefQuantity);
+        poRefUsage.setRemainQuantity(poQuantity - Optional.ofNullable(poRefQuantity).orElse(0D));
 
         this.id = id;
         this.code = code;
