@@ -233,81 +233,94 @@ public class PoHeaderService
 
     @Transactional
     public FMResponse startRequest(RequestContext context, Long id) {
-        Integer processStatus = ApplicationConstants.STATUS_PENDING;
+
+        int processStatus = ApplicationConstants.STATUS_PENDING;
 
         // 1. Lay entity
         PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
 
-        // 2. Kiem tra chan ky
+        // 2. Check period
         supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
 
         // 3. Validate
         ValidateUtils.validateStatus(entity.getStatus());
         validateHasTransaction(context, id);
 
-        // 4. Kiem tra cau hinh quy trinh
+        // 4. Lay thong tin cau hinh workflow
         String entityName = StringUtils.toEntityName(PoHeader.class);
         WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
-        log.info("---> PoHeaderService.startRequest() ---> workflowCode: {}, entityName: {}", workflowConfig.getWorkflowCode(), entityName);
+        log.info("---> PoHeaderService.startRequest() ---> workflowCode: {}, entityName: {}",
+                workflowConfig.getWorkflowCode(), entityName);
 
         FMResponse fmResponse;
-        try {
-            // 5.1 SAVE ref usage
-            handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
 
-            // 5.2 Goi FM createData
+        // Flags de rollback
+        boolean fmCreated = false;
+        boolean refUsageCreated = false;
+        boolean workflowStarted = false;
+
+        try {
+            // 5.1 SAVE RefUsage (commit ngay ---> Vi dung connection jdbc)
+            handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+            refUsageCreated = true;
+
+            // 5.2 FM createData (commit ngay ---> Vi goi sang service khac va luu)
             fmResponse = getFmHandlerRegistry().createData(
                     context,
                     ApplicationConstants.BusinessType.PO.getValue(),
                     id,
                     processStatus
             );
-            try {
-                // 5.3 Gui phe duyet workflow
-                PoHeader result = workflowService.startRequest(
-                        entity,
-                        context.getCompanyId(),
-                        context.getRequester(),
-                        entityName,
-                        null,
-                        workflowConfig.getWorkflowCode(),
-                        entity.getName(),
-                        context.getLocale()
-                );
+            fmCreated = true;
 
-                // 6. Update status
-                result.setStatus(processStatus);
-                poHeaderRepo.save(result);
+            // 5.3 Gui Workflow (Co the fail)
+            PoHeader result = workflowService.startRequest(
+                    entity,
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    entityName,
+                    null,
+                    workflowConfig.getWorkflowCode(),
+                    entity.getName(),
+                    context.getLocale()
+            );
+            workflowStarted = true;
 
-            } catch (Exception ex) {
-                log.error("---> PoHeaderService.sendRequest() ---> inner FAILED ---> rollback FM + RefUsage");
-
-                // --- Rollback FM
-                try {
-                    getFmHandlerRegistry().deleteData(context, ApplicationConstants.BusinessType.PO.getValue(), id);
-                } catch (Exception fmEx) {
-                    log.error("---> Rollback FM: deleteData() FAILED: {}", fmEx.getMessage(), fmEx);
-                }
-
-                // --- Rollback RefUsage
-                try {
-                    handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.CANCEL, false);
-                } catch (Exception cancelRefEx) {
-                    log.error("---> Rollback handleRefUsage: handleRefUsage() CANCEL: {}", cancelRefEx.getMessage(), cancelRefEx);
-                }
-
-                // --- Rollback Workflow
-                // workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
-
-                throw ex;
-            }
+            // 6. Update status
+            result.setStatus(processStatus);
+            poHeaderRepo.save(result);
 
             return fmResponse;
+
         } catch (Exception e) {
-            log.error("---> PoHeaderService.startRequest() ---> Error: {}", e.getMessage(), e);
+            log.error("---> PoHeaderService.startRequest() ---> FAILED: {}", e.getMessage(), e);
             throw new BusinessException(e.getMessage());
+        } finally {
+            boolean failed = !workflowStarted;
+
+            if (failed) {
+                log.warn("---> Running rollback in finally() ...");
+
+                // --- Rollback FM neu da tao
+                if (fmCreated) {
+                    try {
+                        getFmHandlerRegistry().deleteData(context, ApplicationConstants.BusinessType.PO.getValue(), id);
+                    } catch (Exception exFM) {
+                        log.error("---> FM rollback ---> FAILED: {}", exFM.getMessage(), exFM);
+                    }
+                }
+
+                // --- Rollback RefUsage neu da luu
+                if (refUsageCreated) {
+                    try {
+                        handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.CANCEL, false);
+                    } catch (Exception exRef) {
+                        log.error("---> RefUsage rollback ---> FAILED: {}", exRef.getMessage(), exRef);
+                    }
+                }
+            }
         }
     }
 

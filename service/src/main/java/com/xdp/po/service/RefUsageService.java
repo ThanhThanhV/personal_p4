@@ -3,6 +3,8 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.RefUsageDTO;
+import com.xdp.po.dto.request.RefUsageRequest;
 import com.xdp.po.repository.RefUsageRepo;
 import com.xdp.po.repository.custom.RefUsageCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -13,8 +15,6 @@ import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
-import com.xdp.po.dto.RefUsageDTO;
-import com.xdp.po.dto.request.RefUsageRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -104,7 +104,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         Map<String, RefUsageDTO> processRefUsageDTOByMap = new HashMap<>();
         Map<String, RefUsageDTO> refUsageDTOByMap = new HashMap<>();
         Map<String, Double> usedQuantityByMap = new HashMap<>();
-        refUsageRepo
+        refUsageCustomRepo
                 .getListBy(context.getCompanyId(), request.getSourceType(), refIds, request.getTargetType())
                 .forEach(record -> {
                     String key1 = key(request.getTargetType(), record.getTargetCode(), record.getTargetTransId());

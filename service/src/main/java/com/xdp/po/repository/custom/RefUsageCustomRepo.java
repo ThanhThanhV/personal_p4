@@ -1,28 +1,29 @@
 package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.RefUsageDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.po.dto.RefUsageDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-import java.sql.Types;
+import java.sql.*;
+import java.util.*;
 import java.util.Date;
-import java.util.List;
-import java.util.Optional;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class RefUsageCustomRepo extends AbstractSqlProvider {
+
+    final NamedParameterJdbcTemplate jdbcTemplate;
 
     @Override
     protected String getName() {
@@ -69,6 +70,50 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getDeleteOtherSql() {
         return null;
+    }
+
+    public Stream<RefUsageDTO> getListBy(
+            Long companyId,
+            String sourceType,
+            Set<Long> sourceTransIds,
+            String targetType
+    ) {
+        String sql = """
+                    SELECT
+                        ru.id,
+                        ru.source_type,
+                        ru.source_code,
+                        ru.source_trans_id,
+                        ru.target_type,
+                        ru.target_code,
+                        ru.target_trans_id,
+                        ru.quantity,
+                        ru.unit,
+                        ru.base_quantity,
+                        ru.base_unit,
+                        ru.company_id,
+                        ru.create_date,
+                        ru.create_by,
+                        ru.modified_date,
+                        ru.update_by,
+                        ru.version,
+                        ru.status
+                    FROM {db_schema}.ref_usage ru
+                    WHERE ru.company_id = :cid
+                      AND (:sourceType = '#' OR ru.source_type = :sourceType)
+                      AND (-1 IN (:sourceTransIds) OR ru.source_trans_id IN (:sourceTransIds))
+                      AND (:targetType = '#' OR ru.target_type = :targetType)
+                """;
+
+        sql = sql.replace("{db_schema}", getDBSchema());
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("cid", companyId);
+        params.put("sourceType", sourceType);
+        params.put("sourceTransIds", ObjectUtils.isEmpty(sourceTransIds) ? Set.of(-1L) : sourceTransIds);
+        params.put("targetType", targetType);
+
+        return jdbcTemplate.query(sql, params, (rs, rowNum) -> mapRefUsageDTO(rs)).stream();
     }
 
     public void processSaveAll(Connection connection, RequestContext context, List<RefUsageDTO> records) {
@@ -123,6 +168,29 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(14, dto.getBaseUnit());
         preparedStatement.setObject(15, context.getCompanyId());
         preparedStatement.setObject(16, dto.getId());
+    }
+
+    private RefUsageDTO mapRefUsageDTO(ResultSet rs) throws SQLException {
+        return new RefUsageDTO(
+                rs.getLong("id"),
+                rs.getString("source_type"),
+                rs.getString("source_code"),
+                rs.getLong("source_trans_id"),
+                rs.getString("target_type"),
+                rs.getString("target_code"),
+                rs.getLong("target_trans_id"),
+                rs.getDouble("quantity"),
+                rs.getString("unit"),
+                rs.getDouble("base_quantity"),
+                rs.getString("base_unit"),
+                rs.getLong("company_id"),
+                rs.getTimestamp("create_date"),
+                rs.getString("create_by"),
+                rs.getTimestamp("modified_date"),
+                rs.getString("update_by"),
+                rs.getLong("version"),
+                rs.getInt("status")
+        );
     }
 
 }
