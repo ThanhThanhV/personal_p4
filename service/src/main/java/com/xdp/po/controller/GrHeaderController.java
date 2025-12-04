@@ -189,7 +189,7 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     ResponseEntity<?> cancelRequest(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Status") @RequestParam(value = "status") Integer status,
+            @Parameter(description = "Param Status") @RequestParam(value = "status", required = false) Integer status,
             @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
     ) {
         try {
