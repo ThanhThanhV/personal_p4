@@ -9,6 +9,10 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Date;
+
 @Setter
 @Getter
 @SuperBuilder
@@ -66,6 +70,29 @@ public class RefUsageDTO extends XDPBaseDTO {
         this.baseQuantity = baseQuantity;
         this.baseUnit = baseUnit;
         this.status = status;
+    }
+
+    public RefUsageDTO(
+            Long id, String sourceType, String sourceCode, Long sourceTransId,
+            String targetType, String targetCode, Long targetTransId,
+            Double quantity, String unit, Double baseQuantity, String baseUnit,
+            Long companyId, Date createDate, String createBy, Date modifiedDate,
+            String updateBy, Long version, Integer status
+    ) {
+        this.id = id;
+        this.sourceType = sourceType;
+        this.sourceCode = sourceCode;
+        this.sourceTransId = sourceTransId;
+        this.targetType = targetType;
+        this.targetCode = targetCode;
+        this.targetTransId = targetTransId;
+        this.quantity = quantity;
+        this.unit = unit;
+        this.baseQuantity = baseQuantity;
+        this.baseUnit = baseUnit;
+        this.status = status;
+
+        // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
