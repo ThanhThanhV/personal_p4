@@ -307,9 +307,12 @@ public class PoHeaderService
     }
 
     @Transactional
-    public FMResponse cancelRequest(RequestContext context, WorkflowRequest request) {
+    public FMResponse cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
-        Integer processStatus = ApplicationConstants.STATUS_CANCELLED;
+        Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
+
+        // Validate trang thai
+        ValidateUtils.validateStatusCancel(processStatus);
 
         // 1. Lay entity
         PoHeader rootEntity = poHeaderRepo
