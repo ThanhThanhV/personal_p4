@@ -39,7 +39,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                    SUM(grt.quantity) AS draftQuantity
                             FROM GrTransaction grt
                             JOIN GrHeader grh ON grh.id = grt.headerId
-                            WHERE grt.companyId = :companyId AND grh.status = 5
+                            WHERE grt.companyId = :cid AND grh.status = 5
                             GROUP BY grt.refId
                         ) g ON g.pid = pot.id
                         LEFT JOIN (
@@ -49,7 +49,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
                             GROUP BY ru.sourceTransId
                         ) r ON r.pid = pot.id
-                        WHERE pot.companyId = :companyId
+                        WHERE pot.companyId = :cid
                           AND pot.headerId = :headerId
                           AND (:itemId = -1L OR pot.itemId = :itemId)
                           AND (:siteId = -1L OR pot.siteId = :siteId)
@@ -62,7 +62,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         ORDER BY pot.id
                     """)
     Page<PoTransactionDTO> search(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
@@ -135,17 +135,17 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     Stream<PoTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
 
-    void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
+    void deleteByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
     @Query("""
             SELECT pot
             FROM PoTransaction pot
-            WHERE pot.companyId = :companyId
+            WHERE pot.companyId = :cid
               AND (pot.headerId = :headerId)
               AND (-1 IN :ignoreIds OR pot.id NOT IN :ignoreIds)
             """)
     Stream<PoTransaction> getPoTransactionBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
@@ -179,10 +179,30 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
+                pot.updateBy, pot.version, pot.status,
+                NEW com.xdp.po.dto.RemainingInfoDTO(
+                    pot.quantity,
+                    COALESCE(g.draftQuantity, 0),
+                    COALESCE(r.usedQuantity, 0)
+                )
             )
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id
+            LEFT JOIN (
+                SELECT grt.refId AS pid,
+                       SUM(grt.quantity) AS draftQuantity
+                FROM GrTransaction grt
+                JOIN GrHeader grh ON grh.id = grt.headerId
+                WHERE grt.companyId = :cid AND grh.status = 5
+                GROUP BY grt.refId
+            ) g ON g.pid = pot.id
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS pid,
+                       SUM(ru.quantity) AS usedQuantity
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                GROUP BY ru.sourceTransId
+            ) r ON r.pid = pot.id
             WHERE pot.companyId = :cid
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND (-1 IN :transactionIds OR pot.id IN :transactionIds)
@@ -205,12 +225,12 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             )
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id
-            WHERE pot.companyId = :companyId
+            WHERE pot.companyId = :cid
               AND (poh.code = :poHeaderCode)
               AND (-1 = :status OR pot.status = :status)
             """)
     Stream<PoTransactionDTO> getPoTransactionBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("poHeaderCode") String poHeaderCode,
             @Param("status") Integer status
     );
@@ -226,14 +246,14 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             )
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id
-            WHERE pot.companyId = :companyId
+            WHERE pot.companyId = :cid
               AND (-1 = :headerId OR pot.headerId = :headerId)
               AND (-1 IN :ids OR pot.id IN :ids)
               AND (-1 IN :headerIds OR pot.headerId IN :headerIds)
               AND (-1 = :status OR pot.status = :status)
             """)
     Stream<PoTransactionDTO> getPoTransactionDTOsBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ids") Set<Long> ids,
             @Param("headerIds") Set<Long> headerIds,
@@ -251,12 +271,12 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             )
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id
-            WHERE pot.companyId = :companyId
+            WHERE pot.companyId = :cid
               AND (-1 = :headerId OR poh.id = :headerId)
               AND (-1 IN :ignoreIds OR pot.id NOT IN :ignoreIds)
             """)
     Stream<PoTransactionDTO> getPoTransactionDTOsBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
