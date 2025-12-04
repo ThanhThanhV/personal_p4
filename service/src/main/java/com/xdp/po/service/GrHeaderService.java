@@ -257,43 +257,53 @@ public class GrHeaderService
         String entityName = StringUtils.toEntityName(GrHeader.class);
         WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
 
-        log.info("---> GrHeaderService.startRequest() ---> workflowCode: {}, entityName: {}", workflowConfig.getWorkflowCode(), entityName);
+        log.info("---> GrHeaderService.startRequest() ---> workflowCode: {}, entityName: {}",
+                workflowConfig.getWorkflowCode(), entityName);
+
+        boolean hasError = false;
 
         try {
-            // 5.1 SAVE ref usage
-            // Xu ly luu du lieu (Khong phai la loai tra hang)
-            if (!Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType()) && ObjectUtils.isEmpty(entity.getRefCode())) {
-                handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.SAVE, false);
+            // 5.1 SAVE RefUsage (commit ngay ---> Vi dung connection jdbc)
+            if (!Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType())
+                    && ObjectUtils.isEmpty(entity.getRefCode())) {
+                handleRefUsage(
+                        context, entity.getTransType(), entity.getCode(), entity.getId(),
+                        BaseRefUsageService.ActionType.SAVE, false
+                );
             }
 
-            try {
-                // 5.2 Gui phe duyet workflow
-                GrHeader result = workflowService.startRequest(
-                        entity,
-                        context.getCompanyId(),
-                        context.getRequester(),
-                        entityName,
-                        null,
-                        workflowConfig.getWorkflowCode(),
-                        entity.getName(),
-                        context.getLocale()
-                );
+            // 5.2 Gui Workflow (Co the fail)
+            GrHeader result = workflowService.startRequest(
+                    entity,
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    entityName,
+                    null,
+                    workflowConfig.getWorkflowCode(),
+                    entity.getName(),
+                    context.getLocale()
+            );
 
-                // 6. Update status
-                result.setStatus(ApplicationConstants.STATUS_PENDING);
-                grHeaderRepo.save(result);
+            // 6. Update status
+            result.setStatus(ApplicationConstants.STATUS_PENDING);
+            grHeaderRepo.save(result);
 
-            } catch (Exception ex) {
-                // --- Rollback RefUsage
+        } catch (Exception ex) {
+            hasError = true;
+            log.error("---> GrHeaderService.startRequest() ---> FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        } finally {
+            if (hasError) {
+                // Rollback RefUsage
                 try {
-                    handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.CANCEL, false);
-                } catch (Exception cancelRefEx) {
-                    log.error("---> Rollback handleRefUsage: handleRefUsage() CANCEL: {}", cancelRefEx.getMessage(), cancelRefEx);
+                    handleRefUsage(
+                            context, entity.getTransType(), entity.getCode(), entity.getId(),
+                            BaseRefUsageService.ActionType.CANCEL, false
+                    );
+                } catch (Exception exRef) {
+                    log.error("---> Rollback RefUsage ---> FAILED: {}", exRef.getMessage(), exRef);
                 }
             }
-        } catch (Exception e) {
-            log.error("---> GrHeaderService.startRequest() ---> Error: {}", e.getMessage(), e);
-            throw new BusinessException(e.getMessage());
         }
 
         return entity;
