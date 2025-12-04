@@ -94,7 +94,50 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
     String description;
 
+    RemainingInfoDTO remainingInfo;
+
     List<InfoExchangeDTO> infoExchanges;
+
+    public PoTransactionDTO(
+            Long id, String code, Long headerId, String headerCode,
+            Long refId, String refCode, String refHeaderCode,
+            Long itemId, String itemCode, String itemName,
+            Long siteId, Long warehouseId, Long orgId, String orgCode,
+            String unit, Double quantity, BigDecimal unitCost,
+            String taxType, double taxRate, BigDecimal taxAmount,
+            BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
+            String description, Long companyId, Date createDate,
+            String createBy, Date modifiedDate, String updateBy,
+            Long version, Integer status, RemainingInfoDTO remainingInfo
+    ) {
+        this.id = id;
+        this.code = code;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
+        this.refId = refId;
+        this.refCode = refCode;
+        this.refHeaderCode = refHeaderCode;
+        this.itemId = itemId;
+        this.itemCode = itemCode;
+        this.itemName = itemName;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.orgId = orgId;
+        this.orgCode = orgCode;
+        this.unit = unit;
+        this.quantity = quantity;
+        this.unitCost = unitCost;
+        this.taxType = taxType;
+        this.taxRate = taxRate;
+        this.taxAmount = taxAmount;
+        this.totalAmountAfterTax = totalAmountAfterTax;
+        this.totalAmount = totalAmount;
+        this.description = description;
+        this.remainingInfo = remainingInfo;
+
+        // Info Audit
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
 
     public PoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId, String orgCode,

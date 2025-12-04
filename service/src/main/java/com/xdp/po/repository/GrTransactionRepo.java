@@ -122,6 +122,51 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
+                grt.updateBy, grt.version, grt.status,
+                NEW com.xdp.po.dto.RemainingInfoDTO(
+                    COALESCE(p.totalQuantity, 0),
+                    COALESCE(d.draftQuantity, 0),
+                    COALESCE(u.usedQuantity, 0)
+                )
+            )
+            FROM GrTransaction grt
+            JOIN GrHeader grh ON grh.id = grt.headerId
+            LEFT JOIN (
+                SELECT  g.refId AS refId,
+                        SUM(g.quantity) AS draftQuantity
+                FROM GrTransaction g
+                JOIN GrHeader gh ON gh.id = g.headerId
+                WHERE g.companyId = :cid AND gh.status = 5
+                GROUP BY g.refId
+            ) d ON d.refId = grt.refId
+            LEFT JOIN (
+                SELECT  pot.id AS poTransId,
+                        SUM(pot.quantity) AS totalQuantity
+                FROM PoTransaction pot
+                JOIN PoHeader poh ON poh.id = pot.headerId
+                WHERE pot.companyId = :cid
+                GROUP BY pot.id
+            ) p ON p.poTransId = grt.refId
+            LEFT JOIN (
+                SELECT  ru.sourceTransId AS poTransId,
+                        SUM(ru.quantity) AS usedQuantity
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                GROUP BY ru.sourceTransId
+            ) u ON u.poTransId = grt.refId
+            WHERE grt.companyId = :cid
+              AND grt.headerId = :headerId
+            """)
+    Stream<GrTransactionDTO> getByHeaderId(@Param("cid") Long cid, @Param("headerId") Long headerId);
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.GrTransactionDTO(
+                grt.id, grt.code, grt.headerId, grt.headerCode,
+                grt.refId, grt.refCode, grt.refHeaderCode,
+                grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
+                grt.unit, grt.location, grt.quantity,
+                grt.unitCost, grt.totalAmount, grt.description,
+                grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
             FROM GrTransaction grt
