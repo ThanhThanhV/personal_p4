@@ -25,6 +25,17 @@ public class ValidateUtils {
         }
     }
 
+    public static void validateStatusCancel(Integer status) {
+        Set<Integer> allowed = Set.of(
+                ApplicationConstants.STATUS_REJECTED,
+                ApplicationConstants.STATUS_CANCELLED
+        );
+
+        if (!allowed.contains(status)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+    }
+
     public static void validateAndUpdateQuantity(
             boolean showError,
             Map<Long, List<InfoMessageDTO>> infoMessages,

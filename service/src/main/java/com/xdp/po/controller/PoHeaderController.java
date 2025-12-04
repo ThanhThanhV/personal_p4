@@ -189,10 +189,11 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     ResponseEntity<?> cancelRequest(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Param Status") @RequestParam(value = "status") Integer status,
             @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poHeaderService.cancelRequest(RequestContext.of(cid, uid), request));
+            return ResponseUtils.handlerSuccess(poHeaderService.cancelRequest(RequestContext.of(cid, uid), status, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

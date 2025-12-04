@@ -300,15 +300,19 @@ public class GrHeaderService
     }
 
     @Transactional
-    public GrHeader cancelRequest(RequestContext context, WorkflowRequest request) {
+    public GrHeader cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
+
+        // Validate trang thai
+        ValidateUtils.validateStatusCancel(processStatus);
 
         GrHeader rootEntity = grHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, rootId));
 
         if (Objects.equals(rootEntity.getStatus(), STATUS_NEW)) {
-            rootEntity.setStatus(STATUS_CANCELLED);
+            rootEntity.setStatus(processStatus);
             grHeaderRepo.save(rootEntity);
             return rootEntity;
         }
@@ -319,7 +323,7 @@ public class GrHeaderService
         }
 
         GrHeader result = workflowService.cancelRequest(rootEntity, context.getCompanyId(), context.getRequester());
-        result.setStatus(STATUS_CANCELLED);
+        result.setStatus(processStatus);
         grHeaderRepo.save(result);
 
         return result;
