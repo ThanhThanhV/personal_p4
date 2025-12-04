@@ -270,24 +270,17 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.GrTransactionDTO(
+            SELECT DISTINCT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode, pot.refHeaderCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId,
-                grt.unit, pot.quantity, grUsageSum.totalQty, grUsageSum.sid,
-                grt.location, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
+                grt.unit, grt.location, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status
             )
             FROM GrTransaction grt
             JOIN GrHeader grh ON grh.id = grt.headerId
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
-            LEFT JOIN (
-                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
-                FROM RefUsage ru
-                WHERE ru.targetType = 'GR'
-                GROUP BY ru.sourceTransId
-            ) grUsageSum ON grUsageSum.sid = pot.id
             WHERE grt.companyId = :cid
               AND (-1 = :headerId OR grt.headerId = :headerId)
               AND (-1 IN :ids OR grt.id IN :ids)

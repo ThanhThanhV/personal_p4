@@ -86,8 +86,6 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     PoTransactionDTO poInfo;
 
-    RefUsageDTO poRefUsage;
-
     RemainingInfoDTO remainingInfo;
 
     List<InfoExchangeDTO> infoExchanges;
@@ -158,19 +156,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
                             Long refId, String refCode, String refHeaderCode, Long itemId,
                             String itemCode, String itemName, Long siteId, Long warehouseId,
-                            String unit, Double poQuantity, Double poRefQuantity, Long poRefSourceTransId,
-                            String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            String unit, String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
-        // Po Ref Usage Info
-        RefUsageDTO poRefUsage = RefUsageDTO.builder().build();
-        poRefUsage.setSourceType(ApplicationConstants.BusinessType.PO.getValue());
-        poRefUsage.setTargetType(ApplicationConstants.BusinessType.GR.getValue());
-        poRefUsage.setSourceTransId(poRefSourceTransId);
-        poRefUsage.setTargetTransId(id);
-        poRefUsage.setQuantity(poRefQuantity);
-        poRefUsage.setRemainQuantity(poQuantity - Optional.ofNullable(poRefQuantity).orElse(0D));
-
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -190,7 +178,6 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;
-        this.poRefUsage = poRefUsage;
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
