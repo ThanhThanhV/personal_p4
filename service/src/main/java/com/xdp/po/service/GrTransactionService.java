@@ -586,7 +586,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeaderId(RequestContext context, Long grHeaderId) {
-        List<GrTransactionDTO> list = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        List<GrTransactionDTO> list = grTransactionRepo.getByHeaderId(context.getCompanyId(), grHeaderId).toList();
         if (ObjectUtils.isEmpty(list)) {
             return Collections.emptyList();
         }
