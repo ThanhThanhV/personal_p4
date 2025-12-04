@@ -28,8 +28,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     void deleteByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
-    @Query("SELECT prt FROM PrTransaction prt WHERE prt.companyId = :companyId AND prt.headerId IN :headerIds")
-    List<PrTransaction> findByHeaderIds(@Param("companyId") Long companyId, @Param("headerIds") Set<Long> headerIds);
+    @Query("SELECT prt FROM PrTransaction prt WHERE prt.companyId = :cid AND prt.headerId IN :headerIds")
+    List<PrTransaction> findByHeaderIds(@Param("cid") Long cid, @Param("headerIds") Set<Long> headerIds);
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
@@ -78,7 +78,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         WHERE ru.sourceType = 'PR'
                         GROUP BY ru.sourceTransId
                     ) prUsageSum ON prUsageSum.sid = prt.id
-                    WHERE prt.companyId = :companyId
+                    WHERE prt.companyId = :cid
                       AND (-1L = :headerId OR prt.headerId = :headerId)
                       AND (-1L = :itemId OR prt.itemId = :itemId)
                       AND (-1L = :siteId OR prt.siteId = :siteId)
@@ -95,7 +95,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         WHERE ru.sourceType = 'PR'
                         GROUP BY ru.sourceTransId
                     ) prUsageSum ON prUsageSum.sid = prt.id
-                    WHERE prt.companyId = :companyId
+                    WHERE prt.companyId = :cid
                       AND (-1L = :headerId OR prt.headerId = :headerId)
                       AND (-1L = :itemId OR prt.itemId = :itemId)
                       AND (-1L = :siteId OR prt.siteId = :siteId)
@@ -104,7 +104,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     """
     )
     Page<PrTransactionDTO> search(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("itemId") Long itemId,
             @Param("siteId") Long siteId,
@@ -123,7 +123,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             )
             FROM PrTransaction prt
             JOIN PrHeader prh ON prt.headerId = prh.id
-            WHERE prt.companyId = :companyId
+            WHERE prt.companyId = :cid
               AND (-1L = :status OR prh.status = :status)
               AND (
                 LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, ''), COALESCE(prt.itemName, '')))
@@ -139,7 +139,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
               AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
             """)
     Page<PrTransactionDTO> searchBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("type") String type,
             @Param("itemId") Long itemId,
@@ -162,12 +162,12 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             )
             FROM PrTransaction prt
             JOIN PrHeader prh ON prt.headerId = prh.id
-            WHERE prt.companyId = :companyId
+            WHERE prt.companyId = :cid
               AND (prt.headerId = :headerId)
               AND (-1 IN :ignoreIds OR prt.id NOT IN :ignoreIds)
             """)
     Stream<PrTransactionDTO> getPrTransactionDTOsBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
@@ -188,12 +188,12 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     WHERE ru.sourceType = 'PR'
                     GROUP BY ru.sourceTransId
                 ) prUsageSum ON prUsageSum.sid = prt.id
-                WHERE prt.companyId = :companyId
+                WHERE prt.companyId = :cid
                   AND prt.headerId IN :headerIds
                   AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
             """)
     Stream<PrTransactionDTO> getPrTransactionDTOsBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerIds") Set<Long> headerIds,
             @Param("remainingStock") boolean remainingStock
     );
@@ -201,12 +201,12 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     @Query("""
             SELECT prt
             FROM PrTransaction prt
-            WHERE prt.companyId = :companyId
+            WHERE prt.companyId = :cid
               AND (prt.headerId = :headerId)
               AND (-1 IN :ignoreIds OR prt.id NOT IN :ignoreIds)
             """)
     Stream<PrTransaction> getPrTransactionBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
     );
@@ -214,12 +214,12 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     /*@Query("""
             SELECT prt
             FROM PrTransaction prt
-            WHERE prt.companyId = :companyId
+            WHERE prt.companyId = :cid
               AND (prt.id IN :ids)
               AND (-1 IN :ignoreIds OR prt.id NOT IN :ignoreIds)
             """)
     Stream<PrTransaction> getPrTransactionBy(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("ids") Set<Long> ids,
             @Param("ignoreIds") Set<Long> ignoreIds
     );*/

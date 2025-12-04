@@ -86,9 +86,42 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     PoTransactionDTO poInfo;
 
-    RefUsageDTO poRefUsage;
+    RemainingInfoDTO remainingInfo;
 
     List<InfoExchangeDTO> infoExchanges;
+
+    public GrTransactionDTO(
+            Long id, String code, Long headerId, String headerCode,
+            Long refId, String refCode, String refHeaderCode, Long itemId,
+            String itemCode, String itemName, Long siteId, Long warehouseId,
+            String unit, String location, Double quantity, BigDecimal unitCost,
+            BigDecimal totalAmount, String description,
+            Long companyId, Date createDate, String createBy, Date modifiedDate,
+            String updateBy, Long version, Integer status, RemainingInfoDTO remainingInfo
+    ) {
+        this.id = id;
+        this.code = code;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
+        this.refId = refId;
+        this.refCode = refCode;
+        this.refHeaderCode = refHeaderCode;
+        this.itemId = itemId;
+        this.itemCode = itemCode;
+        this.itemName = itemName;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.unit = unit;
+        this.location = location;
+        this.quantity = quantity;
+        this.unitCost = unitCost;
+        this.totalAmount = totalAmount;
+        this.description = description;
+        this.remainingInfo = remainingInfo;
+
+        // Info Audit
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
 
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode, Long itemId,
@@ -115,25 +148,17 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;
+
+        // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
                             Long refId, String refCode, String refHeaderCode, Long itemId,
                             String itemCode, String itemName, Long siteId, Long warehouseId,
-                            String unit, Double poQuantity, Double poRefQuantity, Long poRefSourceTransId,
-                            String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            String unit, String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
-        // Po Ref Usage Info
-        RefUsageDTO poRefUsage = RefUsageDTO.builder().build();
-        poRefUsage.setSourceType(ApplicationConstants.BusinessType.PO.getValue());
-        poRefUsage.setTargetType(ApplicationConstants.BusinessType.GR.getValue());
-        poRefUsage.setSourceTransId(poRefSourceTransId);
-        poRefUsage.setTargetTransId(id);
-        poRefUsage.setQuantity(poRefQuantity);
-        poRefUsage.setRemainQuantity(poQuantity - Optional.ofNullable(poRefQuantity).orElse(0D));
-
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -153,7 +178,6 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;
-        this.poRefUsage = poRefUsage;
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
