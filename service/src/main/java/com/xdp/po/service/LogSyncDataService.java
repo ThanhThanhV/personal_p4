@@ -5,6 +5,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.LogSyncDataRecord;
 import com.xdp.po.model.LogSyncData;
 import com.xdp.po.repository.LogSyncDataRepo;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.LogSyncDataStatus;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -23,6 +24,10 @@ public class LogSyncDataService {
     private final ObjectMapper objectMapper;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void saveLog(LogSyncData log) {
+        logSyncDataRepo.save(log);
+    }
+
     public <H> LogSyncDataRecord<H> logProcess(RequestContext context,
                                                String code,
                                                String method,
@@ -31,38 +36,45 @@ public class LogSyncDataService {
                                                boolean throwOnError) {
 
         Date start = new Date();
-        LogSyncData log = LogSyncData.of(context, code, method, type, LogSyncDataStatus.SUCCESS.name());
+        LogSyncData logSyncData = LogSyncData.of(context, code, method, type, LogSyncDataStatus.INIT.name());
 
         H result = null;
+        boolean hasError = false;
 
         try {
             result = supplier.get();
 
             if (result != null) {
                 try {
-                    log.setMessageError(objectMapper.writeValueAsString(result));
+                    logSyncData.setMessageError(objectMapper.writeValueAsString(result));
                 } catch (Exception e) {
-                    log.setMessageError("---> Serialize error: " + e.getMessage());
+                    logSyncData.setMessageError("---> Serialize error: " + e.getMessage());
                 }
             }
 
         } catch (Exception e) {
-            log.setState(LogSyncDataStatus.ERROR.name());
-            log.setMessageError(e.getMessage());
-            log.setStackTrace(ExceptionUtils.getStackTrace(e));
+            hasError = true;
+            logSyncData.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+            logSyncData.setState(LogSyncDataStatus.ERROR.name());
+            logSyncData.setMessageError(e.getMessage());
+            logSyncData.setStackTrace(ExceptionUtils.getStackTrace(e));
 
             if (throwOnError) throw e;
         } finally {
             Date end = new Date();
-            log.setEndDate(end);
-            log.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
-            log.setModifiedDate(end);
-            log.setUpdateBy(context.getRequester());
+            logSyncData.setEndDate(end);
+            logSyncData.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
+            logSyncData.setModifiedDate(end);
+            logSyncData.setUpdateBy(context.getRequester());
 
-            logSyncDataRepo.save(log);
+            if (!hasError) {
+                logSyncData.setState(LogSyncDataStatus.SUCCESS.name());
+            }
+
+            saveLog(logSyncData);
         }
 
-        return new LogSyncDataRecord<>(result, log);
+        return new LogSyncDataRecord<>(result, logSyncData);
     }
 
     public LogSyncDataRecord<Void> logProcessVoid(RequestContext context,
