@@ -5,11 +5,15 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.StaticContextAccessor;
-import com.xdp.po.dto.*;
+import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.RefUsageWithSummaryDTO;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
+import com.xdp.po.model.LogSyncData;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.WorkflowConfig;
@@ -25,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -367,8 +372,8 @@ public class PoHeaderService
         PoHeader entity = poHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
+
         Integer prevStatus = entity.getStatus();
-        boolean allowUpdate = true;
         try {
             // 2. Kiem tra chan ky
             supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
@@ -379,37 +384,45 @@ public class PoHeaderService
                 entity.setState(state);
             }
 
+            boolean hasError = false;
             if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
-                LogSyncDataRecord<Void> logSyncDataRecord1 = logSyncDataService.logProcessVoid(
-                        context,
-                        entity.getCode(),
-                        "PoHeaderService ---> finishRequest() ---> processItemPriceBank()",
-                        ApplicationConstants.STATE.APPROVED.name(),
-                        () -> processItemPriceBank(context, entity),
-                        false
-                );
+                // Xu ly luu log
+                Date start = new Date();
+                String method = "PoHeaderService ---> finishRequest() ---> Type: " + entity.getType();
+                LogSyncData logSyncData = LogSyncData.of(context, entity.getCode(), method, entity.getType(), ApplicationConstants.LogSyncDataStatus.INIT.name());
 
-                // Xu ly dong trang thai PR khi so luong ve 0
-                LogSyncDataRecord<Void> logSyncDataRecord2 = logSyncDataService.logProcessVoid(
-                        context,
-                        entity.getCode(),
-                        "PoHeaderService ---> finishRequest() ---> processCloseStatus()",
-                        ApplicationConstants.STATE.APPROVED.name(),
-                        () -> processCloseStatus(context, entity.getId()),
-                        false
-                );
+                try {
+                    processItemPriceBank(context, entity);
+                    processCloseStatus(context, entity.getId());
+                } catch (Exception e) {
+                    hasError = true;
+                    logSyncData.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+                    logSyncData.setState(ApplicationConstants.LogSyncDataStatus.ERROR.name());
+                    logSyncData.setMessageError(e.getMessage());
+                    logSyncData.setStackTrace(ExceptionUtils.getStackTrace(e));
+                } finally {
+                    Date end = new Date();
+                    logSyncData.setEndDate(end);
+                    logSyncData.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
+                    logSyncData.setModifiedDate(end);
+                    logSyncData.setUpdateBy(context.getRequester());
 
-                if (Objects.equals(logSyncDataRecord1.log().getState(), ApplicationConstants.LogSyncDataStatus.ERROR.name())
-                        || Objects.equals(logSyncDataRecord2.log().getState(), ApplicationConstants.LogSyncDataStatus.ERROR.name())) {
+                    if (!hasError) {
+                        logSyncData.setState(ApplicationConstants.LogSyncDataStatus.SUCCESS.name());
+                    }
+
+                    logSyncDataService.saveLog(logSyncData);
+                }
+
+                if (hasError) {
                     log.error("---> PoHeaderService.finishRequest() ---> Error rollback status: {}", prevStatus);
                     entity.setStatus(prevStatus);
-                    allowUpdate = false;
                 }
             }
 
             poHeaderRepo.save(entity);
 
-            if (allowUpdate) {
+            if (!hasError) {
                 // 3. Success → FM Handler
                 getFmHandlerRegistry().changeStatusData(
                         context,
