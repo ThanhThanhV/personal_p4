@@ -392,7 +392,9 @@ public class PoHeaderService
                 LogSyncData logSyncData = LogSyncData.of(context, entity.getCode(), method, entity.getType(), ApplicationConstants.LogSyncDataStatus.INIT.name());
 
                 try {
+                    // Xu ly gia
                     processItemPriceBank(context, entity);
+                    // Dong PR khi het PO
                     processCloseStatus(context, entity.getId());
                 } catch (Exception e) {
                     hasError = true;
