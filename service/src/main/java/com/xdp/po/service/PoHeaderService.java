@@ -22,6 +22,7 @@ import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -590,6 +591,13 @@ public class PoHeaderService
     protected List<PrTransactionDTO> loadSourceTransactions(RequestContext context, Set<Long> refIds) {
         return prTransactionRepo
                 .getByIds(context.getCompanyId(), refIds)
+                .toList();
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<PoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
+        return poHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
                 .toList();
     }
 
