@@ -136,6 +136,15 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     )
     Date latestGoodsReceiptDate;
 
+    // Ngay dong yeu cau
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date closeDate;
+
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)
     @Column(nullable = false)
     String paymentTerm;
@@ -194,6 +203,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .orderDate(dto.getOrderDate())
                 .deliveryDate(dto.getDeliveryDate())
                 .latestGoodsReceiptDate(dto.getLatestGoodsReceiptDate())
+                .closeDate(dto.getCloseDate())
                 .paymentTerm(dto.getPaymentTerm())
                 .deliveryTerms(dto.getDeliveryTerms())
                 .totalGoodsReceiptValue(dto.getTotalGoodsReceiptValue())
@@ -233,6 +243,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setOrderDate(dto.getOrderDate());
         this.setDeliveryDate(dto.getDeliveryDate());
         this.setLatestGoodsReceiptDate(dto.getLatestGoodsReceiptDate());
+        // this.setCloseDate(dto.getCloseDate());
         this.setPaymentTerm(dto.getPaymentTerm());
         this.setDeliveryTerms(dto.getDeliveryTerms());
         // this.setTotalGoodsReceiptValue(dto.getTotalGoodsReceiptValue());

@@ -2,7 +2,7 @@ APP_NAME: scm-po-service
 DB_SCHEMA: scm_po_service
 
 server:
-  port: 8090
+  port: 8091
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json

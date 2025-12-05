@@ -3,20 +3,19 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.RefUsageWithSummaryDTO;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.integration.InventoryProcess;
-import com.xdp.po.model.GrHeader;
-import com.xdp.po.model.WorkflowConfig;
-import com.xdp.po.repository.GrHeaderRepo;
-import com.xdp.po.repository.GrTransactionRepo;
-import com.xdp.po.repository.PoTransactionRepo;
+import com.xdp.po.model.*;
+import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
@@ -28,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -48,10 +48,13 @@ public class GrHeaderService
         extends BaseRefUsageService<PoTransactionDTO, GrTransactionDTO>
         implements IBaseHeaderService<GrHeaderDTO, GrHeaderSearch> {
 
+    final PoHeaderRepo poHeaderRepo;
     final GrHeaderRepo grHeaderRepo;
     final GrTransactionRepo grTransactionRepo;
     final PoTransactionRepo poTransactionRepo;
+    final RefUsageRepo refUsageRepo;
 
+    final LogSyncDataService logSyncDataService;
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<GrHeader> workflowService;
@@ -341,33 +344,77 @@ public class GrHeaderService
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
-        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
+        String state = Optional.ofNullable(request.getState()).orElse("");
 
-        if (Objects.equals(rootId, 0L) && Objects.equals(processInstanceId, 0L)) {
-            throw new BusinessException(ValidationCode.request_invalid);
-        }
+        ValidateUtils.validateInput(rootId, processInstanceId);
 
-        GrHeader rootEntity = grHeaderRepo
+        // 1. Lay entity
+        GrHeader entity = grHeaderRepo
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
-                .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, rootId));
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
 
-        // Kiem tra chan ky
-        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, rootEntity.getTransDate());
+        Integer prevStatus = entity.getStatus();
 
-        rootEntity.setStatus(status);
-        if (ObjectUtils.isEmpty(state)) {
-            rootEntity.setState(state);
+        try {
+            // 2. Kiem tra chan ky
+            supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getTransDate());
+
+            // 3. Update status & state
+            entity.setStatus(status);
+            if (!ObjectUtils.isEmpty(state)) {
+                entity.setState(state);
+            }
+
+            boolean hasError = false;
+            if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
+                // Xu ly luu log
+                Date start = new Date();
+                String method = "GrHeaderService ---> finishRequest() ---> Type: " + entity.getType();
+                LogSyncData logSyncData = LogSyncData.of(context, entity.getCode(), method, entity.getType(), ApplicationConstants.LogSyncDataStatus.INIT.name());
+
+                try {
+                    // Dong PO khi het GR
+                    processCloseStatus(context, entity.getId());
+
+                    // Xu ly chuyen ve Kho
+                    boolean allowType = Set.of(BusinessType.GR_PO.getValue(), BusinessType.GI_RET.getValue()).contains(entity.getTransType());
+                    if (status.equals(ApplicationConstants.STATUS_APPROVED) && allowType) {
+                        log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}", entity.getCode(), entity.getTransType());
+                        syncInventory(context, entity.getId());
+                    }
+                } catch (Exception e) {
+                    hasError = true;
+                    logSyncData.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+                    logSyncData.setState(ApplicationConstants.LogSyncDataStatus.ERROR.name());
+                    logSyncData.setMessageError(e.getMessage());
+                    logSyncData.setStackTrace(ExceptionUtils.getStackTrace(e));
+                } finally {
+                    Date end = new Date();
+                    logSyncData.setEndDate(end);
+                    logSyncData.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
+                    logSyncData.setModifiedDate(end);
+                    logSyncData.setUpdateBy(context.getRequester());
+
+                    if (!hasError) {
+                        logSyncData.setState(ApplicationConstants.LogSyncDataStatus.SUCCESS.name());
+                    }
+
+                    logSyncDataService.saveLog(logSyncData);
+                }
+
+                if (hasError) {
+                    log.error("---> GrHeaderService.finishRequest() ---> Error rollback status: {}", prevStatus);
+                    entity.setStatus(prevStatus);
+                }
+            }
+
+            grHeaderRepo.save(entity);
+        } catch (Exception e) {
+            log.error("---> GrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException(e);
         }
-
-        boolean allowType = Set.of(BusinessType.GR_PO.getValue(), BusinessType.GI_RET.getValue()).contains(rootEntity.getTransType());
-        if (status.equals(ApplicationConstants.STATUS_APPROVED) && allowType) {
-            log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}", rootEntity.getCode(), rootEntity.getTransType());
-            syncInventory(context, rootEntity.getId());
-        }
-
-        grHeaderRepo.save(rootEntity);
     }
 
     @Transactional(readOnly = true)
@@ -453,6 +500,39 @@ public class GrHeaderService
 
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_blank_transaction);
+        }
+    }
+
+    private void processCloseStatus(RequestContext context, Long headerId) {
+        // 1. Lay GrTransaction refHeaderCodes
+        Set<String> refHeaderCodes = grTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
+                .filter(Objects::nonNull)
+                .map(GrTransaction::getRefHeaderCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        // 2. Lay Map sourceCode -> remainQuantity
+        Map<String, Double> refUsageWithSummaryDTOByMap = refUsageRepo
+                .getRefUsageSummaryWithPO(context.getCompanyId(), refHeaderCodes)
+                .collect(Collectors.toMap(
+                        dto -> StringUtils.buildMultiKey(dto.getSourceCode()),
+                        RefUsageWithSummaryDTO::getRemainQuantity,
+                        (a, b) -> a
+                ));
+
+        // 3. Lay closeHeaderCodes de mang di cap nhap trang thai
+        Set<String> closeHeaderCodes = refHeaderCodes.stream()
+                .filter(code -> {
+                    Double remain = refUsageWithSummaryDTOByMap.get(code);
+                    return remain != null && Double.compare(remain, 0.0) == 0;
+                })
+                .collect(Collectors.toSet());
+
+        // 4. Cap nhap du lieu
+        if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
+            int updateRecord = poHeaderRepo.updateOrderStatusClose(context.getCompanyId(), closeHeaderCodes, new Date());
+            log.info("---> GrHeaderService.processCloseStatus() ---> Updated {} PoHeader records to orderStatus=close", updateRecord);
         }
     }
 

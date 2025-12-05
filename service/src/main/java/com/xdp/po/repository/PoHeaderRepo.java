@@ -1,14 +1,17 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.model.PoHeader;
 import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.model.PoHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -19,7 +22,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT poh
             FROM PoHeader poh
-            WHERE poh.companyId = :companyId
+            WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -34,7 +37,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> search(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("types") Set<String> types,
             @Param("transCodes") Set<String> transCodes,
@@ -50,24 +53,36 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             FROM PoHeader poh
             JOIN PoTransaction pot ON pot.headerId = poh.id
             LEFT JOIN (
-                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                SELECT grt.refId AS pid,
+                       SUM(grt.quantity) AS draftQuantity
+                FROM GrTransaction grt
+                JOIN GrHeader grh ON grh.id = grt.headerId
+                WHERE grt.companyId = :cid AND grh.status = 5
+                GROUP BY grt.refId
+            ) g ON g.pid = pot.id
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS pid,
+                       SUM(ru.quantity) AS usedQuantity
                 FROM RefUsage ru
-                WHERE ru.sourceType = 'PO'
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
                 GROUP BY ru.sourceTransId
-            ) poUsageSum ON poUsageSum.sid = pot.id
-            WHERE poh.companyId = :companyId
+            ) r ON r.pid = pot.id
+            WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (:remainingStock = false OR (pot.quantity - COALESCE(poUsageSum.totalQty, 0) > 0))
+              AND (
+                  :remainingStock = FALSE OR
+                  (pot.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
+              )
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND (poh.status = 1)
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
@@ -95,7 +110,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
                 poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm,
+                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
@@ -103,11 +118,20 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             FROM PoHeader poh
             JOIN PoTransaction pot ON pot.headerId = poh.id
             LEFT JOIN (
-                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                SELECT grt.refId AS pid,
+                       SUM(grt.quantity) AS draftQuantity
+                FROM GrTransaction grt
+                JOIN GrHeader grh ON grh.id = grt.headerId
+                WHERE grt.companyId = :cid AND grh.status = 5
+                GROUP BY grt.refId
+            ) g ON g.pid = pot.id
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS pid,
+                       SUM(ru.quantity) AS usedQuantity
                 FROM RefUsage ru
-                WHERE ru.sourceType = 'PO'
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
                 GROUP BY ru.sourceTransId
-            ) poUsageSum ON poUsageSum.sid = pot.id
+            ) r ON r.pid = pot.id
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -115,7 +139,10 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     OR :keyword = '#'
                   )
               AND ('#' = :supplier OR poh.supplier = :supplier)
-              AND (:remainingStock = false OR (pot.quantity - COALESCE(poUsageSum.totalQty, 0) > 0))
+              AND (
+                  :remainingStock = FALSE OR
+                  (pot.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
+              )
               AND (-1 = :status OR poh.status = :status)
             """)
     Stream<PoHeaderDTO> getList(
@@ -130,7 +157,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
                 poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm,
+                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
@@ -150,7 +177,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
                 poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm,
+                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
@@ -168,7 +195,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
                 poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm,
+                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
@@ -186,7 +213,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
                 poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.paymentTerm,
+                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
@@ -198,6 +225,22 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     Stream<PoHeaderDTO> getByCodes(
             @Param("cid") Long cid,
             @Param("codes") Set<String> codes
+    );
+
+    @Transactional
+    @Modifying
+    @Query("""
+            UPDATE PoHeader poh
+            SET
+                poh.orderStatus = 'close',
+                poh.closeDate = :closeDate
+            WHERE poh.companyId = :cid
+                AND poh.code IN :closeHeaderCodes
+            """)
+    int updateOrderStatusClose(
+            @Param("cid") Long cid,
+            @Param("closeHeaderCodes") Set<String> closeHeaderCodes,
+            @Param("closeDate") Date closeDate
     );
 
 }
