@@ -11,9 +11,10 @@ import java.util.Set;
 
 @Repository
 public interface ItemPriceBankRepo extends JpaRepository<ItemPriceBank, Long> {
-    List<ItemPriceBank> findByCompanyIdAndSupplierIn(Long companyId, Set<String> suppliers);
-    List<ItemPriceBank> findByCompanyIdAndSupplier(Long companyId, String supplier);
 
+    List<ItemPriceBank> findByCompanyIdAndSupplierIn(Long companyId, Set<String> suppliers);
+
+    List<ItemPriceBank> findByCompanyIdAndSupplier(Long companyId, String supplier);
 
     @Query(" Select ib from ItemPriceBank ib" +
             " where ib.companyId = :companyId " +
@@ -22,4 +23,7 @@ public interface ItemPriceBankRepo extends JpaRepository<ItemPriceBank, Long> {
     List<ItemPriceBank> list(@Param("companyId") Long companyId,
                              @Param("itemIds") List<Long> itemIds,
                              @Param("suppliers") List<String> suppliers);
+
+    ItemPriceBank findTopByCompanyIdAndItemIdOrderByLastUpdateDesc(Long cid, Long itemId);
+
 }
