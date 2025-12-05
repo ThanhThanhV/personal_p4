@@ -22,7 +22,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT poh
             FROM PoHeader poh
-            WHERE poh.companyId = :companyId
+            WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -37,7 +37,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> search(
-            @Param("companyId") Long companyId,
+            @Param("companyId") Long cid,
             @Param("keyword") String keyword,
             @Param("types") Set<String> types,
             @Param("transCodes") Set<String> transCodes,
@@ -67,7 +67,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
                 GROUP BY ru.sourceTransId
             ) r ON r.pid = pot.id
-            WHERE poh.companyId = :companyId
+            WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -82,7 +82,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
-            @Param("companyId") Long companyId,
+            @Param("companyId") Long cid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
