@@ -482,9 +482,9 @@ public class PoHeaderService
         if (ObjectUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_type);
         }
-        if (ObjectUtils.isEmpty(dto.getTransType())) {
+        /*if (ObjectUtils.isEmpty(dto.getTransType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_trans_type);
-        }
+        }*/
         if (ObjectUtils.isEmpty(dto.getCurrency())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_currency);
         }
