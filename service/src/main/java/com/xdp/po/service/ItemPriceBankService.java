@@ -9,13 +9,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class ItemPriceBankService {
+
     private final ItemPriceBankRepo repo;
 
     @Transactional
@@ -26,7 +29,7 @@ public class ItemPriceBankService {
         Set<String> suppliers = req.keySet();
         List<ItemPriceBank> exists = repo.findByCompanyIdAndSupplierIn(companyId, suppliers);
         List<ItemPriceBank> saves = new ArrayList<>();
-        for (String supplier: req.keySet()) {
+        for (String supplier : req.keySet()) {
             Map<Long, BigDecimal> items = req.get(supplier);
             if (items == null || items.isEmpty()) {
                 continue;
@@ -34,7 +37,7 @@ public class ItemPriceBankService {
             List<ItemPriceBank> itemExists = exists.stream()
                     .filter(e -> CompareUtil.compare(e.getSupplier(), supplier))
                     .toList();
-            for (Long itemId: items.keySet()) {
+            for (Long itemId : items.keySet()) {
                 BigDecimal cost = items.getOrDefault(itemId, BigDecimal.ZERO);
                 ItemPriceBank item = itemExists.stream()
                         .filter(e -> CompareUtil.compare(e.getItemId(), itemId))
@@ -61,10 +64,9 @@ public class ItemPriceBankService {
         }
     }
 
-
     @Transactional(readOnly = true)
     public List<ItemPriceBank> list(RequestContext context, Map<String, Object> payload) {
-        List<String> suppliers= MapUtils.getObjectToList(payload, "suppliers");
+        List<String> suppliers = MapUtils.getObjectToList(payload, "suppliers");
         List<Long> itemIds = MapUtils.getLongs(payload, "itemIds", new ArrayList<>());
         if (suppliers.isEmpty()) {
             suppliers.add("#");
@@ -74,4 +76,10 @@ public class ItemPriceBankService {
         }
         return repo.list(context.getCompanyId(), itemIds, suppliers);
     }
+
+    @Transactional(readOnly = true)
+    public ItemPriceBank findLatestByItem(RequestContext context, Long itemId) {
+        return repo.findTopByCompanyIdAndItemIdOrderByLastUpdateDesc(context.getCompanyId(), itemId);
+    }
+
 }
