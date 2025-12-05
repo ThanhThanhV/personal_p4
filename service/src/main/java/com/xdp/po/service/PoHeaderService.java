@@ -155,15 +155,6 @@ public class PoHeaderService
                     header.setTransactions(transactions);
                 })
                 .toList();
-
-        // Map sang PoHeaderDTO
-        /*return grouped.values()
-                .stream()
-                .map(transactions -> {
-                    PoTransactionDTO first = transactions.getFirst();
-                    return new PoHeaderDTO(first, transactions);
-                })
-                .toList();*/
     }
 
     @Transactional
@@ -196,7 +187,6 @@ public class PoHeaderService
         entity.changeStatus(context, status);
         return poHeaderRepo.save(entity);
     }
-
 
     @Transactional(readOnly = true)
     public PoHeader findById(RequestContext context, Long id) {
@@ -379,7 +369,7 @@ public class PoHeaderService
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
         String state = Optional.ofNullable(request.getState()).orElse("");
 
-        validateFinishRequestInput(rootId, processInstanceId);
+        ValidateUtils.validateInput(rootId, processInstanceId);
 
         // 1. Lay entity
         PoHeader entity = poHeaderRepo
@@ -526,12 +516,6 @@ public class PoHeaderService
 
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_transaction);
-        }
-    }
-
-    private void validateFinishRequestInput(Long rootId, Long processInstanceId) {
-        if (rootId == 0L && processInstanceId == 0L) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
         }
     }
 
