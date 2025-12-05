@@ -200,7 +200,7 @@ public class PoHeaderService
         return poHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
     }
 
-    @Transactional
+    /*@Transactional
     public void calculateTotalAmount(RequestContext context, PoHeader header, Set<Long> ignoreTransactionIds) {
         if (ObjectUtils.isEmpty(header)) {
             return;
@@ -215,7 +215,7 @@ public class PoHeaderService
         header.setTotalAmount(totalAmount);
         header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
         poHeaderRepo.save(header);
-    }
+    }*/
 
     @Transactional
     public FMResponse checkDataFM(RequestContext context, Long id) {
@@ -224,7 +224,6 @@ public class PoHeaderService
 
     @Transactional
     public FMResponse startRequest(RequestContext context, Long id) {
-
         int processStatus = ApplicationConstants.STATUS_PENDING;
 
         // 1. Lay entity
