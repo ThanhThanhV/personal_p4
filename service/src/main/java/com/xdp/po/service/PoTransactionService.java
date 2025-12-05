@@ -694,12 +694,12 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     @Override
     protected List<PoTransactionDTO> listByHeaderIds(Long companyId, Long siteId, Set<Long> headerIds) {
-        return poTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds).toList();
+        return poTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds, true).toList();
     }
 
     @Override
     protected List<PoTransactionDTO> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds) {
-        return poTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds).toList();
+        return poTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds, true).toList();
     }
 
     @Override

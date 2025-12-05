@@ -36,7 +36,13 @@ public class ValidateUtils {
         }
     }
 
-    public static void validateAndUpdateQuantity(
+    public static void validateInput(Long rootId, Long processInstanceId) {
+        if (rootId == 0L && processInstanceId == 0L) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+        }
+    }
+
+    /*public static void validateAndUpdateQuantity(
             boolean showError,
             Map<Long, List<InfoMessageDTO>> infoMessages,
             Long id,
@@ -63,7 +69,7 @@ public class ValidateUtils {
         } else {
             updateQuantityByMap.put(refCode, newQuantity);
         }
-    }
+    }*/
 
     public static <K, V> void checkExists(Map<K, V> map, K key, BusinessState error) {
         if (ObjectUtils.isNotEmpty(key) && !map.containsKey(key)) {

@@ -22,6 +22,7 @@ import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -155,15 +156,6 @@ public class PoHeaderService
                     header.setTransactions(transactions);
                 })
                 .toList();
-
-        // Map sang PoHeaderDTO
-        /*return grouped.values()
-                .stream()
-                .map(transactions -> {
-                    PoTransactionDTO first = transactions.getFirst();
-                    return new PoHeaderDTO(first, transactions);
-                })
-                .toList();*/
     }
 
     @Transactional
@@ -196,7 +188,6 @@ public class PoHeaderService
         entity.changeStatus(context, status);
         return poHeaderRepo.save(entity);
     }
-
 
     @Transactional(readOnly = true)
     public PoHeader findById(RequestContext context, Long id) {
@@ -379,7 +370,7 @@ public class PoHeaderService
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
         String state = Optional.ofNullable(request.getState()).orElse("");
 
-        validateFinishRequestInput(rootId, processInstanceId);
+        ValidateUtils.validateInput(rootId, processInstanceId);
 
         // 1. Lay entity
         PoHeader entity = poHeaderRepo
@@ -529,12 +520,6 @@ public class PoHeaderService
         }
     }
 
-    private void validateFinishRequestInput(Long rootId, Long processInstanceId) {
-        if (rootId == 0L && processInstanceId == 0L) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
-        }
-    }
-
     private void processItemPriceBank(RequestContext context, PoHeader header) {
         Map<String, Map<Long, BigDecimal>> req = new HashMap<>();
         Map<Long, BigDecimal> items = new HashMap<>();
@@ -606,6 +591,13 @@ public class PoHeaderService
     protected List<PrTransactionDTO> loadSourceTransactions(RequestContext context, Set<Long> refIds) {
         return prTransactionRepo
                 .getByIds(context.getCompanyId(), refIds)
+                .toList();
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<PoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
+        return poHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
                 .toList();
     }
 

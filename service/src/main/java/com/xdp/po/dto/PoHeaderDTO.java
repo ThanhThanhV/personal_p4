@@ -105,6 +105,15 @@ public class PoHeaderDTO extends XDPBaseDTO {
     )
     Date latestGoodsReceiptDate;
 
+    // Ngay dong yeu cau
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date closeDate;
+
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)
     String paymentTerm;
 
@@ -141,8 +150,8 @@ public class PoHeaderDTO extends XDPBaseDTO {
             Long id, String code, String name, String type, String transCode, String transType,
             String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
             String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
-            Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, String paymentTerm,
-            String deliveryTerms, BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
+            Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, Date closeDate,
+            String paymentTerm, String deliveryTerms, BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
             String requester, String orderStatus, String responsibleId, Long processInstanceId, String state,
             Long companyId, Date createDate, String createBy, Date modifiedDate, String updateBy, Long version, Integer status
     ) {
@@ -165,6 +174,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.orderDate = orderDate;
         this.deliveryDate = deliveryDate;
         this.latestGoodsReceiptDate = latestGoodsReceiptDate;
+        this.closeDate = closeDate;
         this.paymentTerm = paymentTerm;
         this.deliveryTerms = deliveryTerms;
         this.totalGoodsReceiptValue = totalGoodsReceiptValue;
@@ -184,8 +194,8 @@ public class PoHeaderDTO extends XDPBaseDTO {
             Long id, String code, String name, String type, String transCode, String transType,
             String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
             String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
-            Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, String paymentTerm,
-            String deliveryTerms, BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
+            Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, Date closeDate,
+            String paymentTerm, String deliveryTerms, BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
             String requester, String orderStatus, Map<String, Object> description, String responsibleId, Long processInstanceId, String state,
             Long companyId, Date createDate, String createBy, Date modifiedDate, String updateBy, Long version, Integer status
     ) {
@@ -208,6 +218,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.orderDate = orderDate;
         this.deliveryDate = deliveryDate;
         this.latestGoodsReceiptDate = latestGoodsReceiptDate;
+        this.closeDate = closeDate;
         this.paymentTerm = paymentTerm;
         this.deliveryTerms = deliveryTerms;
         this.totalGoodsReceiptValue = totalGoodsReceiptValue;

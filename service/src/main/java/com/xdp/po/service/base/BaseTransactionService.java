@@ -29,7 +29,6 @@ public abstract class BaseTransactionService<H extends BaseTransactionDTO> {
     protected abstract List<H> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds);
 
     protected List<H> getListByBase(RequestContext context, SiteRequest siteRequest) {
-
         if (ObjectUtils.isEmpty(siteRequest)) {
             throw new BusinessException(ValidationCode.request_required);
         }
@@ -58,7 +57,7 @@ public abstract class BaseTransactionService<H extends BaseTransactionDTO> {
 
         List<H> result = new ArrayList<>(listByHeaderIds(context.getCompanyId(), siteId, headerIds));
 
-        // avoid duplicates
+        // duplicates
         Set<Long> existingIds = result.stream().map(this::getId).collect(Collectors.toSet());
 
         if (!existingIds.isEmpty() && !transactionIds.isEmpty()) {

@@ -157,19 +157,44 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
+                pot.updateBy, pot.version, pot.status,
+                NEW com.xdp.po.dto.RemainingInfoDTO(
+                    pot.quantity,
+                    COALESCE(g.draftQuantity, 0),
+                    COALESCE(r.usedQuantity, 0)
+                )
             )
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id
+            LEFT JOIN (
+                SELECT grt.refId AS pid,
+                       SUM(grt.quantity) AS draftQuantity
+                FROM GrTransaction grt
+                JOIN GrHeader grh ON grh.id = grt.headerId
+                WHERE grt.companyId = :cid AND grh.status = 5
+                GROUP BY grt.refId
+            ) g ON g.pid = pot.id
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS pid,
+                       SUM(ru.quantity) AS usedQuantity
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                GROUP BY ru.sourceTransId
+            ) r ON r.pid = pot.id
             WHERE pot.companyId = :cid
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND (pot.headerId IN :headerIds)
               AND (pot.status = 1)
+              AND (
+                  :remainingStock = FALSE OR
+                  (pot.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
+              )
             """)
     Stream<PoTransactionDTO> getListDataByHeaderIds(
             @Param("cid") Long cid,
             @Param("siteId") Long siteId,
-            @Param("headerIds") Set<Long> headerIds
+            @Param("headerIds") Set<Long> headerIds,
+            @Param("remainingStock") boolean remainingStock
     );
 
     @Query("""
@@ -207,11 +232,16 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND (-1 IN :transactionIds OR pot.id IN :transactionIds)
               AND (pot.status = 1)
+              AND (
+                  :remainingStock = FALSE OR
+                  (pot.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
+              )
             """)
     Stream<PoTransactionDTO> getListDataByTransactionIds(
             @Param("cid") Long cid,
             @Param("siteId") Long siteId,
-            @Param("transactionIds") Set<Long> transactionIds
+            @Param("transactionIds") Set<Long> transactionIds,
+            @Param("remainingStock") boolean remainingStock
     );
 
     @Query("""
