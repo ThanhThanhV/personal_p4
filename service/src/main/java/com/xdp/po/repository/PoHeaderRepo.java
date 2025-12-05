@@ -37,7 +37,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> search(
-            @Param("companyId") Long cid,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("types") Set<String> types,
             @Param("transCodes") Set<String> transCodes,
@@ -82,7 +82,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
-            @Param("companyId") Long cid,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
