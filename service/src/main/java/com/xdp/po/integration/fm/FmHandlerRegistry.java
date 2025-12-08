@@ -73,8 +73,8 @@ public class FmHandlerRegistry {
         getHandler(type).deleteData(context, headerId);
     }
 
-    public FMResponse closeData(RequestContext context, String type, Long headerId) {
-        return execWithFMCheck(context, () -> getHandler(type).closeData(context, headerId));
+    public FMResponse closeData(RequestContext context, String type, String headerCode) {
+        return execWithFMCheck(context, () -> getHandler(type).closeData(context, headerCode));
     }
 
     public FMResponse changeStatusData(RequestContext context, String type, Long headerId, Integer status) {
