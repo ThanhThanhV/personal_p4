@@ -10,10 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -23,42 +20,46 @@ public class ItemPriceBankService {
 
     @Transactional
     public void create(Long companyId, Long poId, Map<String, Map<Long, BigDecimal>> req) {
-        if (req == null || req.isEmpty()) {
-            return;
-        }
+        if (req == null || req.isEmpty()) return;
         Set<String> suppliers = req.keySet();
         List<ItemPriceBank> exists = repo.findByCompanyIdAndSupplierIn(companyId, suppliers);
+
+        Map<String, Map<Long, ItemPriceBank>> existMap = new HashMap<>();
+        for (ItemPriceBank e : exists) {
+            existMap.computeIfAbsent(e.getSupplier(), k -> new HashMap<>()).put(e.getItemId(), e);
+        }
+
         List<ItemPriceBank> saves = new ArrayList<>();
-        for (String supplier : req.keySet()) {
-            Map<Long, BigDecimal> items = req.get(supplier);
-            if (items == null || items.isEmpty()) {
-                continue;
-            }
-            List<ItemPriceBank> itemExists = exists.stream()
-                    .filter(e -> CompareUtil.compare(e.getSupplier(), supplier))
-                    .toList();
-            for (Long itemId : items.keySet()) {
-                BigDecimal cost = items.getOrDefault(itemId, BigDecimal.ZERO);
-                ItemPriceBank item = itemExists.stream()
-                        .filter(e -> CompareUtil.compare(e.getItemId(), itemId))
-                        .findFirst()
-                        .orElse(null);
+
+        for (var entry : req.entrySet()) {
+            String supplier = entry.getKey();
+            Map<Long, BigDecimal> items = entry.getValue();
+            if (items == null || items.isEmpty()) continue;
+
+            for (var itemEntry : items.entrySet()) {
+                Long itemId = itemEntry.getKey();
+                BigDecimal cost = itemEntry.getValue();
+
+                if (cost == null) continue;
+
+                ItemPriceBank item =
+                        existMap.getOrDefault(supplier, Map.of()).get(itemId);
+
                 if (item == null) {
                     item = ItemPriceBank.of(companyId, poId, cost, cost, cost, supplier, itemId);
                 } else {
-                    BigDecimal maxCost = item.getMaxCost();
-                    BigDecimal minCost = item.getMinCost();
-                    if (cost.compareTo(minCost) < 0) {
+                    if (item.getMinCost() == null || cost.compareTo(item.getMinCost()) < 0)
                         item.setMinCost(cost);
-                    }
-                    if (cost.compareTo(maxCost) > 0) {
+                    if (item.getMaxCost() == null || cost.compareTo(item.getMaxCost()) > 0)
                         item.setMaxCost(cost);
-                    }
+
                     item.setLastCost(cost);
                 }
+
                 saves.add(item);
             }
         }
+
         if (!saves.isEmpty()) {
             repo.saveAll(saves);
         }
