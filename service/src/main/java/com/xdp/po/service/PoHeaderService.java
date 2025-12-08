@@ -22,7 +22,7 @@ import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.MapUtils;
+import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -219,7 +219,7 @@ public class PoHeaderService
 
     @Transactional
     public FMResponse checkDataFM(RequestContext context, Long id) {
-        return getFmHandlerRegistry().checkData(context, ApplicationConstants.BusinessType.PO.getValue(), id);
+        return getFmHandlerRegistry().checkData(context, BusinessType.PO.getValue(), id);
     }
 
     @Transactional
@@ -259,7 +259,7 @@ public class PoHeaderService
             // 5.2 FM createData (commit ngay ---> Vi goi sang service khac va luu)
             fmResponse = getFmHandlerRegistry().createData(
                     context,
-                    ApplicationConstants.BusinessType.PO.getValue(),
+                    BusinessType.PO.getValue(),
                     id,
                     processStatus
             );
@@ -296,7 +296,7 @@ public class PoHeaderService
                 // --- Rollback FM neu da tao
                 if (fmCreated) {
                     try {
-                        getFmHandlerRegistry().deleteData(context, ApplicationConstants.BusinessType.PO.getValue(), id);
+                        getFmHandlerRegistry().deleteData(context, BusinessType.PO.getValue(), id);
                     } catch (Exception exFM) {
                         log.error("---> FM rollback ---> FAILED: {}", exFM.getMessage(), exFM);
                     }
@@ -353,7 +353,7 @@ public class PoHeaderService
             // 5. FM Handler (success)
             return getFmHandlerRegistry().changeStatusData(
                     context,
-                    ApplicationConstants.BusinessType.PO.getValue(),
+                    BusinessType.PO.getValue(),
                     rootId,
                     processStatus
             );
@@ -431,7 +431,7 @@ public class PoHeaderService
                 // 3. Success → FM Handler
                 getFmHandlerRegistry().changeStatusData(
                         context,
-                        ApplicationConstants.BusinessType.PO.getValue(),
+                        BusinessType.PO.getValue(),
                         rootId,
                         status
                 );
@@ -566,17 +566,22 @@ public class PoHeaderService
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
             int updateRecord = prHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes, new Date());
             log.info("---> PoHeaderService.processCloseStatus() ---> Updated {} PrHeader records to requestStatus=close", updateRecord);
+
+            closeHeaderCodes.forEach(headerCode -> {
+                log.info("---> Close Data With FM ---> PR ---> Header Code: {}", headerCode);
+                getFmHandlerRegistry().closeData(context, BusinessType.PR.getValue(), headerCode);
+            });
         }
     }
 
     @Override
     protected String getSourceType() {
-        return ApplicationConstants.BusinessType.PR.getValue();
+        return BusinessType.PR.getValue();
     }
 
     @Override
     protected String getTargetType() {
-        return ApplicationConstants.BusinessType.PO.getValue();
+        return BusinessType.PO.getValue();
     }
 
     @Override

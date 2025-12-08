@@ -23,6 +23,10 @@ public class RemainingInfoDTO {
 
     Double usedQuantity;
 
+    Double otherDraftQuantity;
+
+    Double otherUsedQuantity;
+
     Double remainingQuantity;
 
     public RemainingInfoDTO(Double totalQuantity, Double draftQuantity, Double usedQuantity) {

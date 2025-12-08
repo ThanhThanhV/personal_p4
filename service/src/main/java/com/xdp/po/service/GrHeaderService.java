@@ -14,6 +14,7 @@ import com.xdp.po.dto.RefUsageWithSummaryDTO;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.integration.InventoryProcess;
+import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.*;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
@@ -60,6 +61,10 @@ public class GrHeaderService
     final WorkflowService<GrHeader> workflowService;
     final TransactionTypeSharedService transactionTypeSharedService;
     final InventoryProcess inventoryProcess;
+
+    protected FmHandlerRegistry getFmHandlerRegistry() {
+        return StaticContextAccessor.getBean(FmHandlerRegistry.class);
+    }
 
     public GrTransactionService getGrTransactionService() {
         return StaticContextAccessor.getBean(GrTransactionService.class);
@@ -533,6 +538,11 @@ public class GrHeaderService
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
             int updateRecord = poHeaderRepo.updateOrderStatusClose(context.getCompanyId(), closeHeaderCodes, new Date());
             log.info("---> GrHeaderService.processCloseStatus() ---> Updated {} PoHeader records to orderStatus=close", updateRecord);
+
+            closeHeaderCodes.forEach(headerCode -> {
+                log.info("---> Close Data With FM ---> PO ---> Header Code: {}", headerCode);
+                getFmHandlerRegistry().closeData(context, BusinessType.PO.getValue(), headerCode);
+            });
         }
     }
 
