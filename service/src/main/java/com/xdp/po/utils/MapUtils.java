@@ -11,6 +11,11 @@ import java.util.Map;
 import java.util.regex.Matcher;
 
 public class MapUtils extends com.xdp.lib.utils.MapUtils {
+
+    public static Double safe(Double d) {
+        return d == null ? 0D : d;
+    }
+
     public static List<Map<String, Object>> getListMap(Map<String, Object> map, String key) {
         List<Map<String, Object>> result = new ArrayList<>();
         if (map != null) {

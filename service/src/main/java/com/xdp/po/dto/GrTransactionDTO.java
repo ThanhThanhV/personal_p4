@@ -2,7 +2,9 @@ package com.xdp.po.dto;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.projection.GrTransactionProjection;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
@@ -89,6 +91,51 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     RemainingInfoDTO remainingInfo;
 
     List<InfoExchangeDTO> infoExchanges;
+
+    public static GrTransactionDTO toDTO(GrTransactionProjection p) {
+        RemainingInfoDTO remaining = RemainingInfoDTO.builder()
+                .totalQuantity(p.getTotalQuantity())
+                .draftQuantity(p.getDraftQuantity())
+                .usedQuantity(p.getUsedQuantity())
+                .otherDraftQuantity(p.getOtherDraftQuantity())
+                .otherUsedQuantity(p.getOtherUsedQuantity())
+                .remainingQuantity(
+                        MapUtils.safe(p.getTotalQuantity())
+                                - MapUtils.safe(p.getDraftQuantity())
+                                - MapUtils.safe(p.getUsedQuantity())
+                )
+                .build();
+
+        return GrTransactionDTO.builder()
+                .id(p.getId())
+                .code(p.getCode())
+                .headerId(p.getHeaderId())
+                .headerCode(p.getHeaderCode())
+                .refId(p.getRefId())
+                .refCode(p.getRefCode())
+                .refHeaderCode(p.getRefHeaderCode())
+                .itemId(p.getItemId())
+                .itemCode(p.getItemCode())
+                .itemName(p.getItemName())
+                .siteId(p.getSiteId())
+                .warehouseId(p.getWarehouseId())
+                .unit(p.getUnit())
+                .location(p.getLocation())
+                .quantity(p.getQuantity())
+                .unitCost(p.getUnitCost())
+                .totalAmount(p.getTotalAmount())
+                .description(p.getDescription())
+                // Info Audit
+                .companyId(p.getCompanyId())
+                .createBy(p.getCreateBy())
+                .createDate(p.getCreateDate())
+                .updateBy(p.getUpdateBy())
+                .modifiedDate(p.getModifiedDate())
+                .version(p.getVersion())
+                .status(p.getStatus())
+                .remainingInfo(remaining)
+                .build();
+    }
 
     public GrTransactionDTO(
             Long id, String code, Long headerId, String headerCode,
