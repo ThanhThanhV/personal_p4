@@ -33,6 +33,7 @@ public class PurType extends PersistableEntity<Long> {
     private Long duration;
     //loại giao dịch lấy từ MD
     private String transType;
+    private String itemType;
 
     public static PurType of(RequestContext context, TypeRequest dto) {
         return PurType.builder()
@@ -45,6 +46,7 @@ public class PurType extends PersistableEntity<Long> {
                 .transType(dto.getTransType())
                 .duration(dto.getDuration())
                 .description(dto.getDescription())
+                .itemType(dto.getItemType())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
                 .status(Constants.ENTITY_ACTIVE)
@@ -61,6 +63,7 @@ public class PurType extends PersistableEntity<Long> {
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
+        this.setItemType(request.getItemType());
         this.setTransType(request.getTransType());
         this.setDuration(request.getDuration());
         this.setUpdateBy(context.getRequester());

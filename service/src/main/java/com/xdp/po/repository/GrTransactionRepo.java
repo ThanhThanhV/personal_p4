@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.projection.GrTransactionProjection;
 import com.xdp.po.model.GrTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -158,6 +159,184 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
               AND grt.headerId = :headerId
             """)
     Stream<GrTransactionDTO> getByHeaderId(@Param("cid") Long cid, @Param("headerId") Long headerId);
+
+    @Query(
+            value = """
+                    WITH 
+                        /* 1) Lấy toàn bộ ref_id của header hiện tại */
+                        base_ref AS MATERIALIZED (
+                            SELECT DISTINCT ref_id
+                            FROM scm_po_service.gr_transaction
+                            WHERE company_id = :cid
+                              AND header_id = :headerId
+                        ),
+
+                        /* 2) Tổng draft tất cả GR status=5 CHỈ ref liên quan */
+                        draft_total AS MATERIALIZED (
+                            SELECT 
+                                g.ref_id,
+                                SUM(g.quantity) AS total_draft
+                            FROM scm_po_service.gr_transaction g
+                            JOIN scm_po_service.gr_header gh 
+                                ON gh.id = g.header_id
+                            WHERE gh.status = 5
+                              AND EXISTS (
+                                    SELECT 1
+                                    FROM base_ref br
+                                    WHERE br.ref_id = g.ref_id
+                                )
+                            GROUP BY g.ref_id
+                        ),
+
+                        /* 3) Draft của chính GR hiện tại */
+                        draft_this AS MATERIALIZED (
+                            SELECT 
+                                g.ref_id,
+                                g.header_id,
+                                SUM(g.quantity) AS draft_qty
+                            FROM scm_po_service.gr_transaction g
+                            JOIN scm_po_service.gr_header gh 
+                                ON gh.id = g.header_id
+                            WHERE gh.status = 5
+                              AND g.header_id = :headerId
+                              AND EXISTS (
+                                    SELECT 1
+                                    FROM base_ref br
+                                    WHERE br.ref_id = g.ref_id
+                                )
+                            GROUP BY g.ref_id, g.header_id
+                        ),
+
+                        /* 4) Tổng USED của PO → GR CHỈ ref liên quan */
+                        used_total AS MATERIALIZED (
+                            SELECT 
+                                ru.source_trans_id AS ref_id,
+                                SUM(ru.quantity) AS total_used
+                            FROM scm_po_service.ref_usage ru
+                            WHERE ru.source_type = 'PO'
+                              AND ru.target_type = 'GR'
+                              AND EXISTS (
+                                    SELECT 1 
+                                    FROM base_ref br 
+                                    WHERE br.ref_id = ru.source_trans_id
+                                )
+                            GROUP BY ru.source_trans_id
+                        ),
+
+                        /* 5) USED thuộc đúng GR này */
+                        used_this AS MATERIALIZED (
+                            SELECT 
+                                ru.source_trans_id AS ref_id,
+                                ru.target_trans_id AS grt_id,
+                                SUM(ru.quantity) AS used_qty
+                            FROM scm_po_service.ref_usage ru
+                            WHERE ru.source_type = 'PO'
+                              AND ru.target_type = 'GR'
+                              AND EXISTS (
+                                    SELECT 1 
+                                    FROM base_ref br 
+                                    WHERE br.ref_id = ru.source_trans_id
+                                )
+                            GROUP BY ru.source_trans_id, ru.target_trans_id
+                        ),
+
+                        /* 6) Tổng PO Quantity CHỈ ref liên quan */
+                        po_total AS MATERIALIZED (
+                            SELECT 
+                                pot.id AS ref_id,
+                                SUM(pot.quantity) AS total_quantity
+                            FROM scm_po_service.po_transaction pot
+                            WHERE EXISTS (
+                                    SELECT 1
+                                    FROM base_ref br
+                                    WHERE br.ref_id = pot.id
+                                )
+                            GROUP BY pot.id
+                        )
+
+                    SELECT 
+                        /* ---- GR Transaction ---- */
+                        grt.id AS id,
+                        grt.code AS code,
+                        grt.header_id AS headerId,
+                        grt.header_code AS headerCode,
+
+                        grt.ref_id AS refId,
+                        grt.ref_code AS refCode,
+                        grt.ref_header_code AS refHeaderCode,
+
+                        grt.item_id AS itemId,
+                        grt.item_code AS itemCode,
+                        grt.item_name AS itemName,
+
+                        grt.site_id AS siteId,
+                        grt.warehouse_id AS warehouseId,
+
+                        grt.unit AS unit,
+                        grt.location AS location,
+
+                        grt.quantity AS quantity,
+                        grt.unit_cost AS unitCost,
+                        grt.total_amount AS totalAmount,
+
+                        grt.description AS description,
+
+                        grt.company_id AS companyId,
+                        grt.create_date AS createDate,
+                        grt.create_by AS createBy,
+                        grt.modified_date AS modifiedDate,
+                        grt.update_by AS updateBy,
+                        grt.version AS version,
+                        grt.status AS status,
+
+                        /* ---- Remaining Info ---- */
+
+                        /* Tổng quantity của PO */
+                        COALESCE(po.total_quantity, 0) AS totalQuantity,
+
+                        /* Draft tổng của các GR khác */
+                        COALESCE(dt.total_draft, 0) AS draftQuantity,
+
+                        /* Used tổng */
+                        COALESCE(ut.total_used, 0) AS usedQuantity,
+
+                        /* Draft other */
+                        GREATEST(
+                            COALESCE(dt.total_draft, 0) 
+                            - COALESCE(dh.draft_qty, 0),
+                            0
+                        ) AS otherDraftQuantity,
+
+                        /* Used other */
+                        GREATEST(
+                            COALESCE(ut.total_used, 0) 
+                            - COALESCE(uh.used_qty, 0),
+                            0
+                        ) AS otherUsedQuantity
+
+                    FROM scm_po_service.gr_transaction grt
+                    LEFT JOIN po_total po 
+                        ON po.ref_id = grt.ref_id
+                    LEFT JOIN draft_total dt 
+                        ON dt.ref_id = grt.ref_id
+                    LEFT JOIN draft_this dh 
+                        ON dh.ref_id = grt.ref_id 
+                       AND dh.header_id = grt.header_id
+                    LEFT JOIN used_total ut 
+                        ON ut.ref_id = grt.ref_id
+                    LEFT JOIN used_this uh 
+                        ON uh.ref_id = grt.ref_id
+                       AND uh.grt_id = grt.id
+
+                    WHERE grt.company_id = :cid
+                      AND grt.header_id = :headerId
+                    """,
+            nativeQuery = true
+    )
+    Stream<GrTransactionProjection> findByHeaderId(
+            @Param("cid") Long companyId,
+            @Param("headerId") Long headerId
+    );
 
     @Query("""
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(

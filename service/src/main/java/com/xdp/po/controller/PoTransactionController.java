@@ -45,6 +45,21 @@ public class PoTransactionController {
         }
     }
 
+    @PostMapping("/search-for-gr")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchForGR(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody PoTransactionSearch search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poTransactionService.searchForGR(RequestContext.of(cid, uid), search, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/list-by/for-gr")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getListByForGR(

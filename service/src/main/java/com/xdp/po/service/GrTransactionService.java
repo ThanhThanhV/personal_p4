@@ -7,6 +7,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.projection.GrTransactionProjection;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.GrHeader;
@@ -585,6 +586,13 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     }
 
     @Transactional(readOnly = true)
+    public List<GrTransactionDTO> getByHeader(RequestContext context, Long headerId) {
+        try (Stream<GrTransactionProjection> stream = grTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
+            return stream.map(GrTransactionDTO::toDTO).toList();
+        }
+    }
+
+    @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
         GrHeaderDTO headerDTO = grHeaderService.getById(context, headerId);
         List<GrTransactionDTO> list;
@@ -592,7 +600,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         if (Objects.equals(headerDTO.getTransType(), BusinessType.GI_RET.getValue())) {
             list = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerId, Set.of(-1L), Set.of(-1L), -1).toList();
         } else {
-            list = grTransactionRepo.getByHeaderId(context.getCompanyId(), headerId).toList();
+            list = getByHeader(context, headerId);
         }
 
         if (ObjectUtils.isEmpty(list)) {

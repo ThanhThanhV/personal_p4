@@ -5,7 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
-import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.projection.PoTransactionProjection;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PoHeader;
@@ -78,11 +78,39 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 pageable
         );
 
-        List<PoTransactionDTO> list = page.stream().toList();
-
-        if (ObjectUtils.isEmpty(list)) {
-            return new PageImpl<>(list, pageable, 0);
+        if (page.isEmpty()) {
+            return Page.empty(pageable);
         }
+
+        List<PoTransactionDTO> list = page.getContent();
+
+        processBindData(context, list, false);
+
+        return new PageImpl<>(list, pageable, page.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PoTransactionDTO> searchForGR(RequestContext context, PoTransactionSearch search, Pageable pageable) {
+        Page<PoTransactionProjection> page = poTransactionRepo.searchForGR(
+                context.getCompanyId(),
+                search.getPoHeaderId(),
+                search.getItemId(),
+                search.getSiteId(),
+                search.getWarehouseId(),
+                search.isRemainingStock(),
+                search.getStatus(),
+                pageable
+        );
+
+        if (page.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        // Convert projection → DTO
+        List<PoTransactionDTO> list = page.getContent()
+                .stream()
+                .map(PoTransactionDTO::toDTO)
+                .toList();
 
         processBindData(context, list, false);
 
@@ -694,12 +722,22 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     @Override
     protected List<PoTransactionDTO> listByHeaderIds(Long companyId, Long siteId, Set<Long> headerIds) {
-        return poTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds, true).toList();
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return Collections.emptyList();
+        }
+        return poTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds, true)
+                .map(PoTransactionDTO::toDTO)
+                .toList();
     }
 
     @Override
     protected List<PoTransactionDTO> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds) {
-        return poTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds, true).toList();
+        if (ObjectUtils.isEmpty(transactionIds)) {
+            return Collections.emptyList();
+        }
+        return poTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds, true)
+                .map(PoTransactionDTO::toDTO)
+                .toList();
     }
 
     @Override

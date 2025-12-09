@@ -24,6 +24,7 @@ public class TypeRequest {
     private String description;
     //loại giao dịch lấy từ MD
     private String transType;
+    private String itemType;
     @Builder.Default
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
 }

@@ -124,8 +124,8 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
     }
 
     @Override
-    public CarryoverOrCloseResponse closeData(RequestContext context, Long headerId) {
-        PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
+    public CarryoverOrCloseResponse closeData(RequestContext context, String headerCode) {
+        PoHeaderDTO headerDTO = poHeaderService.getByCode(context, headerCode);
         return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
     }
 

@@ -121,8 +121,8 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
     }
 
     @Override
-    public CarryoverOrCloseResponse closeData(RequestContext context, Long headerId) {
-        PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
+    public CarryoverOrCloseResponse closeData(RequestContext context, String headerCode) {
+        PrHeaderDTO headerDTO = prHeaderService.getByCode(context, headerCode);
         return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
     }
 
