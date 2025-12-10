@@ -349,9 +349,9 @@ public class GrHeaderService
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
-        String state = Optional.ofNullable(request.getState()).orElse("");
 
         ValidateUtils.validateInput(rootId, processInstanceId);
 
