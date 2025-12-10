@@ -315,27 +315,41 @@ public class PoHeaderService
             log.error("---> PoHeaderService.startRequest() ---> FAILED: {}", e.getMessage(), e);
             throw new BusinessException(e.getMessage());
         } finally {
-            boolean failed = !workflowStarted;
+            boolean fmFailed = !fmCreated;
+            boolean wfFailed = fmCreated && !workflowStarted;
+            log.warn("---> Running rollback in finally() ...");
 
-            if (failed) {
-                log.warn("---> Running rollback in finally() ...");
+            // ===== TH 1: Loi FM =====
+            if (fmFailed) {
+                log.warn("---> FM FAILED → rollback RefUsage");
 
-                // --- Rollback FM neu da tao
-                if (fmCreated) {
-                    try {
-                        getFmHandlerRegistry().deleteData(context, BusinessType.PO.getValue(), id);
-                    } catch (Exception exFM) {
-                        log.error("---> FM rollback ---> FAILED: {}", exFM.getMessage(), exFM);
-                    }
-                }
-
-                // --- Rollback RefUsage neu da luu
                 if (refUsageCreated) {
                     try {
-                        handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.CANCEL, false);
+                        handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(),
+                                BaseRefUsageService.ActionType.CANCEL, false);
                     } catch (Exception exRef) {
-                        log.error("---> RefUsage rollback ---> FAILED: {}", exRef.getMessage(), exRef);
+                        log.error("---> RefUsage rollback FAILED: {}", exRef.getMessage(), exRef);
                     }
+                }
+            }
+
+            // ===== TH2: Loi Workflow =====
+            else if (wfFailed) {
+                log.warn("---> WORKFLOW FAILED → rollback FM + RefUsage");
+
+                // Rollback FM
+                try {
+                    getFmHandlerRegistry().deleteData(context, BusinessType.PO.getValue(), id);
+                } catch (Exception exFM) {
+                    log.error("---> FM rollback FAILED: {}", exFM.getMessage(), exFM);
+                }
+
+                // Rollback RefUsage
+                try {
+                    handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(),
+                            BaseRefUsageService.ActionType.CANCEL, false);
+                } catch (Exception exRef) {
+                    log.error("---> RefUsage rollback FAILED: {}", exRef.getMessage(), exRef);
                 }
             }
         }
