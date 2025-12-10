@@ -67,7 +67,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     Long warehouseId;
 
-    String orgCode;
+    Long orgId;
 
     // Don vi tinh
     String unit;
@@ -121,7 +121,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .itemName(p.getItemName())
                 .siteId(p.getSiteId())
                 .warehouseId(p.getWarehouseId())
-                .orgCode(p.getOrgCode())
+                .orgId(p.getOrgId())
                 .unit(p.getUnit())
                 .location(p.getLocation())
                 .quantity(p.getQuantity())
@@ -144,7 +144,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     public GrTransactionDTO(
             Long id, String code, Long headerId, String headerCode,
             Long refId, String refCode, String refHeaderCode, Long itemId,
-            String itemCode, String itemName, Long siteId, Long warehouseId, String orgCode,
+            String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
             String unit, String location, Double quantity, BigDecimal unitCost,
             BigDecimal totalAmount, String description,
             Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -162,7 +162,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.itemName = itemName;
         this.siteId = siteId;
         this.warehouseId = warehouseId;
-        this.orgCode = orgCode;
+        this.orgId = orgId;
         this.unit = unit;
         this.location = location;
         this.quantity = quantity;
@@ -177,7 +177,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode, Long itemId,
-                            String itemCode, String itemName, Long siteId, Long warehouseId, String orgCode,
+                            String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String location, Double quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -194,7 +194,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.itemName = itemName;
         this.siteId = siteId;
         this.warehouseId = warehouseId;
-        this.orgCode = orgCode;
+        this.orgId = orgId;
         this.unit = unit;
         this.location = location;
         this.quantity = quantity;
@@ -209,7 +209,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // Co lay PrHeaderCode
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
                             Long refId, String refCode, String refHeaderCode, Long itemId,
-                            String itemCode, String itemName, Long siteId, Long warehouseId, String orgCode,
+                            String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -226,7 +226,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.itemName = itemName;
         this.siteId = siteId;
         this.warehouseId = warehouseId;
-        this.orgCode = orgCode;
+        this.orgId = orgId;
         this.unit = unit;
         this.location = location;
         this.quantity = quantity;
@@ -241,7 +241,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // Lay thong tin prInfo, poInfo
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
                             Long refId, String refCode, String refHeaderCode, Long itemId,
-                            String itemCode, String itemName, Long siteId, Long warehouseId, String orgCode,
+                            String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String poUnit, String poTaxType, Long poOrgId, String location,
                             Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -269,7 +269,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.itemName = itemName;
         this.siteId = siteId;
         this.warehouseId = warehouseId;
-        this.orgCode = orgCode;
+        this.orgId = orgId;
         this.unit = unit;
         this.location = location;
         this.quantity = quantity;
@@ -297,7 +297,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
-                .orgCode(dto.getOrgCode())
+                .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .location(dto.getLocation())
                 .quantity(dto.getQuantity())
@@ -321,7 +321,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setItemName(dto.getItemName());
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
-        this.setOrgCode(dto.getOrgCode());
+        this.setOrgId(dto.getOrgId());
         this.setUnit(dto.getUnit());
         this.setLocation(dto.getLocation());
         this.setQuantity(dto.getQuantity());
