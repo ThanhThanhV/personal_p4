@@ -82,7 +82,8 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
 
             return BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
-                    .refTransactionType(getSource() + ApplicationConstants.BusinessType.GR.getValue())
+                    .transactionType(getSource() + ApplicationConstants.BusinessType.GR.getValue())
+                    .refTransactionType(getSource() + ApplicationConstants.BusinessType.PO.getValue())
                     .refDocumentCode(transaction.getRefHeaderCode())
                     .refTransactionKey(transaction.getRefCode())
                     .amountBeforeTax(transaction.getTotalAmount())

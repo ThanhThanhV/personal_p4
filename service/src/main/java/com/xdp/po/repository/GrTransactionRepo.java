@@ -271,6 +271,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
                         grt.site_id AS siteId,
                         grt.warehouse_id AS warehouseId,
+                        grt.org_id AS orgId,
 
                         grt.unit AS unit,
                         grt.location AS location,
