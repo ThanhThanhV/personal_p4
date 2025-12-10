@@ -1,0 +1,137 @@
+package com.xdp.po.integration.fm;
+
+import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
+import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
+import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
+import com.xdp.fm.sdk.payload.response.CarryoverOrCloseResponse;
+import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.md.AssetDTO;
+import com.xdp.po.integration.MasterDataService;
+import com.xdp.po.service.GrHeaderService;
+import com.xdp.po.service.GrTransactionService;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.StringUtils;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransactionDTO>> {
+
+    final GrHeaderService grHeaderService;
+    final GrTransactionService grTransactionService;
+
+    @Override
+    public String getType() {
+        return ApplicationConstants.BusinessType.GR.getValue();
+    }
+
+    @Override
+    protected Collection<Long> extractItemIds(List<GrTransactionDTO> transactions) {
+        return transactions.stream().map(GrTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+    }
+
+    @Override
+    protected Collection<Long> extractOrgIds(GrHeaderDTO header, List<GrTransactionDTO> transactions) {
+        return transactions.stream().map(GrTransactionDTO::getOrgId).filter(Objects::nonNull).collect(Collectors.toSet());
+    }
+
+    @Override
+    protected Date extractTransactionDate(GrHeaderDTO header) {
+        return header.getTransDate();
+    }
+
+    @Override
+    protected String extractDocumentCode(GrHeaderDTO header) {
+        return header.getCode();
+    }
+
+    @Override
+    protected Integer extractStatus(GrHeaderDTO header) {
+        return header.getStatus();
+    }
+
+    @Override
+    protected String extractTransType(GrHeaderDTO header) {
+        return Optional.ofNullable(header.getTransType()).orElse(StringUtils.EMPTY);
+    }
+
+    @Override
+    protected List<BudgetTransactionDTO> buildBudgetTransactions(
+            RequestContext context,
+            GrHeaderDTO header,
+            List<GrTransactionDTO> transactions,
+            Map<Long, ItemDTO> itemMap,
+            Map<Long, Map<String, Object>> orgMap,
+            Set<String> deleteKeys
+    ) {
+        return transactions.stream().map(transaction -> {
+            ItemDTO item = itemMap.getOrDefault(transaction.getItemId(), new ItemDTO());
+            Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
+            AssetDTO assetDTO = MasterDataService.getAssetById(context, transaction.getItemId());
+            Map<String, Object> conversionField = defaultConversionFields(header, item, org, assetDTO);
+
+            return BudgetTransactionDTO.builder()
+                    .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
+                    .refTransactionType(getSource() + ApplicationConstants.BusinessType.GR.getValue())
+                    .refDocumentCode(transaction.getRefHeaderCode())
+                    .refTransactionKey(transaction.getRefCode())
+                    .amountBeforeTax(transaction.getTotalAmount())
+                    .amountAfterTax(transaction.getTotalAmount())
+                    .unit(header.getCurrency())
+                    .conversionField(conversionField)
+                    .build();
+        }).collect(Collectors.toList());
+    }
+
+    @Override
+    public BudgetTransactionResponse checkData(RequestContext context, Long headerId) {
+        GrHeaderDTO headerDTO = grHeaderService.getById(context, headerId);
+        List<GrTransactionDTO> transactionDTOs = grTransactionService.getByHeaderId(context, headerId);
+        IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
+        return fmShareAPI.checkData(context.getCompanyId(), context.getRequester(), request);
+    }
+
+    @Override
+    public IntegratedTransactionResponse createData(RequestContext context, Long headerId, Integer status) {
+        GrHeaderDTO headerDTO = grHeaderService.getById(context, headerId);
+        headerDTO.setStatus(status);
+        List<GrTransactionDTO> transactionDTOs = grTransactionService.getByHeaderId(context, headerId);
+        IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
+        return fmShareAPI.create(context.getCompanyId(), context.getRequester(), request);
+    }
+
+    @Override
+    public IntegratedTransactionResponse cancelData(RequestContext context, Long headerId) {
+        GrHeaderDTO headerDTO = grHeaderService.getById(context, headerId);
+        return fmShareAPI.cancelBy(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
+    }
+
+    @Override
+    public void deleteData(RequestContext context, Long headerId) {
+        GrHeaderDTO headerDTO = grHeaderService.getById(context, headerId);
+        fmShareAPI.deleteBy(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
+    }
+
+    @Override
+    public CarryoverOrCloseResponse closeData(RequestContext context, String headerCode) {
+        return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerCode);
+    }
+
+    @Override
+    public IntegratedTransactionResponse changeStatusData(RequestContext context, Long headerId, Integer status) {
+        GrHeaderDTO headerDTO = grHeaderService.getById(context, headerId);
+        return fmShareAPI.changeStatusBy(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode(), status);
+    }
+
+}
