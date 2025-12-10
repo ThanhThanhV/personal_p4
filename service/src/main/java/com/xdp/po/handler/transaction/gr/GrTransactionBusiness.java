@@ -105,18 +105,18 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_item_id
             );
         }
-        if (ObjectUtils.isEmpty(record.getSiteId())) {
+        /*if (ObjectUtils.isEmpty(record.getSiteId())) {
             handleInfoMessages(
                     showError, infoMessages, id, "site",
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_site_id
             );
-        }
-        if (ObjectUtils.isEmpty(record.getWarehouseId())) {
+        }*/
+        /*if (ObjectUtils.isEmpty(record.getWarehouseId())) {
             handleInfoMessages(
                     showError, infoMessages, id, "warehouse",
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_warehouse_id
             );
-        }
+        }*/
         if (ObjectUtils.isEmpty(record.getUnit())) {
             handleInfoMessages(
                     showError, infoMessages, id, "unit",

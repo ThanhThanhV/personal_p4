@@ -218,7 +218,7 @@ public class PoHeaderService
     }*/
 
     @Transactional
-    public void closeData(RequestContext context, Long id) {
+    public PoHeader closeData(RequestContext context, Long id) {
         PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
 
@@ -240,6 +240,8 @@ public class PoHeaderService
         entity.setOrderStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
 
         poHeaderRepo.save(entity);
+
+        return entity;
     }
 
     @Transactional

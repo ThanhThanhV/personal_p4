@@ -230,7 +230,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     }*/
 
     @Transactional
-    public void closeData(RequestContext context, Long id) {
+    public PrHeader closeData(RequestContext context, Long id) {
         PrHeader entity = prHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
 
@@ -252,6 +252,8 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         entity.setRequestStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
 
         prHeaderRepo.save(entity);
+
+        return entity;
     }
 
     @Transactional
