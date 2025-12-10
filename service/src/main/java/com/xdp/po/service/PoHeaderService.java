@@ -218,6 +218,32 @@ public class PoHeaderService
     }*/
 
     @Transactional
+    public void closeData(RequestContext context, Long id) {
+        PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
+
+        if (Objects.equals(entity.getOrderStatus(), ApplicationConstants.StatusCompleted.CLOSE.getValue())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_exists_close);
+        }
+
+        try {
+            getFmHandlerRegistry().closeData(context, BusinessType.PO.getValue(), entity.getCode());
+        } catch (Exception e) {
+            log.error("--- PoHeaderService.closeData() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException("FM-Service: " + e.getMessage());
+        }
+
+        // Update state sau khi close
+        Date now = new Date();
+        entity.setCloseDate(now);
+        entity.setModifiedDate(now);
+        entity.setUpdateBy(context.getRequester());
+        entity.setOrderStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
+
+        poHeaderRepo.save(entity);
+    }
+
+    @Transactional
     public FMResponse checkDataFM(RequestContext context, Long id) {
         return getFmHandlerRegistry().checkData(context, BusinessType.PO.getValue(), id);
     }

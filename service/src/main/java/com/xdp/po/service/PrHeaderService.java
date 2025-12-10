@@ -211,7 +211,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         return new PageImpl<>(results, pageable, page.getTotalElements());
     }
 
-    @Transactional
+    /*@Transactional
     public void calculateTotalAmount(RequestContext context, PrHeader header, Set<Long> ignoreTransactionIds) {
         if (ObjectUtils.isEmpty(header)) {
             return;
@@ -227,6 +227,32 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         header.setTotalAmount(totalAmount);
         header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
         prHeaderRepo.save(header);
+    }*/
+
+    @Transactional
+    public void closeData(RequestContext context, Long id) {
+        PrHeader entity = prHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
+
+        if (Objects.equals(entity.getRequestStatus(), ApplicationConstants.StatusCompleted.CLOSE.getValue())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_exists_close);
+        }
+
+        try {
+            getFmHandlerRegistry().closeData(context, ApplicationConstants.BusinessType.PR.getValue(), entity.getCode());
+        } catch (Exception e) {
+            log.error("--- PoHeaderService.closeData() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException("FM-Service: " + e.getMessage());
+        }
+
+        // Update state sau khi close
+        Date now = new Date();
+        entity.setCloseDate(now);
+        entity.setModifiedDate(now);
+        entity.setUpdateBy(context.getRequester());
+        entity.setRequestStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
+
+        prHeaderRepo.save(entity);
     }
 
     @Transactional

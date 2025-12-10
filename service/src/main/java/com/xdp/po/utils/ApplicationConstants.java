@@ -23,6 +23,19 @@ public class ApplicationConstants extends Constants {
         INIT, PENDING, CANCELED, REJECTED, APPROVED, ERROR
     }
 
+    @Getter
+    public enum StatusCompleted {
+        CLOSE("close"),
+        OPEN("open");
+
+        private final String value;
+
+        StatusCompleted(String value) {
+            this.value = value;
+        }
+
+    }
+
     public enum ReaderType {
         excel, rest, list
     }
@@ -366,6 +379,7 @@ public class ApplicationConstants extends Constants {
         pr_header_not_blank_request_date("3108", "pr_header.validate.not_blank.request_date", "pr_header.validate.not_blank.request_date"),
         pr_header_not_blank_org_id("3109", "pr_header.validate.not_blank.org_id", "pr_header.validate.not_blank.org_id"),
         pr_header_not_change_code("3200", "pr_header.validate.not_change.code", "pr_header.validate.not_change.code"),
+        pr_header_exists_close("3300", "pr_header.validate.exists.close", "pr_header.validate.exists.close"),
         // PR Transaction
         pr_transaction_not_found("4000", "pr_transaction.validate.not_found", "pr_transaction.validate.not_found"),
         pr_transaction_not_found_item_id("4001", "pr_transaction.validate.not_found.item_id", "pr_transaction.validate.not_found.item_id"),
@@ -388,6 +402,7 @@ public class ApplicationConstants extends Constants {
         po_header_not_blank_pur_org("5111", "po_header.validate.not_blank.pur_org", "po_header.validate.not_blank.pur_org"),
         po_header_not_blank_pur_group("5112", "po_header.validate.not_blank.pur_group", "po_header.validate.not_blank.pur_group"),
         po_header_not_change_code("5200", "po_header.validate.not_change.code", "po_header.validate.not_change.code"),
+        po_header_exists_close("5300", "po_header.validate.exists.close", "po_header.validate.exists.close"),
         // PO Transaction
         po_transaction_not_found("6100", "po_transaction.validate.not_found", "po_transaction.validate.not_found"),
         po_transaction_not_found_item_id("6101", "po_transaction.validate.not_found.item_id", "po_transaction.validate.not_found.item_id"),
