@@ -468,7 +468,6 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     @Transactional
     public GrTransaction create(RequestContext context, Long grHeaderId, GrTransactionDTO dto) {
         validate(context, null, dto);
-        // poTransactionService.updateTransactionReceivedQuantity(context, dto);
         GrHeader grHeader = grHeaderService.findById(context, grHeaderId);
         dto.setCode(generateCode(context, grHeader));
         GrTransaction entity = GrTransaction.create(context, grHeader, dto);
@@ -479,7 +478,6 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     public GrTransaction update(RequestContext context, Long id, GrTransactionDTO dto) {
         GrTransaction entity = getById(context, id);
         validate(context, entity, dto);
-        // poTransactionService.updateTransactionReceivedQuantity(context, dto);
         entity.update(context, dto);
         return grTransactionRepo.save(entity);
     }
@@ -493,8 +491,6 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         if (!Objects.equals(poHeader.getStatus(), STATUS_NEW)) {
             throw new BusinessException(ValidationCode.not_support_state);
         }
-
-        // poTransactionService.updateTransactionReceivedQuantity(context, entity);
 
         grTransactionRepo.delete(entity);
     }
@@ -541,9 +537,8 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
                     transaction.updateAudit(context);
 
-                    totalAmount.updateAndGet(t ->
-                            t.add(transaction.updateAmount(transaction))
-                    );
+                    BigDecimal amount = transaction.updateAmount(transaction);
+                    totalAmount.updateAndGet(t -> t.add(amount));
 
                     cloneTransactions.add(transaction);
                 });
@@ -624,7 +619,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         return list;
     }
 
-    public void processTotalAmount(List<GrTransaction> transactions, GrHeader header) {
+    /*public void processTotalAmount(List<GrTransaction> transactions, GrHeader header) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (GrTransaction transaction : transactions) {
             if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
@@ -634,7 +629,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         header.setTotalAmount(totalAmount);
 
         grHeaderRepo.save(header);
-    }
+    }*/
 
     private void processBindData(RequestContext context, List<GrTransactionDTO> list, boolean hasRef) {
         if (ObjectUtils.isEmpty(list)) {

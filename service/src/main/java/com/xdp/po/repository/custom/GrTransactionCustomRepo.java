@@ -1,9 +1,9 @@
 package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
-import com.xdp.po.dto.GrTransactionDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -35,11 +35,11 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(25, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(26, "?") + ")";
         sql.append("INSERT INTO {db_schema}.gr_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
-        sql.append("item_id, item_code, item_name, site_id, warehouse_id, unit, quantity, location, \n");
+        sql.append("item_id, item_code, item_name, site_id, warehouse_id, org_id, unit, quantity, location, \n");
         sql.append("unit_cost, total_amount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
@@ -51,7 +51,7 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.gr_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, \s
+                item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, \s
                 unit = ?, quantity = ?, location = ?, unit_cost = ?, total_amount = ?, description = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
@@ -126,12 +126,13 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(17, dto.getItemName());
         preparedStatement.setObject(18, dto.getSiteId());
         preparedStatement.setObject(19, dto.getWarehouseId());
-        preparedStatement.setObject(20, dto.getUnit());
-        preparedStatement.setObject(21, dto.getQuantity());
-        preparedStatement.setObject(22, dto.getLocation());
-        preparedStatement.setObject(23, dto.getUnitCost());
-        preparedStatement.setObject(24, dto.getTotalAmount());
-        preparedStatement.setObject(25, dto.getDescription());
+        preparedStatement.setObject(20, dto.getOrgId());
+        preparedStatement.setObject(21, dto.getUnit());
+        preparedStatement.setObject(22, dto.getQuantity());
+        preparedStatement.setObject(23, dto.getLocation());
+        preparedStatement.setObject(24, dto.getUnitCost());
+        preparedStatement.setObject(25, dto.getTotalAmount());
+        preparedStatement.setObject(26, dto.getDescription());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, GrTransactionDTO dto) throws SQLException {
@@ -144,14 +145,15 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(7, dto.getItemName());
         preparedStatement.setObject(8, dto.getSiteId());
         preparedStatement.setObject(9, dto.getWarehouseId());
-        preparedStatement.setObject(10, dto.getUnit());
-        preparedStatement.setObject(11, dto.getQuantity());
-        preparedStatement.setObject(12, dto.getLocation());
-        preparedStatement.setObject(13, dto.getUnitCost());
-        preparedStatement.setObject(14, dto.getTotalAmount());
-        preparedStatement.setObject(15, dto.getDescription());
-        preparedStatement.setObject(16, context.getCompanyId());
-        preparedStatement.setObject(17, dto.getId());
+        preparedStatement.setObject(10, dto.getOrgId());
+        preparedStatement.setObject(11, dto.getUnit());
+        preparedStatement.setObject(12, dto.getQuantity());
+        preparedStatement.setObject(13, dto.getLocation());
+        preparedStatement.setObject(14, dto.getUnitCost());
+        preparedStatement.setObject(15, dto.getTotalAmount());
+        preparedStatement.setObject(16, dto.getDescription());
+        preparedStatement.setObject(17, context.getCompanyId());
+        preparedStatement.setObject(18, dto.getId());
     }
 
 }

@@ -6,7 +6,6 @@ import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.shared.OrgSharedService;
-import com.xdp.po.dto.md.AssetDTO;
 import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.client.ItemClient;
@@ -78,19 +77,13 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
     protected Map<String, Object> defaultConversionFields(
             H header,
             ItemDTO item,
-            Map<String, Object> org,
-            AssetDTO assessDTO
+            Map<String, Object> org
     ) {
         Map<String, Object> conversionField = new HashMap<>();
         conversionField.put("orgCode", ObjectUtils.isNotEmpty(org) ? org.get("code") : null);
-
+        conversionField.put("itemGroupScm", ObjectUtils.isNotEmpty(item) ? item.getGoodsGroupCode() : null);
         // Kiem tra la loai tai san hay hang hoa
-        boolean isAsset = extractTransType(header).equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue());
-        if (isAsset) {
-            conversionField.put("assetClass", ObjectUtils.isNotEmpty(assessDTO) ? assessDTO.getAssetGroupCode() : null);
-        } else {
-            conversionField.put("itemGroupScm", ObjectUtils.isNotEmpty(item) ? item.getGoodsGroupCode() : null);
-        }
+        // boolean isAsset = extractTransType(header).equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue());
 
         log.info("---> BaseFmHandler.defaultConversionFields() ---> Value: {}", conversionField);
 

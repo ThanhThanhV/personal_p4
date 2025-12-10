@@ -36,6 +36,29 @@ public class ValidateUtils {
         }
     }
 
+    public static void validateStatusClose(String type, String closeStatus, Integer status) {
+        // Neu da CLOSE ---> Khong cho phep CLOSE
+        if (ApplicationConstants.StatusCompleted.CLOSE.getValue().equals(closeStatus)) {
+            String pr = ApplicationConstants.BusinessType.PR.getValue();
+            String po = ApplicationConstants.BusinessType.PO.getValue();
+
+            String upperType = type.toUpperCase();
+
+            if (upperType.equals(pr)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_exists_close);
+            }
+            if (upperType.equals(po)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.po_header_exists_close);
+            }
+        }
+
+        // Chi cho phep CLOSE khi dang APPROVED
+        if (!ApplicationConstants.STATUS_APPROVED.equals(status)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+    }
+
+
     public static void validateInput(Long rootId, Long processInstanceId) {
         if (rootId == 0L && processInstanceId == 0L) {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);

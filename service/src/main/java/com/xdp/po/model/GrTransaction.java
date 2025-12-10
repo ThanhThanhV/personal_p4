@@ -4,8 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -74,12 +74,13 @@ public class GrTransaction extends PersistableEntity<Long> {
     String itemName;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    @Column(nullable = false)
     Long siteId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    @Column(nullable = false)
     Long warehouseId;
+
+    // Don vi phong ban
+    Long orgId;
 
     // Don vi tinh
     @Column(nullable = false, length = 15)
@@ -117,6 +118,7 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
+                .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .location(dto.getLocation())
                 .quantity(dto.getQuantity())
@@ -138,6 +140,7 @@ public class GrTransaction extends PersistableEntity<Long> {
         this.setItemName(dto.getItemName());
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
+        this.setOrgId(dto.getOrgId());
         this.setUnit(dto.getUnit());
         this.setLocation(dto.getLocation());
         this.setQuantity(dto.getQuantity());

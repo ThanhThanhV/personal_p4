@@ -218,6 +218,33 @@ public class PoHeaderService
     }*/
 
     @Transactional
+    public PoHeader closeData(RequestContext context, Long id) {
+        PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
+
+        // Validate
+        ValidateUtils.validateStatusClose(BusinessType.PO.getValue(), entity.getOrderStatus(), entity.getStatus());
+
+        try {
+            getFmHandlerRegistry().closeData(context, BusinessType.PO.getValue(), entity.getCode());
+        } catch (Exception e) {
+            log.error("--- PoHeaderService.closeData() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException("FM-Service: " + e.getMessage());
+        }
+
+        // Update state sau khi close
+        Date now = new Date();
+        entity.setCloseDate(now);
+        entity.setModifiedDate(now);
+        entity.setUpdateBy(context.getRequester());
+        entity.setOrderStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
+
+        poHeaderRepo.save(entity);
+
+        return entity;
+    }
+
+    @Transactional
     public FMResponse checkDataFM(RequestContext context, Long id) {
         return getFmHandlerRegistry().checkData(context, BusinessType.PO.getValue(), id);
     }
@@ -288,27 +315,41 @@ public class PoHeaderService
             log.error("---> PoHeaderService.startRequest() ---> FAILED: {}", e.getMessage(), e);
             throw new BusinessException(e.getMessage());
         } finally {
-            boolean failed = !workflowStarted;
+            boolean fmFailed = !fmCreated;
+            boolean wfFailed = fmCreated && !workflowStarted;
+            log.warn("---> Running rollback in finally() ...");
 
-            if (failed) {
-                log.warn("---> Running rollback in finally() ...");
+            // ===== TH 1: Loi FM =====
+            if (fmFailed) {
+                log.warn("---> FM FAILED → rollback RefUsage");
 
-                // --- Rollback FM neu da tao
-                if (fmCreated) {
-                    try {
-                        getFmHandlerRegistry().deleteData(context, BusinessType.PO.getValue(), id);
-                    } catch (Exception exFM) {
-                        log.error("---> FM rollback ---> FAILED: {}", exFM.getMessage(), exFM);
-                    }
-                }
-
-                // --- Rollback RefUsage neu da luu
                 if (refUsageCreated) {
                     try {
-                        handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), BaseRefUsageService.ActionType.CANCEL, false);
+                        handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(),
+                                BaseRefUsageService.ActionType.CANCEL, false);
                     } catch (Exception exRef) {
-                        log.error("---> RefUsage rollback ---> FAILED: {}", exRef.getMessage(), exRef);
+                        log.error("---> RefUsage rollback FAILED: {}", exRef.getMessage(), exRef);
                     }
+                }
+            }
+
+            // ===== TH2: Loi Workflow =====
+            else if (wfFailed) {
+                log.warn("---> WORKFLOW FAILED → rollback FM + RefUsage");
+
+                // Rollback FM
+                try {
+                    getFmHandlerRegistry().deleteData(context, BusinessType.PO.getValue(), id);
+                } catch (Exception exFM) {
+                    log.error("---> FM rollback FAILED: {}", exFM.getMessage(), exFM);
+                }
+
+                // Rollback RefUsage
+                try {
+                    handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(),
+                            BaseRefUsageService.ActionType.CANCEL, false);
+                } catch (Exception exRef) {
+                    log.error("---> RefUsage rollback FAILED: {}", exRef.getMessage(), exRef);
                 }
             }
         }
@@ -323,30 +364,25 @@ public class PoHeaderService
         ValidateUtils.validateStatusCancel(processStatus);
 
         // 1. Lay entity
-        PoHeader rootEntity = poHeaderRepo
+        PoHeader entity = poHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
 
-        Integer prevStatus = rootEntity.getStatus();
+        Integer prevStatus = entity.getStatus();
 
         try {
             // 2. Neu NEW → update truc tiep khong can qua workflow
             if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
-                rootEntity.setStatus(processStatus);
-                poHeaderRepo.save(rootEntity);
+                entity.setStatus(processStatus);
+                poHeaderRepo.save(entity);
                 return null;
             }
 
             // 3. Xu ly huy du lieu so luong tham chieu
-            handleRefUsage(context, rootEntity.getTransType(), rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
+            handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), ActionType.CANCEL, false);
 
             // 4. Workflow cancel
-            PoHeader result = workflowService.cancelRequest(
-                    rootEntity,
-                    context.getCompanyId(),
-                    context.getRequester()
-            );
-
+            PoHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
             result.setStatus(processStatus);
             poHeaderRepo.save(result);
 
@@ -365,9 +401,9 @@ public class PoHeaderService
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
-        String state = Optional.ofNullable(request.getState()).orElse("");
 
         ValidateUtils.validateInput(rootId, processInstanceId);
 
