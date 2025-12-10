@@ -4,8 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -74,11 +74,9 @@ public class GrTransaction extends PersistableEntity<Long> {
     String itemName;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    @Column(nullable = false)
     Long siteId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    @Column(nullable = false)
     Long warehouseId;
 
     // Don vi phong ban
