@@ -169,6 +169,20 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
         }
     }
 
+    @PutMapping("/check-data-fm/{id}")
+    @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
+    ResponseEntity<?> checkDataFM(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.checkDataFM(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/start-request/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> startRequest(

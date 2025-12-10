@@ -619,7 +619,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         return list;
     }
 
-    public void processTotalAmount(List<GrTransaction> transactions, GrHeader header) {
+    /*public void processTotalAmount(List<GrTransaction> transactions, GrHeader header) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (GrTransaction transaction : transactions) {
             if (ObjectUtils.isNotEmpty(transaction.getTotalAmount())) {
@@ -629,7 +629,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         header.setTotalAmount(totalAmount);
 
         grHeaderRepo.save(header);
-    }
+    }*/
 
     private void processBindData(RequestContext context, List<GrTransactionDTO> list, boolean hasRef) {
         if (ObjectUtils.isEmpty(list)) {

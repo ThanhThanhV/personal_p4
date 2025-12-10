@@ -8,8 +8,6 @@ import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
-import com.xdp.po.dto.md.AssetDTO;
-import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.service.PrHeaderService;
 import com.xdp.po.service.PrTransactionService;
 import com.xdp.po.utils.ApplicationConstants;
@@ -78,8 +76,7 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
         return transactions.stream().map(transaction -> {
             ItemDTO item = itemMap.getOrDefault(transaction.getItemId(), new ItemDTO());
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
-            AssetDTO assetDTO = MasterDataService.getAssetById(context, transaction.getItemId());
-            Map<String, Object> conversionField = defaultConversionFields(header, item, org, assetDTO);
+            Map<String, Object> conversionField = defaultConversionFields(header, item, org);
 
             return BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
@@ -122,8 +119,8 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
 
     @Override
     public CarryoverOrCloseResponse closeData(RequestContext context, String headerCode) {
-        PrHeaderDTO headerDTO = prHeaderService.getByCode(context, headerCode);
-        return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
+        // PrHeaderDTO headerDTO = prHeaderService.getByCode(context, headerCode);
+        return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerCode);
     }
 
     @Override

@@ -57,6 +57,9 @@ public class GrTransactionDTO {
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     Long warehouseId;
 
+    // Don vi phong ban
+    Long orgId;
+
     // Don vi tinh
     String unit;
 

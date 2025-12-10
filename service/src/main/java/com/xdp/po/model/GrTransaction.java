@@ -81,6 +81,9 @@ public class GrTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Long warehouseId;
 
+    // Don vi phong ban
+    Long orgId;
+
     // Don vi tinh
     @Column(nullable = false, length = 15)
     String unit;
@@ -117,6 +120,7 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .itemName(dto.getItemName())
                 .siteId(dto.getSiteId())
                 .warehouseId(dto.getWarehouseId())
+                .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .location(dto.getLocation())
                 .quantity(dto.getQuantity())
@@ -138,6 +142,7 @@ public class GrTransaction extends PersistableEntity<Long> {
         this.setItemName(dto.getItemName());
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
+        this.setOrgId(dto.getOrgId());
         this.setUnit(dto.getUnit());
         this.setLocation(dto.getLocation());
         this.setQuantity(dto.getQuantity());

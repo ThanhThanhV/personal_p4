@@ -211,7 +211,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         return new PageImpl<>(results, pageable, page.getTotalElements());
     }
 
-    @Transactional
+    /*@Transactional
     public void calculateTotalAmount(RequestContext context, PrHeader header, Set<Long> ignoreTransactionIds) {
         if (ObjectUtils.isEmpty(header)) {
             return;
@@ -227,6 +227,31 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         header.setTotalAmount(totalAmount);
         header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
         prHeaderRepo.save(header);
+    }*/
+
+    @Transactional
+    public void closeData(RequestContext context, Long id) {
+        PrHeader entity = prHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
+
+        // Validate
+        ValidateUtils.validateStatusClose(ApplicationConstants.BusinessType.PR.getValue(), entity.getRequestStatus(), entity.getStatus());
+
+        try {
+            getFmHandlerRegistry().closeData(context, ApplicationConstants.BusinessType.PR.getValue(), entity.getCode());
+        } catch (Exception e) {
+            log.error("--- PoHeaderService.closeData() ---> Error: {}", e.getMessage(), e);
+            throw new BusinessException("FM-Service: " + e.getMessage());
+        }
+
+        // Update state sau khi close
+        Date now = new Date();
+        entity.setCloseDate(now);
+        entity.setModifiedDate(now);
+        entity.setUpdateBy(context.getRequester());
+        entity.setRequestStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
+
+        prHeaderRepo.save(entity);
     }
 
     @Transactional
@@ -313,27 +338,22 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         ValidateUtils.validateStatusCancel(processStatus);
 
         // 1. Lay entity
-        PrHeader rootEntity = prHeaderRepo
+        PrHeader entity = prHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, rootId));
 
-        Integer prevStatus = rootEntity.getStatus();
+        Integer prevStatus = entity.getStatus();
 
         try {
             // 2. Neu NEW → update truc tiep khong can qua workflow
             if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
-                rootEntity.setStatus(processStatus);
-                prHeaderRepo.save(rootEntity);
+                entity.setStatus(processStatus);
+                prHeaderRepo.save(entity);
                 return null;
             }
 
             // 3. Workflow cancel
-            PrHeader result = workflowService.cancelRequest(
-                    rootEntity,
-                    context.getCompanyId(),
-                    context.getRequester()
-            );
-
+            PrHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
             result.setStatus(processStatus);
             prHeaderRepo.save(result);
 
@@ -352,9 +372,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
-        String state = Optional.ofNullable(request.getState()).orElse("");
 
         validateFinishRequestInput(rootId, processInstanceId);
 
