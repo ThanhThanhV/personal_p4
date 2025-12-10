@@ -234,9 +234,8 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         PrHeader entity = prHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
 
-        if (Objects.equals(entity.getRequestStatus(), ApplicationConstants.StatusCompleted.CLOSE.getValue())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_exists_close);
-        }
+        // Validate
+        ValidateUtils.validateStatusClose(ApplicationConstants.BusinessType.PR.getValue(), entity.getRequestStatus(), entity.getStatus());
 
         try {
             getFmHandlerRegistry().closeData(context, ApplicationConstants.BusinessType.PR.getValue(), entity.getCode());
@@ -339,27 +338,22 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         ValidateUtils.validateStatusCancel(processStatus);
 
         // 1. Lay entity
-        PrHeader rootEntity = prHeaderRepo
+        PrHeader entity = prHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, rootId));
 
-        Integer prevStatus = rootEntity.getStatus();
+        Integer prevStatus = entity.getStatus();
 
         try {
             // 2. Neu NEW → update truc tiep khong can qua workflow
             if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
-                rootEntity.setStatus(processStatus);
-                prHeaderRepo.save(rootEntity);
+                entity.setStatus(processStatus);
+                prHeaderRepo.save(entity);
                 return null;
             }
 
             // 3. Workflow cancel
-            PrHeader result = workflowService.cancelRequest(
-                    rootEntity,
-                    context.getCompanyId(),
-                    context.getRequester()
-            );
-
+            PrHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
             result.setStatus(processStatus);
             prHeaderRepo.save(result);
 
@@ -378,9 +372,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
-        String state = Optional.ofNullable(request.getState()).orElse("");
 
         validateFinishRequestInput(rootId, processInstanceId);
 

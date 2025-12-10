@@ -222,9 +222,8 @@ public class PoHeaderService
         PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
 
-        if (Objects.equals(entity.getOrderStatus(), ApplicationConstants.StatusCompleted.CLOSE.getValue())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_exists_close);
-        }
+        // Validate
+        ValidateUtils.validateStatusClose(BusinessType.PO.getValue(), entity.getOrderStatus(), entity.getStatus());
 
         try {
             getFmHandlerRegistry().closeData(context, BusinessType.PO.getValue(), entity.getCode());
@@ -349,30 +348,25 @@ public class PoHeaderService
         ValidateUtils.validateStatusCancel(processStatus);
 
         // 1. Lay entity
-        PoHeader rootEntity = poHeaderRepo
+        PoHeader entity = poHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
 
-        Integer prevStatus = rootEntity.getStatus();
+        Integer prevStatus = entity.getStatus();
 
         try {
             // 2. Neu NEW → update truc tiep khong can qua workflow
             if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
-                rootEntity.setStatus(processStatus);
-                poHeaderRepo.save(rootEntity);
+                entity.setStatus(processStatus);
+                poHeaderRepo.save(entity);
                 return null;
             }
 
             // 3. Xu ly huy du lieu so luong tham chieu
-            handleRefUsage(context, rootEntity.getTransType(), rootEntity.getCode(), rootEntity.getId(), ActionType.CANCEL, false);
+            handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), ActionType.CANCEL, false);
 
             // 4. Workflow cancel
-            PoHeader result = workflowService.cancelRequest(
-                    rootEntity,
-                    context.getCompanyId(),
-                    context.getRequester()
-            );
-
+            PoHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
             result.setStatus(processStatus);
             poHeaderRepo.save(result);
 
@@ -391,9 +385,9 @@ public class PoHeaderService
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
-        String state = Optional.ofNullable(request.getState()).orElse("");
 
         ValidateUtils.validateInput(rootId, processInstanceId);
 
