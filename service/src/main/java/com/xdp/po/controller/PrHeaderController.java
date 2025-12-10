@@ -183,8 +183,7 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
             @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
     ) {
         try {
-            prHeaderService.closeData(RequestContext.of(cid, uid), id);
-            return ResponseUtils.handlerSuccess();
+            return ResponseUtils.handlerSuccess(prHeaderService.closeData(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
