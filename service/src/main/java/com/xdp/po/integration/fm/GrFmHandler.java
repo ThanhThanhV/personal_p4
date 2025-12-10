@@ -78,8 +78,7 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
         return transactions.stream().map(transaction -> {
             ItemDTO item = itemMap.getOrDefault(transaction.getItemId(), new ItemDTO());
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
-            AssetDTO assetDTO = MasterDataService.getAssetById(context, transaction.getItemId());
-            Map<String, Object> conversionField = defaultConversionFields(header, item, org, assetDTO);
+            Map<String, Object> conversionField = defaultConversionFields(header, item, org);
 
             return BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
