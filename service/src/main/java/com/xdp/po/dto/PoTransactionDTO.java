@@ -150,7 +150,6 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .build();
     }
 
-
     public PoTransactionDTO(
             Long id, String code, Long headerId, String headerCode,
             Long refId, String refCode, String refHeaderCode,

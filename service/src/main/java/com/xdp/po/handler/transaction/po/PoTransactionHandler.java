@@ -3,6 +3,11 @@ package com.xdp.po.handler.transaction.po;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
 import com.xdp.po.handler.transaction.BusinessHandler;
 import com.xdp.po.repository.PoTransactionRepo;
@@ -15,13 +20,7 @@ import com.xdp.po.service.RefUsageService;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
-import com.xdp.po.dto.PoHeaderDTO;
-import com.xdp.po.dto.PoTransactionDTO;
-import com.xdp.po.dto.PrHeaderDTO;
-import com.xdp.po.dto.PrTransactionDTO;
-import com.xdp.po.dto.response.RefTransactionResponse;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -159,9 +158,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             }
 
             // Tinh tong
-            TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
-            poHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
-            poHeaderDTO.setBaseAmount(totalDTO.getTotalAmount().multiply(BigDecimal.valueOf(poHeaderDTO.getExchangeRate())));
+            calculateTotals(poHeaderDTO, transactionDTOs);
             // Luu PrHeader
             poHeaderCustomRepo.updateAmount(connection, context, poHeaderDTO);
 
@@ -182,6 +179,19 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
      */
     protected void postPersist(RequestContext context, Connection connection, RefTransactionResponse<PoTransactionDTO> response) throws Exception {
         // Default: Khong lam gi
+    }
+
+    protected void calculateTotals(PoHeaderDTO headerDTO, List<PoTransactionDTO> transactions) {
+        BigDecimal total = transactions.stream()
+                .map(PoTransactionDTO::getTotalAmountAfterTax)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        headerDTO.setTotalAmount(total);
+
+        BigDecimal exchangeRate = Optional.ofNullable(headerDTO.getExchangeRate())
+                .map(BigDecimal::valueOf)
+                .orElse(BigDecimal.ONE);
+        headerDTO.setBaseAmount(total.multiply(exchangeRate));
     }
 
 }

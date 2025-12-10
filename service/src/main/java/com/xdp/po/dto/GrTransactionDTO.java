@@ -326,11 +326,14 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         BigDecimal quantity = Optional.ofNullable(dto.getQuantity())
                 .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
+
         BigDecimal unitCost = Optional.ofNullable(dto.getUnitCost())
                 .orElse(BigDecimal.ZERO);
-        dto.setTotalAmount(quantity.multiply(unitCost));
 
-        return totalAmount.add(dto.getTotalAmount());
+        BigDecimal amount = quantity.multiply(unitCost);
+        dto.setTotalAmount(amount);
+
+        return amount;
     }
 
     public void updateAudit(RequestContext context) {
