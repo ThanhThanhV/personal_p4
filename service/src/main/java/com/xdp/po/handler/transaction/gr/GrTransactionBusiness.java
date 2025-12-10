@@ -70,6 +70,7 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
         }
         record.setRefId(refId);
         record.setRefCode(poTransactionDTO.getCode());
+        record.setOrgId(Optional.ofNullable(poTransactionDTO.getOrgId()).orElse(record.getOrgId()));
 
         ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemId(), new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
