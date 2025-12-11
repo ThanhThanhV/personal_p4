@@ -72,10 +72,10 @@ public class GrHeaderService
     }
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
-    public void syncInventory(RequestContext context, Long grHeaderId) {
-        GrHeaderDTO grHeader = getById(context, grHeaderId);
-        List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), grHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
-        inventoryProcess.syncInventory(context, grHeader, transactions);
+    public void syncInventory(RequestContext context, Long headerId) {
+        GrHeaderDTO header = getById(context, headerId);
+        List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerId, Set.of(-1L), Set.of(-1L), -1).toList();
+        inventoryProcess.syncInventory(context, header, transactions);
     }
 
     @Override
