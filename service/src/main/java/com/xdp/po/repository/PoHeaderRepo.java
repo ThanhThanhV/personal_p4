@@ -51,7 +51,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT poh
             FROM PoHeader poh
-            JOIN PoTransaction pot ON pot.headerId = poh.id
+            INNER JOIN PoTransaction pot ON pot.headerId = poh.id
+            INNER JOIN PurType pt ON pt.code = poh.type
             LEFT JOIN (
                 SELECT grt.refId AS pid,
                        SUM(grt.quantity) AS draftQuantity
@@ -78,13 +79,16 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                   (pot.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
               )
               AND (-1 = :siteId OR pot.siteId = :siteId)
+              AND ('#' = :requestStatus OR poh.requestStatus = :requestStatus)
               AND (poh.status = 1)
+              AND pt.itemType NOT IN ('asset', 'service')
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
+            @Param("requestStatus") String requestStatus,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
