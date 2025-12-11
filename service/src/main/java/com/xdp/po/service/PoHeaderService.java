@@ -111,7 +111,7 @@ public class PoHeaderService
     @Transactional(readOnly = true)
     public Page<PoHeader> searchForRef(
             RequestContext context, String keyword, Long siteId,
-            String requestStatus, boolean remainingStock, Pageable pageable
+            String orderStatus, boolean remainingStock, Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteId = Optional.ofNullable(siteId).orElse(-1L);
@@ -120,7 +120,7 @@ public class PoHeaderService
                 context.getCompanyId(),
                 keyword,
                 siteId,
-                requestStatus,
+                orderStatus,
                 remainingStock,
                 pageable
         );
