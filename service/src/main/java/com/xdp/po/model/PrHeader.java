@@ -211,4 +211,11 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setUpdateBy(context.getRequester());
     }
 
+    public void updateRequestStatus(RequestContext context) {
+        this.setCloseDate(context.getRequestTime());
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+        this.setRequestStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
+    }
+
 }

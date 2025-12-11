@@ -189,6 +189,20 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
         }
     }
 
+    @PutMapping("/sync-close-data")
+    @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
+    ResponseEntity<?> syncCloseDataWithFM(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            prHeaderService.syncCloseDataWithFM(RequestContext.of(cid, uid));
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/check-data-fm/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> checkDataFM(
