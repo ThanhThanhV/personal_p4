@@ -11,7 +11,6 @@ import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PrHeader;
-import com.xdp.po.model.PrTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
@@ -31,7 +30,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -245,15 +245,40 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         }
 
         // Update state sau khi close
-        Date now = new Date();
-        entity.setCloseDate(now);
-        entity.setModifiedDate(now);
-        entity.setUpdateBy(context.getRequester());
-        entity.setRequestStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
-
+        entity.updateRequestStatus(context);
         prHeaderRepo.save(entity);
 
         return entity;
+    }
+
+    @Transactional
+    public void syncCloseDataWithFM(RequestContext context) {
+        // Ngay hien tai (Chay vao luc 12h dem hom sau)
+        Date currentDate = new Date();
+
+        LocalDate local = currentDate.toInstant()
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+
+        LocalDate minusOne = local.minusDays(1);
+
+        // Lay dueDate da duoc tru di 1 ngay
+        Date dueDate = Date.from(minusOne.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        log.info("---> PrHeaderService.syncCloseDataWithFM() ---> DueDate: {}", dueDate);
+
+        List<PrHeader> headers = prHeaderRepo.getListByDueDate(context.getCompanyId(), dueDate).toList();
+        log.info("---> PrHeaderService.syncCloseDataWithFM() ---> List Headers Size: {}", headers.size());
+        if (ObjectUtils.isEmpty(headers)) {
+            return;
+        }
+
+        headers.forEach(header -> {
+            // getFmHandlerRegistry().closeData(context, ApplicationConstants.BusinessType.PR.getValue(), header.getCode());
+            // Update state sau khi close
+            header.updateRequestStatus(context);
+        });
+
+        prHeaderRepo.saveAll(headers);
     }
 
     @Transactional

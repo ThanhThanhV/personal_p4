@@ -3,11 +3,11 @@ package com.xdp.po.model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
@@ -256,6 +256,13 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         // Audit
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
+    }
+
+    public void updateRequestStatus(RequestContext context) {
+        this.setCloseDate(context.getRequestTime());
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+        this.setOrderStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
     }
 
     public void changeStatus(RequestContext context, Integer status) {

@@ -234,12 +234,7 @@ public class PoHeaderService
         }
 
         // Update state sau khi close
-        Date now = new Date();
-        entity.setCloseDate(now);
-        entity.setModifiedDate(now);
-        entity.setUpdateBy(context.getRequester());
-        entity.setOrderStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
-
+        entity.updateRequestStatus(context);
         poHeaderRepo.save(entity);
 
         return entity;
