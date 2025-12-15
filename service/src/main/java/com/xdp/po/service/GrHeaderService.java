@@ -72,8 +72,10 @@ public class GrHeaderService
     }
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
-    public void syncInventory(RequestContext context, Long headerId) {
+    public void syncInventory(RequestContext context, Long headerId, boolean syncAuto) {
         GrHeaderDTO header = getById(context, headerId);
+        header.setSyncAuto(syncAuto);
+
         List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerId, Set.of(-1L), Set.of(-1L), -1).toList();
         inventoryProcess.syncInventory(context, header, transactions);
     }
@@ -454,7 +456,7 @@ public class GrHeaderService
                     boolean allowType = Set.of(BusinessType.GR_PO.getValue(), BusinessType.GI_RET.getValue()).contains(entity.getTransType());
                     if (status.equals(ApplicationConstants.STATUS_APPROVED) && allowType) {
                         log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}", entity.getCode(), entity.getTransType());
-                        syncInventory(context, entity.getId());
+                        syncInventory(context, entity.getId(), true);
                     }
                 } catch (Exception e) {
                     hasError = true;
