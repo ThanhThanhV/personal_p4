@@ -115,6 +115,47 @@ public class PoTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
+    public static PoTransaction clone(RequestContext context, PoHeader header, PoTransaction transaction) {
+        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
+                .unitCost(transaction.getUnitCost())
+                .quantity(BigDecimal.valueOf(transaction.getQuantity()))
+                .taxRate(BigDecimal.valueOf(transaction.getTaxRate()))
+                .build();
+
+        Long id = SnowflakeId.getInstance().nextId();
+        return PoTransaction.builder()
+                .id(id)
+                .code(Optional.ofNullable(transaction.getCode()).orElse(String.valueOf(id)))
+                .headerId(header.getId())
+                .headerCode(header.getCode())
+                .refId(transaction.getRefId())
+                .refCode(transaction.getRefCode())
+                .refHeaderCode(transaction.getRefHeaderCode())
+                .itemId(transaction.getItemId())
+                .itemCode(transaction.getItemCode())
+                .itemName(transaction.getItemName())
+                .siteId(transaction.getSiteId())
+                .warehouseId(transaction.getWarehouseId())
+                .orgId(transaction.getOrgId())
+                .orgCode(transaction.getOrgCode())
+                .unit(transaction.getUnit())
+                .quantity(transaction.getQuantity())
+                .unitCost(transaction.getUnitCost())
+                .taxType(transaction.getTaxType())
+                .taxRate(transaction.getTaxRate())
+                .taxAmount(amountTransactionDTO.getTaxAmount())
+                .totalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax())
+                .totalAmount(amountTransactionDTO.getTotalAmount())
+                .description(transaction.getDescription())
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.ENTITY_ACTIVE)
+                .build();
+    }
+
     public static PoTransaction create(RequestContext context, PoHeader poHeader, PoTransactionDTO dto) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())

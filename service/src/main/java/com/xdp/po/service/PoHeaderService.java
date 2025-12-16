@@ -219,6 +219,37 @@ public class PoHeaderService
     }*/
 
     @Transactional
+    public PoHeader clone(RequestContext context, Long id) {
+        PoHeader entity = findById(context, id);
+
+        // Clone du lieu Header
+        PoHeader cloneHeader = PoHeader.clone(context, entity);
+        cloneHeader.setCode(generateCode(context, null));
+
+        // Clone du lieu transaction
+        List<PoTransaction> cloneTransactions =
+                poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id)
+                        .map(transaction -> PoTransaction.clone(context, cloneHeader, transaction))
+                        .toList();
+
+        // Tong tien
+        BigDecimal totalAmount = cloneTransactions.stream()
+                .map(PoTransaction::getTotalAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Gan tien cho Header
+        cloneHeader.setTotalAmount(totalAmount);
+
+        // Luu du lieu
+        poHeaderRepo.save(cloneHeader);
+        if (ObjectUtils.isNotEmpty(cloneTransactions)) {
+            poTransactionRepo.saveAll(cloneTransactions);
+        }
+
+        return cloneHeader;
+    }
+
+    @Transactional
     public PoHeader closeData(RequestContext context, Long id) {
         PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));

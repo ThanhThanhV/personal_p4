@@ -224,6 +224,49 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .build();
     }
 
+    public static PoHeader clone(RequestContext context, PoHeader entity) {
+        Long id = SnowflakeId.getInstance().nextId();
+        return PoHeader.builder()
+                .id(id)
+                .code(Optional.ofNullable(entity.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
+                .name(entity.getName())
+                .type(entity.getType())
+                .transCode(entity.getTransCode())
+                .transType(entity.getTransType())
+                .supplier(entity.getSupplier())
+                .contractNo(entity.getContractNo())
+                .address(entity.getAddress())
+                .purOrgId(entity.getPurOrgId())
+                .purGroupId(entity.getPurGroupId())
+                .currency(entity.getCurrency())
+                .exchangeType(entity.getExchangeType())
+                .exchangeRateEffectDate(entity.getExchangeRateEffectDate())
+                .exchangeRate(entity.getExchangeRate())
+                .orderRequestDate(entity.getOrderRequestDate())
+                .orderDate(entity.getOrderDate())
+                .deliveryDate(entity.getDeliveryDate())
+                .latestGoodsReceiptDate(entity.getLatestGoodsReceiptDate())
+                .closeDate(entity.getCloseDate())
+                .paymentTerm(entity.getPaymentTerm())
+                .deliveryTerms(entity.getDeliveryTerms())
+                .totalGoodsReceiptValue(entity.getTotalGoodsReceiptValue())
+                .totalAmount(entity.getTotalAmount())
+                .baseAmount(entity.getBaseAmount())
+                .requester(entity.getRequester())
+                .orderStatus(entity.getOrderStatus())
+                .description(entity.getDescription())
+                .responsibleId(entity.getResponsibleId())
+                .processInstanceId(entity.getProcessInstanceId())
+                .state(entity.getState())
+                .companyId(context.getCompanyId())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .status(ApplicationConstants.STATUS_NEW)
+                .build();
+    }
+
     public void update(RequestContext context, PoHeaderDTO dto) {
         this.setCode(dto.getCode());
         this.setName(dto.getName());

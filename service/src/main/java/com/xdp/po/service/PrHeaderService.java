@@ -11,6 +11,7 @@ import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PrHeader;
+import com.xdp.po.model.PrTransaction;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
@@ -30,6 +31,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
@@ -228,6 +230,37 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
         prHeaderRepo.save(header);
     }*/
+
+    @Transactional
+    public PrHeader clone(RequestContext context, Long id) {
+        PrHeader entity = findById(context, id);
+
+        // Clone du lieu Header
+        PrHeader cloneHeader = PrHeader.clone(context, entity);
+        cloneHeader.setCode(generateCode(context, null));
+
+        // Clone du lieu transaction
+        List<PrTransaction> cloneTransactions =
+                prTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id)
+                        .map(transaction -> PrTransaction.clone(context, cloneHeader, transaction))
+                        .toList();
+
+        // Tong tien
+        BigDecimal totalAmount = cloneTransactions.stream()
+                .map(PrTransaction::getTotalAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Gan tien cho Header
+        cloneHeader.setTotalAmount(totalAmount);
+
+        // Luu du lieu
+        prHeaderRepo.save(cloneHeader);
+        if (ObjectUtils.isNotEmpty(cloneTransactions)) {
+            prTransactionRepo.saveAll(cloneTransactions);
+        }
+
+        return cloneHeader;
+    }
 
     @Transactional
     public PrHeader closeData(RequestContext context, Long id) {

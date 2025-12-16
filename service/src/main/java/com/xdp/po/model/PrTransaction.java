@@ -83,6 +83,13 @@ public class PrTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
+    public BigDecimal getBaseAmount(Double rate) {
+        if (baseAmount == null || rate == null || rate <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return baseAmount.multiply(BigDecimal.valueOf(rate));
+    }
+
     public static PrTransaction create(RequestContext context, PrHeader prHeader, PrTransactionDTO dto) {
         return of(context, prHeader, dto);
     }
@@ -136,6 +143,34 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .baseAmount(dto.getBaseAmount(prHeader.getExchangeRate()))
                 .quantity(dto.getQuantity())
                 .description(dto.getDescription())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .status(Constants.ENTITY_ACTIVE)
+                .build();
+    }
+
+    public static PrTransaction clone(RequestContext context, PrHeader header, PrTransaction transaction) {
+        Long id = SnowflakeId.getInstance().nextId();
+        return PrTransaction.builder()
+                .id(id)
+                .code(Optional.ofNullable(transaction.getCode()).orElse(String.valueOf(id)))
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .headerId(header.getId())
+                .headerCode(header.getCode())
+                .siteId(transaction.getSiteId())
+                .warehouseId(transaction.getWarehouseId())
+                .itemId(transaction.getItemId())
+                .itemCode(transaction.getItemCode())
+                .itemName(transaction.getItemName())
+                .unitBase(transaction.getUnitBase())
+                .unit(transaction.getUnit())
+                .unitCost(transaction.getUnitCost())
+                .totalAmount(transaction.getTotalAmount())
+                .baseAmount(transaction.getBaseAmount(header.getExchangeRate()))
+                .quantity(transaction.getQuantity())
+                .description(transaction.getDescription())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
                 .status(Constants.ENTITY_ACTIVE)

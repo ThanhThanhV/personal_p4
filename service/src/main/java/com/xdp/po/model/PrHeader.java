@@ -136,6 +136,44 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(name = "state")
     String state;
 
+    public static PrHeader clone(RequestContext context, PrHeader entity) {
+        Long id = SnowflakeId.getInstance().nextId();
+        return PrHeader.builder()
+                .id(id)
+                .code(Optional.ofNullable(entity.getCode()).orElse(String.valueOf(id)))
+                .name(entity.getName())
+                .type(entity.getType())
+                .transCode(entity.getTransCode())
+                .transType(entity.getTransType())
+                .currency(entity.getCurrency())
+                .exchangeRate(entity.getExchangeRate())
+                .exchangeEffectDate(entity.getExchangeEffectDate())
+                .totalAmount(entity.getTotalAmount())
+                .baseAmount(entity.getBaseAmount())
+                .requestDate(entity.getRequestDate())
+                .referType(entity.getReferType())
+                .referNo(entity.getReferNo())
+                .contractNo(entity.getContractNo())
+                .exchangeType(entity.getExchangeType())
+                .requester(entity.getRequester())
+                .orgId(entity.getOrgId())
+                .empId(entity.getEmpId())
+                .dueDate(entity.getDueDate())
+                .closeDate(entity.getCloseDate())
+                .promiseDate(entity.getPromiseDate())
+                .paymentTerm(entity.getPaymentTerm())
+                .paymentTermDay(entity.getPaymentTermDay())
+                .requestStatus(entity.getRequestStatus())
+                .description(entity.getDescription())
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .status(ApplicationConstants.STATUS_NEW)
+                .build();
+    }
+
     public static PrHeader of(RequestContext context, PrHeaderDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return PrHeader.builder()
