@@ -31,6 +31,18 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     Stream<PrHeader> getPrHeaderByCodes(@Param("companyId") Long companyId, @Param("codes") Set<String> codes);
 
     @Query("""
+             SELECT prh
+             FROM PrHeader prh
+             WHERE prh.companyId = :cid
+               AND prh.dueDate IS NOT NULL
+               AND FUNCTION('date', prh.dueDate) = FUNCTION('date', :dueDate)
+               AND prh.requestStatus <> 'close'
+            """)
+    Stream<PrHeader> getListByDueDate(
+            @Param("cid") Long cid,
+            @Param("dueDate") Date dueDate);
+
+    @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
                 prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,

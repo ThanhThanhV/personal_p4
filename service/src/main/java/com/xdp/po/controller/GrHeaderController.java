@@ -243,15 +243,17 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
         }
     }
 
-    @PostMapping("/inventory/{id}")
+    @PostMapping("/sync-inventory")
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> syncInventory(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
-            @Parameter(description = "gr header ") @PathVariable(value = "id") Long id
+            @Parameter(description = "Param UpdateAudit") @RequestParam(value = "syncAuto", defaultValue = "false") boolean syncAuto,
+            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
     ) {
         try {
-            grHeaderService.syncInventory(RequestContext.of(cid, uid), id);
+            Long rootId = request.getRootId();
+            grHeaderService.syncInventory(RequestContext.of(cid, uid), rootId, syncAuto);
             return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);

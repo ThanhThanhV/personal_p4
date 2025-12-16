@@ -175,6 +175,20 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
         }
     }
 
+    @PostMapping("/clone/{id}")
+    @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
+    ResponseEntity<?> clone(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(prHeaderService.clone(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/close-data/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> closeData(
@@ -184,6 +198,20 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(prHeaderService.closeData(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/sync-close-data")
+    @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
+    ResponseEntity<?> syncCloseDataWithFM(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            prHeaderService.syncCloseDataWithFM(RequestContext.of(cid, uid));
+            return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

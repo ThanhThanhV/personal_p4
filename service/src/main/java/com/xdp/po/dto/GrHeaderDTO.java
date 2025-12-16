@@ -111,6 +111,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     List<GrTransactionDTO> transactions;
 
+    boolean syncAuto = false;
+
     public GrHeaderDTO(
             Long id, String code, String name, String type, String contractNo, String refCode, String refType,
             String transCode, String transType, Date transDate, String period, String transaction,

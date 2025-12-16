@@ -32,6 +32,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -230,6 +232,37 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     }*/
 
     @Transactional
+    public PrHeader clone(RequestContext context, Long id) {
+        PrHeader entity = findById(context, id);
+
+        // Clone du lieu Header
+        PrHeader cloneHeader = PrHeader.clone(context, entity);
+        cloneHeader.setCode(generateCode(context, null));
+
+        // Clone du lieu transaction
+        List<PrTransaction> cloneTransactions =
+                prTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id)
+                        .map(transaction -> PrTransaction.clone(context, cloneHeader, transaction))
+                        .toList();
+
+        // Tong tien
+        BigDecimal totalAmount = cloneTransactions.stream()
+                .map(PrTransaction::getTotalAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Gan tien cho Header
+        cloneHeader.setTotalAmount(totalAmount);
+
+        // Luu du lieu
+        prHeaderRepo.save(cloneHeader);
+        if (ObjectUtils.isNotEmpty(cloneTransactions)) {
+            prTransactionRepo.saveAll(cloneTransactions);
+        }
+
+        return cloneHeader;
+    }
+
+    @Transactional
     public PrHeader closeData(RequestContext context, Long id) {
         PrHeader entity = prHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
@@ -245,15 +278,40 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         }
 
         // Update state sau khi close
-        Date now = new Date();
-        entity.setCloseDate(now);
-        entity.setModifiedDate(now);
-        entity.setUpdateBy(context.getRequester());
-        entity.setRequestStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
-
+        entity.updateRequestStatus(context);
         prHeaderRepo.save(entity);
 
         return entity;
+    }
+
+    @Transactional
+    public void syncCloseDataWithFM(RequestContext context) {
+        // Ngay hien tai (Chay vao luc 12h dem hom sau)
+        Date currentDate = new Date();
+
+        LocalDate local = currentDate.toInstant()
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+
+        LocalDate minusOne = local.minusDays(1);
+
+        // Lay dueDate da duoc tru di 1 ngay
+        Date dueDate = Date.from(minusOne.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        log.info("---> PrHeaderService.syncCloseDataWithFM() ---> DueDate: {}", dueDate);
+
+        List<PrHeader> headers = prHeaderRepo.getListByDueDate(context.getCompanyId(), dueDate).toList();
+        log.info("---> PrHeaderService.syncCloseDataWithFM() ---> List Headers Size: {}", headers.size());
+        if (ObjectUtils.isEmpty(headers)) {
+            return;
+        }
+
+        headers.forEach(header -> {
+            // getFmHandlerRegistry().closeData(context, ApplicationConstants.BusinessType.PR.getValue(), header.getCode());
+            // Update state sau khi close
+            header.updateRequestStatus(context);
+        });
+
+        prHeaderRepo.saveAll(headers);
     }
 
     @Transactional

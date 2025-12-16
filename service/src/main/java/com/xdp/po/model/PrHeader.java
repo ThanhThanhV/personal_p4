@@ -6,8 +6,8 @@ import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
@@ -136,6 +136,44 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(name = "state")
     String state;
 
+    public static PrHeader clone(RequestContext context, PrHeader entity) {
+        Long id = SnowflakeId.getInstance().nextId();
+        return PrHeader.builder()
+                .id(id)
+                .code(Optional.ofNullable(entity.getCode()).orElse(String.valueOf(id)))
+                .name(entity.getName())
+                .type(entity.getType())
+                .transCode(entity.getTransCode())
+                .transType(entity.getTransType())
+                .currency(entity.getCurrency())
+                .exchangeRate(entity.getExchangeRate())
+                .exchangeEffectDate(entity.getExchangeEffectDate())
+                .totalAmount(entity.getTotalAmount())
+                .baseAmount(entity.getBaseAmount())
+                .requestDate(entity.getRequestDate())
+                .referType(entity.getReferType())
+                .referNo(entity.getReferNo())
+                .contractNo(entity.getContractNo())
+                .exchangeType(entity.getExchangeType())
+                .requester(entity.getRequester())
+                .orgId(entity.getOrgId())
+                .empId(entity.getEmpId())
+                .dueDate(entity.getDueDate())
+                .closeDate(entity.getCloseDate())
+                .promiseDate(entity.getPromiseDate())
+                .paymentTerm(entity.getPaymentTerm())
+                .paymentTermDay(entity.getPaymentTermDay())
+                .requestStatus(Optional.ofNullable(entity.getRequestStatus()).orElse(ApplicationConstants.StatusCompleted.OPEN.getValue()))
+                .description(entity.getDescription())
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .status(ApplicationConstants.STATUS_NEW)
+                .build();
+    }
+
     public static PrHeader of(RequestContext context, PrHeaderDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return PrHeader.builder()
@@ -163,7 +201,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .promiseDate(dto.getPromiseDate())
                 .paymentTerm(dto.getPaymentTerm())
                 .paymentTermDay(dto.getPaymentTermDay())
-                .requestStatus(dto.getRequestStatus())
+                .requestStatus(Optional.ofNullable(dto.getRequestStatus()).orElse(ApplicationConstants.StatusCompleted.OPEN.getValue()))
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
@@ -209,6 +247,13 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         // Audit
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
+    }
+
+    public void updateRequestStatus(RequestContext context) {
+        this.setCloseDate(context.getRequestTime());
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+        this.setRequestStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
     }
 
 }

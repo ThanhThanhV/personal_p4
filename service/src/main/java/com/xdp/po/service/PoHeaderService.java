@@ -111,7 +111,7 @@ public class PoHeaderService
     @Transactional(readOnly = true)
     public Page<PoHeader> searchForRef(
             RequestContext context, String keyword, Long siteId,
-            boolean remainingStock, Pageable pageable
+            String orderStatus, boolean remainingStock, Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteId = Optional.ofNullable(siteId).orElse(-1L);
@@ -120,6 +120,7 @@ public class PoHeaderService
                 context.getCompanyId(),
                 keyword,
                 siteId,
+                orderStatus,
                 remainingStock,
                 pageable
         );
@@ -218,6 +219,37 @@ public class PoHeaderService
     }*/
 
     @Transactional
+    public PoHeader clone(RequestContext context, Long id) {
+        PoHeader entity = findById(context, id);
+
+        // Clone du lieu Header
+        PoHeader cloneHeader = PoHeader.clone(context, entity);
+        cloneHeader.setCode(generateCode(context, null));
+
+        // Clone du lieu transaction
+        List<PoTransaction> cloneTransactions =
+                poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id)
+                        .map(transaction -> PoTransaction.clone(context, cloneHeader, transaction))
+                        .toList();
+
+        // Tong tien
+        BigDecimal totalAmount = cloneTransactions.stream()
+                .map(PoTransaction::getTotalAmountAfterTax)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Gan tien cho Header
+        cloneHeader.setTotalAmount(totalAmount);
+
+        // Luu du lieu
+        poHeaderRepo.save(cloneHeader);
+        if (ObjectUtils.isNotEmpty(cloneTransactions)) {
+            poTransactionRepo.saveAll(cloneTransactions);
+        }
+
+        return cloneHeader;
+    }
+
+    @Transactional
     public PoHeader closeData(RequestContext context, Long id) {
         PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
@@ -233,12 +265,7 @@ public class PoHeaderService
         }
 
         // Update state sau khi close
-        Date now = new Date();
-        entity.setCloseDate(now);
-        entity.setModifiedDate(now);
-        entity.setUpdateBy(context.getRequester());
-        entity.setOrderStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
-
+        entity.updateRequestStatus(context);
         poHeaderRepo.save(entity);
 
         return entity;
