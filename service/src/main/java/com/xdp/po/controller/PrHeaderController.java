@@ -175,6 +175,20 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
         }
     }
 
+    @PostMapping("/clone/{id}")
+    @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
+    ResponseEntity<?> clone(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(prHeaderService.clone(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/close-data/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> closeData(

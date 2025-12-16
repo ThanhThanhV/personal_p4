@@ -79,7 +79,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                   (pot.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
               )
               AND (-1 = :siteId OR pot.siteId = :siteId)
-              AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
+              AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (poh.status = 1)
               AND pt.itemType NOT IN ('asset', 'service')
             ORDER BY poh.createDate DESC
