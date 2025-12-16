@@ -6,8 +6,8 @@ import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
@@ -163,7 +163,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .promiseDate(entity.getPromiseDate())
                 .paymentTerm(entity.getPaymentTerm())
                 .paymentTermDay(entity.getPaymentTermDay())
-                .requestStatus(entity.getRequestStatus())
+                .requestStatus(Optional.ofNullable(entity.getRequestStatus()).orElse(ApplicationConstants.StatusCompleted.OPEN.getValue()))
                 .description(entity.getDescription())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
@@ -201,7 +201,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .promiseDate(dto.getPromiseDate())
                 .paymentTerm(dto.getPaymentTerm())
                 .paymentTermDay(dto.getPaymentTermDay())
-                .requestStatus(dto.getRequestStatus())
+                .requestStatus(Optional.ofNullable(dto.getRequestStatus()).orElse(ApplicationConstants.StatusCompleted.OPEN.getValue()))
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
