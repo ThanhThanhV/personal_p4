@@ -234,7 +234,7 @@ public class PoHeaderService
 
         // Tong tien
         BigDecimal totalAmount = cloneTransactions.stream()
-                .map(PoTransaction::getTotalAmount)
+                .map(PoTransaction::getTotalAmountAfterTax)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         // Gan tien cho Header
