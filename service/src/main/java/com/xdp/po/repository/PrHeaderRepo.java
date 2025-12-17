@@ -314,4 +314,48 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("dueDate") Date dueDate
     );
 
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+                UPDATE PrHeader prh
+                SET prh.requestStatus = 'partial'
+                WHERE prh.companyId = :cid
+                  AND (prh.requestStatus IS NULL OR prh.requestStatus = 'open')
+                  AND prh.code IN (
+                      SELECT ru.sourceCode
+                      FROM RefUsage ru
+                      WHERE ru.companyId = :cid
+                        AND ru.targetCode = :poHeaderCode
+                        AND ru.targetType = 'PO'
+                        AND ru.sourceType = 'PR'
+                  )
+            """)
+    int updateRequestStatusPartialByRefUsage(
+            @Param("cid") Long cid,
+            @Param("poHeaderCode") String poHeaderCode
+    );
+
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+                UPDATE PrHeader prh
+                SET prh.requestStatus = 'open'
+                WHERE prh.companyId = :cid
+                  AND prh.requestStatus <> 'open'
+                  AND prh.code IN (
+                      SELECT ru.sourceCode
+                      FROM RefUsage ru
+                      WHERE ru.companyId = :cid
+                        AND ru.targetCode = :poHeaderCode
+                        AND ru.targetType = 'PO'
+                        AND ru.sourceType = 'PR'
+                      GROUP BY ru.sourceCode
+                      HAVING SUM(COALESCE(ru.quantity, 0)) = 0
+                  )
+            """)
+    int updateRequestStatusOpenByRefUsage(
+            @Param("cid") Long cid,
+            @Param("poHeaderCode") String poHeaderCode
+    );
+
 }
