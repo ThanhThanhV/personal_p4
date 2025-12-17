@@ -8,8 +8,6 @@ import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
-import com.xdp.po.dto.md.AssetDTO;
-import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.GrTransactionService;
 import com.xdp.po.utils.ApplicationConstants;
@@ -80,17 +78,23 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
             Map<String, Object> conversionField = defaultConversionFields(header, item, org);
 
-            return BudgetTransactionDTO.builder()
+            BudgetTransactionDTO dto = BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
                     .transactionType(getSource() + ApplicationConstants.BusinessType.GR.getValue())
-                    .refTransactionType(getSource() + ApplicationConstants.BusinessType.PO.getValue())
-                    .refDocumentCode(transaction.getRefHeaderCode())
-                    .refTransactionKey(transaction.getRefCode())
                     .amountBeforeTax(transaction.getTotalAmount())
                     .amountAfterTax(transaction.getTotalAmount())
                     .unit(header.getCurrency())
                     .conversionField(conversionField)
                     .build();
+
+            boolean hasRef = !ApplicationConstants.BusinessType.GI_RET.getValue().equalsIgnoreCase(header.getTransType());
+            if (hasRef) {
+                dto.setRefTransactionType(getSource() + ApplicationConstants.BusinessType.PO.getValue());
+                dto.setRefDocumentCode(transaction.getRefHeaderCode());
+                dto.setRefTransactionKey(transaction.getRefCode());
+            }
+
+            return dto;
         }).collect(Collectors.toList());
     }
 
