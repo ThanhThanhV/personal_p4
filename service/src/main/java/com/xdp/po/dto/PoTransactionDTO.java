@@ -2,8 +2,8 @@ package com.xdp.po.dto;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.md.sdk.utils.ApplicationConstants;
 import com.xdp.po.dto.projection.PoTransactionProjection;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
@@ -98,6 +98,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     BigDecimal totalAmount;
 
     String description;
+
+    @Builder.Default
+    String state = ApplicationConstants.BusinessStatus.OPEN.getValue();
 
     RemainingInfoDTO remainingInfo;
 

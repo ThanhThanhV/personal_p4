@@ -3,6 +3,7 @@ package com.xdp.po.dto;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
@@ -76,6 +77,9 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     String description;
 
+    @Builder.Default
+    String state = ApplicationConstants.BusinessStatus.OPEN.getValue();
+
     List<InfoExchangeDTO> infoExchanges;
 
     public BigDecimal getBaseAmount(Double rate) {
@@ -85,7 +89,39 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         return baseAmount.multiply(BigDecimal.valueOf(rate));
     }
 
-    // Co Trans Type
+    // Co Trans Type, State
+    public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
+                            Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
+                            String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
+                            BigDecimal baseAmount, String description, String state,
+                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.code = code;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
+        this.headerType = headerType;
+        this.transType = transType;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.itemId = itemId;
+        this.itemCode = itemCode;
+        this.itemName = itemName;
+        this.orgId = orgId;
+        this.unit = unit;
+        this.unitBase = unitBase;
+        this.unitCost = unitCost;
+        this.quantity = quantity;
+        this.totalAmount = totalAmount;
+        this.baseAmount = baseAmount;
+        this.description = description;
+        this.state = state;
+
+        // Info Autit
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    // Co Trans Type, State
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
                             Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
                             String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,

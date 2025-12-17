@@ -23,19 +23,6 @@ public class ApplicationConstants extends Constants {
         INIT, PENDING, CANCELED, REJECTED, APPROVED, ERROR
     }
 
-    @Getter
-    public enum StatusCompleted {
-        CLOSE("close"),
-        OPEN("open");
-
-        private final String value;
-
-        StatusCompleted(String value) {
-            this.value = value;
-        }
-
-    }
-
     public enum ReaderType {
         excel, rest, list
     }
@@ -139,6 +126,20 @@ public class ApplicationConstants extends Constants {
 
     public enum LogSyncDataStatus {
         APPROVED, ERROR, INIT, SUCCESS
+    }
+
+    @Getter
+    public enum BusinessStatus {
+        CLOSE("close"), // Dong
+        PARTIAL("partial"), // Mot phan
+        OPEN("open"); // Mo
+
+        private final String value;
+
+        BusinessStatus(String value) {
+            this.value = value;
+        }
+
     }
 
     @Getter
