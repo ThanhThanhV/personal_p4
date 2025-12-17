@@ -210,7 +210,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount())
                 .requester(dto.getRequester())
-                .orderStatus(Optional.ofNullable(dto.getOrderStatus()).orElse(ApplicationConstants.StatusCompleted.OPEN.getValue()))
+                .orderStatus(Optional.ofNullable(dto.getOrderStatus()).orElse(ApplicationConstants.BusinessStatus.OPEN.getValue()))
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
                 .processInstanceId(dto.getProcessInstanceId())
@@ -253,7 +253,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .totalAmount(entity.getTotalAmount())
                 .baseAmount(entity.getBaseAmount())
                 .requester(entity.getRequester())
-                .orderStatus(ApplicationConstants.StatusCompleted.OPEN.getValue())
+                .orderStatus(ApplicationConstants.BusinessStatus.OPEN.getValue())
                 .description(entity.getDescription())
                 .responsibleId(entity.getResponsibleId())
                 .processInstanceId(entity.getProcessInstanceId())
@@ -305,7 +305,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setCloseDate(context.getRequestTime());
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
-        this.setOrderStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
+        this.setOrderStatus(ApplicationConstants.BusinessStatus.CLOSE.getValue());
     }
 
     public void changeStatus(RequestContext context, Integer status) {

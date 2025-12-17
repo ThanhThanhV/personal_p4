@@ -8,8 +8,6 @@ import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
-import com.xdp.po.dto.md.AssetDTO;
-import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.GrTransactionService;
 import com.xdp.po.utils.ApplicationConstants;
@@ -20,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -80,17 +79,26 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
             Map<String, Object> conversionField = defaultConversionFields(header, item, org);
 
-            return BudgetTransactionDTO.builder()
+            // Kiem tra loai tra hang
+            boolean hasReturn = ApplicationConstants.BusinessType.GI_RET.getValue().equalsIgnoreCase(header.getTransType());
+            BigDecimal factor = hasReturn ? BigDecimal.ONE.negate() : BigDecimal.ONE;
+
+            BudgetTransactionDTO dto = BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
                     .transactionType(getSource() + ApplicationConstants.BusinessType.GR.getValue())
-                    .refTransactionType(getSource() + ApplicationConstants.BusinessType.PO.getValue())
-                    .refDocumentCode(transaction.getRefHeaderCode())
-                    .refTransactionKey(transaction.getRefCode())
-                    .amountBeforeTax(transaction.getTotalAmount())
-                    .amountAfterTax(transaction.getTotalAmount())
+                    .amountBeforeTax(transaction.getTotalAmount().multiply(factor))
+                    .amountAfterTax(transaction.getTotalAmount().multiply(factor))
                     .unit(header.getCurrency())
                     .conversionField(conversionField)
                     .build();
+
+            if (!hasReturn) {
+                dto.setRefTransactionType(getSource() + ApplicationConstants.BusinessType.PO.getValue());
+                dto.setRefDocumentCode(transaction.getRefHeaderCode());
+                dto.setRefTransactionKey(transaction.getRefCode());
+            }
+
+            return dto;
         }).collect(Collectors.toList());
     }
 

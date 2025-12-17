@@ -51,11 +51,24 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                 prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                CASE
+                    WHEN prUsageSum.totalQty IS NULL OR prUsageSum.totalQty = 0 THEN 'open'
+                    WHEN (prt.quantity - prUsageSum.totalQty) = 0 THEN 'close'
+                    WHEN (prt.quantity - prUsageSum.totalQty) > 0 THEN 'partial'
+                    ELSE 'open'
+                END,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
             FROM PrTransaction prt
             JOIN PrHeader prh ON prh.id = prt.headerId
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PR'
+                    AND ru.targetType = 'PO'
+                GROUP BY ru.sourceTransId
+            ) prUsageSum ON prUsageSum.sid = prt.id
             WHERE prt.companyId = :cid
               AND (prt.headerId = :headerId)
             """)

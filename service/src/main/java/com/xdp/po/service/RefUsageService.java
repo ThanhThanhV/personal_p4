@@ -133,7 +133,6 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 continue;
             }
 
-
             if (ObjectUtils.isEmpty(target.getRefHeaderCode())) {
                 handleInfoMessages(showError, infoMessages, checkId, "targetCode", ValidationCode.ref_usage_validate_not_blank_target_code);
                 continue;

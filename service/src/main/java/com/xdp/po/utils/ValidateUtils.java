@@ -38,7 +38,7 @@ public class ValidateUtils {
 
     public static void validateStatusClose(String type, String closeStatus, Integer status) {
         // Neu da CLOSE ---> Khong cho phep CLOSE
-        if (ApplicationConstants.StatusCompleted.CLOSE.getValue().equals(closeStatus)) {
+        if (ApplicationConstants.BusinessStatus.CLOSE.getValue().equals(closeStatus)) {
             String pr = ApplicationConstants.BusinessType.PR.getValue();
             String po = ApplicationConstants.BusinessType.PO.getValue();
 
