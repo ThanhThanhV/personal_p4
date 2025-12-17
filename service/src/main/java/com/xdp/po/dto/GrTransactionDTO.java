@@ -72,6 +72,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // Don vi tinh
     String unit;
 
+    // Don vi tinh co so
+    String unitBase;
+
     // Vi tri trong kho (Ke...)
     String location;
 

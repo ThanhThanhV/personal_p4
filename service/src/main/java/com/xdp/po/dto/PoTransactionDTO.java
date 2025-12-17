@@ -70,6 +70,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // Don vi tinh
     String unit;
 
+    // Don vi tinh co so
+    String unitBase;
+
     // So luong
     Double quantity;
 
