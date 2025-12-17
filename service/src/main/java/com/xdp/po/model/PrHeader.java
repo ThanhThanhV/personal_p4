@@ -163,7 +163,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .promiseDate(entity.getPromiseDate())
                 .paymentTerm(entity.getPaymentTerm())
                 .paymentTermDay(entity.getPaymentTermDay())
-                .requestStatus(Optional.ofNullable(entity.getRequestStatus()).orElse(ApplicationConstants.StatusCompleted.OPEN.getValue()))
+                .requestStatus(ApplicationConstants.StatusCompleted.OPEN.getValue())
                 .description(entity.getDescription())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
