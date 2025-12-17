@@ -370,6 +370,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 );
 
                 result.setStatus(processStatus);
+                result.setRequestStatus(ApplicationConstants.BusinessStatus.PARTIAL.getValue());
                 prHeaderRepo.save(result);
 
             } catch (Exception workflowEx) {
