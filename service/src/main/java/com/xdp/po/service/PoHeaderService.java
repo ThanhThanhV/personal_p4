@@ -291,6 +291,11 @@ public class PoHeaderService
         ValidateUtils.validateStatus(entity.getStatus());
         validateHasTransaction(context, id);
 
+        // Validate Nha cung cap
+        if (ObjectUtils.isEmpty(entity.getSupplier())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_supplier);
+        }
+
         // 4. Lay thong tin cau hinh workflow
         String entityName = StringUtils.toEntityName(PoHeader.class);
         WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
@@ -564,9 +569,9 @@ public class PoHeaderService
         if (ObjectUtils.isEmpty(dto.getDeliveryDate())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_delivery_date);
         }
-        if (ObjectUtils.isEmpty(dto.getSupplier())) {
+        /*if (ObjectUtils.isEmpty(dto.getSupplier())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_supplier);
-        }
+        }*/
         if (ObjectUtils.isEmpty(dto.getPurOrgId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_pur_org);
         }
