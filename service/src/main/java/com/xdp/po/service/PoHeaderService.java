@@ -336,6 +336,10 @@ public class PoHeaderService
             result.setStatus(processStatus);
             poHeaderRepo.save(result);
 
+            // 7. Update status PR
+            int countUpdateStatus = prHeaderRepo.updateRequestStatusPartialByRefUsage(context.getCompanyId(), entity.getCode());
+            log.warn("---> PoHeaderService.startRequest() ---> Count Update Status PR: {}", countUpdateStatus);
+
             return fmResponse;
 
         } catch (Exception e) {
@@ -413,7 +417,11 @@ public class PoHeaderService
             result.setStatus(processStatus);
             poHeaderRepo.save(result);
 
-            // 5. FM Handler (success)
+            // 5. Update status PR ---> (Cap nhap trang thai ve moi neu no duoc huy bo)
+            int countUpdateStatus = prHeaderRepo.updateRequestStatusOpenByRefUsage(context.getCompanyId(), entity.getCode());
+            log.warn("---> PoHeaderService.cancelRequest() ---> Count Update Status Open PR: {}", countUpdateStatus);
+
+            // 6. FM Handler (success)
             return getFmHandlerRegistry().changeStatusData(
                     context,
                     BusinessType.PO.getValue(),
