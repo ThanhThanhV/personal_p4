@@ -163,7 +163,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .promiseDate(entity.getPromiseDate())
                 .paymentTerm(entity.getPaymentTerm())
                 .paymentTermDay(entity.getPaymentTermDay())
-                .requestStatus(ApplicationConstants.StatusCompleted.OPEN.getValue())
+                .requestStatus(ApplicationConstants.BusinessStatus.OPEN.getValue())
                 .description(entity.getDescription())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
@@ -201,7 +201,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .promiseDate(dto.getPromiseDate())
                 .paymentTerm(dto.getPaymentTerm())
                 .paymentTermDay(dto.getPaymentTermDay())
-                .requestStatus(Optional.ofNullable(dto.getRequestStatus()).orElse(ApplicationConstants.StatusCompleted.OPEN.getValue()))
+                .requestStatus(Optional.ofNullable(dto.getRequestStatus()).orElse(ApplicationConstants.BusinessStatus.OPEN.getValue()))
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
@@ -253,7 +253,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setCloseDate(context.getRequestTime());
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
-        this.setRequestStatus(ApplicationConstants.StatusCompleted.CLOSE.getValue());
+        this.setRequestStatus(ApplicationConstants.BusinessStatus.CLOSE.getValue());
     }
 
 }
