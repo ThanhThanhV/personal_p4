@@ -153,7 +153,7 @@ public class PrTransaction extends PersistableEntity<Long> {
         Long id = SnowflakeId.getInstance().nextId();
         return PrTransaction.builder()
                 .id(id)
-                .code(Optional.ofNullable(transaction.getCode()).orElse(String.valueOf(id)))
+                .code(String.format("PR_TRANS_%s", id))
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
