@@ -52,8 +52,9 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
                 CASE
-                    WHEN (prt.quantity - COALESCE(prUsageSum.totalQty, 0)) = 0 THEN 'close'
-                    WHEN (prt.quantity - COALESCE(prUsageSum.totalQty, 0)) > 0 THEN 'partial'
+                    WHEN prUsageSum.totalQty IS NULL OR prUsageSum.totalQty = 0 THEN 'open'
+                    WHEN (prt.quantity - prUsageSum.totalQty) = 0 THEN 'close'
+                    WHEN (prt.quantity - prUsageSum.totalQty) > 0 THEN 'partial'
                     ELSE 'open'
                 END,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
