@@ -253,7 +253,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .totalAmount(entity.getTotalAmount())
                 .baseAmount(entity.getBaseAmount())
                 .requester(entity.getRequester())
-                .orderStatus(Optional.ofNullable(entity.getOrderStatus()).orElse(ApplicationConstants.StatusCompleted.OPEN.getValue()))
+                .orderStatus(ApplicationConstants.StatusCompleted.OPEN.getValue())
                 .description(entity.getDescription())
                 .responsibleId(entity.getResponsibleId())
                 .processInstanceId(entity.getProcessInstanceId())
