@@ -183,7 +183,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                       AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
                       AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
                       AND prh.status = 1
-                      AND (prh.requestStatus IS NULL OR prh.requestStatus = 'open')
+                      AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
                       AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
                     ORDER BY prh.createDate DESC
                     """,
@@ -210,7 +210,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                           AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
                           AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
                           AND prh.status = 1
-                          AND (prh.requestStatus IS NULL OR prh.requestStatus = 'open')
+                          AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
                           AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
                     """
     )
