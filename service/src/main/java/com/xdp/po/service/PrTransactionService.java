@@ -352,6 +352,9 @@ public class PrTransactionService {
             if (ObjectUtils.isNotEmpty(itemDTO)) {
                 dto.setItemCode(itemDTO.getCode());
                 dto.setItemName(itemDTO.getName());
+                if (ObjectUtils.isEmpty(dto.getUnitBase())) {
+                    dto.setUnitBase(itemDTO.getUnit());
+                }
             }
 
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());

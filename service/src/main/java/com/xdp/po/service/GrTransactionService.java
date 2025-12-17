@@ -672,6 +672,9 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             dto.setItemCode(itemDTO.getCode());
             dto.setItemName(itemDTO.getName());
             dto.setItemAccountId(itemDTO.getAccountId());
+            if (ObjectUtils.isEmpty(dto.getUnitBase())) {
+                dto.setUnitBase(itemDTO.getUnit());
+            }
 
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
