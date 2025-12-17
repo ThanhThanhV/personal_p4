@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -78,17 +79,20 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
             Map<String, Object> conversionField = defaultConversionFields(header, item, org);
 
+            // Kiem tra loai tra hang
+            boolean hasReturn = ApplicationConstants.BusinessType.GI_RET.getValue().equalsIgnoreCase(header.getTransType());
+            BigDecimal factor = hasReturn ? BigDecimal.ONE.negate() : BigDecimal.ONE;
+
             BudgetTransactionDTO dto = BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
                     .transactionType(getSource() + ApplicationConstants.BusinessType.GR.getValue())
-                    .amountBeforeTax(transaction.getTotalAmount())
-                    .amountAfterTax(transaction.getTotalAmount())
+                    .amountBeforeTax(transaction.getTotalAmount().multiply(factor))
+                    .amountAfterTax(transaction.getTotalAmount().multiply(factor))
                     .unit(header.getCurrency())
                     .conversionField(conversionField)
                     .build();
 
-            boolean hasRef = !ApplicationConstants.BusinessType.GI_RET.getValue().equalsIgnoreCase(header.getTransType());
-            if (hasRef) {
+            if (!hasReturn) {
                 dto.setRefTransactionType(getSource() + ApplicationConstants.BusinessType.PO.getValue());
                 dto.setRefDocumentCode(transaction.getRefHeaderCode());
                 dto.setRefTransactionKey(transaction.getRefCode());
