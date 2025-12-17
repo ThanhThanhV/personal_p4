@@ -59,7 +59,7 @@ public class SharedRefUsageAPI extends XDPAbstractApiClient {
     public Map<Long, List<InfoMessageDTO>> processProcess(RequestContext context, RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
-                .path("/ref-usage/process-process")
+                .path("/ref-usage/process-save")
                 .toUriString();
 
         return exchange(URI, HttpMethod.PUT, request, createHeader(context), new ParameterizedTypeReference<>() {
