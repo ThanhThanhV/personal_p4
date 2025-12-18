@@ -146,6 +146,7 @@ public class GrHeaderService
         Set<String> grHeaderCodes = ObjectUtils.isEmpty(search.getGrHeaderCodes()) ? Set.of("#") : search.getGrHeaderCodes();
         Set<String> poHeaderCodes = ObjectUtils.isEmpty(search.getPoHeaderCodes()) ? Set.of("#") : search.getPoHeaderCodes();
 
+        // Lay danh sach du lieu GR Nhap hang ---> Lien ket voi PO
         List<GrTransactionDTO> list = grTransactionRepo.getListBy(
                 context.getCompanyId(),
                 search.getSupplier(),
@@ -153,11 +154,25 @@ public class GrHeaderService
                 poHeaderCodes,
                 search.getFromDocumentDate(),
                 search.getToDocumentDate(),
-                // search.isRemainingStock(),
                 STATUS_APPROVED
         ).toList();
 
-        if (list.isEmpty()) {
+        // Lay danh sach du lieu GR Nhap hang ---> Lien ket GR Tra hang ---> lien ket voi PO
+        List<GrTransactionDTO> listRef = grTransactionRepo.getRefGrList(
+                context.getCompanyId(),
+                search.getSupplier(),
+                grHeaderCodes,
+                poHeaderCodes,
+                search.getFromDocumentDate(),
+                search.getToDocumentDate(),
+                STATUS_APPROVED
+        ).toList();
+
+        List<GrTransactionDTO> resultList = new ArrayList<>(list.size() + listRef.size());
+        resultList.addAll(list);
+        resultList.addAll(listRef);
+
+        if (resultList.isEmpty()) {
             return Collections.emptyList();
         }
 
@@ -165,7 +180,7 @@ public class GrHeaderService
         Set<Long> itemIds = list.stream().map(GrTransactionDTO::getItemId).collect(Collectors.toSet());
         Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
 
-        List<GrTransactionDTO> filteredList = list.stream()
+        List<GrTransactionDTO> filteredList = resultList.stream()
                 .filter(o -> {
                     ItemDTO item = itemDTOByMap.get(o.getItemId());
                     return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getItemType());

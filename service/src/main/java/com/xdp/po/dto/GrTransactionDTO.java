@@ -1,5 +1,6 @@
 package com.xdp.po.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.projection.GrTransactionProjection;
@@ -21,6 +22,7 @@ import java.util.Optional;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrTransactionDTO extends BaseTransactionDTO {

@@ -79,6 +79,44 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             @Param("status") Integer status
     );
 
+    @Query("""
+            SELECT NEW com.xdp.po.dto.GrTransactionDTO(
+                grt.id, grt.code, grt.headerId, grt.headerCode, pot.refHeaderCode,
+                grt.refId, grt.refCode, grt.refHeaderCode,
+                grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
+                grt.unit, pot.unit, pot.taxType, pot.orgId, grt.location, grt.quantity,
+                grt.unitCost, grt.totalAmount, grt.description,
+                grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
+                grt.updateBy, grt.version, grt.status
+            )
+            FROM GrTransaction grt
+            INNER JOIN GrHeader grh ON grh.id = grt.headerId
+            INNER JOIN GrTransaction refGrt ON refGrt.headerId = (
+                SELECT refGrh.id
+                FROM GrHeader refGrh
+                WHERE refGrh.code = grh.refCode
+                  AND ('#' IN :grHeaderCodes OR refGrh.code IN :grHeaderCodes)
+                  AND (refGrh.documentDate >= COALESCE(:fromDocumentDate, refGrh.documentDate))
+                  AND (refGrh.documentDate <= COALESCE(:toDocumentDate, refGrh.documentDate))
+                  AND (:status = -1 OR refGrh.status = :status)
+            )
+            LEFT JOIN PoTransaction pot ON pot.id = refGrt.refId
+            INNER JOIN PoHeader poh ON poh.id = pot.headerId
+            WHERE refGrt.companyId = :cid
+              AND grh.refCode IS NOT NULL
+              AND ('#' = :supplier OR poh.supplier = :supplier)
+              AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
+            """)
+    Stream<GrTransactionDTO> getRefGrList(
+            @Param("cid") Long cid,
+            @Param("supplier") String supplier,
+            @Param("grHeaderCodes") Set<String> grHeaderCodes,
+            @Param("poHeaderCodes") Set<String> poHeaderCodes,
+            @Param("fromDocumentDate") Date fromDocumentDate,
+            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("status") Integer status
+    );
+
     Optional<GrTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<GrTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
