@@ -146,62 +146,60 @@ public class GrHeaderService
         Set<String> grHeaderCodes = ObjectUtils.isEmpty(search.getGrHeaderCodes()) ? Set.of("#") : search.getGrHeaderCodes();
         Set<String> poHeaderCodes = ObjectUtils.isEmpty(search.getPoHeaderCodes()) ? Set.of("#") : search.getPoHeaderCodes();
 
-        // Lay danh sach du lieu GR Nhap hang ---> Lien ket voi PO
-        List<GrTransactionDTO> list = grTransactionRepo.getListBy(
-                context.getCompanyId(),
-                search.getSupplier(),
-                grHeaderCodes,
-                poHeaderCodes,
-                search.getFromDocumentDate(),
-                search.getToDocumentDate(),
-                STATUS_APPROVED
-        ).toList();
+        try (
+                // Lay danh sach du lieu GR Nhap hang ---> Lien ket voi PO
+                Stream<GrTransactionDTO> stream1 = grTransactionRepo.getListBy(
+                        context.getCompanyId(),
+                        search.getSupplier(),
+                        grHeaderCodes,
+                        poHeaderCodes,
+                        search.getFromDocumentDate(),
+                        search.getToDocumentDate(),
+                        STATUS_APPROVED
+                );
+                // Lay danh sach du lieu GR Nhap hang ---> Lien ket GR Tra hang ---> lien ket voi PO
+                Stream<GrTransactionDTO> stream2 = grTransactionRepo.getRefGrList(
+                        context.getCompanyId(),
+                        search.getSupplier(),
+                        grHeaderCodes,
+                        poHeaderCodes,
+                        search.getFromDocumentDate(),
+                        search.getToDocumentDate(),
+                        STATUS_APPROVED
+                )
+        ) {
+            // Gop 2 Stream thanh 1 List
+            List<GrTransactionDTO> resultList = Stream.concat(stream1, stream2)
+                    .distinct()
+                    .toList();
 
-        // Lay danh sach du lieu GR Nhap hang ---> Lien ket GR Tra hang ---> lien ket voi PO
-        List<GrTransactionDTO> listRef = grTransactionRepo.getRefGrList(
-                context.getCompanyId(),
-                search.getSupplier(),
-                grHeaderCodes,
-                poHeaderCodes,
-                search.getFromDocumentDate(),
-                search.getToDocumentDate(),
-                STATUS_APPROVED
-        ).toList();
+            // Lay thong tin hang hoa
+            Set<Long> itemIds = resultList.stream().map(GrTransactionDTO::getItemId).collect(Collectors.toSet());
+            Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
 
-        List<GrTransactionDTO> resultList = new ArrayList<>(list.size() + listRef.size());
-        resultList.addAll(list);
-        resultList.addAll(listRef);
+            List<GrTransactionDTO> filteredList = resultList.stream()
+                    .filter(o -> {
+                        ItemDTO item = itemDTOByMap.get(o.getItemId());
+                        return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getItemType());
+                    })
+                    .toList();
 
-        if (resultList.isEmpty()) {
-            return Collections.emptyList();
+            // Gom nhom theo grHeaderCode
+            Map<Long, List<GrTransactionDTO>> grouped = filteredList.stream()
+                    .collect(Collectors.groupingBy(
+                            GrTransactionDTO::getHeaderId,
+                            LinkedHashMap::new,
+                            Collectors.toList()
+                    ));
+
+            return grHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
+                    .peek(header -> {
+                        List<GrTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                        header.setTransactions(transactions);
+                        header.setSupplier(search.getSupplier());
+                    })
+                    .toList();
         }
-
-        // Lay thong tin hang hoa
-        Set<Long> itemIds = list.stream().map(GrTransactionDTO::getItemId).collect(Collectors.toSet());
-        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
-
-        List<GrTransactionDTO> filteredList = resultList.stream()
-                .filter(o -> {
-                    ItemDTO item = itemDTOByMap.get(o.getItemId());
-                    return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getItemType());
-                })
-                .toList();
-
-        // Gom nhom theo grHeaderCode
-        Map<Long, List<GrTransactionDTO>> grouped = filteredList.stream()
-                .collect(Collectors.groupingBy(
-                        GrTransactionDTO::getHeaderId,
-                        LinkedHashMap::new,
-                        Collectors.toList()
-                ));
-
-        return grHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
-                .peek(header -> {
-                    List<GrTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
-                    header.setTransactions(transactions);
-                    header.setSupplier(search.getSupplier());
-                })
-                .toList();
     }
 
     @Transactional
