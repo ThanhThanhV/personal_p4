@@ -27,6 +27,8 @@ public interface FmHandler<H, Z> {
 
     void deleteData(RequestContext context, Long headerId);
 
+    boolean checkClose(RequestContext context, String headerCode);
+
     // Dong du lieu
     CarryoverOrCloseResponse closeData(RequestContext context, String headerCode);
 

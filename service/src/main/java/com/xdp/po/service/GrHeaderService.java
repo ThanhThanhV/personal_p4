@@ -478,7 +478,7 @@ public class GrHeaderService
                     boolean allowType = Set.of(BusinessType.GR_PO.getValue(), BusinessType.GI_RET.getValue()).contains(entity.getTransType());
                     if (status.equals(ApplicationConstants.STATUS_APPROVED) && allowType) {
                         log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}", entity.getCode(), entity.getTransType());
-                        syncInventory(context, entity.getId(), true);
+                        // syncInventory(context, entity.getId(), true);
                     }
                 } catch (Exception e) {
                     hasError = true;
@@ -486,6 +486,8 @@ public class GrHeaderService
                     logSyncData.setState(ApplicationConstants.LogSyncDataStatus.ERROR.name());
                     logSyncData.setMessageError(e.getMessage());
                     logSyncData.setStackTrace(ExceptionUtils.getStackTrace(e));
+
+                    log.error("---> GrHeaderService.finishRequest() ---> Exception: {}", e.getMessage(), e);
                 } finally {
                     Date end = new Date();
                     logSyncData.setEndDate(end);
