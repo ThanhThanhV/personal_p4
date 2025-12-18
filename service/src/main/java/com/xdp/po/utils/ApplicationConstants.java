@@ -129,6 +129,33 @@ public class ApplicationConstants extends Constants {
     }
 
     @Getter
+    public enum ItemType {
+        ASSET("asset"),   // Tài sản
+        SERVICE("service"), // Dịch vụ
+        ITEM("item");     // Hàng hóa, vật tư
+
+        private final String value;
+
+        ItemType(String value) {
+            this.value = value;
+        }
+
+        public static boolean isAssetOrService(String value) {
+            if (value == null) {
+                return false;
+            }
+            return ASSET.value.equalsIgnoreCase(value) || SERVICE.value.equalsIgnoreCase(value);
+        }
+
+        public static boolean isItem(String value) {
+            if (value == null) {
+                return false;
+            }
+            return ITEM.value.equalsIgnoreCase(value);
+        }
+    }
+
+    @Getter
     public enum BusinessStatus {
         CLOSE("close"), // Dong
         PARTIAL("partial"), // Mot phan

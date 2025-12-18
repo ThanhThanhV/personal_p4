@@ -119,7 +119,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             WHERE ru.companyId = :cid
               AND ru.sourceType = 'PO'
               AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
-              AND poh.status = 1
+              AND grh.status = 1
               AND poh.status = 1
             GROUP BY
                 ru.sourceType,

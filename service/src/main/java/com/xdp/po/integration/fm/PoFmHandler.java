@@ -1,5 +1,6 @@
 package com.xdp.po.integration.fm;
 
+import com.xdp.fm.sdk.dto.BudgetSpendingDTO;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
@@ -121,9 +122,19 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
     }
 
     @Override
+    public boolean checkClose(RequestContext context, String headerCode) {
+        IntegratedTransactionResponse response = fmShareAPI.getBy(context.getCompanyId(), context.getRequester(), getApplication(), headerCode);
+        BudgetSpendingDTO dto = response.getBudgetSpendingDTO();
+        return ApplicationConstants.BusinessStatus.CLOSE.getValue().equalsIgnoreCase(dto.getCompletedStatus());
+    }
+
+    @Override
     public CarryoverOrCloseResponse closeData(RequestContext context, String headerCode) {
-        // PoHeaderDTO headerDTO = poHeaderService.getByCode(context, headerCode);
-        return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerCode);
+        boolean isClosed = checkClose(context, headerCode);
+        if (!isClosed) {
+            return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerCode);
+        }
+        return null;
     }
 
     @Override
