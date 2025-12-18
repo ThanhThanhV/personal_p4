@@ -1,6 +1,7 @@
 package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import jakarta.persistence.Column;
 import jakarta.persistence.Temporal;
@@ -20,6 +21,7 @@ import java.util.Map;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Yeu cau mua hang
 public class PrHeaderDTO extends XDPBaseDTO {
