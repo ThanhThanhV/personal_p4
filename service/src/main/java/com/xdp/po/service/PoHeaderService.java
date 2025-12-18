@@ -23,8 +23,11 @@ import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
+import com.xdp.po.utils.ApplicationConstants.ItemType;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -64,6 +67,8 @@ public class PoHeaderService
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PoHeader> workflowService;
     final ItemPriceBankService itemPriceBankService;
+
+    final ItemClient itemClient;
 
     protected FmHandlerRegistry getFmHandlerRegistry() {
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
@@ -146,10 +151,24 @@ public class PoHeaderService
             return Collections.emptyList();
         }
 
+        // Lay thong tin hang hoa
+        Set<Long> itemIds = list.stream().map(PoTransactionDTO::getItemId).collect(Collectors.toSet());
+        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
+
+        List<PoTransactionDTO> filteredList = list.stream()
+                .filter(o -> {
+                    ItemDTO item = itemDTOByMap.get(o.getItemId());
+                    return ObjectUtils.isNotEmpty(item) && ItemType.isAssetOrService(item.getItemType());
+                })
+                .toList();
+
         // Gom nhom theo poHeaderCode
-        Map<Long, List<PoTransactionDTO>> grouped = list
-                .stream()
-                .collect(Collectors.groupingBy(PoTransactionDTO::getHeaderId, LinkedHashMap::new, Collectors.toList()));
+        Map<Long, List<PoTransactionDTO>> grouped = filteredList.stream()
+                .collect(Collectors.groupingBy(
+                        PoTransactionDTO::getHeaderId,
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
 
         return poHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
                 .peek(header -> {

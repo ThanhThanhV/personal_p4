@@ -24,6 +24,8 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -62,6 +64,8 @@ public class GrHeaderService
     final WorkflowService<GrHeader> workflowService;
     final TransactionTypeSharedService transactionTypeSharedService;
     final InventoryProcess inventoryProcess;
+
+    final ItemClient itemClient;
 
     protected FmHandlerRegistry getFmHandlerRegistry() {
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
@@ -157,10 +161,24 @@ public class GrHeaderService
             return Collections.emptyList();
         }
 
+        // Lay thong tin hang hoa
+        Set<Long> itemIds = list.stream().map(GrTransactionDTO::getItemId).collect(Collectors.toSet());
+        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
+
+        List<GrTransactionDTO> filteredList = list.stream()
+                .filter(o -> {
+                    ItemDTO item = itemDTOByMap.get(o.getItemId());
+                    return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getItemType());
+                })
+                .toList();
+
         // Gom nhom theo grHeaderCode
-        Map<Long, List<GrTransactionDTO>> grouped = list
-                .stream()
-                .collect(Collectors.groupingBy(GrTransactionDTO::getHeaderId, LinkedHashMap::new, Collectors.toList()));
+        Map<Long, List<GrTransactionDTO>> grouped = filteredList.stream()
+                .collect(Collectors.groupingBy(
+                        GrTransactionDTO::getHeaderId,
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
 
         return grHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
                 .peek(header -> {
@@ -169,15 +187,6 @@ public class GrHeaderService
                     header.setSupplier(search.getSupplier());
                 })
                 .toList();
-
-        // Map sang GrHeaderDTO
-        /*return grouped.values()
-                .stream()
-                .map(transactions -> {
-                    GrTransactionDTO first = transactions.getFirst();
-                    return new GrHeaderDTO(first, search.getSupplier(), transactions);
-                })
-                .toList();*/
     }
 
     @Transactional
