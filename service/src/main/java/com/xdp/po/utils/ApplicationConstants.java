@@ -151,7 +151,7 @@ public class ApplicationConstants extends Constants {
             if (value == null) {
                 return false;
             }
-            return ASSET.value.equalsIgnoreCase(value) || SERVICE.value.equalsIgnoreCase(value);
+            return ITEM.value.equalsIgnoreCase(value);
         }
     }
 
