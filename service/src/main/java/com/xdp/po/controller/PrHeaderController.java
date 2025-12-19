@@ -6,6 +6,7 @@ import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
+import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.service.PrHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
@@ -184,6 +185,20 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(prHeaderService.clone(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/import-data")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity<?> importData(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @RequestBody ImportRequest<PrHeaderDTO> request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(prHeaderService.importData(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

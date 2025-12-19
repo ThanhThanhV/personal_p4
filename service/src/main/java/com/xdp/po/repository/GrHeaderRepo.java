@@ -48,7 +48,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         WHERE wa.companyId = :cid
                             AND wa.workflowProcessInstanceId = grh.processInstanceId
                     )
-              )
+               )
             ORDER BY grh.createDate DESC
             """)
     Page<GrHeaderDTO> search(

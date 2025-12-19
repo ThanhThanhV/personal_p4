@@ -12,6 +12,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,8 @@ import java.util.Map;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Yeu cau mua hang
 public class PrHeaderDTO extends XDPBaseDTO {
+
+    Long checkId;
 
     String code;
 
@@ -128,6 +131,9 @@ public class PrHeaderDTO extends XDPBaseDTO {
     Long processInstanceId;
 
     String state;
+
+    @Builder.Default
+    List<PrTransactionDTO> transactions = new ArrayList<>();
 
     List<PrTransactionDTO> prTransactionDTOs;
 

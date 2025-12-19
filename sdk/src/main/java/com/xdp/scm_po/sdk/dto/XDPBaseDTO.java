@@ -19,6 +19,8 @@ public class XDPBaseDTO {
 
     Long id;
 
+    String code;
+
     Long companyId;
 
     Long version;

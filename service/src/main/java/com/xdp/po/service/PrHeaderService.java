@@ -8,6 +8,9 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
+import com.xdp.po.handler.import_data.ImportHandlerFactory;
+import com.xdp.po.handler.import_data.dto.ImportRequest;
+import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PrHeader;
@@ -58,6 +61,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     protected FmHandlerRegistry getFmHandlerRegistry() {
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
+    }
+
+    private ImportHandlerFactory<PrHeaderDTO> getImportHandlerFactory() {
+        return StaticContextAccessor.getBean(ImportHandlerFactory.class);
     }
 
     @Override
@@ -262,6 +269,11 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         }
 
         return cloneHeader;
+    }
+
+    @Transactional
+    public ImportResult importData(RequestContext context, ImportRequest<PrHeaderDTO> request) {
+        return getImportHandlerFactory().importData(context, request);
     }
 
     @Transactional
