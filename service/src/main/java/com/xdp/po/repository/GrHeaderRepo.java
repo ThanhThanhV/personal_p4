@@ -38,7 +38,17 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
                AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
+               AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
+               AND (-1 IN :taskStatuses OR
+                    EXISTS (
+                        SELECT 1 FROM WorkflowActivity wa
+                        INNER JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            AND wt.status IN (:taskStatuses)
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = grh.processInstanceId
+                    )
+              )
             ORDER BY grh.createDate DESC
             """)
     Page<GrHeaderDTO> search(
@@ -49,7 +59,9 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("toDate") Date toDate,
             @Param("fromDocumentDate") Date fromDocumentDate,
             @Param("toDocumentDate") Date toDocumentDate,
+            @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
+            @Param("taskStatuses") Set<Integer> taskStatuses,
             Pageable pageable
     );
 

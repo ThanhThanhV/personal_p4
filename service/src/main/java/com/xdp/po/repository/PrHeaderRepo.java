@@ -242,7 +242,17 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
               AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
               AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
+              AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
+              AND (-1 IN :taskStatuses OR
+                    EXISTS (
+                        SELECT 1 FROM WorkflowActivity wa
+                        INNER JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            AND wt.status IN (:taskStatuses)
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = prh.processInstanceId
+                    )
+              )
             ORDER BY prh.createDate DESC
             """)
     Page<PrHeader> search(
@@ -255,7 +265,9 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("toRequestDate") Date toRequestDate,
             @Param("fromPromiseDate") Date fromPromiseDate,
             @Param("toPromiseDate") Date toPromiseDate,
+            @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
+            @Param("taskStatuses") Set<Integer> taskStatuses,
             Pageable pageable
     );
 

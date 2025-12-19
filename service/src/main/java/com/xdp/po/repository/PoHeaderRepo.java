@@ -33,7 +33,17 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
               AND (:code = '#' OR poh.code LIKE %:code%)
               AND (:name = '#' OR poh.name LIKE %:name%)
+              AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
+              AND (-1 IN :taskStatuses OR
+                    EXISTS (
+                        SELECT 1 FROM WorkflowActivity wa
+                        INNER JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            AND wt.status IN (:taskStatuses)
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = poh.processInstanceId
+                    )
+              )
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> search(
@@ -44,7 +54,9 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("suppliers") Set<String> suppliers,
             @Param("code") String code,
             @Param("name") String name,
+            @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
+            @Param("taskStatuses") Set<Integer> taskStatuses,
             Pageable pageable
     );
 

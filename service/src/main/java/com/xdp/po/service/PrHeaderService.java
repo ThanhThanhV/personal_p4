@@ -150,7 +150,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 search.getToRequestDate(),
                 search.getFromPromiseDate(),
                 search.getToPromiseDate(),
+                search.getCreators(),
                 search.getStatuses(),
+                search.getTaskStatuses(),
                 pageable
         );
     }

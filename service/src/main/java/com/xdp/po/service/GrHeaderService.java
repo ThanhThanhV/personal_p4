@@ -118,7 +118,9 @@ public class GrHeaderService
                 search.getToDate(),
                 search.getFromDocumentDate(),
                 search.getToDocumentDate(),
+                search.getCreators(),
                 search.getStatuses(),
+                search.getTaskStatuses(),
                 pageable
         );
     }
