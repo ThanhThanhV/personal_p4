@@ -229,7 +229,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT prh
             FROM PrHeader prh
-            WHERE prh.companyId = :companyId
+            WHERE prh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -256,7 +256,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             ORDER BY prh.createDate DESC
             """)
     Page<PrHeader> search(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("types") Set<String> types,
             @Param("code") String code,
