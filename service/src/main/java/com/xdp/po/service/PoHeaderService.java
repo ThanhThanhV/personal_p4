@@ -108,7 +108,9 @@ public class PoHeaderService
                 search.getSuppliers(),
                 search.getCode(),
                 search.getName(),
+                search.getCreators(),
                 search.getStatuses(),
+                search.getTaskStatuses(),
                 pageable
         );
     }
