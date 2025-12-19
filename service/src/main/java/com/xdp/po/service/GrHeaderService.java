@@ -24,7 +24,9 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
@@ -66,6 +68,7 @@ public class GrHeaderService
     final InventoryProcess inventoryProcess;
 
     final ItemClient itemClient;
+    final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     protected FmHandlerRegistry getFmHandlerRegistry() {
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
@@ -175,19 +178,11 @@ public class GrHeaderService
                     .distinct()
                     .toList();
 
-            // Lay thong tin hang hoa
-            Set<Long> itemIds = resultList.stream().map(GrTransactionDTO::getItemId).collect(Collectors.toSet());
-            Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
-
-            List<GrTransactionDTO> filteredList = resultList.stream()
-                    .filter(o -> {
-                        ItemDTO item = itemDTOByMap.get(o.getItemId());
-                        return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getItemType());
-                    })
-                    .toList();
+            // Bind du lieu
+            processBindData(context, resultList);
 
             // Gom nhom theo grHeaderCode
-            Map<Long, List<GrTransactionDTO>> grouped = filteredList.stream()
+            Map<Long, List<GrTransactionDTO>> grouped = resultList.stream()
                     .collect(Collectors.groupingBy(
                             GrTransactionDTO::getHeaderId,
                             LinkedHashMap::new,
@@ -586,6 +581,69 @@ public class GrHeaderService
         if (ObjectUtils.isEmpty(dto.getPeriod())) {
             throw new BusinessException(ValidationCode.gr_header_not_blank_period);
         }
+    }
+
+    public void processBindData(RequestContext context, List<GrTransactionDTO> list) {
+        if (ObjectUtils.isEmpty(list)) {
+            return;
+        }
+
+        Set<Long> itemIds = new HashSet<>();
+        List<InfoExchangeDTO> exchangeRequests = new ArrayList<>();
+
+        // Build du lieu Exchanges
+        list.forEach(dto -> {
+            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
+                itemIds.add(dto.getItemId());
+            }
+
+            exchangeRequests.add(
+                    InfoExchangeDTO.builder()
+                            .siteId(dto.getSiteId())
+                            .warehouseId(dto.getWarehouseId())
+                            .itemId(dto.getItemId())
+                            .build()
+            );
+        });
+
+        // Load Item
+        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
+
+        // Info Exchange
+        List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(
+                context.getCompanyId(),
+                context.getRequester(),
+                exchangeRequests
+        );
+
+        Map<String, List<InfoExchangeDTO>> infoExchangeDTOByMap =
+                ObjectUtils.isNotEmpty(infoExchanges)
+                        ? infoExchanges.stream()
+                        .collect(Collectors.groupingBy(item ->
+                                StringUtils.buildMultiKey(
+                                        item.getSiteId(),
+                                        item.getWarehouseId(),
+                                        item.getItemId()
+                                )))
+                        : Collections.emptyMap();
+
+        list.stream()
+                .filter(dto -> {
+                    ItemDTO item = itemDTOByMap.get(dto.getItemId());
+                    return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getItemType());
+                })
+                .forEach(dto -> {
+                    ItemDTO item = itemDTOByMap.get(dto.getItemId());
+                    dto.setItemCode(item.getCode());
+                    dto.setItemName(item.getName());
+
+                    if (ObjectUtils.isEmpty(dto.getUnitBase())) {
+                        dto.setUnitBase(item.getUnit());
+                    }
+
+                    String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
+                    dto.setInfoExchanges(infoExchangeDTOByMap.get(key));
+                });
     }
 
     public String generateCode(RequestContext context, GrHeaderDTO dto) {
