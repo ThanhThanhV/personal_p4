@@ -13,10 +13,11 @@ import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
 
-@Data
+@Setter
+@Getter
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class BasicSearch {
 
