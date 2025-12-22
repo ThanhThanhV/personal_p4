@@ -3,7 +3,7 @@ package com.xdp.po.repository.custom;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.StringUtils;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

@@ -1,11 +1,11 @@
 package com.xdp.po.service.external;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.po.dto.erp.CheckPeriodDTO;
-import com.xdp.po.dto.erp.PeriodDTO;
-import com.xdp.po.dto.erp.TransCoaDTO;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.DateUtils;
+import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
+import com.xdp.scm_inv.sdk.dto.erp.PeriodDTO;
+import com.xdp.scm_inv.sdk.dto.erp.TransCoaDTO;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;

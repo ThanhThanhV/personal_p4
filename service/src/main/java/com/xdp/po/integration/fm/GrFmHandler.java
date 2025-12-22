@@ -12,7 +12,7 @@ import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.GrTransactionService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.StringUtils;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

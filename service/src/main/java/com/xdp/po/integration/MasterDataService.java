@@ -8,7 +8,7 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.md.AssetDTO;
 import com.xdp.po.dto.md.TransactionTypeDto;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.DateUtils;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import io.vertx.core.json.JsonObject;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -54,7 +54,7 @@ public class MasterDataService {
                     this.uri,
                     ContextPath.PERIOD_IS_OPEN.getPath(),
                     moduleType.getValue(),
-                    DateUtils.format(date, DateUtils.DATE_FORMAT)
+                    DateUtils.format(date, DateUtils.PATTERN_DATE_FORMAT_DMY)
             );
 
             JsonObject headersJson = new JsonObject(headers)

@@ -9,6 +9,8 @@ import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
+import com.xdp.scm_inv.sdk.dto.erp.PeriodDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -38,6 +40,13 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
 
     @Builder.Default
     Map<Long, WarehouseDTO> warehouseDTOMap = Collections.emptyMap();
+
+    // Du lieu map cua Ky ngan sach
+    @Builder.Default
+    Map<String, PeriodDTO> periodDTOMap = new ConcurrentHashMap<>();
+
+    @Builder.Default
+    Map<String, CheckPeriodDTO> checkPeriodDTOMap = new ConcurrentHashMap<>();
 
     @Builder.Default
     Map<String, PrHeaderDTO> prHeaderDTOMap = new ConcurrentHashMap<>();
