@@ -17,7 +17,6 @@ import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
-import com.xdp.scm_inv.sdk.dto.erp.PeriodDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import jakarta.annotation.PreDestroy;
@@ -27,10 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 import javax.sql.DataSource;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
@@ -174,6 +170,8 @@ public abstract class AbstractImportHandler<
 
     protected abstract Long getCheckId(H header);
 
+    protected abstract Date getDate(H header);
+
     protected abstract List<T> getTransactions(H header);
 
     protected abstract void validateHeader(H header, RefTransactionResponse<T> response, ImportErrors errors);
@@ -233,6 +231,7 @@ public abstract class AbstractImportHandler<
         List<CompletableFuture<Void>> tasks = headers.stream()
                 .map(header -> CompletableFuture.runAsync(() -> {
                     setCheckId(header);
+                    idCollector.addDate(getDate(header));
 
                     for (T transaction : getTransactions(header)) {
                         idCollector.addItemId(transaction.getItemId());
@@ -268,16 +267,6 @@ public abstract class AbstractImportHandler<
                         return new UnitInfo();
                     });
 
-            // Lay danh sach du lieu Ky ngan sach
-            CompletableFuture<Map<String, PeriodDTO>> periodF =
-                    CompletableFuture.supplyAsync(
-                            () -> executeErpMdService.getPeriodByMap(context, idCollector.getDates()),
-                            IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Period: ", e);
-                        return Map.of();
-                    });
-
             // Lay danh sach du lieu check Dong mo Ky ngan sach
             CompletableFuture<Map<String, CheckPeriodDTO>> checkPeriodF =
                     CompletableFuture.supplyAsync(
@@ -302,11 +291,10 @@ public abstract class AbstractImportHandler<
                     });
 
             // Cho tat ca
-            CompletableFuture.allOf(unitInfoF, periodF, checkPeriodF, itemF).join();
+            CompletableFuture.allOf(unitInfoF, checkPeriodF, itemF).join();
 
             // Result
             response.setUnitInfo(unitInfoF.join());
-            response.setPeriodDTOMap(periodF.join());
             response.setCheckPeriodDTOMap(checkPeriodF.join());
             response.setItemDTOMap(itemF.join());
 
