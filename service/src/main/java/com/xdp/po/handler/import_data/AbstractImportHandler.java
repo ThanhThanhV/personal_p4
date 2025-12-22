@@ -5,9 +5,12 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.md.sdk.dto.UnitInfo;
+import com.xdp.md.sdk.shared.UnitSharedService;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.import_data.dto.ImportErrors;
 import com.xdp.po.handler.import_data.dto.ImportResult;
+import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
@@ -16,6 +19,7 @@ import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
@@ -37,7 +41,13 @@ public abstract class AbstractImportHandler<
     final SnowflakeId snowflakeId = SnowflakeId.getInstance();
 
     @Autowired
+    protected SupportService supportService;
+
+    @Autowired
     protected ItemClient itemClient;
+
+    @Autowired
+    protected UnitSharedService unitSharedService;
 
     @Autowired
     @Qualifier("ioPool")
@@ -92,7 +102,7 @@ public abstract class AbstractImportHandler<
             }
 
             // Build header
-            buildHeader(context, header);
+            buildHeader(context, header, response);
 
             for (T transaction : getTransactions(header)) {
                 // Build transaction
@@ -114,9 +124,44 @@ public abstract class AbstractImportHandler<
             return ImportResult.errors(successCount, errors);
         }
 
+        // Cau hinh sinh ma tu dong
+        // Lay cuoi cung vi Call service MD lay duoc ma, nhung khi bi loi nghiep vu no khong rollback Code
+        // VD:
+        // Lan thu nhat: Sinh 10 ma, 1,2,3..., 10, goi MD truoc ma nghiep vu co loi thi MD khong co doan code rollback Code
+        // Lan thu 2: Sinh 10 ma no lai la: 11,12,13..., 20
+        // ---> Vi the phai goi cuoi de map lai du lieu
+        Map<Integer, String> genCodeByMap = generateCodeByMap(context, headers.size());
+
+        // Map du lieu header voi transaction
+        processBindData(headers, genCodeByMap, response);
+
+        // Luu du lieu
         saveBatchAll(context, headers, response);
 
         return ImportResult.success(successCount);
+    }
+
+    protected abstract Map<Integer, String> generateCodeByMap(RequestContext context, Integer count);
+
+    protected void processBindData(List<H> headers, Map<Integer, String> genCodeByMap, RefTransactionResponse<T> response) {
+        for (int i = 0; i < headers.size(); i++) {
+            H header = headers.get(i);
+
+            String code = genCodeByMap.get(i + 1);
+            if (ObjectUtils.isEmpty(code)) {
+                throw new BusinessException(
+                        ApplicationConstants.ValidationCode.not_found_config_generate_code,
+                        "Index=" + (i + 1)
+                );
+            }
+            header.setCode(code);
+            response.getHeaderIds().add(header.getId());
+
+            for (T transaction : getTransactions(header)) {
+                transaction.setHeaderCode(code);
+                response.getTransactionDTOMap().put(transaction.getId(), transaction);
+            }
+        }
     }
 
     protected abstract void setCheckId(H header);
@@ -129,9 +174,9 @@ public abstract class AbstractImportHandler<
 
     protected abstract void validateTransaction(H header, T transaction, RefTransactionResponse<T> response, ImportErrors errors);
 
-    protected abstract void buildExtraHeader(RequestContext context, H header);
+    protected abstract void buildExtraHeader(RequestContext context, H header, RefTransactionResponse<T> response);
 
-    private void buildHeader(RequestContext context, H header) {
+    private void buildHeader(RequestContext context, H header, RefTransactionResponse<T> response) {
         // Du lieu chung
         header.setId(snowflakeId.nextId());
         header.setCompanyId(context.getCompanyId());
@@ -143,7 +188,7 @@ public abstract class AbstractImportHandler<
         header.setNew(true);
 
         // Gan them neu can
-        buildExtraHeader(context, header);
+        buildExtraHeader(context, header, response);
     }
 
     protected abstract void buildExtraTransaction(RequestContext context, H header, T transaction);
@@ -207,6 +252,16 @@ public abstract class AbstractImportHandler<
         RefTransactionResponse<T> response = new RefTransactionResponse<>();
 
         try {
+            // Lay danh sach du lieu Unit Info
+            CompletableFuture<UnitInfo> unitInfoF =
+                    CompletableFuture.supplyAsync(
+                            () -> unitSharedService.getUnitBaseInfo(context.getCompanyId()),
+                            IO_POOL
+                    ).exceptionally(e -> {
+                        log.error("---> Error fetching Unit Info", e);
+                        return new UnitInfo();
+                    });
+
             // Lay danh sach du lieu Item
             Set<Long> filterItemIds = new HashSet<>(idCollector.getItemIds());
             CompletableFuture<Map<Long, ItemDTO>> itemF =
@@ -219,6 +274,7 @@ public abstract class AbstractImportHandler<
                     });
 
             // Result
+            response.setUnitInfo(unitInfoF.join());
             response.setItemDTOMap(itemF.join());
 
             return response;

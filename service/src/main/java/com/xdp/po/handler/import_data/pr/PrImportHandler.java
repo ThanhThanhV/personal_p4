@@ -10,7 +10,6 @@ import com.xdp.po.handler.import_data.dto.ImportErrors;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.custom.PrHeaderCustomRepo;
 import com.xdp.po.repository.custom.PrTransactionCustomRepo;
-import com.xdp.po.service.PrHeaderService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -26,10 +25,9 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -44,12 +42,14 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
     @Autowired
     private PrTransactionCustomRepo prTransactionCustomRepo;
 
-    @Autowired
-    private PrHeaderService prHeaderService;
-
     @Override
     public ApplicationConstants.BusinessType getType() {
         return ApplicationConstants.BusinessType.PR;
+    }
+
+    @Override
+    protected Map<Integer, String> generateCodeByMap(RequestContext context, Integer count) {
+        return supportService.generateCodeByMap(context, ApplicationConstants.EntityType.pr_header, count);
     }
 
     @Override
@@ -121,8 +121,12 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
     }
 
     @Override
-    protected void buildExtraHeader(RequestContext context, PrHeaderDTO header) {
-        header.setCode(prHeaderService.generateCode(context, header));
+    protected void buildExtraHeader(RequestContext context, PrHeaderDTO header, RefTransactionResponse<PrTransactionDTO> response) {
+        if (ObjectUtils.isEmpty(header.getCurrency())) {
+            // Gan tien te
+            header.setCurrency(ObjectUtils.isNotEmpty(response.getUnitInfo()) ? response.getUnitInfo().getCode() : "VND");
+            header.setExchangeRate(1.0);
+        }
     }
 
     @Override
@@ -136,19 +140,19 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
                 .orElse(BigDecimal.ZERO);
 
         transaction.setTotalAmount(quantity.multiply(unitCost));
+        transaction.setCode(String.format("PR_TRANS_%s", transaction.getId()));
     }
 
 
     @Override
     protected void processBusinessTransaction(RequestContext context, PrHeaderDTO header, PrTransactionDTO transaction, RefTransactionResponse<PrTransactionDTO> response, ImportErrors errors) {
         // Gan du lieu Giao dich
-        response.getTransactionDTOMap().put(transaction.getId(), transaction);
+        // response.getTransactionDTOMap().put(transaction.getId(), transaction);
     }
 
     @Override
     protected void saveBatchAll(RequestContext context, List<PrHeaderDTO> headers, RefTransactionResponse<PrTransactionDTO> response) {
         List<PrTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
-        Set<Long> headerIds = headers.stream().map(PrHeaderDTO::getId).collect(Collectors.toSet());
 
         //
         DataSource dataSource = null;
@@ -173,7 +177,7 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
         }
 
         // Luu PrHeader
-        prHeaderRepo.updateTotalAmount(context.getCompanyId(), headerIds);
+        prHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
     }
 
     @Override
