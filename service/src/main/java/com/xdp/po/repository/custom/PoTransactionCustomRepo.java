@@ -2,7 +2,7 @@ package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.StringUtils;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.po.dto.PoTransactionDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

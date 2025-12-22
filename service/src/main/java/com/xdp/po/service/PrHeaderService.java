@@ -21,7 +21,7 @@ import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.StringUtils;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;

@@ -13,6 +13,8 @@ import com.xdp.po.repository.custom.PrTransactionCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -23,10 +25,7 @@ import org.springframework.stereotype.Component;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.sql.Connection;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 @Slf4j
@@ -63,6 +62,11 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
     }
 
     @Override
+    protected Date getDate(PrHeaderDTO header) {
+        return header.getRequestDate();
+    }
+
+    @Override
     protected List<PrTransactionDTO> getTransactions(PrHeaderDTO header) {
         return ObjectUtils.isNotEmpty(header.getTransactions()) ? header.getTransactions() : new CopyOnWriteArrayList<>();
     }
@@ -83,8 +87,31 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
         if (ObjectUtils.isEmpty(header.getExchangeRate())) {
             errors.addHeader(checkId, "exchangeRate", ValidationCode.pr_header_not_blank_exchange_rate);
         }
-        if (ObjectUtils.isEmpty(header.getRequestDate())) {
+
+        // Validate Ngay
+        validateHeaderDate(header, response, errors);
+    }
+
+    private void validateHeaderDate(PrHeaderDTO header,
+                                    RefTransactionResponse<PrTransactionDTO> response,
+                                    ImportErrors errors
+    ) {
+        Long checkId = header.getCheckId();
+        Date requestDate = header.getRequestDate();
+
+        if (ObjectUtils.isEmpty(requestDate)) {
             errors.addHeader(checkId, "requestDate", ValidationCode.pr_header_not_blank_request_date);
+            return;
+        }
+
+        String formatDate = DateUtils.formatDate(requestDate, DateUtils.PATTERN_DATE_FORMAT_DMY);
+
+        // 1. Check dong / mo ky
+        CheckPeriodDTO checkPeriodDTO = response.getCheckPeriodDTOMap().get(formatDate);
+        if (ObjectUtils.isEmpty(checkPeriodDTO)) {
+            errors.addHeader(checkId, "period", ApplicationConstants.ValidationCode.pr_header_validate_not_found_check_period);
+        } else if (!checkPeriodDTO.isOpen()) {
+            errors.addHeader(checkId, "period", ApplicationConstants.ValidationCode.data_has_closed_period);
         }
     }
 

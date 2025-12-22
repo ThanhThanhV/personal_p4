@@ -396,6 +396,7 @@ public class ApplicationConstants extends Constants {
         workflow_config_not_blank_type("2103", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
         // PR Header
         pr_header_not_found("3000", "pr_header.validate.not_found", "pr_header.validate.not_found"),
+        pr_header_validate_not_found_check_period("3001", "pr_header.validate.not_found.check_period", "pr_header.validate.not_found.check_period"),
         pr_header_not_blank_transaction("3100", "pr_header.validate.not_blank.transaction", "pr_header.validate.not_blank.transaction"),
         pr_header_not_blank_type("3101", "pr_header.validate.not_blank.type", "pr_header.validate.not_blank.type"),
         pr_header_not_blank_trans_code("3102", "pr_header.validate.not_blank.trans_code", "pr_header.validate.not_blank.trans_code"),
