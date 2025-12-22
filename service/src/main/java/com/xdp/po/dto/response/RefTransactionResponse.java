@@ -1,5 +1,6 @@
 package com.xdp.po.dto.response;
 
+import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.PrHeaderDTO;
@@ -27,6 +28,8 @@ import java.util.concurrent.ConcurrentHashMap;
 // Thong tin du lieu chung
 public class RefTransactionResponse<H extends BaseTransactionDTO> {
 
+    UnitInfo unitInfo;
+
     @Builder.Default
     Map<Long, List<InfoMessageDTO>> infoMessages = new ConcurrentHashMap<>();
 
@@ -53,6 +56,9 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
 
     @Builder.Default
     Map<Long, H> processTransactionDTOMap = new ConcurrentHashMap<>();
+
+    @Builder.Default
+    Set<Long> headerIds = ConcurrentHashMap.newKeySet();
 
     @Builder.Default
     Set<Long> deleteIds = ConcurrentHashMap.newKeySet();
