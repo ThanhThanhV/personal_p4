@@ -1,10 +1,10 @@
 package com.xdp.po.service.base;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.search.BasicSearch;
 
 import java.util.List;
-import java.util.Map;
 
 public interface IBaseHeaderService<H, B extends BasicSearch> {
 
@@ -14,6 +14,6 @@ public interface IBaseHeaderService<H, B extends BasicSearch> {
 
     H getByCode(RequestContext context, String code);
 
-    Map<String, Object> countTask(RequestContext context);
+    TaskCountResponse countTask(RequestContext context);
 
 }

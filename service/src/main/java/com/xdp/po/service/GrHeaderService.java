@@ -113,15 +113,8 @@ public class GrHeaderService
     }
 
     @Override
-    public Map<String, Object> countTask(RequestContext context) {
-        TaskCountResponse response = grHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
-
-        return Map.of(
-                "countAll", response.getCountAll(),
-                "countPending", response.getCountPending(),
-                "countApproved", response.getCountApproved(),
-                "countRequest", response.getCountRequest()
-        );
+    public TaskCountResponse countTask(RequestContext context) {
+        return grHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
 
     @Transactional(readOnly = true)
