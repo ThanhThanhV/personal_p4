@@ -149,6 +149,7 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
 
     @Override
     protected void buildExtraHeader(RequestContext context, PrHeaderDTO header, RefTransactionResponse<PrTransactionDTO> response) {
+        header.setRequestStatus(ApplicationConstants.BusinessStatus.OPEN.getValue());
         if (ObjectUtils.isEmpty(header.getCurrency())) {
             // Gan tien te
             header.setCurrency(ObjectUtils.isNotEmpty(response.getUnitInfo()) ? response.getUnitInfo().getCode() : "VND");
