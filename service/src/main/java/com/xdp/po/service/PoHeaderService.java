@@ -25,10 +25,10 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
-import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -100,15 +100,8 @@ public class PoHeaderService
     }
 
     @Override
-    public Map<String, Object> countTask(RequestContext context) {
-        TaskCountResponse response = poHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
-
-        return Map.of(
-                "countAll", response.getCountAll(),
-                "countPending", response.getCountPending(),
-                "countApproved", response.getCountApproved(),
-                "countRequest", response.getCountRequest()
-        );
+    public TaskCountResponse countTask(RequestContext context) {
+        return poHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
 
     @Transactional(readOnly = true)

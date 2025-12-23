@@ -22,8 +22,8 @@ import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -89,15 +89,8 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     }
 
     @Override
-    public Map<String, Object> countTask(RequestContext context) {
-        TaskCountResponse response = prHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
-
-        return Map.of(
-                "countAll", response.getCountAll(),
-                "countPending", response.getCountPending(),
-                "countApproved", response.getCountApproved(),
-                "countRequest", response.getCountRequest()
-        );
+    public TaskCountResponse countTask(RequestContext context) {
+        return prHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
 
     @Transactional
