@@ -210,11 +210,11 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 .collect(Collectors.toMap(PrHeaderDTO::getId, Function.identity()));
 
         // Lay danh sach giao dich
-        List<PrTransactionDTO> allTransactions = prTransactionRepo.getPrTransactionDTOsBy(
+        List<PrTransactionDTO> allTransactions = getPrTransactionService().listByHeaderIds(
                 context.getCompanyId(),
                 headerMap.keySet(),
                 search.isRemainingStock()
-        ).toList();
+        );
 
         getPrTransactionService().processBindData(context, allTransactions);
 

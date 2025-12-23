@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.projection.PrTransactionProjection;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import lombok.*;
@@ -67,10 +69,6 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     Double quantity;
 
-    Double quantityRemain;
-
-    RefUsageDTO poRefUsage;
-
     // Tong tien nguyen te
     BigDecimal totalAmount;
 
@@ -82,6 +80,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     @Builder.Default
     String state = ApplicationConstants.BusinessStatus.OPEN.getValue();
 
+    RemainingInfoDTO remainingInfo;
+
     List<InfoExchangeDTO> infoExchanges;
 
     public BigDecimal getBaseAmount(Double rate) {
@@ -89,6 +89,49 @@ public class PrTransactionDTO extends BaseTransactionDTO {
             return BigDecimal.ZERO;
         }
         return baseAmount.multiply(BigDecimal.valueOf(rate));
+    }
+
+    public static PrTransactionDTO toDTO(PrTransactionProjection p) {
+        RemainingInfoDTO remaining = RemainingInfoDTO.builder()
+                .totalQuantity(p.getTotalQuantity())
+                .draftQuantity(p.getDraftQuantity())
+                .usedQuantity(p.getUsedQuantity())
+                .otherDraftQuantity(p.getOtherDraftQuantity())
+                .otherUsedQuantity(p.getOtherUsedQuantity())
+                .remainingQuantity(
+                        MapUtils.safe(p.getTotalQuantity())
+                                - MapUtils.safe(p.getDraftQuantity())
+                                - MapUtils.safe(p.getUsedQuantity())
+                )
+                .build();
+
+        return PrTransactionDTO.builder()
+                .id(p.getId())
+                .code(p.getCode())
+                .headerId(p.getHeaderId())
+                .headerCode(p.getHeaderCode())
+                .itemId(p.getItemId())
+                .itemCode(p.getItemCode())
+                .itemName(p.getItemName())
+                .siteId(p.getSiteId())
+                .warehouseId(p.getWarehouseId())
+                .orgId(p.getOrgId())
+                .orgCode(p.getOrgCode())
+                .unit(p.getUnit())
+                .quantity(p.getQuantity())
+                .unitCost(p.getUnitCost().doubleValue())
+                .totalAmount(p.getTotalAmount())
+                .description(p.getDescription())
+                // Info Audit
+                .companyId(p.getCompanyId())
+                .createBy(p.getCreateBy())
+                .createDate(p.getCreateDate())
+                .updateBy(p.getUpdateBy())
+                .modifiedDate(p.getModifiedDate())
+                .version(p.getVersion())
+                .status(p.getStatus())
+                .remainingInfo(remaining)
+                .build();
     }
 
     // Co Trans Type, State

@@ -13,7 +13,6 @@ import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
@@ -21,6 +20,7 @@ import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +31,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -282,6 +281,15 @@ public class PrTransactionService {
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
+    protected List<PrTransactionDTO> listByHeaderIds(Long companyId, Set<Long> headerIds, boolean remainingStock) {
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return Collections.emptyList();
+        }
+        return prTransactionRepo.getListDataByHeaderIds(companyId, headerIds, remainingStock)
+                .map(PrTransactionDTO::toDTO)
+                .toList();
+    }
+
     /*@Transactional
     public void updateQuantityPr(RequestContext context, Map<String, Double> updateByMap) {
         if (ObjectUtils.isEmpty(updateByMap)) {
@@ -303,7 +311,7 @@ public class PrTransactionService {
         prTransactionRepo.saveAll(transactions);
     }*/
 
-    public void processTotalAmount(List<PrTransaction> transactions, PrHeader header) {
+    /*public void processTotalAmount(List<PrTransaction> transactions, PrHeader header) {
         BigDecimal totalAmount = BigDecimal.ZERO;
 
         for (PrTransaction transaction : transactions) {
@@ -315,7 +323,7 @@ public class PrTransactionService {
         header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
 
         prHeaderRepo.save(header);
-    }
+    }*/
 
     public void processBindData(RequestContext context, List<PrTransactionDTO> list) {
         if (ObjectUtils.isEmpty(list)) {

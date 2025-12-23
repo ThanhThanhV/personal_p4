@@ -18,7 +18,6 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
@@ -27,6 +26,7 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.xdp.po.utils.ApplicationConstants.STATUS_NEW;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
@@ -440,8 +441,15 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     }
 
     @Transactional(readOnly = true)
+    public List<PoTransactionDTO> getByHeader(RequestContext context, Long headerId) {
+        try (Stream<PoTransactionProjection> stream = poTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
+            return stream.map(PoTransactionDTO::toDTO).toList();
+        }
+    }
+
+    @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByHeaderId(RequestContext context, Long poHeaderId) {
-        List<PoTransactionDTO> list = poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), poHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        List<PoTransactionDTO> list = getByHeader(context, poHeaderId);
         if (ObjectUtils.isEmpty(list)) {
             return Collections.emptyList();
         }

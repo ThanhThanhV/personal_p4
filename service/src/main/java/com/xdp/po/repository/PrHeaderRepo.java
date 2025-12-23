@@ -166,11 +166,20 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     FROM PrHeader prh
                     JOIN PrTransaction prt ON prt.headerId = prh.id
                     LEFT JOIN (
-                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                        SELECT pot.refId AS pid,
+                               SUM(pot.quantity) AS draftQuantity
+                        FROM PoTransaction pot
+                        JOIN PoHeader poh ON poh.id = pot.headerId
+                        WHERE pot.companyId = :cid AND poh.status = 5
+                        GROUP BY pot.refId
+                    ) g ON g.pid = prt.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS pid,
+                               SUM(ru.quantity) AS usedQuantity
                         FROM RefUsage ru
-                        WHERE ru.sourceType = 'PR'
+                        WHERE ru.sourceType = 'PR' AND ru.targetType = 'PO'
                         GROUP BY ru.sourceTransId
-                    ) prUsageSum ON prUsageSum.sid = prt.id
+                    ) r ON r.pid = prt.id
                     WHERE prh.companyId = :cid
                       AND (
                         LOWER(
@@ -185,7 +194,10 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                       AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
                       AND prh.status = 1
                       AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
-                      AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
+                      AND (
+                          :remainingStock = FALSE OR
+                          (prt.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
+                      )
                     ORDER BY prh.createDate DESC
                     """,
             countQuery = """
@@ -193,11 +205,20 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         FROM PrHeader prh
                         JOIN PrTransaction prt ON prt.headerId = prh.id
                         LEFT JOIN (
-                            SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                            SELECT pot.refId AS pid,
+                                   SUM(pot.quantity) AS draftQuantity
+                            FROM PoTransaction pot
+                            JOIN PoHeader poh ON poh.id = pot.headerId
+                            WHERE pot.companyId = :cid AND poh.status = 5
+                            GROUP BY pot.refId
+                        ) g ON g.pid = prt.id
+                        LEFT JOIN (
+                            SELECT ru.sourceTransId AS pid,
+                                   SUM(ru.quantity) AS usedQuantity
                             FROM RefUsage ru
-                            WHERE ru.sourceType = 'PR'
+                            WHERE ru.sourceType = 'PR' AND ru.targetType = 'PO'
                             GROUP BY ru.sourceTransId
-                        ) prUsageSum ON prUsageSum.sid = prt.id
+                        ) r ON r.pid = prt.id
                         WHERE prh.companyId = :cid
                           AND (
                             LOWER(
@@ -212,7 +233,10 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                           AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
                           AND prh.status = 1
                           AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
-                          AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
+                          AND (
+                              :remainingStock = FALSE OR
+                              (prt.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
+                          )
                     """
     )
     Page<PrHeaderDTO> search(
