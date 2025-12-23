@@ -21,7 +21,14 @@ import java.util.stream.Stream;
 public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
-            SELECT poh
+            SELECT NEW com.xdp.po.dto.PoHeaderDTO(
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
+                poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
+                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+            )
             FROM PoHeader poh
             LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
                AND wa.workflowProcessInstanceId = poh.processInstanceId
@@ -51,7 +58,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               )
             ORDER BY poh.createDate DESC
             """)
-    Page<PoHeader> search(
+    Page<PoHeaderDTO> search(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -109,6 +116,58 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("orderStatus") String orderStatus,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PoHeaderDTO(
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
+                poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
+                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+            )
+            FROM PoHeader poh
+            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
+               AND wa.workflowProcessInstanceId = poh.processInstanceId
+            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+               AND wt.responsibleId = :uid
+               AND (
+                    (:statusWork = 1 AND wt.status = 0)
+                 OR (:statusWork = 2 AND wt.status IN (1,3))
+               )
+            WHERE poh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ('#' IN :types OR poh.type IN :types)
+              AND ('#' IN :transCodes OR poh.transCode IN :transCodes)
+              AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
+              AND (:code = '#' OR poh.code LIKE %:code%)
+              AND (:name = '#' OR poh.name LIKE %:name%)
+              AND ('#' IN :creators OR poh.createBy IN :creators)
+              AND (-1 IN (:statuses) OR poh.status IN :statuses)
+              AND (
+                :statusWork = -1
+                OR (:statusWork = 0 AND poh.createBy = :uid)
+                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
+              )
+            ORDER BY poh.createDate DESC
+            """)
+    Stream<PoHeaderDTO> list(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("suppliers") Set<String> suppliers,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("statusWork") Integer statusWork
     );
 
     @Query("""

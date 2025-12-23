@@ -76,6 +76,47 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Override
     @Transactional(readOnly = true)
+    public List<PrHeaderDTO> export(RequestContext context, PrHeaderSearch search) {
+        final Long cid = context.getCompanyId();
+        final String uid = context.getRequester();
+
+        List<PrHeaderDTO> headers;
+        Set<Long> headerIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(headerIds)) {
+            headers = prHeaderRepo.getByIds(cid, headerIds).toList();
+        } else {
+            headers = prHeaderRepo.list(
+                    cid, uid,
+                    search.getKeyword(), search.getTypes(),
+                    search.getCode(), search.getName(),
+                    search.getFromRequestDate(), search.getToRequestDate(),
+                    search.getFromPromiseDate(), search.getToPromiseDate(),
+                    search.getCreators(), search.getStatuses(), search.getStatusWork()
+            ).toList();
+
+            headerIds = headers.stream()
+                    .map(PrHeaderDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return headers;
+        }
+
+        // Lay transaction theo headerId
+        Map<Long, List<PrTransactionDTO>> transactionByHeaderId =
+                getPrTransactionService()
+                        .findByHeaderIds(context, headerIds)
+                        .collect(Collectors.groupingBy(PrTransactionDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        return headers;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PrHeaderDTO getById(RequestContext context, Long id) {
         return prHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeaderDTO.class, id));
@@ -152,7 +193,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     }
 
     @Transactional(readOnly = true)
-    public Page<PrHeader> search(RequestContext context, PrHeaderSearch search, Pageable pageable) {
+    public Page<PrHeaderDTO> search(RequestContext context, PrHeaderSearch search, Pageable pageable) {
         return prHeaderRepo.search(
                 context.getCompanyId(),
                 context.getRequester(),

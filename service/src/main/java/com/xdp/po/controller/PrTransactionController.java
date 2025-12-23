@@ -133,7 +133,7 @@ public class PrTransactionController {
             @Parameter(description = "Payload PrHeaderIds") @RequestBody Set<Long> prHeaderIds
     ) {
         try {
-            return ResponseUtils.handlerSuccess(prTransactionService.findByHeaderIds(RequestContext.of(cid, uid), prHeaderIds));
+            return ResponseUtils.handlerSuccess(prTransactionService.findByHeaderIds(RequestContext.of(cid, uid), prHeaderIds).toList());
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

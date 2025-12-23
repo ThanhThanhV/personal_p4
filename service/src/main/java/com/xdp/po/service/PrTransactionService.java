@@ -250,7 +250,7 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<PrTransaction> findByHeaderIds(RequestContext context, Set<Long> headerIds) {
+    public Stream<PrTransactionDTO> findByHeaderIds(RequestContext context, Set<Long> headerIds) {
         return prTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds);
     }
 
