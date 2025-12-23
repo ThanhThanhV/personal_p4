@@ -252,7 +252,15 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     );
 
     @Query("""
-            SELECT prh
+            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
+                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
+                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
+                prh.updateBy, prh.version, prh.status
+            )
             FROM PrHeader prh
             LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
                AND wa.workflowProcessInstanceId = prh.processInstanceId
@@ -284,7 +292,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               )
             ORDER BY prh.createDate DESC
             """)
-    Page<PrHeader> search(
+    Page<PrHeaderDTO> search(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -327,6 +335,63 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
+                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
+                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
+                prh.updateBy, prh.version, prh.status
+            )
+            FROM PrHeader prh
+            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
+               AND wa.workflowProcessInstanceId = prh.processInstanceId
+            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+               AND wt.responsibleId = :uid
+               AND (
+                    (:statusWork = 1 AND wt.status = 0)
+                 OR (:statusWork = 2 AND wt.status IN (1,3))
+               )
+            WHERE prh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ('#' IN :types OR prh.type IN :types)
+              AND (:code = '#' OR prh.code LIKE %:code%)
+              AND (:name = '#' OR prh.name LIKE %:name%)
+              AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
+              AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+              AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
+              AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
+              AND ('#' IN :creators OR prh.createBy IN :creators)
+              AND (-1 IN :statuses OR prh.status IN :statuses)
+              AND (
+                :statusWork = -1
+                OR (:statusWork = 0 AND prh.createBy = :uid)
+                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
+              )
+            ORDER BY prh.createDate DESC
+            """)
+    Stream<PrHeaderDTO> list(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("fromRequestDate") Date fromRequestDate,
+            @Param("toRequestDate") Date toRequestDate,
+            @Param("fromPromiseDate") Date fromPromiseDate,
+            @Param("toPromiseDate") Date toPromiseDate,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("statusWork") Integer statusWork
     );
 
     @Query("""

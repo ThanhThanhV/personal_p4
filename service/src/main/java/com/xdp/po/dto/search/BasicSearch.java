@@ -27,6 +27,8 @@ public class BasicSearch {
     static final Set<Long> DEFAULT_LONG_SET = Set.of(DEFAULT_LONG);
     static final Set<Integer> DEFAULT_INT_SET = Set.of(DEFAULT_INT);
 
+    Set<Long> ids;
+
     // Tìm kiếm theo mã giao dịch, mã hóa đơn , số chứng từ
     @Builder.Default
     String keyword = DEFAULT_STRING;

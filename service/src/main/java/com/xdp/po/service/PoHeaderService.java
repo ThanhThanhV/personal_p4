@@ -87,6 +87,47 @@ public class PoHeaderService
 
     @Override
     @Transactional(readOnly = true)
+    public List<PoHeaderDTO> export(RequestContext context, PoHeaderSearch search) {
+        final Long cid = context.getCompanyId();
+        final String uid = context.getRequester();
+
+        List<PoHeaderDTO> headers;
+        Set<Long> headerIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(headerIds)) {
+            headers = poHeaderRepo.getByIds(cid, headerIds, -1).toList();
+        } else {
+            headers = poHeaderRepo.list(
+                    cid, uid,
+                    search.getKeyword(), search.getTypes(),
+                    search.getTransCodes(), search.getSuppliers(),
+                    search.getCode(), search.getName(),
+                    search.getCreators(), search.getStatuses(),
+                    search.getStatusWork()
+            ).toList();
+
+            headerIds = headers.stream()
+                    .map(PoHeaderDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return headers;
+        }
+
+        // Lay transaction theo headerId
+        Map<Long, List<PoTransactionDTO>> transactionByHeaderId =
+                poTransactionRepo
+                        .findByHeaderIds(cid, headerIds)
+                        .collect(Collectors.groupingBy(PoTransactionDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        return headers;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PoHeaderDTO getById(RequestContext context, Long id) {
         return poHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, id));
@@ -105,7 +146,7 @@ public class PoHeaderService
     }
 
     @Transactional(readOnly = true)
-    public Page<PoHeader> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
+    public Page<PoHeaderDTO> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
         return poHeaderRepo.search(
                 context.getCompanyId(),
                 context.getRequester(),

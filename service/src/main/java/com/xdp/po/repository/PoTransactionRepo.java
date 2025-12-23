@@ -484,6 +484,25 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("headerId") Long headerId
     );
 
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PoTransactionDTO(
+                pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
+                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                pot.updateBy, pot.version, pot.status
+            )
+            FROM PoTransaction pot
+            JOIN PoHeader poh ON pot.headerId = poh.id
+            WHERE pot.companyId = :cid
+              AND (pot.headerId IN :headerIds)
+            """)
+    Stream<PoTransactionDTO> findByHeaderIds(
+            @Param("cid") Long cid,
+            @Param("headerIds") Set<Long> headerIds
+    );
+
     Optional<PoTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<PoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);

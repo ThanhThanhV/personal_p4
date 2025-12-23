@@ -7,10 +7,7 @@ import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
-import com.xdp.po.dto.GrHeaderDTO;
-import com.xdp.po.dto.GrTransactionDTO;
-import com.xdp.po.dto.PoTransactionDTO;
-import com.xdp.po.dto.RefUsageWithSummaryDTO;
+import com.xdp.po.dto.*;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
@@ -96,6 +93,45 @@ public class GrHeaderService
                         search.getIgnoreTransTypes(), search.getStatus()
                 )
                 .toList();
+    }
+
+    @Override
+    public List<GrHeaderDTO> export(RequestContext context, GrHeaderSearch search) {
+        final Long cid = context.getCompanyId();
+        final String uid = context.getRequester();
+
+        List<GrHeaderDTO> headers;
+        Set<Long> headerIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(headerIds)) {
+            headers = grHeaderRepo.getByIds(cid, headerIds, -1).toList();
+        } else {
+            headers = grHeaderRepo.list(
+                    cid, uid,
+                    search.getKeyword(), search.getTransCodes(),
+                    search.getFromDate(), search.getToDate(),
+                    search.getFromDocumentDate(), search.getToDocumentDate(),
+                    search.getCreators(), search.getStatuses(), search.getStatusWork()
+            ).toList();
+
+            headerIds = headers.stream()
+                    .map(GrHeaderDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return headers;
+        }
+
+        // Lay transaction theo headerId
+        Map<Long, List<GrTransactionDTO>> transactionByHeaderId =
+                grTransactionRepo
+                        .findByHeaderIds(cid, headerIds)
+                        .collect(Collectors.groupingBy(GrTransactionDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        return headers;
     }
 
     @Override

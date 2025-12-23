@@ -10,6 +10,8 @@ public interface IBaseHeaderService<H, B extends BasicSearch> {
 
     List<H> getList(RequestContext context, B search);
 
+    List<H> export(RequestContext context, B search);
+
     H getById(RequestContext context, Long id);
 
     H getByCode(RequestContext context, String code);
