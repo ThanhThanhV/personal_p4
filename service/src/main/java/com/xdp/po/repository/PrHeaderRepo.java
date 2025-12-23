@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.model.PrHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -229,6 +230,14 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT prh
             FROM PrHeader prh
+            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
+               AND wa.workflowProcessInstanceId = prh.processInstanceId
+            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+               AND wt.responsibleId = :uid
+               AND (
+                    (:statusWork = 1 AND wt.status = 0)
+                 OR (:statusWork = 2 AND wt.status IN (1,3))
+               )
             WHERE prh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
@@ -244,19 +253,16 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
               AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
-              AND (-1 IN :taskStatuses OR
-                    EXISTS (
-                        SELECT 1 FROM WorkflowActivity wa
-                        INNER JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            AND wt.status IN (:taskStatuses)
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = prh.processInstanceId
-                    )
+              AND (
+                :statusWork = -1
+                OR (:statusWork = 0 AND prh.createBy = :uid)
+                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
               )
             ORDER BY prh.createDate DESC
             """)
     Page<PrHeader> search(
             @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("types") Set<String> types,
             @Param("code") String code,
@@ -267,7 +273,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("toPromiseDate") Date toPromiseDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("taskStatuses") Set<Integer> taskStatuses,
+            @Param("statusWork") Integer statusWork,
             Pageable pageable
     );
 
@@ -297,6 +303,43 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
+    );
+
+    @Query("""
+                SELECT
+                    COUNT(prh.id) AS countAll,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = prh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status = 0
+                        ) THEN 1 ELSE 0 END
+                    ) AS countPending,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = prh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status IN (1, 3)
+                        ) THEN 1 ELSE 0 END
+                    ) AS countApproved,
+                    SUM(
+                        CASE WHEN prh.createBy = :uid THEN 1 ELSE 0 END
+                    ) AS countRequest
+
+                FROM PrHeader prh
+                WHERE prh.companyId = :cid
+            """)
+    TaskCountResponse countTaskSummary(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
     );
 
     @Query("""
