@@ -11,6 +11,7 @@ import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.RefUsageWithSummaryDTO;
+import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.integration.InventoryProcess;
@@ -111,10 +112,23 @@ public class GrHeaderService
                 .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, code));
     }
 
+    @Override
+    public Map<String, Object> countTask(RequestContext context) {
+        TaskCountResponse response = grHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+
+        return Map.of(
+                "countAll", response.getCountAll(),
+                "countPending", response.getCountPending(),
+                "countApproved", response.getCountApproved(),
+                "countRequest", response.getCountRequest()
+        );
+    }
+
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> search(RequestContext context, GrHeaderSearch search, Pageable pageable) {
         return grHeaderRepo.search(
                 context.getCompanyId(),
+                context.getRequester(),
                 search.getKeyword(),
                 search.getTransCodes(),
                 search.getFromDate(),
@@ -123,7 +137,7 @@ public class GrHeaderService
                 search.getToDocumentDate(),
                 search.getCreators(),
                 search.getStatuses(),
-                search.getTaskStatuses(),
+                search.getStatusWork(),
                 pageable
         );
     }

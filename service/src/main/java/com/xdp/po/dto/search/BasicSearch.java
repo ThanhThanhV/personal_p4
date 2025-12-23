@@ -8,9 +8,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
-import java.util.Collections;
 import java.util.Date;
-import java.util.Optional;
 import java.util.Set;
 
 @Setter
@@ -60,9 +58,6 @@ public class BasicSearch {
 
     @Builder.Default
     Set<Integer> statuses = DEFAULT_INT_SET;
-
-    @Builder.Default
-    Set<Integer> taskStatuses = DEFAULT_INT_SET;
 
     @Builder.Default
     Set<String> creators = DEFAULT_STRING_SET;
@@ -145,24 +140,6 @@ public class BasicSearch {
 
     public void setCreators(Set<String> creators) {
         this.creators = ObjectUtils.isEmpty(creators) ? DEFAULT_STRING_SET : creators;
-    }
-
-    public void setStatusWork(Integer statusWork) {
-        this.statusWork = ObjectUtils.isEmpty(statusWork) ? DEFAULT_INT : statusWork;
-        this.taskStatuses = Optional.ofNullable(statusWork)
-                .map(this::mapTaskStatus)
-                .orElseGet(() ->
-                        ObjectUtils.isNotEmpty(taskStatuses) ? taskStatuses : DEFAULT_INT_SET
-                );
-    }
-
-    private Set<Integer> mapTaskStatus(Integer statusWork) {
-        return switch (statusWork) {
-            case 1 -> Set.of(0);
-            case 2 -> Set.of(1, 3);
-            case -1 -> Collections.emptySet();
-            default -> Collections.emptySet();
-        };
     }
 
     public void setPrHeaderCodes(Set<String> prHeaderCodes) {

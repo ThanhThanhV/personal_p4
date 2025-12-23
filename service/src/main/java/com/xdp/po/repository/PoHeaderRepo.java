@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.model.PoHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +23,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT poh
             FROM PoHeader poh
+            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
+               AND wa.workflowProcessInstanceId = poh.processInstanceId
+            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+               AND wt.responsibleId = :uid
+               AND (
+                    (:statusWork = 1 AND wt.status = 0)
+                 OR (:statusWork = 2 AND wt.status IN (1,3))
+               )
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -35,19 +44,16 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (:name = '#' OR poh.name LIKE %:name%)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
-              AND (-1 IN :taskStatuses OR
-                    EXISTS (
-                        SELECT 1 FROM WorkflowActivity wa
-                        INNER JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            AND wt.status IN (:taskStatuses)
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = poh.processInstanceId
-                    )
+              AND (
+                :statusWork = -1
+                OR (:statusWork = 0 AND poh.createBy = :uid)
+                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
               )
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> search(
             @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("types") Set<String> types,
             @Param("transCodes") Set<String> transCodes,
@@ -56,7 +62,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("name") String name,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("taskStatuses") Set<Integer> taskStatuses,
+            @Param("statusWork") Integer statusWork,
             Pageable pageable
     );
 
@@ -103,6 +109,43 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("orderStatus") String orderStatus,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
+    );
+
+    @Query("""
+                SELECT
+                    COUNT(poh.id) AS countAll,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = poh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status = 0
+                        ) THEN 1 ELSE 0 END
+                    ) AS countPending,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = poh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status IN (1, 3)
+                        ) THEN 1 ELSE 0 END
+                    ) AS countApproved,
+                    SUM(
+                        CASE WHEN poh.createBy = :uid THEN 1 ELSE 0 END
+                    ) AS countRequest
+
+                FROM PoHeader poh
+                WHERE poh.companyId = :cid
+            """)
+    TaskCountResponse countTaskSummary(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
     );
 
     Optional<PoHeader> findByCompanyIdAndCode(Long cid, String code);

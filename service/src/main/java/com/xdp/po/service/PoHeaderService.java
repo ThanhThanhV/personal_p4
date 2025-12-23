@@ -9,6 +9,7 @@ import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.RefUsageWithSummaryDTO;
+import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.integration.fm.FMResponse;
@@ -98,10 +99,23 @@ public class PoHeaderService
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, code));
     }
 
+    @Override
+    public Map<String, Object> countTask(RequestContext context) {
+        TaskCountResponse response = poHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+
+        return Map.of(
+                "countAll", response.getCountAll(),
+                "countPending", response.getCountPending(),
+                "countApproved", response.getCountApproved(),
+                "countRequest", response.getCountRequest()
+        );
+    }
+
     @Transactional(readOnly = true)
     public Page<PoHeader> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
         return poHeaderRepo.search(
                 context.getCompanyId(),
+                context.getRequester(),
                 search.getKeyword(),
                 search.getTypes(),
                 search.getTransCodes(),
@@ -110,7 +124,7 @@ public class PoHeaderService
                 search.getName(),
                 search.getCreators(),
                 search.getStatuses(),
-                search.getTaskStatuses(),
+                search.getStatusWork(),
                 pageable
         );
     }

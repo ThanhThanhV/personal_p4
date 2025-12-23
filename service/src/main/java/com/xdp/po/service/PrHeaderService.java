@@ -6,6 +6,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
@@ -87,6 +88,18 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 .orElseThrow(() -> new EntityNotFoundException(PrHeaderDTO.class, code));
     }
 
+    @Override
+    public Map<String, Object> countTask(RequestContext context) {
+        TaskCountResponse response = prHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+
+        return Map.of(
+                "countAll", response.getCountAll(),
+                "countPending", response.getCountPending(),
+                "countApproved", response.getCountApproved(),
+                "countRequest", response.getCountRequest()
+        );
+    }
+
     @Transactional
     public PrHeader create(RequestContext context, PrHeaderDTO dto) {
         validate(dto);
@@ -149,6 +162,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     public Page<PrHeader> search(RequestContext context, PrHeaderSearch search, Pageable pageable) {
         return prHeaderRepo.search(
                 context.getCompanyId(),
+                context.getRequester(),
                 search.getKeyword(),
                 search.getTypes(),
                 search.getCode(),
@@ -159,7 +173,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 search.getToPromiseDate(),
                 search.getCreators(),
                 search.getStatuses(),
-                search.getTaskStatuses(),
+                search.getStatusWork(),
                 pageable
         );
     }
