@@ -162,6 +162,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     public Page<PrHeader> search(RequestContext context, PrHeaderSearch search, Pageable pageable) {
         return prHeaderRepo.search(
                 context.getCompanyId(),
+                context.getRequester(),
                 search.getKeyword(),
                 search.getTypes(),
                 search.getCode(),
