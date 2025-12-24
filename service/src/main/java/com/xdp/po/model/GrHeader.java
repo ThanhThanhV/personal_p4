@@ -132,8 +132,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     BigDecimal totalAmount;
 
     @Column(columnDefinition = "text")
-    @Convert(converter = HashMapConverter.class)
-    Map<String, Object> description;
+    String description;
 
     // Nguoi phu trach
     @Column(name = "responsible_id")

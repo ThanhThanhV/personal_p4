@@ -79,7 +79,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     /* === 1) Lấy danh sách PO liên quan === */
                     base_po AS MATERIALIZED (
                         SELECT id
-                        FROM scm_po_service.po_transaction pot
+                        FROM {h-schema}po_transaction pot
                         WHERE pot.company_id = :cid
                           AND pot.header_id = :headerId
                           AND (:itemId = -1 OR pot.item_id = :itemId)
@@ -93,7 +93,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             pot.id AS ref_id,
                             SUM(pot.quantity) AS total_quantity
-                        FROM scm_po_service.po_transaction pot
+                        FROM {h-schema}po_transaction pot
                         WHERE pot.id IN (SELECT id FROM base_po)
                         GROUP BY pot.id
                     ),
@@ -103,8 +103,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS total_draft
-                        FROM scm_po_service.gr_transaction grt
-                        JOIN scm_po_service.gr_header grh 
+                        FROM {h-schema}gr_transaction grt
+                        JOIN {h-schema}gr_header grh 
                             ON grh.id = grt.header_id
                         WHERE grh.status = 5
                           AND grt.ref_id IN (SELECT id FROM base_po)
@@ -116,8 +116,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS other_draft
-                        FROM scm_po_service.gr_transaction grt
-                        JOIN scm_po_service.gr_header grh 
+                        FROM {h-schema}gr_transaction grt
+                        JOIN {h-schema}gr_header grh 
                             ON grh.id = grt.header_id
                         WHERE grh.status = 5
                           AND grt.ref_id IN (SELECT id FROM base_po)
@@ -130,7 +130,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS total_used
-                        FROM scm_po_service.ref_usage ru
+                        FROM {h-schema}ref_usage ru
                         WHERE ru.source_type = 'PO'
                           AND ru.target_type = 'GR'
                           AND ru.source_trans_id IN (SELECT id FROM base_po)
@@ -142,12 +142,12 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS other_used
-                        FROM scm_po_service.ref_usage ru
+                        FROM {h-schema}ref_usage ru
                         WHERE ru.source_type = 'PO'
                           AND ru.target_type = 'GR'
                           AND ru.source_trans_id IN (SELECT id FROM base_po)
                           AND ru.target_trans_id NOT IN (
-                              SELECT id FROM scm_po_service.gr_transaction
+                              SELECT id FROM {h-schema}gr_transaction
                               WHERE header_id = :headerId
                           )
                         GROUP BY ru.source_trans_id
@@ -206,7 +206,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         - COALESCE(u_t.total_used, 0)
                             AS remainingQuantity
 
-                    FROM scm_po_service.po_transaction pot
+                    FROM {h-schema}po_transaction pot
                     LEFT JOIN po_total p_t ON p_t.ref_id = pot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = pot.id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = pot.id
@@ -229,7 +229,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     """,
             countQuery = """
                     SELECT COUNT(*)
-                    FROM scm_po_service.po_transaction pot
+                    FROM {h-schema}po_transaction pot
                     WHERE pot.company_id = :cid
                       AND pot.header_id = :headerId
                     """,
@@ -307,7 +307,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         /* 1) Lấy toàn bộ ref_id của header hiện tại */
                         base_ref AS MATERIALIZED (
                             SELECT DISTINCT ref_id
-                            FROM scm_po_service.po_transaction
+                            FROM {h-schema}po_transaction
                             WHERE company_id = :cid
                               AND header_id = :headerId
                         ),
@@ -317,8 +317,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             SELECT 
                                 pot.ref_id,
                                 SUM(pot.quantity) AS total_draft
-                            FROM scm_po_service.po_transaction pot
-                            JOIN scm_po_service.po_header poh 
+                            FROM {h-schema}po_transaction pot
+                            JOIN {h-schema}po_header poh 
                                 ON poh.id = pot.header_id
                             WHERE poh.status = 5
                               AND EXISTS (
@@ -335,8 +335,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 pot.ref_id,
                                 pot.header_id,
                                 SUM(pot.quantity) AS draft_qty
-                            FROM scm_po_service.po_transaction pot
-                            JOIN scm_po_service.po_header poh 
+                            FROM {h-schema}po_transaction pot
+                            JOIN {h-schema}po_header poh 
                                 ON poh.id = pot.header_id
                             WHERE poh.status = 5
                               AND pot.header_id = :headerId
@@ -353,7 +353,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             SELECT 
                                 ru.source_trans_id AS ref_id,
                                 SUM(ru.quantity) AS total_used
-                            FROM scm_po_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PR'
                               AND ru.target_type = 'PO'
                               AND EXISTS (
@@ -370,7 +370,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 ru.source_trans_id AS ref_id,
                                 ru.target_trans_id AS pot_id,
                                 SUM(ru.quantity) AS used_qty
-                            FROM scm_po_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PR'
                               AND ru.target_type = 'PO'
                               AND EXISTS (
@@ -386,7 +386,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             SELECT 
                                 prt.id AS ref_id,
                                 SUM(prt.quantity) AS total_quantity
-                            FROM scm_po_service.pr_transaction prt
+                            FROM {h-schema}pr_transaction prt
                             WHERE EXISTS (
                                     SELECT 1
                                     FROM base_ref br
@@ -460,7 +460,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             0
                         ) AS otherUsedQuantity
 
-                    FROM scm_po_service.po_transaction pot
+                    FROM {h-schema}po_transaction pot
                     LEFT JOIN pr_total pr 
                         ON pr.ref_id = pot.ref_id
                     LEFT JOIN draft_total dt 
@@ -532,7 +532,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     /* === 1) Lấy danh sách PO liên quan === */
                     base_po AS MATERIALIZED (
                         SELECT id
-                        FROM scm_po_service.po_transaction pot
+                        FROM {h-schema}po_transaction pot
                         WHERE pot.company_id = :cid
                           AND (-1 = :siteId OR pot.site_id = :siteId)
                           AND (pot.header_id IN :headerIds)
@@ -544,7 +544,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             pot.id AS ref_id,
                             SUM(pot.quantity) AS total_quantity
-                        FROM scm_po_service.po_transaction pot
+                        FROM {h-schema}po_transaction pot
                         WHERE pot.id IN (SELECT id FROM base_po)
                         GROUP BY pot.id
                     ),
@@ -554,8 +554,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS total_draft
-                        FROM scm_po_service.gr_transaction grt
-                        JOIN scm_po_service.gr_header grh 
+                        FROM {h-schema}gr_transaction grt
+                        JOIN {h-schema}gr_header grh 
                             ON grh.id = grt.header_id
                         WHERE grh.status = 5
                           AND grt.ref_id IN (SELECT id FROM base_po)
@@ -567,8 +567,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS other_draft
-                        FROM scm_po_service.gr_transaction grt
-                        JOIN scm_po_service.gr_header grh 
+                        FROM {h-schema}gr_transaction grt
+                        JOIN {h-schema}gr_header grh 
                             ON grh.id = grt.header_id
                         WHERE grh.status = 5
                           AND grt.ref_id IN (SELECT id FROM base_po)
@@ -580,7 +580,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS total_used
-                        FROM scm_po_service.ref_usage ru
+                        FROM {h-schema}ref_usage ru
                         WHERE ru.source_type = 'PO'
                           AND ru.target_type = 'GR'
                           AND ru.source_trans_id IN (SELECT id FROM base_po)
@@ -592,7 +592,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS other_used
-                        FROM scm_po_service.ref_usage ru
+                        FROM {h-schema}ref_usage ru
                         WHERE ru.source_type = 'PO'
                           AND ru.target_type = 'GR'
                           AND ru.source_trans_id IN (SELECT id FROM base_po)
@@ -652,7 +652,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         - COALESCE(u_t.total_used, 0)
                             AS remainingQuantity
 
-                    FROM scm_po_service.po_transaction pot
+                    FROM {h-schema}po_transaction pot
                     LEFT JOIN po_total p_t ON p_t.ref_id = pot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = pot.id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = pot.id
@@ -686,7 +686,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     /* === 1) Lấy danh sách PO liên quan === */
                     base_po AS MATERIALIZED (
                         SELECT id
-                        FROM scm_po_service.po_transaction pot
+                        FROM {h-schema}po_transaction pot
                         WHERE pot.company_id = :cid
                           AND (-1 = :siteId OR pot.site_id = :siteId)
                           AND (-1 IN :transactionIds OR pot.id IN :transactionIds)
@@ -698,7 +698,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             pot.id AS ref_id,
                             SUM(pot.quantity) AS total_quantity
-                        FROM scm_po_service.po_transaction pot
+                        FROM {h-schema}po_transaction pot
                         WHERE pot.id IN (SELECT id FROM base_po)
                         GROUP BY pot.id
                     ),
@@ -708,8 +708,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS total_draft
-                        FROM scm_po_service.gr_transaction grt
-                        JOIN scm_po_service.gr_header grh 
+                        FROM {h-schema}gr_transaction grt
+                        JOIN {h-schema}gr_header grh 
                             ON grh.id = grt.header_id
                         WHERE grh.status = 5
                           AND grt.ref_id IN (SELECT id FROM base_po)
@@ -721,8 +721,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS other_draft
-                        FROM scm_po_service.gr_transaction grt
-                        JOIN scm_po_service.gr_header grh 
+                        FROM {h-schema}gr_transaction grt
+                        JOIN {h-schema}gr_header grh 
                             ON grh.id = grt.header_id
                         WHERE grh.status = 5
                           AND grt.ref_id IN (SELECT id FROM base_po)
@@ -734,7 +734,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS total_used
-                        FROM scm_po_service.ref_usage ru
+                        FROM {h-schema}ref_usage ru
                         WHERE ru.source_type = 'PO'
                           AND ru.target_type = 'GR'
                           AND ru.source_trans_id IN (SELECT id FROM base_po)
@@ -746,7 +746,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS other_used
-                        FROM scm_po_service.ref_usage ru
+                        FROM {h-schema}ref_usage ru
                         WHERE ru.source_type = 'PO'
                           AND ru.target_type = 'GR'
                           AND ru.source_trans_id IN (SELECT id FROM base_po)
@@ -806,7 +806,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         - COALESCE(u_t.total_used, 0)
                             AS remainingQuantity
 
-                    FROM scm_po_service.po_transaction pot
+                    FROM {h-schema}po_transaction pot
                     LEFT JOIN po_total p_t ON p_t.ref_id = pot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = pot.id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = pot.id
