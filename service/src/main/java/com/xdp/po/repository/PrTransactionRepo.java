@@ -187,7 +187,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     /* === 1) Lấy danh sách PR liên quan === */
                     base_pr AS MATERIALIZED (
                         SELECT id
-                        FROM scm_po_service.pr_transaction prt
+                        FROM {h-schema}pr_transaction prt
                         WHERE prt.company_id = :cid
                           AND (prt.header_id IN :headerIds)
                           AND (prt.status = 1)
@@ -198,7 +198,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         SELECT 
                             prt.id AS ref_id,
                             SUM(prt.quantity) AS total_quantity
-                        FROM scm_po_service.pr_transaction prt
+                        FROM {h-schema}pr_transaction prt
                         WHERE prt.id IN (SELECT id FROM base_pr)
                         GROUP BY prt.id
                     ),
@@ -208,8 +208,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         SELECT 
                             pot.ref_id AS ref_id,
                             SUM(pot.quantity) AS total_draft
-                        FROM scm_po_service.po_transaction pot
-                        JOIN scm_po_service.po_header poh 
+                        FROM {h-schema}po_transaction pot
+                        JOIN {h-schema}po_header poh 
                             ON poh.id = pot.header_id
                         WHERE poh.status = 5
                           AND pot.ref_id IN (SELECT id FROM base_pr)
@@ -221,8 +221,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         SELECT 
                             pot.ref_id AS ref_id,
                             SUM(pot.quantity) AS other_draft
-                        FROM scm_po_service.po_transaction pot
-                        JOIN scm_po_service.po_header poh 
+                        FROM {h-schema}po_transaction pot
+                        JOIN {h-schema}po_header poh 
                             ON poh.id = pot.header_id
                         WHERE poh.status = 5
                           AND pot.ref_id IN (SELECT id FROM base_pr)
@@ -234,7 +234,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS total_used
-                        FROM scm_po_service.ref_usage ru
+                        FROM {h-schema}ref_usage ru
                         WHERE ru.source_type = 'PR'
                           AND ru.target_type = 'PO'
                           AND ru.source_trans_id IN (SELECT id FROM base_pr)
@@ -246,7 +246,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS other_used
-                        FROM scm_po_service.ref_usage ru
+                        FROM {h-schema}ref_usage ru
                         WHERE ru.source_type = 'PR'
                           AND ru.target_type = 'PO'
                           AND ru.source_trans_id IN (SELECT id FROM base_pr)
@@ -295,8 +295,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         - COALESCE(u_t.total_used, 0)
                             AS remainingQuantity
 
-                    FROM scm_po_service.pr_transaction prt
-                    INNER JOIN scm_po_service.pr_header prh ON prh.id = prt.header_id
+                    FROM {h-schema}pr_transaction prt
+                    INNER JOIN {h-schema}pr_header prh ON prh.id = prt.header_id
                     LEFT JOIN pr_total p_t ON p_t.ref_id = prt.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = prt.id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = prt.id

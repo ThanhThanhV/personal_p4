@@ -204,7 +204,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         /* 1) Lấy toàn bộ ref_id của header hiện tại */
                         base_ref AS MATERIALIZED (
                             SELECT DISTINCT ref_id
-                            FROM scm_po_service.gr_transaction
+                            FROM {h-schema}gr_transaction
                             WHERE company_id = :cid
                               AND header_id = :headerId
                         ),
@@ -214,8 +214,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             SELECT 
                                 g.ref_id,
                                 SUM(g.quantity) AS total_draft
-                            FROM scm_po_service.gr_transaction g
-                            JOIN scm_po_service.gr_header gh 
+                            FROM {h-schema}gr_transaction g
+                            JOIN {h-schema}gr_header gh 
                                 ON gh.id = g.header_id
                             WHERE gh.status = 5
                               AND EXISTS (
@@ -232,8 +232,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                                 g.ref_id,
                                 g.header_id,
                                 SUM(g.quantity) AS draft_qty
-                            FROM scm_po_service.gr_transaction g
-                            JOIN scm_po_service.gr_header gh 
+                            FROM {h-schema}gr_transaction g
+                            JOIN {h-schema}gr_header gh 
                                 ON gh.id = g.header_id
                             WHERE gh.status = 5
                               AND g.header_id = :headerId
@@ -250,7 +250,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             SELECT 
                                 ru.source_trans_id AS ref_id,
                                 SUM(ru.quantity) AS total_used
-                            FROM scm_po_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PO'
                               AND ru.target_type = 'GR'
                               AND EXISTS (
@@ -267,7 +267,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                                 ru.source_trans_id AS ref_id,
                                 ru.target_trans_id AS grt_id,
                                 SUM(ru.quantity) AS used_qty
-                            FROM scm_po_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PO'
                               AND ru.target_type = 'GR'
                               AND EXISTS (
@@ -283,7 +283,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             SELECT 
                                 pot.id AS ref_id,
                                 SUM(pot.quantity) AS total_quantity
-                            FROM scm_po_service.po_transaction pot
+                            FROM {h-schema}po_transaction pot
                             WHERE EXISTS (
                                     SELECT 1
                                     FROM base_ref br
@@ -353,7 +353,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             0
                         ) AS otherUsedQuantity
 
-                    FROM scm_po_service.gr_transaction grt
+                    FROM {h-schema}gr_transaction grt
                     LEFT JOIN po_total po 
                         ON po.ref_id = grt.ref_id
                     LEFT JOIN draft_total dt 
