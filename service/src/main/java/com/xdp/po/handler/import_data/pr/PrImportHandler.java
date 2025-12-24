@@ -145,6 +145,10 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
                 transaction.setUnitBase(itemDTO.getUnit());
             }
         }
+
+        if (ObjectUtils.isEmpty(transaction.getUnitCost())) {
+            errors.addTransaction(checkId, "unitCost", ValidationCode.pr_transaction_not_blank_unit_cost);
+        }
     }
 
     @Override

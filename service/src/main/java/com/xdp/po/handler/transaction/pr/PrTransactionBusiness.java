@@ -71,6 +71,14 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
             }
         }
 
+        if (ObjectUtils.isEmpty(record.getUnitCost())) {
+            handleInfoMessages(
+                    showError, infoMessages, record.getCheckId(), "unitCost",
+                    ApplicationConstants.ValidationCode.pr_transaction_not_blank_unit_cost
+            );
+            return;
+        }
+
         PrTransactionDTO transaction = refResponse.getTransactionDTOMap().get(record.getId());
         if (ObjectUtils.isEmpty(transaction)) {
             record.setCode("PR_TRANS_" + record.getId());
