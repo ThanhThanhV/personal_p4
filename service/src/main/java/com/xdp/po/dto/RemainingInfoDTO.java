@@ -29,6 +29,8 @@ public class RemainingInfoDTO {
 
     Double remainingQuantity;
 
+    Double otherRemainQuantity;
+
     public RemainingInfoDTO(Double totalQuantity, Double draftQuantity, Double usedQuantity) {
         totalQuantity = Optional.ofNullable(totalQuantity).orElse(0.0);
         draftQuantity = Optional.ofNullable(draftQuantity).orElse(0.0);

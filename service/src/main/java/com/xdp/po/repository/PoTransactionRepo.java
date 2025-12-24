@@ -303,130 +303,129 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query(
             value = """
-                    WITH 
-                        /* 1) Lấy toàn bộ ref_id của header hiện tại */
-                        base_ref AS MATERIALIZED (
-                            SELECT DISTINCT ref_id
-                            FROM {h-schema}po_transaction
+                     WITH
+                        /* 1) Lay toan bo ref_id cua Header hien tai */
+                        base_po AS MATERIALIZED (
+                            SELECT distinct id, ref_id
+                            FROM scm_po_service.po_transaction
                             WHERE company_id = :cid
                               AND header_id = :headerId
                         ),
 
-                        /* 2) Tổng draft tất cả PO status=5 CHỈ ref liên quan */
-                        draft_total AS MATERIALIZED (
-                            SELECT 
+                        /* 2) So luong Draft cua tat ca PO status=5 chi ref lien quan */
+                        draft_other AS MATERIALIZED (
+                            SELECT
                                 pot.ref_id,
-                                SUM(pot.quantity) AS total_draft
-                            FROM {h-schema}po_transaction pot
-                            JOIN {h-schema}po_header poh 
+                                SUM(pot.quantity) AS other_draft_quantity
+                            FROM scm_po_service.po_transaction pot
+                            JOIN scm_po_service.po_header poh
                                 ON poh.id = pot.header_id
                             WHERE poh.status = 5
                               AND EXISTS (
                                     SELECT 1
-                                    FROM base_ref br
-                                    WHERE br.ref_id = pot.ref_id
+                                    FROM base_po po
+                                    WHERE po.ref_id = pot.ref_id AND po.id <> pot.id
                                 )
                             GROUP BY pot.ref_id
                         ),
 
-                        /* 3) Draft của chính PO hiện tại */
+                        /* 3) So luong Draft cua chinh PO hien tai */
                         draft_this AS MATERIALIZED (
-                            SELECT 
+                            SELECT
                                 pot.ref_id,
                                 pot.header_id,
-                                SUM(pot.quantity) AS draft_qty
-                            FROM {h-schema}po_transaction pot
-                            JOIN {h-schema}po_header poh 
+                                SUM(pot.quantity) AS draft_quantity
+                            FROM scm_po_service.po_transaction pot
+                            JOIN scm_po_service.po_header poh
                                 ON poh.id = pot.header_id
                             WHERE poh.status = 5
                               AND pot.header_id = :headerId
                               AND EXISTS (
                                     SELECT 1
-                                    FROM base_ref br
-                                    WHERE br.ref_id = pot.ref_id
+                                    FROM base_po po
+                                    WHERE po.ref_id = pot.ref_id
                                 )
                             GROUP BY pot.ref_id, pot.header_id
                         ),
 
-                        /* 4) Tổng USED của PR → PO CHỈ ref liên quan */
-                        used_total AS MATERIALIZED (
-                            SELECT 
+                        /* 4) Tong USED cua PR → PO chi ref liên quan */
+                        used_other AS MATERIALIZED (
+                            SELECT
                                 ru.source_trans_id AS ref_id,
-                                SUM(ru.quantity) AS total_used
-                            FROM {h-schema}ref_usage ru
+                                SUM(ru.quantity) AS other_used_quantity
+                            FROM scm_po_service.ref_usage ru
                             WHERE ru.source_type = 'PR'
                               AND ru.target_type = 'PO'
                               AND EXISTS (
-                                    SELECT 1 
-                                    FROM base_ref br 
-                                    WHERE br.ref_id = ru.source_trans_id
+                                    SELECT 1
+                                    FROM base_po po
+                                    WHERE po.ref_id = ru.source_trans_id
                                 )
                             GROUP BY ru.source_trans_id
                         ),
 
-                        /* 5) USED thuộc đúng PO này */
+                        /* 5) Tong Used thuoc PO hien tai */
                         used_this AS MATERIALIZED (
-                            SELECT 
+                            SELECT
                                 ru.source_trans_id AS ref_id,
                                 ru.target_trans_id AS pot_id,
-                                SUM(ru.quantity) AS used_qty
-                            FROM {h-schema}ref_usage ru
+                                SUM(ru.quantity) AS used_quantity
+                            FROM scm_po_service.ref_usage ru
                             WHERE ru.source_type = 'PR'
                               AND ru.target_type = 'PO'
                               AND EXISTS (
-                                    SELECT 1 
-                                    FROM base_ref br 
-                                    WHERE br.ref_id = ru.source_trans_id
+                                    SELECT 1
+                                    FROM base_po po
+                                    WHERE po.ref_id = ru.source_trans_id
                                 )
                             GROUP BY ru.source_trans_id, ru.target_trans_id
                         ),
 
-                        /* 6) Tổng PR Quantity CHỈ ref liên quan */
+                        /* 6) Tong PR Quantity chi ref lien quan */
                         pr_total AS MATERIALIZED (
-                            SELECT 
+                            SELECT
                                 prt.id AS ref_id,
                                 SUM(prt.quantity) AS total_quantity
-                            FROM {h-schema}pr_transaction prt
+                            FROM scm_po_service.pr_transaction prt
                             WHERE EXISTS (
                                     SELECT 1
-                                    FROM base_ref br
-                                    WHERE br.ref_id = prt.id
+                                    FROM base_po po
+                                    WHERE po.ref_id = prt.id
                                 )
                             GROUP BY prt.id
                         )
 
-                    SELECT 
+                    SELECT
                         /* ---- PO Transaction ---- */
                         pot.id AS id,
                         pot.code AS code,
                         pot.header_id AS headerId,
                         pot.header_code AS headerCode,
-                              
+                        
                         pot.ref_id AS refId,
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
-                              
+                        
                         pot.item_id AS itemId,
                         pot.item_code AS itemCode,
                         pot.item_name AS itemName,
-                              
+                        
                         pot.site_id AS siteId,
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
-                              
+                        
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
-                              
+                        
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-                              
                         pot.description AS description,
-                              
+                        
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
                         pot.create_by AS createBy,
@@ -436,43 +435,23 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.status AS status,
 
                         /* ---- Remaining Info ---- */
-
-                        /* Tổng quantity của PR */
+                        /* Tong quantity cua PR */
                         COALESCE(pr.total_quantity, 0) AS totalQuantity,
+                        /* Draft cua PO hien tai */
+                        COALESCE(d_t.draft_quantity, 0) AS draftQuantity,
+                        /* Draft tong cua PO khac */
+                        COALESCE(d_o.other_draft_quantity, 0) AS otherDraftQuantity,
+                        /* Used cua PO hien tai */
+                        COALESCE(u_t.used_quantity, 0) AS usedQuantity,
+                        /* Used tong cua PO khac */
+                        COALESCE(u_o.other_used_quantity, 0) AS otherUsedQuantity
 
-                        /* Draft tổng của các PO khác */
-                        COALESCE(dt.total_draft, 0) AS draftQuantity,
-
-                        /* Used tổng */
-                        COALESCE(ut.total_used, 0) AS usedQuantity,
-
-                        /* Draft other */
-                        GREATEST(
-                            COALESCE(dt.total_draft, 0) 
-                            - COALESCE(dh.draft_qty, 0),
-                            0
-                        ) AS otherDraftQuantity,
-
-                        /* Used other */
-                        GREATEST(
-                            COALESCE(ut.total_used, 0) 
-                            - COALESCE(uh.used_qty, 0),
-                            0
-                        ) AS otherUsedQuantity
-
-                    FROM {h-schema}po_transaction pot
-                    LEFT JOIN pr_total pr 
-                        ON pr.ref_id = pot.ref_id
-                    LEFT JOIN draft_total dt 
-                        ON dt.ref_id = pot.ref_id
-                    LEFT JOIN draft_this dh 
-                        ON dh.ref_id = pot.ref_id 
-                       AND dh.header_id = pot.header_id
-                    LEFT JOIN used_total ut 
-                        ON ut.ref_id = pot.ref_id
-                    LEFT JOIN used_this uh 
-                        ON uh.ref_id = pot.ref_id
-                       AND uh.pot_id = pot.id
+                    FROM scm_po_service.po_transaction pot
+                    LEFT JOIN pr_total pr ON pr.ref_id = pot.ref_id
+                    LEFT JOIN draft_other d_o ON d_o.ref_id = pot.ref_id
+                    LEFT JOIN draft_this d_t ON d_t.ref_id = pot.ref_id AND d_t.header_id = pot.header_id
+                    LEFT JOIN used_other u_o ON u_o.ref_id = pot.ref_id
+                    LEFT JOIN used_this u_t ON u_t.ref_id = pot.ref_id AND u_t.pot_id = pot.id
 
                     WHERE pot.company_id = :cid
                       AND pot.header_id = :headerId
