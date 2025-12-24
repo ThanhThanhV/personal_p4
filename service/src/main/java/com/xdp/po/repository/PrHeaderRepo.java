@@ -45,8 +45,9 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
                 prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
@@ -78,11 +79,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -97,11 +99,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -116,11 +119,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -135,11 +139,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -155,11 +160,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query(
             value = """
                     SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
-                        prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                        prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                        prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                        prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                        prh.responsibleId, prh.processInstanceId, prh.state,
+                        prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                        prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                        prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                        prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                        prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                        prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                         prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                         prh.updateBy, prh.version, prh.status
                     )
@@ -253,11 +259,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -339,11 +346,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )

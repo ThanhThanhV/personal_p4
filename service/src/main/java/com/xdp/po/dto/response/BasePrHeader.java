@@ -3,16 +3,14 @@ package com.xdp.po.dto.response;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.po.model.PrHeader;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.Map;
 
-@Data
+@Setter
+@Getter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -36,7 +34,7 @@ public class BasePrHeader {
     private Long orgId;
     private Date promiseDate;
 
-    private Map<String, Object> description;
+    private String description;
     private Integer status;
 
     public static BasePrHeader of(PrHeader entity) {

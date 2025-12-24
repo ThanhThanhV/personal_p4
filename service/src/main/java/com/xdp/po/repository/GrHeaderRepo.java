@@ -20,10 +20,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType, grh.transCode, grh.transType,
-                grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType, grh.exchangeRate,
-                grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
-                grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -74,10 +74,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     @Query(
             value = """
                     SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
-                        grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType, grh.transCode, grh.transType,
-                        grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType, grh.exchangeRate,
-                        grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
-                        grh.responsibleId, grh.processInstanceId, grh.state,
+                        grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                        grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                        grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                        grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                         grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                         grh.updateBy, grh.version, grh.status
                     )
@@ -117,10 +117,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType, grh.transCode, grh.transType,
-                grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType, grh.exchangeRate,
-                grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
-                grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -212,10 +212,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType, grh.transCode, grh.transType,
-                grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType, grh.exchangeRate,
-                grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
-                grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -242,10 +242,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType, grh.transCode, grh.transType,
-                grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType, grh.exchangeRate,
-                grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount, grh.description,
-                grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -264,10 +264,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType, grh.transCode, grh.transType,
-                grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType,
-                grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount,
-                grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -279,10 +279,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType, grh.transCode, grh.transType,
-                grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType,
-                grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount,
-                grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -294,10 +294,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType, grh.transCode, grh.transType,
-                grh.transDate, grh.period, grh.transaction, grh.siteId, grh.currency, grh.exchangeType,
-                grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate, grh.expiredDate, grh.totalAmount,
-                grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )

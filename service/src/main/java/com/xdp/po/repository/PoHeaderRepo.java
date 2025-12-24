@@ -22,12 +22,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
-                poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier,
+                poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
+                poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
             LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
@@ -120,12 +122,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
-                poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier,
+                poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
+                poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
             LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
@@ -226,12 +230,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
-                poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier,
+                poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
+                poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
             JOIN PoTransaction pot ON pot.headerId = poh.id
@@ -273,12 +279,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
-                poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier,
+                poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
+                poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -293,12 +301,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
-                poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier,
+                poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
+                poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -311,12 +321,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
-                poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier,
+                poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
+                poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -329,12 +341,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier, poh.contractNo, poh.address,
-                poh.purOrgId, poh.purGroupId, poh.currency, poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate,
-                poh.orderRequestDate, poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier,
+                poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
+                poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate, poh.updateBy, poh.version, poh.status
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
