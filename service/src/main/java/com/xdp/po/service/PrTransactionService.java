@@ -370,8 +370,8 @@ public class PrTransactionService {
 
             // Gia tri quy doi
             double rate = 1;
-            if (!Objects.equals(dto.getUnit(), dto.getUnitBase())) {
-                InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(o -> Objects.equals(dto.getUnit(), o.getUnit())).findFirst().orElse(null);
+            if (!Objects.equals(dto.getUnit(), dto.getUnitBase()) && ObjectUtils.isNotEmpty(infoExchanges)) {
+                InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(o -> Objects.equals(dto.getUnitBase(), o.getUnit())).findFirst().orElse(null);
                 rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : 1.0;
             }
             dto.setRate(rate);
