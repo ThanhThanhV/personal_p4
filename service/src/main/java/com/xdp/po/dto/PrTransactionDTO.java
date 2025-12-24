@@ -1,5 +1,6 @@
 package com.xdp.po.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
@@ -9,6 +10,8 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -75,6 +78,15 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     // Tong tien ban te = totalAmount * exchangeRate
     BigDecimal baseAmount;
 
+    // Ngay du kien nhan hang
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date promiseDate;
+
     String description;
 
     @Builder.Default
@@ -121,6 +133,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .quantity(p.getQuantity())
                 .unitCost(p.getUnitCost().doubleValue())
                 .totalAmount(p.getTotalAmount())
+                .promiseDate(p.getPromiseDate())
                 .description(p.getDescription())
                 // Info Audit
                 .companyId(p.getCompanyId())
@@ -138,7 +151,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
                             Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
                             String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
-                            BigDecimal baseAmount, String description, String state,
+                            BigDecimal baseAmount, Date promiseDate, String description, String state,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -159,6 +172,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.quantity = quantity;
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;
+        this.promiseDate = promiseDate;
         this.description = description;
         this.state = state;
 
@@ -170,7 +184,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
                             Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
                             String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
-                            BigDecimal baseAmount, String description,
+                            BigDecimal baseAmount, Date promiseDate, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -191,6 +205,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.quantity = quantity;
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;
+        this.promiseDate = promiseDate;
         this.description = description;
 
         // Info Autit
@@ -218,6 +233,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount(headerDTO.getExchangeRate()))
                 .quantity(dto.getQuantity())
+                .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(context.getRequestTime()))
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
@@ -238,6 +254,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.setBaseAmount(dto.getBaseAmount(headerDTO.getExchangeRate()));
         this.setUnitCost(dto.getUnitCost());
         this.setQuantity(dto.getQuantity());
+        this.setPromiseDate(dto.getPromiseDate());
         this.setDescription(dto.getDescription());
 
         // Audit

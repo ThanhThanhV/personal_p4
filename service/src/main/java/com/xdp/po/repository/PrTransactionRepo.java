@@ -33,7 +33,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -51,7 +51,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -66,7 +66,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 CASE
                     WHEN prUsageSum.totalQty IS NULL OR prUsageSum.totalQty = 0 THEN 'open'
                     WHEN (prt.quantity - prUsageSum.totalQty) = 0 THEN 'close'
@@ -95,7 +95,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     SELECT DISTINCT NEW com.xdp.po.dto.PrTransactionDTO(
                         prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                         prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                        prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                        prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                         prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                         prt.updateBy, prt.version, prt.status
                     )
@@ -146,7 +146,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -271,6 +271,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         prt.quantity AS quantity,
                         prt.unit_cost AS unitCost,
                         prt.total_amount AS totalAmount,
+                        prt.promise_date AS promiseDate,
                         prt.description AS description,
                               
                         prt.company_id AS companyId,
@@ -326,7 +327,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -346,7 +347,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                 SELECT DISTINCT NEW com.xdp.po.dto.PrTransactionDTO(
                     prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                     prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                    prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                    prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                     prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                     prt.updateBy, prt.version, prt.status
                 )
