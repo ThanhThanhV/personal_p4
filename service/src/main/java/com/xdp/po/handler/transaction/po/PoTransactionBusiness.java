@@ -106,6 +106,14 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             }
         }
 
+        if (ObjectUtils.isEmpty(record.getUnitCost())) {
+            handleInfoMessages(
+                    showError, infoMessages, record.getCheckId(), "unitCost",
+                    ApplicationConstants.ValidationCode.po_transaction_not_blank_unit_cost
+            );
+            return;
+        }
+
         PoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
         if (ObjectUtils.isEmpty(transaction)) {
             record.setCode("PO_TRANS_" + record.getId());

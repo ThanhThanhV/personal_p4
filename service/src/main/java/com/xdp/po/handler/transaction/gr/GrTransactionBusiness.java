@@ -98,11 +98,11 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
 
     private void validateConfirm(
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
-            Long id, GrTransactionDTO record
+            Long checkId, GrTransactionDTO record
     ) {
         if (ObjectUtils.isEmpty(record.getItemId())) {
             handleInfoMessages(
-                    showError, infoMessages, id, "item",
+                    showError, infoMessages, checkId, "item",
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_item_id
             );
         }
@@ -120,13 +120,20 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
         }*/
         if (ObjectUtils.isEmpty(record.getUnit())) {
             handleInfoMessages(
-                    showError, infoMessages, id, "unit",
+                    showError, infoMessages, checkId, "unit",
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_unit
             );
         }
+        if (ObjectUtils.isEmpty(record.getUnitCost())) {
+            handleInfoMessages(
+                    showError, infoMessages, checkId, "unitCost",
+                    ApplicationConstants.ValidationCode.gr_transaction_not_blank_unit_cost
+            );
+            return;
+        }
         if (ObjectUtils.isEmpty(record.getQuantity())) {
             handleInfoMessages(
-                    showError, infoMessages, id, "quantity",
+                    showError, infoMessages, checkId, "quantity",
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_quantity
             );
         }
