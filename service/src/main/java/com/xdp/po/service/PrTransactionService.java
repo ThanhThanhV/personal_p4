@@ -369,7 +369,7 @@ public class PrTransactionService {
             dto.setInfoExchanges(infoExchanges);
 
             // Gia tri quy doi
-            InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(InfoExchangeDTO::isBase).findFirst().orElse(null);
+            InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(o -> Objects.equals(dto.getUnit(), o.getUnit())).findFirst().orElse(null);
             double rate = 1;
             if (ObjectUtils.isNotEmpty(exchangeDTO)) {
                 rate = Optional.ofNullable(exchangeDTO.getRate()).orElse(1.0);
