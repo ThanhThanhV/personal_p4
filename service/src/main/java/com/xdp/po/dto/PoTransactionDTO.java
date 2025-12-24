@@ -108,53 +108,80 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
     List<InfoExchangeDTO> infoExchanges;
 
-    public static PoTransactionDTO toDTO(PoTransactionProjection p) {
-        RemainingInfoDTO remaining = RemainingInfoDTO.builder()
-                .totalQuantity(p.getTotalQuantity())
-                .draftQuantity(p.getDraftQuantity())
-                .usedQuantity(p.getUsedQuantity())
-                .otherDraftQuantity(p.getOtherDraftQuantity())
-                .otherUsedQuantity(p.getOtherUsedQuantity())
-                .remainingQuantity(
-                        MapUtils.safe(p.getTotalQuantity())
-                                - MapUtils.safe(p.getDraftQuantity())
-                                - MapUtils.safe(p.getUsedQuantity())
-                )
-                .build();
+    private static RemainingInfoDTO buildRemainingInfo(
+            PoTransactionProjection z,
+            boolean includeOther
+    ) {
+        Double total = MapUtils.safe(z.getTotalQuantity());
+        Double draft = MapUtils.safe(z.getDraftQuantity());
+        Double used = MapUtils.safe(z.getUsedQuantity());
+        Double otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
+        Double otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
 
+        Double remaining = includeOther
+                ? total - (draft + used + otherDraft + otherUsed)
+                : total - (draft + used);
+
+        Double remainingAtOtherDocsTime = total - otherUsed;
+
+        return RemainingInfoDTO.builder()
+                .totalQuantity(total)
+                .draftQuantity(draft)
+                .usedQuantity(used)
+                .otherDraftQuantity(otherDraft)
+                .otherUsedQuantity(otherUsed)
+                .remainingQuantity(remaining)
+                .otherRemainQuantity(remainingAtOtherDocsTime)
+                .build();
+    }
+
+    public static PoTransactionDTO toDTO(PoTransactionProjection z) {
+        PoTransactionDTO dto = buildBaseDTO(z);
+        dto.setRemainingInfo(buildRemainingInfo(z, true));
+        return dto;
+    }
+
+    public static PoTransactionDTO toDTORef(PoTransactionProjection z) {
+        PoTransactionDTO dto = buildBaseDTO(z);
+        dto.setRemainingInfo(buildRemainingInfo(z, false));
+        return dto;
+    }
+
+    private static PoTransactionDTO buildBaseDTO(
+            PoTransactionProjection z
+    ) {
         return PoTransactionDTO.builder()
-                .id(p.getId())
-                .code(p.getCode())
-                .headerId(p.getHeaderId())
-                .headerCode(p.getHeaderCode())
-                .refId(p.getRefId())
-                .refCode(p.getRefCode())
-                .refHeaderCode(p.getRefHeaderCode())
-                .itemId(p.getItemId())
-                .itemCode(p.getItemCode())
-                .itemName(p.getItemName())
-                .siteId(p.getSiteId())
-                .warehouseId(p.getWarehouseId())
-                .orgId(p.getOrgId())
-                .orgCode(p.getOrgCode())
-                .unit(p.getUnit())
-                .quantity(p.getQuantity())
-                .unitCost(p.getUnitCost())
-                .taxType(p.getTaxType())
-                .taxRate(p.getTaxRate())
-                .taxAmount(p.getTaxAmount())
-                .totalAmountAfterTax(p.getTotalAmountAfterTax())
-                .totalAmount(p.getTotalAmount())
-                .description(p.getDescription())
+                .id(z.getId())
+                .code(z.getCode())
+                .headerId(z.getHeaderId())
+                .headerCode(z.getHeaderCode())
+                .refId(z.getRefId())
+                .refCode(z.getRefCode())
+                .refHeaderCode(z.getRefHeaderCode())
+                .itemId(z.getItemId())
+                .itemCode(z.getItemCode())
+                .itemName(z.getItemName())
+                .siteId(z.getSiteId())
+                .warehouseId(z.getWarehouseId())
+                .orgId(z.getOrgId())
+                .orgCode(z.getOrgCode())
+                .unit(z.getUnit())
+                .quantity(z.getQuantity())
+                .unitCost(z.getUnitCost())
+                .taxType(z.getTaxType())
+                .taxRate(z.getTaxRate())
+                .taxAmount(z.getTaxAmount())
+                .totalAmountAfterTax(z.getTotalAmountAfterTax())
+                .totalAmount(z.getTotalAmount())
+                .description(z.getDescription())
                 // Info Audit
-                .companyId(p.getCompanyId())
-                .createBy(p.getCreateBy())
-                .createDate(p.getCreateDate())
-                .updateBy(p.getUpdateBy())
-                .modifiedDate(p.getModifiedDate())
-                .version(p.getVersion())
-                .status(p.getStatus())
-                .remainingInfo(remaining)
+                .companyId(z.getCompanyId())
+                .createBy(z.getCreateBy())
+                .createDate(z.getCreateDate())
+                .updateBy(z.getUpdateBy())
+                .modifiedDate(z.getModifiedDate())
+                .version(z.getVersion())
+                .status(z.getStatus())
                 .build();
     }
 

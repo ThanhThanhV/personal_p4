@@ -110,7 +110,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         // Convert projection → DTO
         List<PoTransactionDTO> list = page.getContent()
                 .stream()
-                .map(PoTransactionDTO::toDTO)
+                .map(PoTransactionDTO::toDTORef)
                 .toList();
 
         processBindData(context, list, false);
@@ -737,7 +737,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             return Collections.emptyList();
         }
         return poTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds, true)
-                .map(PoTransactionDTO::toDTO)
+                .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
 
@@ -747,7 +747,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             return Collections.emptyList();
         }
         return poTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds, true)
-                .map(PoTransactionDTO::toDTO)
+                .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
 

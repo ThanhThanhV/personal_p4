@@ -285,7 +285,7 @@ public class PrTransactionService {
             return Collections.emptyList();
         }
         return prTransactionRepo.getListDataByHeaderIds(companyId, headerIds, remainingStock)
-                .map(PrTransactionDTO::toDTO)
+                .map(PrTransactionDTO::toDTORef)
                 .toList();
     }
 

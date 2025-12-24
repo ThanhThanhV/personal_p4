@@ -107,47 +107,74 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         return baseAmount.multiply(BigDecimal.valueOf(rate));
     }
 
-    public static PrTransactionDTO toDTO(PrTransactionProjection p) {
-        RemainingInfoDTO remaining = RemainingInfoDTO.builder()
-                .totalQuantity(p.getTotalQuantity())
-                .draftQuantity(p.getDraftQuantity())
-                .usedQuantity(p.getUsedQuantity())
-                .otherDraftQuantity(p.getOtherDraftQuantity())
-                .otherUsedQuantity(p.getOtherUsedQuantity())
-                .remainingQuantity(
-                        MapUtils.safe(p.getTotalQuantity())
-                                - MapUtils.safe(p.getDraftQuantity())
-                                - MapUtils.safe(p.getUsedQuantity())
-                )
-                .build();
+    private static RemainingInfoDTO buildRemainingInfo(
+            PrTransactionProjection z,
+            boolean includeOther
+    ) {
+        Double total = MapUtils.safe(z.getTotalQuantity());
+        Double draft = MapUtils.safe(z.getDraftQuantity());
+        Double used = MapUtils.safe(z.getUsedQuantity());
+        Double otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
+        Double otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
 
+        Double remaining = includeOther
+                ? total - (draft + used + otherDraft + otherUsed)
+                : total - (draft + used);
+
+        Double remainingAtOtherDocsTime = total - otherUsed;
+
+        return RemainingInfoDTO.builder()
+                .totalQuantity(total)
+                .draftQuantity(draft)
+                .usedQuantity(used)
+                .otherDraftQuantity(otherDraft)
+                .otherUsedQuantity(otherUsed)
+                .remainingQuantity(remaining)
+                .otherRemainQuantity(remainingAtOtherDocsTime)
+                .build();
+    }
+
+    public static PrTransactionDTO toDTO(PrTransactionProjection z) {
+        PrTransactionDTO dto = buildBaseDTO(z);
+        dto.setRemainingInfo(buildRemainingInfo(z, true));
+        return dto;
+    }
+
+    public static PrTransactionDTO toDTORef(PrTransactionProjection z) {
+        PrTransactionDTO dto = buildBaseDTO(z);
+        dto.setRemainingInfo(buildRemainingInfo(z, false));
+        return dto;
+    }
+
+    private static PrTransactionDTO buildBaseDTO(
+            PrTransactionProjection z
+    ) {
         return PrTransactionDTO.builder()
-                .id(p.getId())
-                .code(p.getCode())
-                .headerId(p.getHeaderId())
-                .headerCode(p.getHeaderCode())
-                .itemId(p.getItemId())
-                .itemCode(p.getItemCode())
-                .itemName(p.getItemName())
-                .siteId(p.getSiteId())
-                .warehouseId(p.getWarehouseId())
-                .orgId(p.getOrgId())
-                .orgCode(p.getOrgCode())
-                .unit(p.getUnit())
-                .quantity(p.getQuantity())
-                .unitCost(p.getUnitCost().doubleValue())
-                .totalAmount(p.getTotalAmount())
-                .promiseDate(p.getPromiseDate())
-                .description(p.getDescription())
+                .id(z.getId())
+                .code(z.getCode())
+                .headerId(z.getHeaderId())
+                .headerCode(z.getHeaderCode())
+                .itemId(z.getItemId())
+                .itemCode(z.getItemCode())
+                .itemName(z.getItemName())
+                .siteId(z.getSiteId())
+                .warehouseId(z.getWarehouseId())
+                .orgId(z.getOrgId())
+                .orgCode(z.getOrgCode())
+                .unit(z.getUnit())
+                .quantity(z.getQuantity())
+                .unitCost(z.getUnitCost().doubleValue())
+                .totalAmount(z.getTotalAmount())
+                .promiseDate(z.getPromiseDate())
+                .description(z.getDescription())
                 // Info Audit
-                .companyId(p.getCompanyId())
-                .createBy(p.getCreateBy())
-                .createDate(p.getCreateDate())
-                .updateBy(p.getUpdateBy())
-                .modifiedDate(p.getModifiedDate())
-                .version(p.getVersion())
-                .status(p.getStatus())
-                .remainingInfo(remaining)
+                .companyId(z.getCompanyId())
+                .createBy(z.getCreateBy())
+                .createDate(z.getCreateDate())
+                .updateBy(z.getUpdateBy())
+                .modifiedDate(z.getModifiedDate())
+                .version(z.getVersion())
+                .status(z.getStatus())
                 .build();
     }
 
