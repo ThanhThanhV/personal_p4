@@ -9,7 +9,6 @@ import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
-import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
@@ -44,7 +43,7 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PrTransactionService {
 
-    final PrHeaderRepo prHeaderRepo;
+    // final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
 
     final SupportService supportService;
@@ -368,6 +367,13 @@ public class PrTransactionService {
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
+
+            InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(InfoExchangeDTO::isBase).findFirst().orElse(null);
+            if (ObjectUtils.isNotEmpty(exchangeDTO)) {
+                double rate = Optional.ofNullable(exchangeDTO.getRate()).orElse(1.0);
+                dto.setRate(rate);
+                dto.setBaseQuantity(dto.getQuantity() * rate);
+            }
         });
     }
 

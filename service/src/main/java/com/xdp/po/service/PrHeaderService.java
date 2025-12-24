@@ -104,11 +104,14 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             return headers;
         }
 
+        // Lay du lieu va convert
+        List<PrTransactionDTO> transactionDTOs = getPrTransactionService().findByHeaderIds(context, headerIds).toList();
+        getPrTransactionService().processBindData(context, transactionDTOs);
+
         // Lay transaction theo headerId
-        Map<Long, List<PrTransactionDTO>> transactionByHeaderId =
-                getPrTransactionService()
-                        .findByHeaderIds(context, headerIds)
-                        .collect(Collectors.groupingBy(PrTransactionDTO::getHeaderId));
+        Map<Long, List<PrTransactionDTO>> transactionByHeaderId = transactionDTOs
+                .stream()
+                .collect(Collectors.groupingBy(PrTransactionDTO::getHeaderId));
 
         // Gan transaction vao header
         headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));

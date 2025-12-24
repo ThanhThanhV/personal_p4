@@ -72,6 +72,10 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     Double quantity;
 
+    Double baseQuantity;
+
+    Double rate;
+
     // Tong tien nguyen te
     BigDecimal totalAmount;
 
@@ -180,7 +184,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    // Co Trans Type, State
+    // Co Trans Type
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
                             Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
                             String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
