@@ -137,9 +137,12 @@ public class PrHeaderDTO extends XDPBaseDTO {
     List<PrTransactionDTO> prTransactionDTOs;
 
     public PrHeaderDTO(Long id, String code, String name, String type, String transCode, String transType,
-                       String currency, Double exchangeRate, Double exchangeType, String referType, String referNo, String contractNo,
-                       Date exchangeEffectDate, BigDecimal totalAmount, BigDecimal baseAmount, Date requestDate, String requester,
-                       Long orgId, Long empId, Date promiseDate, Date dueDate, Date closeDate, String paymentTerm, Double paymentTermDay,
+                       String currency, Double exchangeRate, Double exchangeType,
+                       String referType, String referNo, String contractNo,
+                       Date exchangeEffectDate, BigDecimal totalAmount,
+                       BigDecimal baseAmount, Date requestDate, String requester,
+                       Long orgId, Long empId, Date promiseDate, Date dueDate, Date closeDate,
+                       String paymentTerm, Double paymentTermDay, String requestStatus,
                        String description, String responsibleId, Long processInstanceId, String state,
                        Long companyId, Date createDate, String createBy, Date modifiedDate,
                        String updateBy, Long version, Integer status) {
@@ -165,6 +168,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.promiseDate = promiseDate;
         this.dueDate = dueDate;
         this.closeDate = closeDate;
+        this.requestStatus = requestStatus;
         this.paymentTerm = paymentTerm;
         this.paymentTermDay = paymentTermDay;
         this.description = description;
