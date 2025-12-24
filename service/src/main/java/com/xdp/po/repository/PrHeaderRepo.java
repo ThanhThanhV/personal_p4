@@ -49,7 +49,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
                 prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
@@ -83,7 +83,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
                 prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
@@ -103,7 +103,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
                 prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
@@ -123,7 +123,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
                 prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
@@ -143,7 +143,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
                 prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
@@ -164,7 +164,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                         prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                         prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                        prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                        prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
                         prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                         prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                         prh.updateBy, prh.version, prh.status
@@ -263,7 +263,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
                 prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
@@ -350,7 +350,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
                 prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
