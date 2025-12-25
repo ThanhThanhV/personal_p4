@@ -1,0 +1,43 @@
+package com.xdp.po.service;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.model.EntityMapping;
+import com.xdp.po.repository.EntityMappingsRepo;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+@Slf4j
+@RequiredArgsConstructor
+public class EntityMappingsService {
+
+    private final EntityMappingsRepo repo;
+
+    /**
+     * Tạo nhiều mapping cùng lúc
+     */
+    @Transactional
+    public void createBatch(RequestContext context, List<EntityMapping> requests) {
+        List<EntityMapping> results = new ArrayList<>();
+        if (!requests.isEmpty()) {
+            results = repo.saveAll(results);
+            log.info("Created {} entity mappings", results.size());
+        }
+    }
+
+    /**
+     * Xóa mapping theo source
+     */
+    @Transactional
+    public void deleteBySource(RequestContext context, Long sourceId, String sourceType,String targetType) {
+        repo.deleteBySource(context.getCompanyId(), sourceId, sourceType,targetType);
+        log.info("Deleted entity mappings for source: {}:{}", sourceType, sourceId);
+    }
+
+}
+
