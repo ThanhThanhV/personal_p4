@@ -75,6 +75,7 @@ public class InvolveService {
         return history;
     }
 
+    @Transactional
     public void saveAll(List<Involve> involve) {
         involveRepo.saveAll(involve);
     }
