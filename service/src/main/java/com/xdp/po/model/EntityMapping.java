@@ -38,7 +38,7 @@ public class EntityMapping extends BaseEntity<Long> {
     private Long targetId;
     private String targetType;
     private String relationType;
-
+    private String role;
     /**
      * Tạo EntityMappings từ EntityMappingsRequest
      */

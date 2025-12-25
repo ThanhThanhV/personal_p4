@@ -8,6 +8,7 @@ import com.xdp.po.dto.request.PurGroupRequest;
 import com.xdp.po.dto.response.BasePurGroup;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.model.EntityMapping;
+import com.xdp.po.model.Involve;
 import com.xdp.po.model.PurGroup;
 import com.xdp.po.repository.PurGroupRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -33,6 +34,7 @@ public class PurGroupService {
 
     @Autowired
     private EntityMappingsService entityMappingsService;
+    private InvolveService involveService;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, PurGroupRequest request) {
@@ -57,6 +59,7 @@ public class PurGroupService {
         PurGroup purGroup = repo.save(PurGroup.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
         entityMappingsService.createBatch(context, EntityMapping.of(context, request));
+        involveService.saveAll(Involve.of(context,purGroup.getId(), request.getScope()));
         return purGroup;
     }
 
@@ -67,8 +70,8 @@ public class PurGroupService {
         purGroup.updateFrom(context, request);
         PurGroup updatedPurGroup = repo.save(purGroup);
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
-        entityMappingsService.deleteBySource(context, request.getId(), ApplicationConstants.Mapping.PUR_ORG.name(), ApplicationConstants.Mapping.ORG.name());
-        entityMappingsService.createBatch(context, EntityMapping.of(context, request));
+        entityMappingsService.updateBatch(context, request);
+        involveService.updateInvolves(context,request);
         return updatedPurGroup;
     }
 

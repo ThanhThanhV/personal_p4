@@ -1,8 +1,11 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.request.PurGroupRequest;
+import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.model.EntityMapping;
 import com.xdp.po.repository.EntityMappingsRepo;
+import com.xdp.po.utils.ApplicationConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,6 +20,28 @@ import java.util.List;
 public class EntityMappingsService {
 
     private final EntityMappingsRepo repo;
+
+
+    @Transactional
+    public void updateBatch(RequestContext context, PurGroupRequest request) {
+        deleteBySource(context, request.getId(), ApplicationConstants.Mapping.PUR_ORG.name(), ApplicationConstants.Mapping.ORG.name());
+        List<EntityMapping> results;
+        if (!request.getOrgs().isEmpty()) {
+            results = repo.saveAll(EntityMapping.of(context, request));
+            log.info("Created {} entity mappings", results.size());
+        }
+    }
+
+    @Transactional
+    public void updateBatch(RequestContext context, PurOrgRequest request) {
+        deleteBySource(context, request.getId(), ApplicationConstants.Mapping.PUR_ORG.name(), ApplicationConstants.Mapping.ORG.name());
+        List<EntityMapping> results;
+        if (!request.getOrgs().isEmpty()) {
+            results = repo.saveAll(EntityMapping.of(context, request));
+            log.info("Created {} entity mappings", results.size());
+        }
+    }
+
 
     /**
      * Tạo nhiều mapping cùng lúc
@@ -34,8 +59,8 @@ public class EntityMappingsService {
      * Xóa mapping theo source
      */
     @Transactional
-    public void deleteBySource(RequestContext context, Long sourceId, String sourceType,String targetType) {
-        repo.deleteBySource(context.getCompanyId(), sourceId, sourceType,targetType);
+    public void deleteBySource(RequestContext context, Long sourceId, String sourceType, String targetType) {
+        repo.deleteBySource(context.getCompanyId(), sourceId, sourceType, targetType);
         log.info("Deleted entity mappings for source: {}:{}", sourceType, sourceId);
     }
 

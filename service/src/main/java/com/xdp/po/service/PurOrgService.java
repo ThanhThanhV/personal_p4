@@ -1,7 +1,9 @@
 package com.xdp.po.service;
 
-import com.xdp.po.cache.PurOrgCacheService;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.po.cache.PurOrgCacheService;
 import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.dto.response.BasePurOrg;
 import com.xdp.po.dto.search.BasicSearch;
@@ -9,8 +11,6 @@ import com.xdp.po.model.EntityMapping;
 import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurOrgRepo;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,7 +55,7 @@ public class PurOrgService {
         checkExists(context, request);
         PurOrg purOrg = repo.save(PurOrg.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurOrg.of(purOrg));
-        entityMappingsService.createBatch(context, EntityMapping.of(context,request));
+        entityMappingsService.createBatch(context, EntityMapping.of(context, request));
         return purOrg;
     }
 
@@ -66,8 +66,7 @@ public class PurOrgService {
         purOrg.updateFrom(context, request);
         PurOrg updatedPurOrg = repo.save(purOrg);
         cacheService.putToCache(context.getCompanyId(), BasePurOrg.of(updatedPurOrg));
-        entityMappingsService.deleteBySource(context,purOrg.getId(),ApplicationConstants.Mapping.PUR_ORG.name(),ApplicationConstants.Mapping.ORG.name());
-        entityMappingsService.createBatch(context, EntityMapping.of(context,request));
+        entityMappingsService.updateBatch(context, request);
         return updatedPurOrg;
     }
 
