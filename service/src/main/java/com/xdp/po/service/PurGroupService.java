@@ -34,6 +34,7 @@ public class PurGroupService {
 
     @Autowired
     private EntityMappingsService entityMappingsService;
+    @Autowired
     private InvolveService involveService;
 
     @Transactional(readOnly = true)
