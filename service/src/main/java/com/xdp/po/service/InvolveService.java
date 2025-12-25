@@ -3,6 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.PurGroupRequest;
 import com.xdp.po.model.Involve;
+import com.xdp.po.model.PurGroup;
 import com.xdp.po.repository.InvolveRepo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +29,7 @@ public class InvolveService {
         //check involves
         if (request != null && request.getInvolves() != null && !request.getInvolves().isEmpty()) {
             Set<Involve> exitsInvolves = involveRepo.findByCompanyIdAndEntityId(context.getCompanyId(), request.getId());
-            List<Involve> newInvolves = Involve.of(context, request.getId(), request.getInvolves());
+            List<Involve> newInvolves = Involve.of(context, PurGroup.class.getName(),  request.getId(), request.getInvolves());
             Map<String, Involve> existInvolveMapper = exitsInvolves.stream().collect(Collectors.toMap(Involve::getHashKey, involve -> involve));
             Map<String, Involve> newInvolveMapper = newInvolves.stream().collect(Collectors.toMap(Involve::getHashKey, involve -> involve));
             compareInvolves(existInvolveMapper, newInvolveMapper);
