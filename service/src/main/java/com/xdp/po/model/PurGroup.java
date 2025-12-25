@@ -36,7 +36,7 @@ public class PurGroup extends PersistableEntity<Long> {
     private String description;
     private String type;
     @Type(ListArrayType.class)
-    @Column(name = "orgs", columnDefinition = "text[]")
+    @Column(name = "orgs", columnDefinition = "bigint[]")
     private List<Long> orgs;
 
 

@@ -36,7 +36,7 @@ public class PurOrg extends PersistableEntity<Long> {
     private String description;
     private String type;
     @Type(ListArrayType.class)
-    @Column(name = "orgs", columnDefinition = "text[]")
+    @Column(name = "orgs", columnDefinition = "bigint[]")
     private List<Long> orgs;
 
     public static PurOrg of(RequestContext context, PurOrgRequest dto) {
