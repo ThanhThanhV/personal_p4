@@ -18,6 +18,7 @@ import org.hibernate.annotations.Type;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Entity
 @Data
@@ -44,7 +45,7 @@ public class PurGroup extends PersistableEntity<Long> {
 
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "jsonb")
-    private Map<String, Object> scope;
+    private Map<String, Set<String>> scope;
 
     public static PurGroup of(RequestContext context, PurGroupRequest dto) {
         return PurGroup.builder()
