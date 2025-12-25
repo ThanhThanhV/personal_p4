@@ -9,7 +9,6 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.request.PurGroupRequest;
 import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
-import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +44,7 @@ public class PurGroup extends PersistableEntity<Long> {
 
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "jsonb")
-    private Map<String, Set<String>> scope;
+    private Map<String, Set<String>> involves;
 
     public static PurGroup of(RequestContext context, PurGroupRequest dto) {
         return PurGroup.builder()
@@ -57,7 +56,7 @@ public class PurGroup extends PersistableEntity<Long> {
                 .code(dto.getCode())
                 .name(dto.getName())
                 .type(dto.getType())
-                .scope(dto.getScope())
+                .involves(dto.getInvolves())
                 .orgs(dto.getOrgs())
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
@@ -76,7 +75,7 @@ public class PurGroup extends PersistableEntity<Long> {
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
-        this.setScope(request.getScope());
+        this.setInvolves(request.getInvolves());
         this.setType(request.getType());
         this.setOrgs(request.getOrgs());
         this.setParentId(request.getParentId());

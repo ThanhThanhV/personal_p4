@@ -28,5 +28,5 @@ public class PurGroupRequest {
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
     private List<Long> orgs;
 
-    private Map<String,Set<String>> scope;
+    private Map<String,Set<String>> involves;
 }
