@@ -5,10 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.StaticContextAccessor;
-import com.xdp.po.dto.PoHeaderDTO;
-import com.xdp.po.dto.PoTransactionDTO;
-import com.xdp.po.dto.PrTransactionDTO;
-import com.xdp.po.dto.RefUsageWithSummaryDTO;
+import com.xdp.po.dto.*;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
@@ -28,6 +25,7 @@ import com.xdp.po.utils.ApplicationConstants.ItemType;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
@@ -171,12 +169,39 @@ public class PoHeaderService
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteId = Optional.ofNullable(siteId).orElse(-1L);
 
+        // Xu ly de lay thong tin du lieu Item
+        List<ViewHeaderItemDTO> headerItems =
+                poHeaderRepo.getViewHeaderItemDTOs(context.getCompanyId(), keyword, siteId, orderStatus).toList();
+
+        // Lay du lieu la Hang hoa vat tu
+        Set<Long> itemIds = headerItems.stream()
+                .map(ViewHeaderItemDTO::getItemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
+        Set<Long> filterItemIds = itemDTOs.stream()
+                .filter(o -> ApplicationConstants.ItemType.ITEM.getValue().equalsIgnoreCase(o.getItemType()))
+                .map(XDPBaseDTO::getId)
+                .collect(Collectors.toSet());
+
+        Set<Long> ignoreTransIds = headerItems.stream()
+                .filter(o -> !filterItemIds.contains(o.getItemId()))
+                .map(ViewHeaderItemDTO::getTransactionId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (ObjectUtils.isEmpty(ignoreTransIds)) {
+            ignoreTransIds = new HashSet<>(Set.of(-1L));
+        }
+
         return poHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
                 siteId,
                 orderStatus,
                 remainingStock,
+                ignoreTransIds,
                 pageable
         );
     }
