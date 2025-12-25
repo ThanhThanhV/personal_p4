@@ -44,7 +44,6 @@ public class PurGroup extends PersistableEntity<Long> {
 
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "jsonb")
-    @Builder.Default
     private Map<String, Object> scope;
 
     public static PurGroup of(RequestContext context, PurGroupRequest dto) {
