@@ -203,6 +203,11 @@ public abstract class AbstractImportHandler<
         transaction.setId(snowflakeId.nextId());
         transaction.setHeaderId(header.getId());
         transaction.setHeaderCode(header.getCode());
+        transaction.setItemId(transaction.getItemId());
+        transaction.setWarehouseId(transaction.getWarehouseId());
+        transaction.setSiteId(transaction.getSiteId());
+        transaction.setUnit(transaction.getUnit());
+        transaction.setQuantity(transaction.getQuantity());
         transaction.setCompanyId(context.getCompanyId());
         transaction.setCreateBy(context.getRequester());
         transaction.setUpdateBy(context.getRequester());

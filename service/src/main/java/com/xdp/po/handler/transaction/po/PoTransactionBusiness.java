@@ -83,7 +83,9 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             }
             record.setRefId(refId);
             record.setRefCode(prTransactionDTO.getCode());
-            record.setUnit(prTransactionDTO.getUnit());
+            if (ObjectUtils.isEmpty(record.getUnit())) {
+                record.setUnit(prTransactionDTO.getUnit());
+            }
         }
 
         // Kiem tra la loai tai san hay hang hoa

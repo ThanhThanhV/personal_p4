@@ -171,6 +171,7 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
                 .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
+        transaction.setUnitCost(unitCost.doubleValue());
         transaction.setTotalAmount(quantity.multiply(unitCost));
         transaction.setCode(String.format("PR_TRANS_%s", transaction.getId()));
     }
