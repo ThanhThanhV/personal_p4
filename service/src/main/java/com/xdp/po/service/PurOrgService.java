@@ -5,6 +5,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.dto.response.BasePurOrg;
 import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.model.EntityMapping;
 import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurOrgRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -20,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Service
 @Slf4j
@@ -30,6 +30,8 @@ public class PurOrgService {
 
     @Autowired
     private PurOrgCacheService cacheService;
+    @Autowired
+    private EntityMappingsService entityMappingsService;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, PurOrgRequest request) {
@@ -53,6 +55,7 @@ public class PurOrgService {
         checkExists(context, request);
         PurOrg purOrg = repo.save(PurOrg.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurOrg.of(purOrg));
+        entityMappingsService.createBatch(context, EntityMapping.of(context,request));
         return purOrg;
     }
 
@@ -63,6 +66,8 @@ public class PurOrgService {
         purOrg.updateFrom(context, request);
         PurOrg updatedPurOrg = repo.save(purOrg);
         cacheService.putToCache(context.getCompanyId(), BasePurOrg.of(updatedPurOrg));
+        entityMappingsService.deleteBySource(context,purOrg.getId(),ApplicationConstants.Mapping.PUR_ORG.name(),ApplicationConstants.Mapping.ORG.name());
+        entityMappingsService.createBatch(context, EntityMapping.of(context,request));
         return updatedPurOrg;
     }
 

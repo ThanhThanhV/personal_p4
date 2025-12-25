@@ -23,6 +23,9 @@ public class ApplicationConstants extends Constants {
         INIT, PENDING, CANCELED, REJECTED, APPROVED, ERROR
     }
 
+    public enum Mapping{
+        PUR_ORG,PUR_GROUP,EMPLOYEE,ORG
+    }
     public enum ReaderType {
         excel, rest, list
     }

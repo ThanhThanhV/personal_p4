@@ -60,7 +60,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     // Ma tham chieu Giao dich
     String refCode;
 
-    // Ma tham chieu cua Phieu
+    // Ma tham chieu cua Phieu PR
     String refHeaderCode;
 
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
