@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.ViewHeaderItemDTO;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.model.PoHeader;
 import org.springframework.data.domain.Page;
@@ -79,7 +80,6 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             SELECT poh
             FROM PoHeader poh
             INNER JOIN PoTransaction pot ON pot.headerId = poh.id
-            INNER JOIN PurType pt ON pt.code = poh.type
             LEFT JOIN (
                 SELECT grt.refId AS pid,
                        SUM(grt.quantity) AS draftQuantity
@@ -107,8 +107,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               )
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
+              AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
               AND (poh.status = 1)
-              AND pt.itemType NOT IN ('asset', 'service')
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
@@ -117,7 +117,30 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("siteId") Long siteId,
             @Param("orderStatus") String orderStatus,
             @Param("remainingStock") boolean remainingStock,
+            @Param("ignoreTransIds") Set<Long> ignoreTransIds,
             Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.ViewHeaderItemDTO(poh.id, pot.id, pot.itemId, pot.itemCode)
+            FROM PoHeader poh
+            INNER JOIN PoTransaction pot ON pot.headerId = poh.id
+            WHERE poh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND (-1 = :siteId OR pot.siteId = :siteId)
+              AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
+              AND (poh.status = 1)
+            ORDER BY poh.createDate DESC
+            """)
+    Stream<ViewHeaderItemDTO> getViewHeaderItemDTOs(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("siteId") Long siteId,
+            @Param("orderStatus") String orderStatus
     );
 
     @Query("""

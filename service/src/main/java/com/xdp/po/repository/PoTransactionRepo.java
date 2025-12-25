@@ -52,7 +52,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         ) r ON r.pid = pot.id
                         WHERE pot.companyId = :cid
                           AND pot.headerId = :headerId
-                          AND (:itemId = -1L OR pot.itemId = :itemId)
+                          AND (-1L IN (:itemIds) OR pot.itemId IN :itemIds)
                           AND (:siteId = -1L OR pot.siteId = :siteId)
                           AND (:warehouseId = -1L OR pot.warehouseId = :warehouseId)
                           AND (:status = -1 OR pot.status = :status)
@@ -65,7 +65,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     Page<PoTransactionDTO> search(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("itemId") Long itemId,
+            @Param("itemIds") Set<Long> itemIds,
             @Param("siteId") Long siteId,
             @Param("warehouseId") Long warehouseId,
             @Param("remainingStock") boolean remainingStock,
@@ -878,6 +878,17 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
+    @Query("""
+                SELECT pot.itemId
+                FROM PoTransaction pot
+                WHERE pot.companyId = :cid
+                  AND (:headerId IS NULL OR pot.headerId = :headerId)
+            """)
+    Set<Long> getItemIdsByHeaderId(
+            @Param("cid") Long cid,
+            @Param("headerId") Long headerId
     );
 
 }

@@ -23,6 +23,7 @@ import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
@@ -68,10 +69,29 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     @Transactional(readOnly = true)
     public Page<PoTransactionDTO> search(RequestContext context, PoTransactionSearch search, Pageable pageable) {
+        final Set<Long> defaultValue = Set.of(-1L);
+
+        // Lay du lieu la Hang hoa vat tu
+        Set<Long> itemIds = poTransactionRepo.getItemIdsByHeaderId(
+                context.getCompanyId(),
+                search.getPoHeaderId()
+        );
+
+        if (ObjectUtils.isEmpty(itemIds)) {
+            search.setItemIds(defaultValue);
+        } else {
+            List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
+            Set<Long> filterItemIds = itemDTOs.stream()
+                    .filter(o -> ApplicationConstants.ItemType.ITEM.getValue().equalsIgnoreCase(o.getItemType()))
+                    .map(XDPBaseDTO::getId)
+                    .collect(Collectors.toSet());
+            search.setItemIds(ObjectUtils.isEmpty(filterItemIds) ? defaultValue : filterItemIds);
+        }
+
         Page<PoTransactionDTO> page = poTransactionRepo.search(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
-                search.getItemId(),
+                search.getItemIds(),
                 search.getSiteId(),
                 search.getWarehouseId(),
                 search.isRemainingStock(),

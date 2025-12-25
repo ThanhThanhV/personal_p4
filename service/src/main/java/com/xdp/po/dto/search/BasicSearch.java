@@ -40,6 +40,9 @@ public class BasicSearch {
     Long siteId = DEFAULT_LONG;
 
     @Builder.Default
+    Set<Long> itemIds = DEFAULT_LONG_SET;
+
+    @Builder.Default
     String code = DEFAULT_STRING;
 
     @Builder.Default
@@ -122,6 +125,10 @@ public class BasicSearch {
 
     public void setSiteId(Long siteId) {
         this.siteId = siteId == null ? DEFAULT_LONG : siteId;
+    }
+
+    public void setItemIds(Set<Long> itemIds) {
+        this.itemIds = ObjectUtils.isEmpty(itemIds) ? DEFAULT_LONG_SET : itemIds;
     }
 
     public void setType(String type) {
