@@ -26,4 +26,6 @@ public class PurGroupRequest {
     @Builder.Default
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
     private List<Long> orgs;
+
+    private Map<String,Object> scope;
 }

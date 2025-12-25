@@ -1,6 +1,7 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
@@ -8,6 +9,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.request.PurGroupRequest;
 import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
+import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,7 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.Type;
 
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Data
@@ -39,6 +42,10 @@ public class PurGroup extends PersistableEntity<Long> {
     @Column(name = "orgs", columnDefinition = "bigint[]")
     private List<Long> orgs;
 
+    @Convert(converter = HashMapConverter.class)
+    @Column(columnDefinition = "jsonb")
+    @Builder.Default
+    private Map<String, Object> scope;
 
     public static PurGroup of(RequestContext context, PurGroupRequest dto) {
         return PurGroup.builder()
@@ -50,6 +57,7 @@ public class PurGroup extends PersistableEntity<Long> {
                 .code(dto.getCode())
                 .name(dto.getName())
                 .type(dto.getType())
+                .scope(dto.getScope())
                 .orgs(dto.getOrgs())
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
@@ -68,6 +76,7 @@ public class PurGroup extends PersistableEntity<Long> {
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
+        this.setScope(request.getScope());
         this.setType(request.getType());
         this.setOrgs(request.getOrgs());
         this.setParentId(request.getParentId());
