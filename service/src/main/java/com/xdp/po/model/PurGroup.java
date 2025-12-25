@@ -9,7 +9,6 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.request.PurGroupRequest;
 import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
-import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;

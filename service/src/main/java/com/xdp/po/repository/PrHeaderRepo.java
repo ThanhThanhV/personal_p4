@@ -196,8 +196,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                       AND ('#' IN :types OR prh.type IN :types)
                       AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
                       AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-                      AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
-                      AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
                       AND prh.status = 1
                       AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
                       AND (
@@ -235,8 +233,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                           AND ('#' IN :types OR prh.type IN :types)
                           AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
                           AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-                          AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
-                          AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
                           AND prh.status = 1
                           AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
                           AND (
@@ -251,8 +247,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("types") Set<String> types,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
-            @Param("fromPromiseDate") Date fromPromiseDate,
-            @Param("toPromiseDate") Date toPromiseDate,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
@@ -288,8 +282,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (:name = '#' OR prh.name LIKE %:name%)
               AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-              AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
-              AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
               AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
               AND (
@@ -308,8 +300,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("name") String name,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
-            @Param("fromPromiseDate") Date fromPromiseDate,
-            @Param("toPromiseDate") Date toPromiseDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork,
@@ -375,8 +365,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (:name = '#' OR prh.name LIKE %:name%)
               AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-              AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
-              AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
               AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
               AND (
@@ -395,8 +383,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("name") String name,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
-            @Param("fromPromiseDate") Date fromPromiseDate,
-            @Param("toPromiseDate") Date toPromiseDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork

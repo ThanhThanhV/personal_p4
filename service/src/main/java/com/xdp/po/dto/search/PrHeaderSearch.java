@@ -19,15 +19,16 @@ import java.util.Date;
 public class PrHeaderSearch extends BasicSearch {
 
     @Builder.Default
-    String supplier = "#";
+    String supplier = DEFAULT_STRING;
 
+    @Builder.Default
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromRequestDate;
+    Date fromRequestDate = new Date(0);
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -37,24 +38,8 @@ public class PrHeaderSearch extends BasicSearch {
     )
     Date toRequestDate;
 
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Date fromPromiseDate;
-
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Date toPromiseDate;
-
     public void setSupplier(String supplier) {
-        this.supplier = ObjectUtils.isEmpty(supplier) ? "#" : supplier;
+        this.supplier = ObjectUtils.isEmpty(supplier) ? DEFAULT_STRING : supplier;
     }
 
 }
