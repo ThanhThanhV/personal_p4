@@ -1,9 +1,15 @@
 package com.xdp.po.model;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
+import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.RefUsageDTO;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.RefUsageOtherDTO;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.SuperBuilder;
 
 @Setter
 @Getter
@@ -17,7 +23,7 @@ import lombok.experimental.FieldDefaults;
                 @Index(name = "ref_usage_idx_target_source", columnList = "companyId, targetType, targetCode, targetTransId, sourceType, sourceCode, sourceTransId"),
                 @Index(name = "ref_usage_idx_create_date", columnList = "companyId, createDate")
         })
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -65,5 +71,55 @@ public class RefUsage extends PersistableEntity<Long> {
     // Don vi co so
     @Column(name = "base_unit", length = 50, nullable = false)
     String baseUnit;
+
+    public static RefUsage of(RequestContext context, RefUsageOtherDTO dto) {
+        return RefUsage.builder()
+                .id(SnowflakeId.getInstance().nextId())
+                // Source
+                .sourceType(dto.getSourceType())
+                .sourceCode(dto.getSourceCode())
+                .sourceTransId(dto.getSourceTransId())
+                // Target
+                .targetType(dto.getTargetType())
+                .targetCode(dto.getTargetCode())
+                .targetTransId(dto.getTargetTransId())
+                // Quantity
+                .quantity(dto.getQuantity())
+                .baseQuantity(dto.getBaseQuantity())
+                // Unit
+                .unit(dto.getUnit())
+                .baseUnit(dto.getBaseUnit())
+                // Info Audit
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .updateBy(context.getRequester())
+                .createDate(context.getRequestTime())
+                .modifiedDate(context.getRequestTime())
+                .status(ApplicationConstants.ENTITY_ACTIVE)
+                .build();
+    }
+
+    public void update(RequestContext context, RefUsageOtherDTO dto) {
+        this.setQuantity(dto.getQuantity());
+        this.setBaseQuantity(dto.getBaseQuantity());
+        this.setUnit(dto.getUnit());
+        this.setBaseUnit(dto.getBaseUnit());
+
+        // Audit
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+    }
+
+    public String buildUsageKey() {
+        return String.join(
+                "#",
+                this.sourceType,
+                this.sourceCode,
+                String.valueOf(this.sourceTransId),
+                this.targetType,
+                this.targetCode,
+                String.valueOf(this.targetTransId)
+        );
+    }
 
 }
