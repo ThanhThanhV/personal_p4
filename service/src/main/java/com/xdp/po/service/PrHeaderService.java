@@ -6,8 +6,12 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
+import com.xdp.po.handler.import_data.ImportHandlerFactory;
+import com.xdp.po.handler.import_data.dto.ImportRequest;
+import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PrHeader;
@@ -18,8 +22,8 @@ import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -60,10 +64,57 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
     }
 
+    private ImportHandlerFactory<PrHeaderDTO> getImportHandlerFactory() {
+        return StaticContextAccessor.getBean(ImportHandlerFactory.class);
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<PrHeaderDTO> getList(RequestContext context, PrHeaderSearch search) {
         return prHeaderRepo.getList(context.getCompanyId(), search.getKeyword(), search.getSupplier(), search.getStatus(), search.isRemainingStock()).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PrHeaderDTO> export(RequestContext context, PrHeaderSearch search) {
+        final Long cid = context.getCompanyId();
+        final String uid = context.getRequester();
+
+        List<PrHeaderDTO> headers;
+        Set<Long> headerIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(headerIds)) {
+            headers = prHeaderRepo.getByIds(cid, headerIds).toList();
+        } else {
+            headers = prHeaderRepo.list(
+                    cid, uid,
+                    search.getKeyword(), search.getTypes(),
+                    search.getCode(), search.getName(),
+                    search.getFromRequestDate(), search.getToRequestDate(),
+                    search.getCreators(), search.getStatuses(), search.getStatusWork()
+            ).toList();
+
+            headerIds = headers.stream()
+                    .map(PrHeaderDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return headers;
+        }
+
+        // Lay du lieu va convert
+        List<PrTransactionDTO> transactionDTOs = getPrTransactionService().findByHeaderIds(context, headerIds).toList();
+        getPrTransactionService().processBindData(context, transactionDTOs);
+
+        // Lay transaction theo headerId
+        Map<Long, List<PrTransactionDTO>> transactionByHeaderId = transactionDTOs
+                .stream()
+                .collect(Collectors.groupingBy(PrTransactionDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        return headers;
     }
 
     @Override
@@ -78,6 +129,11 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     public PrHeaderDTO getByCode(RequestContext context, String code) {
         return prHeaderRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeaderDTO.class, code));
+    }
+
+    @Override
+    public TaskCountResponse countTask(RequestContext context) {
+        return prHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
     }
 
     @Transactional
@@ -139,18 +195,19 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     }
 
     @Transactional(readOnly = true)
-    public Page<PrHeader> search(RequestContext context, PrHeaderSearch search, Pageable pageable) {
+    public Page<PrHeaderDTO> search(RequestContext context, PrHeaderSearch search, Pageable pageable) {
         return prHeaderRepo.search(
                 context.getCompanyId(),
+                context.getRequester(),
                 search.getKeyword(),
                 search.getTypes(),
                 search.getCode(),
                 search.getName(),
                 search.getFromRequestDate(),
                 search.getToRequestDate(),
-                search.getFromPromiseDate(),
-                search.getToPromiseDate(),
+                search.getCreators(),
                 search.getStatuses(),
+                search.getStatusWork(),
                 pageable
         );
     }
@@ -178,8 +235,6 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 search.getTypes(),
                 search.getFromRequestDate(),
                 search.getToRequestDate(),
-                search.getFromPromiseDate(),
-                search.getToPromiseDate(),
                 search.isRemainingStock(),
                 pageable
         );
@@ -194,11 +249,11 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 .collect(Collectors.toMap(PrHeaderDTO::getId, Function.identity()));
 
         // Lay danh sach giao dich
-        List<PrTransactionDTO> allTransactions = prTransactionRepo.getPrTransactionDTOsBy(
+        List<PrTransactionDTO> allTransactions = getPrTransactionService().listByHeaderIds(
                 context.getCompanyId(),
                 headerMap.keySet(),
                 search.isRemainingStock()
-        ).toList();
+        );
 
         getPrTransactionService().processBindData(context, allTransactions);
 
@@ -260,6 +315,11 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         }
 
         return cloneHeader;
+    }
+
+    @Transactional
+    public ImportResult importData(RequestContext context, ImportRequest<PrHeaderDTO> request) {
+        return getImportHandlerFactory().importData(context, request);
     }
 
     @Transactional

@@ -9,7 +9,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.Map;
 
 @Setter
 @Getter
@@ -98,7 +97,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     // Tong gia von hang hoa
     BigDecimal totalAmount;
 
-    Map<String, Object> description;
+    String description;
 
     // Nguoi phu trach
     String responsibleId;

@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.model.PrHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -44,10 +45,11 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
                 prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
@@ -77,11 +79,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -96,11 +99,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -115,11 +119,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -134,11 +139,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -154,22 +160,32 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query(
             value = """
                     SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
-                        prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType, prh.currency, prh.exchangeRate,
-                        prh.exchangeType, prh.referType, prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                        prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate, prh.dueDate,
-                        prh.closeDate, prh.paymentTerm, prh.paymentTermDay,
-                        prh.responsibleId, prh.processInstanceId, prh.state,
+                        prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                        prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                        prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                        prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                        prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
+                        prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
                         prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                         prh.updateBy, prh.version, prh.status
                     )
                     FROM PrHeader prh
                     JOIN PrTransaction prt ON prt.headerId = prh.id
                     LEFT JOIN (
-                        SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                        SELECT pot.refId AS pid,
+                               SUM(pot.quantity) AS draftQuantity
+                        FROM PoTransaction pot
+                        JOIN PoHeader poh ON poh.id = pot.headerId
+                        WHERE pot.companyId = :cid AND poh.status = 5
+                        GROUP BY pot.refId
+                    ) g ON g.pid = prt.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS pid,
+                               SUM(ru.quantity) AS usedQuantity
                         FROM RefUsage ru
-                        WHERE ru.sourceType = 'PR'
+                        WHERE ru.sourceType = 'PR' AND ru.targetType = 'PO'
                         GROUP BY ru.sourceTransId
-                    ) prUsageSum ON prUsageSum.sid = prt.id
+                    ) r ON r.pid = prt.id
                     WHERE prh.companyId = :cid
                       AND (
                         LOWER(
@@ -180,11 +196,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                       AND ('#' IN :types OR prh.type IN :types)
                       AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
                       AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-                      AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
-                      AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
                       AND prh.status = 1
                       AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
-                      AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
+                      AND (
+                          :remainingStock = FALSE OR
+                          (prt.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
+                      )
                     ORDER BY prh.createDate DESC
                     """,
             countQuery = """
@@ -192,11 +209,20 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         FROM PrHeader prh
                         JOIN PrTransaction prt ON prt.headerId = prh.id
                         LEFT JOIN (
-                            SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                            SELECT pot.refId AS pid,
+                                   SUM(pot.quantity) AS draftQuantity
+                            FROM PoTransaction pot
+                            JOIN PoHeader poh ON poh.id = pot.headerId
+                            WHERE pot.companyId = :cid AND poh.status = 5
+                            GROUP BY pot.refId
+                        ) g ON g.pid = prt.id
+                        LEFT JOIN (
+                            SELECT ru.sourceTransId AS pid,
+                                   SUM(ru.quantity) AS usedQuantity
                             FROM RefUsage ru
-                            WHERE ru.sourceType = 'PR'
+                            WHERE ru.sourceType = 'PR' AND ru.targetType = 'PO'
                             GROUP BY ru.sourceTransId
-                        ) prUsageSum ON prUsageSum.sid = prt.id
+                        ) r ON r.pid = prt.id
                         WHERE prh.companyId = :cid
                           AND (
                             LOWER(
@@ -207,11 +233,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                           AND ('#' IN :types OR prh.type IN :types)
                           AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
                           AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-                          AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
-                          AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
                           AND prh.status = 1
                           AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
-                          AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
+                          AND (
+                              :remainingStock = FALSE OR
+                              (prt.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
+                          )
                     """
     )
     Page<PrHeaderDTO> search(
@@ -220,16 +247,31 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("types") Set<String> types,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
-            @Param("fromPromiseDate") Date fromPromiseDate,
-            @Param("toPromiseDate") Date toPromiseDate,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 
     @Query("""
-            SELECT prh
+            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
+                prh.updateBy, prh.version, prh.status
+            )
             FROM PrHeader prh
-            WHERE prh.companyId = :companyId
+            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
+               AND wa.workflowProcessInstanceId = prh.processInstanceId
+            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+               AND wt.responsibleId = :uid
+               AND (
+                    (:statusWork = 1 AND wt.status = 0)
+                 OR (:statusWork = 2 AND wt.status IN (1,3))
+               )
+            WHERE prh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -240,22 +282,27 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (:name = '#' OR prh.name LIKE %:name%)
               AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-              AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
-              AND (prh.promiseDate <= COALESCE(:toPromiseDate, prh.promiseDate))
+              AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
+              AND (
+                :statusWork = -1
+                OR (:statusWork = 0 AND prh.createBy = :uid)
+                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
+              )
             ORDER BY prh.createDate DESC
             """)
-    Page<PrHeader> search(
-            @Param("companyId") Long companyId,
+    Page<PrHeaderDTO> search(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("types") Set<String> types,
             @Param("code") String code,
             @Param("name") String name,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
-            @Param("fromPromiseDate") Date fromPromiseDate,
-            @Param("toPromiseDate") Date toPromiseDate,
+            @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
+            @Param("statusWork") Integer statusWork,
             Pageable pageable
     );
 
@@ -285,6 +332,97 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
+                prh.updateBy, prh.version, prh.status
+            )
+            FROM PrHeader prh
+            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
+               AND wa.workflowProcessInstanceId = prh.processInstanceId
+            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+               AND wt.responsibleId = :uid
+               AND (
+                    (:statusWork = 1 AND wt.status = 0)
+                 OR (:statusWork = 2 AND wt.status IN (1,3))
+               )
+            WHERE prh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ('#' IN :types OR prh.type IN :types)
+              AND (:code = '#' OR prh.code LIKE %:code%)
+              AND (:name = '#' OR prh.name LIKE %:name%)
+              AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
+              AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+              AND ('#' IN :creators OR prh.createBy IN :creators)
+              AND (-1 IN :statuses OR prh.status IN :statuses)
+              AND (
+                :statusWork = -1
+                OR (:statusWork = 0 AND prh.createBy = :uid)
+                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
+              )
+            ORDER BY prh.createDate DESC
+            """)
+    Stream<PrHeaderDTO> list(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("fromRequestDate") Date fromRequestDate,
+            @Param("toRequestDate") Date toRequestDate,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("statusWork") Integer statusWork
+    );
+
+    @Query("""
+                SELECT
+                    COUNT(prh.id) AS countAll,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = prh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status = 0
+                        ) THEN 1 ELSE 0 END
+                    ) AS countPending,
+                    SUM(
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM WorkflowActivity wa
+                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                            WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = prh.processInstanceId
+                                AND wt.responsibleId = :uid
+                                AND wt.status IN (1, 3)
+                        ) THEN 1 ELSE 0 END
+                    ) AS countApproved,
+                    SUM(
+                        CASE WHEN prh.createBy = :uid THEN 1 ELSE 0 END
+                    ) AS countRequest
+
+                FROM PrHeader prh
+                WHERE prh.companyId = :cid
+            """)
+    TaskCountResponse countTaskSummary(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
     );
 
     @Query("""
@@ -357,5 +495,29 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("cid") Long cid,
             @Param("poHeaderCode") String poHeaderCode
     );
+
+    @Transactional
+    @Modifying
+    @Query(
+            value = """
+                    WITH transaction_summary AS (
+                        SELECT
+                            header_id,
+                            SUM(total_amount) AS sum_total_amount
+                        FROM {h-schema}pr_transaction
+                        WHERE company_id = :cid 
+                            AND header_id IN (:headerIds)
+                        GROUP BY header_id
+                    )
+                    UPDATE {h-schema}pr_header h
+                    SET total_amount = t.sum_total_amount
+                    FROM transaction_summary t
+                    WHERE h.id = t.header_id
+                      and h.company_id = :cid
+                      AND h.id IN (:headerIds)
+                    """,
+            nativeQuery = true
+    )
+    void updateTotalAmount(@Param("cid") Long cid, @Param("headerIds") Set<Long> headerIds);
 
 }

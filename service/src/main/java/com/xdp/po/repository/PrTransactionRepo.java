@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.projection.PrTransactionProjection;
 import com.xdp.po.model.PrTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,14 +29,42 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     void deleteByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
-    @Query("SELECT prt FROM PrTransaction prt WHERE prt.companyId = :cid AND prt.headerId IN :headerIds")
-    List<PrTransaction> findByHeaderIds(@Param("cid") Long cid, @Param("headerIds") Set<Long> headerIds);
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PrTransactionDTO(
+                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
+                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
+                CASE
+                    WHEN prUsageSum.totalQty IS NULL OR prUsageSum.totalQty = 0 THEN 'open'
+                    WHEN (prt.quantity - prUsageSum.totalQty) = 0 THEN 'close'
+                    WHEN (prt.quantity - prUsageSum.totalQty) > 0 THEN 'partial'
+                    ELSE 'open'
+                END,
+                prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
+                prt.updateBy, prt.version, prt.status
+            )
+            FROM PrTransaction prt
+            JOIN PrHeader prh ON prh.id = prt.headerId
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PR'
+                    AND ru.targetType = 'PO'
+                GROUP BY ru.sourceTransId
+            ) prUsageSum ON prUsageSum.sid = prt.id
+            WHERE prt.companyId = :cid
+              AND (prt.headerId IN (:headerIds))
+            """)
+    Stream<PrTransactionDTO> findByHeaderIds(
+            @Param("cid") Long cid,
+            @Param("headerIds") Set<Long> headerIds
+    );
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -50,7 +79,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 CASE
                     WHEN prUsageSum.totalQty IS NULL OR prUsageSum.totalQty = 0 THEN 'open'
                     WHEN (prt.quantity - prUsageSum.totalQty) = 0 THEN 'close'
@@ -79,7 +108,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     SELECT DISTINCT NEW com.xdp.po.dto.PrTransactionDTO(
                         prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                         prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                        prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                        prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                         prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                         prt.updateBy, prt.version, prt.status
                     )
@@ -130,7 +159,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -165,11 +194,153 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             Pageable pageable
     );
 
+    @Query(
+            value = """
+                    WITH 
+                    /* === 1) Lấy danh sách PR liên quan === */
+                    base_pr AS MATERIALIZED (
+                        SELECT id
+                        FROM {h-schema}pr_transaction prt
+                        WHERE prt.company_id = :cid
+                          AND (prt.header_id IN :headerIds)
+                          AND (prt.status = 1)
+                    ),
+
+                    /* === 2) Tổng quantity của PR === */
+                    pr_total AS MATERIALIZED (
+                        SELECT 
+                            prt.id AS ref_id,
+                            SUM(prt.quantity) AS total_quantity
+                        FROM {h-schema}pr_transaction prt
+                        WHERE prt.id IN (SELECT id FROM base_pr)
+                        GROUP BY prt.id
+                    ),
+
+                    /* === 3) Tổng draft PO status=5 theo ref PR === */
+                    draft_total AS MATERIALIZED (
+                        SELECT 
+                            pot.ref_id AS ref_id,
+                            SUM(pot.quantity) AS total_draft
+                        FROM {h-schema}po_transaction pot
+                        JOIN {h-schema}po_header poh 
+                            ON poh.id = pot.header_id
+                        WHERE poh.status = 5
+                          AND pot.ref_id IN (SELECT id FROM base_pr)
+                        GROUP BY pot.ref_id
+                    ),
+
+                    /* === 4) Draft thuộc PO khác === */
+                    draft_other AS MATERIALIZED (
+                        SELECT 
+                            pot.ref_id AS ref_id,
+                            SUM(pot.quantity) AS other_draft
+                        FROM {h-schema}po_transaction pot
+                        JOIN {h-schema}po_header poh 
+                            ON poh.id = pot.header_id
+                        WHERE poh.status = 5
+                          AND pot.ref_id IN (SELECT id FROM base_pr)
+                        GROUP BY pot.ref_id
+                    ),
+
+                    /* === 5) Tổng usage PR → PO === */
+                    used_total AS MATERIALIZED (
+                        SELECT 
+                            ru.source_trans_id AS ref_id,
+                            SUM(ru.quantity) AS total_used
+                        FROM {h-schema}ref_usage ru
+                        WHERE ru.source_type = 'PR'
+                          AND ru.target_type = 'PO'
+                          AND ru.source_trans_id IN (SELECT id FROM base_pr)
+                        GROUP BY ru.source_trans_id
+                    ),
+
+                    /* === 6) Usage thuộc PO khác === */
+                    used_other AS MATERIALIZED (
+                        SELECT 
+                            ru.source_trans_id AS ref_id,
+                            SUM(ru.quantity) AS other_used
+                        FROM {h-schema}ref_usage ru
+                        WHERE ru.source_type = 'PR'
+                          AND ru.target_type = 'PO'
+                          AND ru.source_trans_id IN (SELECT id FROM base_pr)
+                        GROUP BY ru.source_trans_id
+                    )
+
+                    SELECT 
+                        prt.id AS id,
+                        prt.code AS code,
+                        prt.header_id AS headerId,
+                        prt.header_code AS headerCode,
+
+                        prt.item_id AS itemId,
+                        prt.item_code AS itemCode,
+                        prt.item_name AS itemName,
+                              
+                        prt.site_id AS siteId,
+                        prt.warehouse_id AS warehouseId,
+                        prh.org_id AS orgId,
+                              
+                        prt.unit AS unit,
+                        prt.quantity AS quantity,
+                        prt.unit_cost AS unitCost,
+                        prt.total_amount AS totalAmount,
+                        prt.promise_date AS promiseDate,
+                        prt.description AS description,
+                              
+                        prt.company_id AS companyId,
+                        prt.create_date AS createDate,
+                        prt.create_by AS createBy,
+                        prt.modified_date AS modifiedDate,
+                        prt.update_by AS updateBy,
+                        prt.version AS version,
+                        prt.status AS status,
+
+                        /* Remaining Info */
+                        COALESCE(p_t.total_quantity, 0) AS totalQuantity,
+                        COALESCE(d_t.total_draft, 0) AS draftQuantity,
+                        COALESCE(u_t.total_used, 0) AS usedQuantity,
+
+                        GREATEST(COALESCE(d_o.other_draft, 0), 0) AS otherDraftQuantity,
+                        GREATEST(COALESCE(u_o.other_used, 0), 0) AS otherUsedQuantity,
+
+                        /* remaining = PO - (totalDraft + totalUsed) */
+                        COALESCE(p_t.total_quantity, 0)
+                        - COALESCE(d_t.total_draft, 0)
+                        - COALESCE(u_t.total_used, 0)
+                            AS remainingQuantity
+
+                    FROM {h-schema}pr_transaction prt
+                    INNER JOIN {h-schema}pr_header prh ON prh.id = prt.header_id
+                    LEFT JOIN pr_total p_t ON p_t.ref_id = prt.id
+                    LEFT JOIN draft_total d_t ON d_t.ref_id = prt.id
+                    LEFT JOIN draft_other d_o ON d_o.ref_id = prt.id
+                    LEFT JOIN used_total u_t ON u_t.ref_id = prt.id
+                    LEFT JOIN used_other u_o ON u_o.ref_id = prt.id
+
+                    WHERE prt.company_id = :cid
+                      AND (prt.header_id IN :headerIds)
+                      AND (prt.status = 1)
+                      AND (
+                            :remainingStock = FALSE OR
+                            (COALESCE(p_t.total_quantity, 0)
+                            - COALESCE(d_t.total_draft, 0)
+                            - COALESCE(u_t.total_used, 0)) > 0
+                      )
+                    ORDER BY prt.id
+                    """,
+            nativeQuery = true
+    )
+    Stream<PrTransactionProjection> getListDataByHeaderIds(
+            @Param("cid") Long cid,
+            @Param("headerIds") Set<Long> headerIds,
+            @Param("remainingStock") boolean remainingStock
+    );
+
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
                 prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                 prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -189,7 +360,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                 SELECT DISTINCT NEW com.xdp.po.dto.PrTransactionDTO(
                     prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
                     prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
-                    prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.description,
+                    prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                     prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                     prt.updateBy, prt.version, prt.status
                 )

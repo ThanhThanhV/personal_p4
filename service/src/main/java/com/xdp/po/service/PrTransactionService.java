@@ -9,11 +9,9 @@ import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
-import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
@@ -21,6 +19,7 @@ import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +30,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -45,7 +43,7 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PrTransactionService {
 
-    final PrHeaderRepo prHeaderRepo;
+    // final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
 
     final SupportService supportService;
@@ -251,7 +249,7 @@ public class PrTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<PrTransaction> findByHeaderIds(RequestContext context, Set<Long> headerIds) {
+    public Stream<PrTransactionDTO> findByHeaderIds(RequestContext context, Set<Long> headerIds) {
         return prTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds);
     }
 
@@ -282,6 +280,15 @@ public class PrTransactionService {
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
+    protected List<PrTransactionDTO> listByHeaderIds(Long companyId, Set<Long> headerIds, boolean remainingStock) {
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return Collections.emptyList();
+        }
+        return prTransactionRepo.getListDataByHeaderIds(companyId, headerIds, remainingStock)
+                .map(PrTransactionDTO::toDTORef)
+                .toList();
+    }
+
     /*@Transactional
     public void updateQuantityPr(RequestContext context, Map<String, Double> updateByMap) {
         if (ObjectUtils.isEmpty(updateByMap)) {
@@ -303,7 +310,7 @@ public class PrTransactionService {
         prTransactionRepo.saveAll(transactions);
     }*/
 
-    public void processTotalAmount(List<PrTransaction> transactions, PrHeader header) {
+    /*public void processTotalAmount(List<PrTransaction> transactions, PrHeader header) {
         BigDecimal totalAmount = BigDecimal.ZERO;
 
         for (PrTransaction transaction : transactions) {
@@ -315,7 +322,7 @@ public class PrTransactionService {
         header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
 
         prHeaderRepo.save(header);
-    }
+    }*/
 
     public void processBindData(RequestContext context, List<PrTransactionDTO> list) {
         if (ObjectUtils.isEmpty(list)) {
@@ -360,6 +367,15 @@ public class PrTransactionService {
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
+
+            // Gia tri quy doi
+            double rate = 1;
+            if (!Objects.equals(dto.getUnit(), dto.getUnitBase()) && ObjectUtils.isNotEmpty(infoExchanges)) {
+                InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(o -> Objects.equals(dto.getUnit(), o.getUnit())).findFirst().orElse(null);
+                rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : 1.0;
+            }
+            dto.setRate(rate);
+            dto.setBaseQuantity(dto.getQuantity() * rate);
         });
     }
 

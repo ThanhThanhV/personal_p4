@@ -5,10 +5,8 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.StaticContextAccessor;
-import com.xdp.po.dto.PoHeaderDTO;
-import com.xdp.po.dto.PoTransactionDTO;
-import com.xdp.po.dto.PrTransactionDTO;
-import com.xdp.po.dto.RefUsageWithSummaryDTO;
+import com.xdp.po.dto.*;
+import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.integration.fm.FMResponse;
@@ -24,10 +22,11 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
-import com.xdp.po.utils.StringUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -86,6 +85,47 @@ public class PoHeaderService
 
     @Override
     @Transactional(readOnly = true)
+    public List<PoHeaderDTO> export(RequestContext context, PoHeaderSearch search) {
+        final Long cid = context.getCompanyId();
+        final String uid = context.getRequester();
+
+        List<PoHeaderDTO> headers;
+        Set<Long> headerIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(headerIds)) {
+            headers = poHeaderRepo.getByIds(cid, headerIds, -1).toList();
+        } else {
+            headers = poHeaderRepo.list(
+                    cid, uid,
+                    search.getKeyword(), search.getTypes(),
+                    search.getTransCodes(), search.getSuppliers(),
+                    search.getCode(), search.getName(),
+                    search.getCreators(), search.getStatuses(),
+                    search.getStatusWork()
+            ).toList();
+
+            headerIds = headers.stream()
+                    .map(PoHeaderDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return headers;
+        }
+
+        // Lay transaction theo headerId
+        Map<Long, List<PoTransactionDTO>> transactionByHeaderId =
+                poTransactionRepo
+                        .findByHeaderIds(cid, headerIds)
+                        .collect(Collectors.groupingBy(PoTransactionDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        return headers;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PoHeaderDTO getById(RequestContext context, Long id) {
         return poHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, id));
@@ -98,17 +138,25 @@ public class PoHeaderService
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, code));
     }
 
+    @Override
+    public TaskCountResponse countTask(RequestContext context) {
+        return poHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+    }
+
     @Transactional(readOnly = true)
-    public Page<PoHeader> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
+    public Page<PoHeaderDTO> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
         return poHeaderRepo.search(
                 context.getCompanyId(),
+                context.getRequester(),
                 search.getKeyword(),
                 search.getTypes(),
                 search.getTransCodes(),
                 search.getSuppliers(),
                 search.getCode(),
                 search.getName(),
+                search.getCreators(),
                 search.getStatuses(),
+                search.getStatusWork(),
                 pageable
         );
     }
@@ -121,12 +169,39 @@ public class PoHeaderService
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteId = Optional.ofNullable(siteId).orElse(-1L);
 
+        // Xu ly de lay thong tin du lieu Item
+        List<ViewHeaderItemDTO> headerItems =
+                poHeaderRepo.getViewHeaderItemDTOs(context.getCompanyId(), keyword, siteId, orderStatus).toList();
+
+        // Lay du lieu la Hang hoa vat tu
+        Set<Long> itemIds = headerItems.stream()
+                .map(ViewHeaderItemDTO::getItemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
+        Set<Long> filterItemIds = itemDTOs.stream()
+                .filter(o -> ApplicationConstants.ItemType.ITEM.getValue().equalsIgnoreCase(o.getItemType()))
+                .map(XDPBaseDTO::getId)
+                .collect(Collectors.toSet());
+
+        Set<Long> ignoreTransIds = headerItems.stream()
+                .filter(o -> !filterItemIds.contains(o.getItemId()))
+                .map(ViewHeaderItemDTO::getTransactionId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (ObjectUtils.isEmpty(ignoreTransIds)) {
+            ignoreTransIds = new HashSet<>(Set.of(-1L));
+        }
+
         return poHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
                 siteId,
                 orderStatus,
                 remainingStock,
+                ignoreTransIds,
                 pageable
         );
     }

@@ -11,10 +11,11 @@ import org.apache.commons.lang3.ObjectUtils;
 import java.util.Date;
 import java.util.Set;
 
-@Data
+@Setter
+@Getter
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class BasicSearch {
 
@@ -26,6 +27,8 @@ public class BasicSearch {
     static final Set<Long> DEFAULT_LONG_SET = Set.of(DEFAULT_LONG);
     static final Set<Integer> DEFAULT_INT_SET = Set.of(DEFAULT_INT);
 
+    Set<Long> ids;
+
     // Tìm kiếm theo mã giao dịch, mã hóa đơn , số chứng từ
     @Builder.Default
     String keyword = DEFAULT_STRING;
@@ -35,6 +38,9 @@ public class BasicSearch {
 
     @Builder.Default
     Long siteId = DEFAULT_LONG;
+
+    @Builder.Default
+    Set<Long> itemIds = DEFAULT_LONG_SET;
 
     @Builder.Default
     String code = DEFAULT_STRING;
@@ -51,8 +57,15 @@ public class BasicSearch {
     @Builder.Default
     Set<String> transCodes = DEFAULT_STRING_SET;
 
+    // 0: Viec toi yeu cau, 1: Viec toi phai lam, 2: Viec toi da hoan thanh
+    @Builder.Default
+    Integer statusWork = DEFAULT_INT;
+
     @Builder.Default
     Set<Integer> statuses = DEFAULT_INT_SET;
+
+    @Builder.Default
+    Set<String> creators = DEFAULT_STRING_SET;
 
     @Builder.Default
     Set<String> prHeaderCodes = DEFAULT_STRING_SET;
@@ -114,6 +127,10 @@ public class BasicSearch {
         this.siteId = siteId == null ? DEFAULT_LONG : siteId;
     }
 
+    public void setItemIds(Set<Long> itemIds) {
+        this.itemIds = ObjectUtils.isEmpty(itemIds) ? DEFAULT_LONG_SET : itemIds;
+    }
+
     public void setType(String type) {
         this.type = type == null ? DEFAULT_STRING : type;
     }
@@ -128,6 +145,10 @@ public class BasicSearch {
 
     public void setStatuses(Set<Integer> statuses) {
         this.statuses = ObjectUtils.isEmpty(statuses) ? DEFAULT_INT_SET : statuses;
+    }
+
+    public void setCreators(Set<String> creators) {
+        this.creators = ObjectUtils.isEmpty(creators) ? DEFAULT_STRING_SET : creators;
     }
 
     public void setPrHeaderCodes(Set<String> prHeaderCodes) {

@@ -10,7 +10,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.Map;
 
 @Setter
 @Getter
@@ -124,7 +123,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Tinh trang don hang
     String orderStatus;
 
-    Map<String, Object> description;
+    String description;
 
     // Nguoi phu trach
     String responsibleId;

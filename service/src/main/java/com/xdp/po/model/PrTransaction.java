@@ -12,6 +12,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.Date;
 import java.util.Optional;
 
 @Entity
@@ -80,6 +81,9 @@ public class PrTransaction extends PersistableEntity<Long> {
     // Tong tien ban te = totalAmount * exchangeRate
     BigDecimal baseAmount;
 
+    // Ngay du kien nhan hang
+    Date promiseDate;
+
     @Column(columnDefinition = "text")
     String description;
 
@@ -108,6 +112,7 @@ public class PrTransaction extends PersistableEntity<Long> {
         this.setBaseAmount(dto.getBaseAmount(prHeader.getExchangeRate()));
         this.setUnitCost(dto.getUnitCost());
         this.setQuantity(dto.getQuantity());
+        this.setPromiseDate(dto.getPromiseDate());
         this.setDescription(dto.getDescription());
 
         // Audit
@@ -142,6 +147,7 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount(prHeader.getExchangeRate()))
                 .quantity(dto.getQuantity())
+                .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(context.getRequestTime()))
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
@@ -170,6 +176,7 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .totalAmount(transaction.getTotalAmount())
                 .baseAmount(transaction.getBaseAmount(header.getExchangeRate()))
                 .quantity(transaction.getQuantity())
+                .promiseDate(context.getRequestTime())
                 .description(transaction.getDescription())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())

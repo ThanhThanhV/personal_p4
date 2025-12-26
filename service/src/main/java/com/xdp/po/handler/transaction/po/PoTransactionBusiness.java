@@ -83,7 +83,9 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             }
             record.setRefId(refId);
             record.setRefCode(prTransactionDTO.getCode());
-            record.setUnit(prTransactionDTO.getUnit());
+            if (ObjectUtils.isEmpty(record.getUnit())) {
+                record.setUnit(prTransactionDTO.getUnit());
+            }
         }
 
         // Kiem tra la loai tai san hay hang hoa
@@ -104,6 +106,14 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
                 record.setItemName(itemDTO.getName());
             }
+        }
+
+        if (ObjectUtils.isEmpty(record.getUnitCost())) {
+            handleInfoMessages(
+                    showError, infoMessages, record.getCheckId(), "unitCost",
+                    ApplicationConstants.ValidationCode.po_transaction_not_blank_unit_cost
+            );
+            return;
         }
 
         PoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);

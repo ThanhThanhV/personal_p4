@@ -23,6 +23,10 @@ public class ApplicationConstants extends Constants {
         INIT, PENDING, CANCELED, REJECTED, APPROVED, ERROR
     }
 
+    public enum Mapping {
+        PUR_ORG, PUR_GROUP, EMPLOYEE, ORG
+    }
+
     public enum ReaderType {
         excel, rest, list
     }
@@ -396,6 +400,7 @@ public class ApplicationConstants extends Constants {
         workflow_config_not_blank_type("2103", "workflow_config.validate.not_blank.type", "workflow_config.validate.not_blank.type"),
         // PR Header
         pr_header_not_found("3000", "pr_header.validate.not_found", "pr_header.validate.not_found"),
+        pr_header_validate_not_found_check_period("3001", "pr_header.validate.not_found.check_period", "pr_header.validate.not_found.check_period"),
         pr_header_not_blank_transaction("3100", "pr_header.validate.not_blank.transaction", "pr_header.validate.not_blank.transaction"),
         pr_header_not_blank_type("3101", "pr_header.validate.not_blank.type", "pr_header.validate.not_blank.type"),
         pr_header_not_blank_trans_code("3102", "pr_header.validate.not_blank.trans_code", "pr_header.validate.not_blank.trans_code"),
@@ -414,6 +419,7 @@ public class ApplicationConstants extends Constants {
         pr_transaction_not_blank_item_id("4100", "pr_transaction.validate.not_blank.item_id", "pr_transaction.validate.not_blank.item_id"),
         pr_transaction_not_blank_quantity("4101", "pr_transaction.validate.not_blank.quantity", "pr_transaction.validate.not_blank.quantity"),
         pr_transaction_not_blank_unit("4102", "pr_transaction.validate.not_blank.unit", "pr_transaction.validate.not_blank.unit"),
+        pr_transaction_not_blank_unit_cost("4103", "pr_transaction.validate.not_blank.unit_cost", "pr_transaction.validate.not_blank.unit_cost"),
         // PO Header
         po_header_not_found("5000", "po_header.validate.not_found", "po_header.validate.not_found"),
         po_header_not_blank_transaction("5100", "po_header.validate.not_blank.transaction", "po_header.validate.not_blank.transaction"),
@@ -441,7 +447,8 @@ public class ApplicationConstants extends Constants {
         po_transaction_not_blank_site_id("6204", "po_transaction.validate.not_blank.site_id", "po_transaction.validate.not_blank.site_id"),
         po_transaction_not_blank_warehouse_id("6205", "po_transaction.validate.not_blank.warehouse_id", "po_transaction.validate.not_blank.warehouse_id"),
         po_transaction_not_blank_unit("6206", "po_transaction.validate.not_blank.unit", "po_transaction.validate.not_blank.unit"),
-        po_transaction_not_blank_quantity("6207", "po_transaction.validate.not_blank.quantity", "po_transaction.validate.not_blank.quantity"),
+        po_transaction_not_blank_unit_cost("6207", "po_transaction.validate.not_blank.unit_cost", "po_transaction.validate.not_blank.unit_cost"),
+        po_transaction_not_blank_quantity("6208", "po_transaction.validate.not_blank.quantity", "po_transaction.validate.not_blank.quantity"),
         po_transaction_not_change_po_header_id("6300", "po_transaction.validate.not_change.po_header_id", "po_transaction.validate.not_change.po_header_id"),
         po_transaction_not_change_pr_header_id("6301", "po_transaction.validate.not_change.pr_header_id", "po_transaction.validate.not_change.pr_header_id"),
         po_transaction_not_change_pr_transaction_id("6302", "po_transaction.validate.not_change.pr_transaction_id", "po_transaction.validate.not_change.pr_transaction_id"),
@@ -477,20 +484,30 @@ public class ApplicationConstants extends Constants {
         gr_transaction_not_blank_site_id("8204", "gr_transaction.validate.not_blank.site_id", "gr_transaction.validate.not_blank.site_id"),
         gr_transaction_not_blank_warehouse_id("8205", "gr_transaction.validate.not_blank.warehouse_id", "gr_transaction.validate.not_blank.warehouse_id"),
         gr_transaction_not_blank_unit("8206", "gr_transaction.validate.not_blank.unit", "gr_transaction.validate.not_blank.unit"),
-        gr_transaction_not_blank_quantity("8207", "gr_transaction.validate.not_blank.quantity", "gr_transaction.validate.not_blank.quantity"),
-        gr_transaction_not_blank_ref_code("8208", "gr_transaction.validate.not_blank.ref_code", "gr_transaction.validate.not_blank.ref_code"),
+        gr_transaction_not_blank_unit_cost("8207", "gr_transaction.validate.not_blank.unit_cost", "gr_transaction.validate.not_blank.unit_cost"),
+        gr_transaction_not_blank_quantity("8208", "gr_transaction.validate.not_blank.quantity", "gr_transaction.validate.not_blank.quantity"),
+        gr_transaction_not_blank_ref_code("8209", "gr_transaction.validate.not_blank.ref_code", "gr_transaction.validate.not_blank.ref_code"),
         gr_transaction_not_change_gr_header_id("8300", "gr_transaction.validate.not_change.gr_header_id", "gr_transaction.validate.not_change.gr_header_id"),
         gr_transaction_not_change_po_header_id("8301", "gr_transaction.validate.not_change.po_header_id", "gr_transaction.validate.not_change.po_header_id"),
         gr_transaction_not_change_po_transaction_id("8302", "gr_transaction.validate.not_change.po_transaction_id", "gr_transaction.validate.not_change.po_transaction_id"),
         // Ref Usage
-        ref_usage_validate_not_found_source("9000", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),
-        ref_usage_validate_not_found_item("9001", "ref_usage.validate.not_found.item", "ref_usage.validate.not_found.item"),
-        ref_usage_validate_not_found_item_exchange("9001", "ref_usage.validate.not_found.item_exchange", "ref_usage.validate.not_found.item_exchange"),
+        ref_usage_validate_not_found("9000", "ref_usage.validate.not_found", "ref_usage.validate.not_found"),
+        ref_usage_validate_not_found_source("9001", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),
+        ref_usage_validate_not_found_source_with_key("9002", "ref_usage.validate.not_found.source_with_key", "ref_usage.validate.not_found.source_with_key"),
+        ref_usage_validate_not_found_item("9003", "ref_usage.validate.not_found.item", "ref_usage.validate.not_found.item"),
+        ref_usage_validate_not_found_item_with_id("9004", "ref_usage.validate.not_found.item_with_id", "ref_usage.validate.not_found.item_with_id"),
+        ref_usage_validate_not_found_item_with_code("9005", "ref_usage.validate.not_found.item_with_code", "ref_usage.validate.not_found.item_with_code"),
+        ref_usage_validate_not_found_item_exchange("9006", "ref_usage.validate.not_found.item_exchange", "ref_usage.validate.not_found.item_exchange"),
         ref_usage_validate_not_blank_source_type("9100", "ref_usage.validate.not_blank.source_type", "ref_usage.validate.not_blank.source_type"),
         ref_usage_validate_not_blank_source_code("9101", "ref_usage.validate.not_blank.source_code", "ref_usage.validate.not_blank.source_code"),
         ref_usage_validate_not_blank_target_type("9102", "ref_usage.validate.not_blank.target_type", "ref_usage.validate.not_blank.target_type"),
         ref_usage_validate_not_blank_target_code("9103", "ref_usage.validate.not_blank.target_code", "ref_usage.validate.not_blank.target_code"),
-        ref_usage_validate_check_value_quantity("9200", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
+        ref_usage_validate_not_blank_target_item("9104", "ref_usage.validate.not_blank.target_item", "ref_usage.validate.not_blank.target_item"),
+        ref_usage_validate_exists_data("9200", "ref_usage_validate.exists.data", "ref_usage_validate.exists.data"),
+        ref_usage_validate_exists_data_with_key("9201", "ref_usage_validate.exists.data.with.key", "ref_usage_validate.exists.data.with.key"),
+        ref_usage_validate_check_value_quantity("9300", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
+        ref_usage_validate_check_value_remain_quantity("9302", "ref_usage.validate.check_value.remain_quantity", "ref_usage.validate.check_value.remain_quantity"),
+        ref_usage_validate_check_value_cancel_overflow("9303", "ref_usage.validate.check_value.cancel_overflow", "ref_usage.validate.check_value.cancel_overflow"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),

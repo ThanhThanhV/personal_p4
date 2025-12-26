@@ -1,12 +1,17 @@
 package com.xdp.po.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.projection.PrTransactionProjection;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -67,9 +72,9 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     Double quantity;
 
-    Double quantityRemain;
+    Double baseQuantity;
 
-    RefUsageDTO poRefUsage;
+    Double rate;
 
     // Tong tien nguyen te
     BigDecimal totalAmount;
@@ -77,10 +82,21 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     // Tong tien ban te = totalAmount * exchangeRate
     BigDecimal baseAmount;
 
+    // Ngay du kien nhan hang
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date promiseDate;
+
     String description;
 
     @Builder.Default
     String state = ApplicationConstants.BusinessStatus.OPEN.getValue();
+
+    RemainingInfoDTO remainingInfo;
 
     List<InfoExchangeDTO> infoExchanges;
 
@@ -91,11 +107,82 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         return baseAmount.multiply(BigDecimal.valueOf(rate));
     }
 
+    private static RemainingInfoDTO buildRemainingInfo(
+            PrTransactionProjection z,
+            boolean includeOther
+    ) {
+        Double total = MapUtils.safe(z.getTotalQuantity());
+        Double draft = MapUtils.safe(z.getDraftQuantity());
+        Double used = MapUtils.safe(z.getUsedQuantity());
+        Double otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
+        Double otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
+
+        Double remaining = includeOther
+                ? total - (draft + used + otherDraft + otherUsed)
+                : total - (draft + used);
+
+        Double remainingAtOtherDocsTime = total - otherUsed;
+
+        return RemainingInfoDTO.builder()
+                .totalQuantity(total)
+                .draftQuantity(draft)
+                .usedQuantity(used)
+                .otherDraftQuantity(otherDraft)
+                .otherUsedQuantity(otherUsed)
+                .remainingQuantity(remaining)
+                .otherRemainQuantity(remainingAtOtherDocsTime)
+                .build();
+    }
+
+    public static PrTransactionDTO toDTO(PrTransactionProjection z) {
+        PrTransactionDTO dto = buildBaseDTO(z);
+        dto.setRemainingInfo(buildRemainingInfo(z, true));
+        return dto;
+    }
+
+    public static PrTransactionDTO toDTORef(PrTransactionProjection z) {
+        PrTransactionDTO dto = buildBaseDTO(z);
+        dto.setRemainingInfo(buildRemainingInfo(z, false));
+        return dto;
+    }
+
+    private static PrTransactionDTO buildBaseDTO(
+            PrTransactionProjection z
+    ) {
+        return PrTransactionDTO.builder()
+                .id(z.getId())
+                .code(z.getCode())
+                .headerId(z.getHeaderId())
+                .headerCode(z.getHeaderCode())
+                .itemId(z.getItemId())
+                .itemCode(z.getItemCode())
+                .itemName(z.getItemName())
+                .siteId(z.getSiteId())
+                .warehouseId(z.getWarehouseId())
+                .orgId(z.getOrgId())
+                .orgCode(z.getOrgCode())
+                .unit(z.getUnit())
+                .quantity(z.getQuantity())
+                .unitCost(z.getUnitCost().doubleValue())
+                .totalAmount(z.getTotalAmount())
+                .promiseDate(z.getPromiseDate())
+                .description(z.getDescription())
+                // Info Audit
+                .companyId(z.getCompanyId())
+                .createBy(z.getCreateBy())
+                .createDate(z.getCreateDate())
+                .updateBy(z.getUpdateBy())
+                .modifiedDate(z.getModifiedDate())
+                .version(z.getVersion())
+                .status(z.getStatus())
+                .build();
+    }
+
     // Co Trans Type, State
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
                             Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
                             String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
-                            BigDecimal baseAmount, String description, String state,
+                            BigDecimal baseAmount, Date promiseDate, String description, String state,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -116,6 +203,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.quantity = quantity;
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;
+        this.promiseDate = promiseDate;
         this.description = description;
         this.state = state;
 
@@ -123,11 +211,11 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    // Co Trans Type, State
+    // Co Trans Type
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
                             Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
                             String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
-                            BigDecimal baseAmount, String description,
+                            BigDecimal baseAmount, Date promiseDate, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -148,6 +236,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.quantity = quantity;
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;
+        this.promiseDate = promiseDate;
         this.description = description;
 
         // Info Autit
@@ -175,6 +264,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount(headerDTO.getExchangeRate()))
                 .quantity(dto.getQuantity())
+                .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(context.getRequestTime()))
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
@@ -195,6 +285,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.setBaseAmount(dto.getBaseAmount(headerDTO.getExchangeRate()));
         this.setUnitCost(dto.getUnitCost());
         this.setQuantity(dto.getQuantity());
+        this.setPromiseDate(dto.getPromiseDate());
         this.setDescription(dto.getDescription());
 
         // Audit

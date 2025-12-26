@@ -1,17 +1,17 @@
 package com.xdp.po.service;
 
-import com.xdp.po.cache.PurGroupCacheService;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.po.cache.PurGroupCacheService;
 import com.xdp.po.dto.request.PurGroupRequest;
 import com.xdp.po.dto.response.BasePurGroup;
 import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.model.EntityMapping;
+import com.xdp.po.model.Involve;
 import com.xdp.po.model.PurGroup;
 import com.xdp.po.repository.PurGroupRepo;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MessageContext;
-import com.xdp.lib.utils.StaticContextAccessor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Service
 @Slf4j
@@ -32,6 +31,11 @@ public class PurGroupService {
 
     @Autowired
     private PurGroupCacheService cacheService;
+
+    @Autowired
+    private EntityMappingsService entityMappingsService;
+    @Autowired
+    private InvolveService involveService;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, PurGroupRequest request) {
@@ -55,6 +59,8 @@ public class PurGroupService {
         checkExists(context, request);
         PurGroup purGroup = repo.save(PurGroup.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
+        entityMappingsService.createBatch(context, EntityMapping.of(context, request));
+        involveService.saveAll(Involve.of(context,PurGroup.class.getName(), purGroup.getId(),request.getInvolves()));
         return purGroup;
     }
 
@@ -65,6 +71,8 @@ public class PurGroupService {
         purGroup.updateFrom(context, request);
         PurGroup updatedPurGroup = repo.save(purGroup);
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
+        entityMappingsService.updateBatch(context, request);
+        involveService.updateInvolves(context,request);
         return updatedPurGroup;
     }
 

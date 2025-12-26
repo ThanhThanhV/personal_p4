@@ -18,15 +18,16 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import com.xdp.po.utils.StringUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.xdp.po.utils.ApplicationConstants.STATUS_NEW;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
@@ -67,10 +69,29 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     @Transactional(readOnly = true)
     public Page<PoTransactionDTO> search(RequestContext context, PoTransactionSearch search, Pageable pageable) {
+        final Set<Long> defaultValue = Set.of(-1L);
+
+        // Lay du lieu la Hang hoa vat tu
+        Set<Long> itemIds = poTransactionRepo.getItemIdsByHeaderId(
+                context.getCompanyId(),
+                search.getPoHeaderId()
+        );
+
+        if (ObjectUtils.isEmpty(itemIds)) {
+            search.setItemIds(defaultValue);
+        } else {
+            List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
+            Set<Long> filterItemIds = itemDTOs.stream()
+                    .filter(o -> ApplicationConstants.ItemType.ITEM.getValue().equalsIgnoreCase(o.getItemType()))
+                    .map(XDPBaseDTO::getId)
+                    .collect(Collectors.toSet());
+            search.setItemIds(ObjectUtils.isEmpty(filterItemIds) ? defaultValue : filterItemIds);
+        }
+
         Page<PoTransactionDTO> page = poTransactionRepo.search(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
-                search.getItemId(),
+                search.getItemIds(),
                 search.getSiteId(),
                 search.getWarehouseId(),
                 search.isRemainingStock(),
@@ -109,7 +130,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         // Convert projection → DTO
         List<PoTransactionDTO> list = page.getContent()
                 .stream()
-                .map(PoTransactionDTO::toDTO)
+                .map(PoTransactionDTO::toDTORef)
                 .toList();
 
         processBindData(context, list, false);
@@ -440,8 +461,15 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     }
 
     @Transactional(readOnly = true)
+    public List<PoTransactionDTO> getByHeader(RequestContext context, Long headerId) {
+        try (Stream<PoTransactionProjection> stream = poTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
+            return stream.map(PoTransactionDTO::toDTO).toList();
+        }
+    }
+
+    @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByHeaderId(RequestContext context, Long poHeaderId) {
-        List<PoTransactionDTO> list = poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), poHeaderId, Set.of(-1L), Set.of(-1L), -1).toList();
+        List<PoTransactionDTO> list = getByHeader(context, poHeaderId);
         if (ObjectUtils.isEmpty(list)) {
             return Collections.emptyList();
         }
@@ -729,7 +757,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             return Collections.emptyList();
         }
         return poTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds, true)
-                .map(PoTransactionDTO::toDTO)
+                .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
 
@@ -739,7 +767,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             return Collections.emptyList();
         }
         return poTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds, true)
-                .map(PoTransactionDTO::toDTO)
+                .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
 
