@@ -3,10 +3,12 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.po.dto.request.RefUsageRequest;
+import com.xdp.po.service.RefUsageOtherService;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.policy.utils.Permission;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.po.dto.request.RefUsageRequest;
+import com.xdp.scm_po.sdk.dto.RefUsageOtherDTO;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AccessLevel;
@@ -15,6 +17,8 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -25,6 +29,7 @@ import org.springframework.web.bind.annotation.*;
 public class RefUsageController {
 
     final RefUsageService<BaseTransactionDTO, BaseTransactionDTO> service;
+    final RefUsageOtherService otherService;
 
     @PostMapping("/get-data-by-map")
     @ActionMapping(action = Permission.VIEW)
@@ -77,6 +82,36 @@ public class RefUsageController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.processCancel(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/process-save/other")
+    @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
+    ResponseEntity<?> processSaveOther(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @RequestBody List<RefUsageOtherDTO> DTOs
+    ) {
+        otherService.processSave(RequestContext.of(cid, uid), DTOs);
+        try {
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/process-cancel/other")
+    @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
+    ResponseEntity<?> processCancelOther(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @RequestBody List<RefUsageOtherDTO> DTOs
+    ) {
+        otherService.processCancel(RequestContext.of(cid, uid), DTOs);
+        try {
+            return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
