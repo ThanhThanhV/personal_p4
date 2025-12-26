@@ -1,6 +1,5 @@
 package com.xdp.scm_po.sdk.dto;
 
-import com.xdp.lib.dto.RequestContext;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -48,17 +47,6 @@ public class RefUsageOtherDTO extends XDPBaseDTO {
 
     // Don vi co so
     String baseUnit;
-
-    public void update(RequestContext context, RefUsageOtherDTO refUsageDTO) {
-        this.quantity = refUsageDTO.getQuantity();
-        this.unit = refUsageDTO.getUnit();
-        this.baseQuantity = refUsageDTO.getBaseQuantity();
-        this.baseUnit = refUsageDTO.getBaseUnit();
-
-        // Audit
-        this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
-    }
 
     public String buildUsageKey() {
         return String.join(
