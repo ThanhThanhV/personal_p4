@@ -23,9 +23,10 @@ public class ApplicationConstants extends Constants {
         INIT, PENDING, CANCELED, REJECTED, APPROVED, ERROR
     }
 
-    public enum Mapping{
-        PUR_ORG,PUR_GROUP,EMPLOYEE,ORG
+    public enum Mapping {
+        PUR_ORG, PUR_GROUP, EMPLOYEE, ORG
     }
+
     public enum ReaderType {
         excel, rest, list
     }
@@ -490,14 +491,23 @@ public class ApplicationConstants extends Constants {
         gr_transaction_not_change_po_header_id("8301", "gr_transaction.validate.not_change.po_header_id", "gr_transaction.validate.not_change.po_header_id"),
         gr_transaction_not_change_po_transaction_id("8302", "gr_transaction.validate.not_change.po_transaction_id", "gr_transaction.validate.not_change.po_transaction_id"),
         // Ref Usage
-        ref_usage_validate_not_found_source("9000", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),
-        ref_usage_validate_not_found_item("9001", "ref_usage.validate.not_found.item", "ref_usage.validate.not_found.item"),
-        ref_usage_validate_not_found_item_exchange("9001", "ref_usage.validate.not_found.item_exchange", "ref_usage.validate.not_found.item_exchange"),
+        ref_usage_validate_not_found("9000", "ref_usage.validate.not_found", "ref_usage.validate.not_found"),
+        ref_usage_validate_not_found_source("9001", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),
+        ref_usage_validate_not_found_source_with_key("9002", "ref_usage.validate.not_found.source_with_key", "ref_usage.validate.not_found.source_with_key"),
+        ref_usage_validate_not_found_item("9003", "ref_usage.validate.not_found.item", "ref_usage.validate.not_found.item"),
+        ref_usage_validate_not_found_item_with_id("9004", "ref_usage.validate.not_found.item_with_id", "ref_usage.validate.not_found.item_with_id"),
+        ref_usage_validate_not_found_item_with_code("9005", "ref_usage.validate.not_found.item_with_code", "ref_usage.validate.not_found.item_with_code"),
+        ref_usage_validate_not_found_item_exchange("9006", "ref_usage.validate.not_found.item_exchange", "ref_usage.validate.not_found.item_exchange"),
         ref_usage_validate_not_blank_source_type("9100", "ref_usage.validate.not_blank.source_type", "ref_usage.validate.not_blank.source_type"),
         ref_usage_validate_not_blank_source_code("9101", "ref_usage.validate.not_blank.source_code", "ref_usage.validate.not_blank.source_code"),
         ref_usage_validate_not_blank_target_type("9102", "ref_usage.validate.not_blank.target_type", "ref_usage.validate.not_blank.target_type"),
         ref_usage_validate_not_blank_target_code("9103", "ref_usage.validate.not_blank.target_code", "ref_usage.validate.not_blank.target_code"),
-        ref_usage_validate_check_value_quantity("9200", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
+        ref_usage_validate_not_blank_target_item("9104", "ref_usage.validate.not_blank.target_item", "ref_usage.validate.not_blank.target_item"),
+        ref_usage_validate_exists_data("9200", "ref_usage_validate.exists.data", "ref_usage_validate.exists.data"),
+        ref_usage_validate_exists_data_with_key("9201", "ref_usage_validate.exists.data.with.key", "ref_usage_validate.exists.data.with.key"),
+        ref_usage_validate_check_value_quantity("9300", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
+        ref_usage_validate_check_value_remain_quantity("9302", "ref_usage.validate.check_value.remain_quantity", "ref_usage.validate.check_value.remain_quantity"),
+        ref_usage_validate_check_value_cancel_overflow("9303", "ref_usage.validate.check_value.cancel_overflow", "ref_usage.validate.check_value.cancel_overflow"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),
