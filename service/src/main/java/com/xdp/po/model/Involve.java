@@ -44,7 +44,7 @@ public class Involve extends BaseEntity<Long> {
      * request structure: {role_code: [userId 1, userId 2]}
      * example: {"follower":["user01","user02"],"manager":["user3"]}
      */
-    public static List<Involve> of(RequestContext context,String entity, Long entityId, Map<String, Set<String>> request) {
+    public static List<Involve> of(RequestContext context,String entity, Long entityId, Map<String, List<String>> request) {
         List<Involve> involves = new ArrayList<>();
         request.forEach((role, roleInvolves) -> {
             roleInvolves.forEach(involve -> {
