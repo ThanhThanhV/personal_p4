@@ -63,6 +63,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // Tai khoan cua Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemAccountId;
 
+    String itemType;
+
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     Long siteId;
 

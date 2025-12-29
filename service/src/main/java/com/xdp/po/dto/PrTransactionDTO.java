@@ -60,6 +60,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     String itemName;
 
+    String itemType;
+
     Long orgId;
 
     String orgCode;

@@ -77,15 +77,18 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 search.getPoHeaderId()
         );
 
-        if (ObjectUtils.isEmpty(itemIds)) {
-            search.setItemIds(defaultValue);
-        } else {
+        String itemType = ObjectUtils.isNotEmpty(search.getItemType()) ? search.getItemType().toLowerCase() : search.getItemType();
+        if (Objects.equals(ApplicationConstants.ItemType.ITEM.getValue(), itemType)) {
             List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
             Set<Long> filterItemIds = itemDTOs.stream()
                     .filter(o -> ApplicationConstants.ItemType.ITEM.getValue().equalsIgnoreCase(o.getItemType()))
                     .map(XDPBaseDTO::getId)
                     .collect(Collectors.toSet());
             search.setItemIds(ObjectUtils.isEmpty(filterItemIds) ? defaultValue : filterItemIds);
+        } else if (ObjectUtils.isEmpty(itemIds)) {
+            search.setItemIds(defaultValue);
+        } else {
+            search.setItemIds(itemIds);
         }
 
         Page<PoTransactionDTO> page = poTransactionRepo.search(
@@ -642,6 +645,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             if (ObjectUtils.isNotEmpty(itemDTO)) {
                 dto.setItemCode(itemDTO.getCode());
                 dto.setItemName(itemDTO.getName());
+                dto.setItemType(itemDTO.getItemType());
                 if (ObjectUtils.isEmpty(dto.getUnitBase())) {
                     dto.setUnitBase(itemDTO.getUnit());
                 }
@@ -779,6 +783,18 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getListByForGR(RequestContext context, SiteRequest siteRequest) {
         List<PoTransactionDTO> list = super.getListByBase(context, siteRequest);
+
+        String itemType = ObjectUtils.isNotEmpty(siteRequest.getItemType()) ? siteRequest.getItemType().toLowerCase() : siteRequest.getItemType();
+        if (Objects.equals(ApplicationConstants.ItemType.ITEM.getValue(), itemType)) {
+            Set<Long> itemIds = list.stream().map(PoTransactionDTO::getItemId).collect(Collectors.toSet());
+            List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
+            Set<Long> filterItemIds = itemDTOs.stream()
+                    .filter(o -> ApplicationConstants.ItemType.ITEM.getValue().equalsIgnoreCase(o.getItemType()))
+                    .map(XDPBaseDTO::getId)
+                    .collect(Collectors.toSet());
+            list = list.stream().filter(o -> filterItemIds.contains(o.getItemId())).toList();
+        }
+
         processBindData(context, list, true);
         return list;
     }

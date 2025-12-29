@@ -5,12 +5,14 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.request.PurGroupRequest;
 import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.model.PurGroup;
 import com.xdp.po.service.PurGroupService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -122,7 +124,24 @@ public class PurGroupController {
             @ModelAttribute BasicSearch search,
             Pageable pageable) {
         try {
-            return ResponseUtils.handlerSuccess(purGroupService.search(RequestContext.of(companyId, requester), search, pageable));
+            Page<PurGroup> results=purGroupService.search(RequestContext.of(companyId, requester), search, pageable);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search")
+    @Operation(summary = "Search purGroups")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchPurGroups(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @RequestBody BasicSearch search,
+            Pageable pageable) {
+        try {
+            Page<PurGroup> results=purGroupService.search(RequestContext.of(companyId, requester), search, pageable);
+            return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

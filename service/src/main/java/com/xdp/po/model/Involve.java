@@ -35,7 +35,7 @@ public class Involve extends BaseEntity<Long> {
     private String involveType = "user";
     //id of involve type
     private String involveId;
-    //follower, direct, manager
+    //admin ,member
     private String role;
     private String entity;
     private Long entityId;
@@ -49,7 +49,7 @@ public class Involve extends BaseEntity<Long> {
         request.forEach((role, roleInvolves) -> {
             roleInvolves.forEach(involve -> {
                 involves.add(Involve.builder().createDate(new Date()).companyId(context.getCompanyId()).
-                        entityId(entityId).role(role).involveId(involve).build());
+                        entityId(entityId).role(role).entity(entity).involveId(involve).build());
             });
         });
         return involves;

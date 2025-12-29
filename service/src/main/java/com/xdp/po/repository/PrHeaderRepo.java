@@ -263,14 +263,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
-            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
-               AND wa.workflowProcessInstanceId = prh.processInstanceId
-            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-               AND wt.responsibleId = :uid
-               AND (
-                    (:statusWork = 1 AND wt.status = 0)
-                 OR (:statusWork = 2 AND wt.status IN (1,3))
-               )
             WHERE prh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
@@ -287,7 +279,21 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (
                 :statusWork = -1
                 OR (:statusWork = 0 AND prh.createBy = :uid)
-                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
+                OR (
+                    :statusWork IN (1, 2)
+                    AND EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = prh.processInstanceId
+                            AND wt.responsibleId = :uid
+                            AND (
+                                (:statusWork = 1 AND wt.status = 0)
+                                OR (:statusWork = 2 AND wt.status IN (1, 3))
+                            )
+                    )
+                )
               )
             ORDER BY prh.createDate DESC
             """)
@@ -346,14 +352,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
-            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
-               AND wa.workflowProcessInstanceId = prh.processInstanceId
-            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-               AND wt.responsibleId = :uid
-               AND (
-                    (:statusWork = 1 AND wt.status = 0)
-                 OR (:statusWork = 2 AND wt.status IN (1,3))
-               )
             WHERE prh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
@@ -370,7 +368,21 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (
                 :statusWork = -1
                 OR (:statusWork = 0 AND prh.createBy = :uid)
-                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
+                OR (
+                    :statusWork IN (1, 2)
+                    AND EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = prh.processInstanceId
+                            AND wt.responsibleId = :uid
+                            AND (
+                                (:statusWork = 1 AND wt.status = 0)
+                                OR (:statusWork = 2 AND wt.status IN (1, 3))
+                            )
+                    )
+                )
               )
             ORDER BY prh.createDate DESC
             """)
