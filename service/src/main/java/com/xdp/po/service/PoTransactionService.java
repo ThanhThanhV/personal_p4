@@ -87,6 +87,8 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             search.setItemIds(ObjectUtils.isEmpty(filterItemIds) ? defaultValue : filterItemIds);
         } else if (ObjectUtils.isEmpty(itemIds)) {
             search.setItemIds(defaultValue);
+        } else {
+            search.setItemIds(itemIds);
         }
 
         Page<PoTransactionDTO> page = poTransactionRepo.search(
