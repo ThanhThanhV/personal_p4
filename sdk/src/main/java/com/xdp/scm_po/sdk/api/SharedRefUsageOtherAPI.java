@@ -29,25 +29,25 @@ public class SharedRefUsageOtherAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
-    public void processSaveOther(RequestContext context, List<RefUsageOtherDTO> DTOs) {
+    public void processSaveOther(RequestContext context, List<RefUsageOtherDTO> DTOs, boolean isThrow) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/ref-usage/process-save/other")
                 .toUriString();
 
         exchange(URI, HttpMethod.POST, DTOs, createHeader(context), new ParameterizedTypeReference<>() {
-                }, false
+                }, isThrow
         );
     }
 
-    public void processCancelOther(RequestContext context, List<RefUsageOtherDTO> DTOs) {
+    public void processCancelOther(RequestContext context, List<RefUsageOtherDTO> DTOs, boolean isThrow) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/ref-usage/process-cancel/other")
                 .toUriString();
 
         exchange(URI, HttpMethod.PUT, DTOs, createHeader(context), new ParameterizedTypeReference<>() {
-                }, false
+                }, isThrow
         );
     }
 
