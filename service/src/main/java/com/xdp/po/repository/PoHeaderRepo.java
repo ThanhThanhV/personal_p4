@@ -33,14 +33,6 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
-            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
-               AND wa.workflowProcessInstanceId = poh.processInstanceId
-            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-               AND wt.responsibleId = :uid
-               AND (
-                    (:statusWork = 1 AND wt.status = 0)
-                 OR (:statusWork = 2 AND wt.status IN (1,3))
-               )
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -57,7 +49,21 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (
                 :statusWork = -1
                 OR (:statusWork = 0 AND poh.createBy = :uid)
-                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
+                OR (
+                    :statusWork IN (1, 2)
+                    AND EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = poh.processInstanceId
+                            AND wt.responsibleId = :uid
+                            AND (
+                                (:statusWork = 1 AND wt.status = 0)
+                                OR (:statusWork = 2 AND wt.status IN (1, 3))
+                            )
+                    )
+                )
               )
             ORDER BY poh.createDate DESC
             """)
@@ -155,14 +161,6 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
-            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
-               AND wa.workflowProcessInstanceId = poh.processInstanceId
-            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-               AND wt.responsibleId = :uid
-               AND (
-                    (:statusWork = 1 AND wt.status = 0)
-                 OR (:statusWork = 2 AND wt.status IN (1,3))
-               )
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -179,7 +177,21 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (
                 :statusWork = -1
                 OR (:statusWork = 0 AND poh.createBy = :uid)
-                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
+                OR (
+                    :statusWork IN (1, 2)
+                    AND EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = poh.processInstanceId
+                            AND wt.responsibleId = :uid
+                            AND (
+                                (:statusWork = 1 AND wt.status = 0)
+                                OR (:statusWork = 2 AND wt.status IN (1, 3))
+                            )
+                    )
+                )
               )
             ORDER BY poh.createDate DESC
             """)

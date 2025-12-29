@@ -14,6 +14,8 @@ public class PoTransactionSearch extends BasicSearch {
 
     Long poHeaderId;
 
+    String itemType;
+
     @Builder.Default
     Long itemId = -1L;
 
