@@ -115,10 +115,26 @@ public class PurGroupController {
         }
     }
 
-    @PostMapping("/search")
-    @Operation(summary = "Search So group")
+    @GetMapping("/search")
+    @Operation(summary = "Search purGroups")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
+            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
+            @RequestHeader("uid") String requester,
+            @ModelAttribute BasicSearch search,
+            Pageable pageable) {
+        try {
+            Page<PurGroup> results=purGroupService.search(RequestContext.of(companyId, requester), search, pageable);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search")
+    @Operation(summary = "Search purGroups")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchPurGroups(
             @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
             @RequestHeader("uid") String requester,
             @RequestBody BasicSearch search,
