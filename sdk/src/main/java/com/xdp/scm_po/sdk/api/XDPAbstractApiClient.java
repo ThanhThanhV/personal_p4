@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
@@ -57,7 +58,7 @@ public abstract class XDPAbstractApiClient {
 
             if (ObjectUtils.isEmpty(base) || ObjectUtils.isEmpty(base.getData())) {
                 if (isThrow) {
-                    throw new BusinessException("1997");
+                    throw new BusinessException(ApplicationConstants.ValidationCode.not_found_data);
                 }
                 return null;
             }
