@@ -38,13 +38,14 @@ public class PurGroup extends PersistableEntity<Long> {
     private String name;
     private String description;
     private String type;
+
     @Type(ListArrayType.class)
     @Column(name = "orgs", columnDefinition = "bigint[]")
     private List<Long> orgs;
 
     @Convert(converter = HashMapConverter.class)
     @Column(columnDefinition = "jsonb")
-    private Map<String, Set<String>> involves;
+    private Map<String, List<String>> involves;
 
     public static PurGroup of(RequestContext context, PurGroupRequest dto) {
         return PurGroup.builder()
