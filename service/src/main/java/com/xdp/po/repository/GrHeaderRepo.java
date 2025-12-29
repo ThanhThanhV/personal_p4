@@ -28,14 +28,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.updateBy, grh.version, grh.status
             )
             FROM GrHeader grh
-            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
-               AND wa.workflowProcessInstanceId = grh.processInstanceId
-            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-               AND wt.responsibleId = :uid
-               AND (
-                    (:statusWork = 1 AND wt.status = 0)
-                 OR (:statusWork = 2 AND wt.status IN (1,3))
-               )
             WHERE grh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
@@ -52,8 +44,22 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (
                 :statusWork = -1
                 OR (:statusWork = 0 AND grh.createBy = :uid)
-                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
-               )
+                OR (
+                    :statusWork IN (1, 2)
+                    AND EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = grh.processInstanceId
+                            AND wt.responsibleId = :uid
+                            AND (
+                                (:statusWork = 1 AND wt.status = 0)
+                                OR (:statusWork = 2 AND wt.status IN (1, 3))
+                            )
+                    )
+                )
+              )
             ORDER BY grh.createDate DESC
             """)
     Page<GrHeaderDTO> search(
@@ -125,14 +131,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.updateBy, grh.version, grh.status
             )
             FROM GrHeader grh
-            LEFT JOIN WorkflowActivity wa ON wa.companyId = :cid
-               AND wa.workflowProcessInstanceId = grh.processInstanceId
-            LEFT JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-               AND wt.responsibleId = :uid
-               AND (
-                    (:statusWork = 1 AND wt.status = 0)
-                 OR (:statusWork = 2 AND wt.status IN (1,3))
-               )
             WHERE grh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
@@ -149,8 +147,22 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (
                 :statusWork = -1
                 OR (:statusWork = 0 AND grh.createBy = :uid)
-                OR (:statusWork IN (1,2) AND wt.id IS NOT NULL)
-               )
+                OR (
+                    :statusWork IN (1, 2)
+                    AND EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = grh.processInstanceId
+                            AND wt.responsibleId = :uid
+                            AND (
+                                (:statusWork = 1 AND wt.status = 0)
+                                OR (:statusWork = 2 AND wt.status IN (1, 3))
+                            )
+                    )
+                )
+              )
             ORDER BY grh.createDate DESC
             """)
     Stream<GrHeaderDTO> list(
