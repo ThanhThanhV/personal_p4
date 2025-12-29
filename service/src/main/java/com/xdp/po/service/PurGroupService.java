@@ -60,7 +60,7 @@ public class PurGroupService {
         PurGroup purGroup = repo.save(PurGroup.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
         entityMappingsService.createBatch(context, EntityMapping.of(context, request));
-        involveService.saveAll(Involve.of(context,PurGroup.class.getName(), purGroup.getId(),request.getInvolves()));
+        involveService.saveAll(Involve.of(context, PurGroup.class.getName(), purGroup.getId(), request.getInvolves()));
         return purGroup;
     }
 
@@ -72,7 +72,7 @@ public class PurGroupService {
         PurGroup updatedPurGroup = repo.save(purGroup);
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
         entityMappingsService.updateBatch(context, request);
-        involveService.updateInvolves(context,request);
+        involveService.updateInvolves(context, request);
         return updatedPurGroup;
     }
 
@@ -103,7 +103,8 @@ public class PurGroupService {
 
     @Transactional(readOnly = true)
     public Page<PurGroup> search(RequestContext context, BasicSearch search, Pageable pageable) {
-        return repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
+        Page<PurGroup> results = repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
+        return results;
     }
 
     @Transactional(readOnly = true)
