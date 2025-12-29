@@ -101,20 +101,14 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     List<InfoExchangeDTO> infoExchanges;
 
-    private static RemainingInfoDTO buildRemainingInfo(
-            GrTransactionProjection z,
-            boolean includeOther
-    ) {
+    private static RemainingInfoDTO buildRemainingInfo(GrTransactionProjection z) {
         Double total = MapUtils.safe(z.getTotalQuantity());
         Double draft = MapUtils.safe(z.getDraftQuantity());
         Double used = MapUtils.safe(z.getUsedQuantity());
         Double otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
         Double otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
 
-        Double remaining = includeOther
-                ? total - (draft + used + otherDraft + otherUsed)
-                : total - (draft + used);
-
+        Double remaining = total - (draft + used + otherDraft + otherUsed);
         Double remainingAtOtherDocsTime = total - otherUsed;
 
         return RemainingInfoDTO.builder()
@@ -128,15 +122,28 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .build();
     }
 
+    private static RemainingInfoDTO buildRemainingInfoRef(GrTransactionProjection z) {
+        Double total = MapUtils.safe(z.getTotalQuantity());
+        Double used = MapUtils.safe(z.getUsedQuantity());
+        Double remaining = total - used;
+
+        return RemainingInfoDTO.builder()
+                .totalQuantity(total)
+                .usedQuantity(used)
+                .remainingQuantity(remaining)
+                .otherRemainQuantity(remaining)
+                .build();
+    }
+
     public static GrTransactionDTO toDTO(GrTransactionProjection z) {
         GrTransactionDTO dto = buildBaseDTO(z);
-        dto.setRemainingInfo(buildRemainingInfo(z, true));
+        dto.setRemainingInfo(buildRemainingInfo(z));
         return dto;
     }
 
     public static GrTransactionDTO toDTORef(GrTransactionProjection z) {
         GrTransactionDTO dto = buildBaseDTO(z);
-        dto.setRemainingInfo(buildRemainingInfo(z, false));
+        dto.setRemainingInfo(buildRemainingInfoRef(z));
         return dto;
     }
 

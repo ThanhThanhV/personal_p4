@@ -119,7 +119,6 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         Double otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
 
         Double remaining = total - (draft + used + otherDraft + otherUsed);
-
         Double remainingAtOtherDocsTime = (total - otherUsed);
 
         return RemainingInfoDTO.builder()
@@ -136,7 +135,6 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     private static RemainingInfoDTO buildRemainingInfoRef(PrTransactionProjection z) {
         Double total = MapUtils.safe(z.getTotalQuantity());
         Double used = MapUtils.safe(z.getUsedQuantity());
-
         Double remaining = total - used;
 
         return RemainingInfoDTO.builder()
