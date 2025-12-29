@@ -25,13 +25,14 @@ public class PoHeaderSearch extends BasicSearch {
     @Builder.Default
     Set<String> suppliers = Set.of("#");
 
+    @Builder.Default
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromOrderDate;
+    Date fromOrderDate = new Date(0);
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
