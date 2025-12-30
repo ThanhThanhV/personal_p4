@@ -267,6 +267,17 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
                 FROM PoHeader poh
                 WHERE poh.companyId = :cid
+                       AND (
+                        poh.requester = :uid or poh.createBy = :uid
+                        OR EXISTS (
+                            SELECT 1
+                            FROM Involve i
+                            WHERE i.companyId = :cid
+                                AND i.entity = 'PurGroup'
+                                AND i.entityId = poh.purGroupId
+                                AND i.involveId = :uid                      
+                        )
+                    )
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
