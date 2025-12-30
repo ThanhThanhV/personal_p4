@@ -359,7 +359,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                               AND EXISTS (
                                     SELECT 1
                                     FROM base_po po
-                                    WHERE po.ref_id = ru.source_trans_id
+                                    WHERE po.id <> ru.target_trans_id
                                 )
                             GROUP BY ru.source_trans_id
                         ),

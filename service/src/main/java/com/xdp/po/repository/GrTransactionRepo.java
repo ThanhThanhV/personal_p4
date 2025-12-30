@@ -256,7 +256,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                              AND EXISTS (
                                    SELECT 1
                                    FROM base_gr gr
-                                   WHERE gr.ref_id = ru.source_trans_id
+                                   WHERE gr.id <> ru.target_trans_id
                                )
                            GROUP BY ru.source_trans_id
                        ),
