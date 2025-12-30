@@ -174,7 +174,7 @@ public class GrHeaderService
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> searchForRef(
             RequestContext context, String keyword,
-            Long siteId, boolean remainingStock,
+            Long siteId, String transaction, boolean remainingStock,
             Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
@@ -184,7 +184,8 @@ public class GrHeaderService
                 context.getCompanyId(),
                 keyword,
                 siteId,
-                // remainingStock,
+                transaction,
+                remainingStock,
                 pageable
         );
     }
