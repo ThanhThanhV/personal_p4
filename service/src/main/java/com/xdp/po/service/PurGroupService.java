@@ -59,7 +59,7 @@ public class PurGroupService {
         PurGroup purGroup = repo.save(PurGroup.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
         entityMappingsService.createBatch(context, EntityMapping.of(context, request));
-        involveService.saveAll(Involve.of(context, PurGroup.class.getName(), purGroup.getId(), request.getInvolves()));
+        involveService.saveAll(Involve.of(context, PurGroup.class.getSimpleName(), purGroup.getId(), request.getInvolves()));
         return purGroup;
     }
 
