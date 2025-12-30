@@ -33,6 +33,7 @@ import java.util.Optional;
                 @Index(name = "gr_header_idx_trans_date", columnList = "companyId, transDate"),
                 @Index(name = "gr_header_idx_trans_code", columnList = "companyId, transCode"),
                 @Index(name = "gr_header_idx_status", columnList = "companyId, status"),
+                @Index(name = "gr_header_idx_create_by", columnList = "companyId, createBy"),
         }
 )
 @IdClass(Identity.class)
