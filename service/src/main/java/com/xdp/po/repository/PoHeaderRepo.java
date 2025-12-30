@@ -44,6 +44,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
               AND (:code = '#' OR poh.code LIKE %:code%)
               AND (:name = '#' OR poh.name LIKE %:name%)
+              AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
               AND (
@@ -76,6 +77,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("suppliers") Set<String> suppliers,
             @Param("code") String code,
             @Param("name") String name,
+            @Param("orderStatus") String orderStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork,
@@ -172,6 +174,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
               AND (:code = '#' OR poh.code LIKE %:code%)
               AND (:name = '#' OR poh.name LIKE %:name%)
+              AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
               AND (
@@ -204,6 +207,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("suppliers") Set<String> suppliers,
             @Param("code") String code,
             @Param("name") String name,
+            @Param("orderStatus") String orderStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork

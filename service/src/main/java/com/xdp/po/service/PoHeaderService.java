@@ -99,7 +99,7 @@ public class PoHeaderService
                     cid, uid,
                     search.getKeyword(), search.getTypes(),
                     search.getTransCodes(), search.getSuppliers(),
-                    search.getCode(), search.getName(),
+                    search.getCode(), search.getName(), search.getOrderStatus(),
                     search.getCreators(), search.getStatuses(),
                     search.getStatusWork()
             ).toList();
@@ -154,6 +154,7 @@ public class PoHeaderService
                 search.getSuppliers(),
                 search.getCode(),
                 search.getName(),
+                search.getOrderStatus(),
                 search.getCreators(),
                 search.getStatuses(),
                 search.getStatusWork(),

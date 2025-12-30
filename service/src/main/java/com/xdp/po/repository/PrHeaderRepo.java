@@ -274,6 +274,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (:name = '#' OR prh.name LIKE %:name%)
               AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+              AND ('#' = :requestStatus OR prh.requestStatus = :requestStatus)
               AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
               AND (
@@ -306,6 +307,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("name") String name,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
+            @Param("requestStatus") String requestStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork,
@@ -363,6 +365,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (:name = '#' OR prh.name LIKE %:name%)
               AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+              AND ('#' = :requestStatus OR prh.requestStatus = :requestStatus)
               AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
               AND (
@@ -395,6 +398,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("name") String name,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
+            @Param("requestStatus") String requestStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork

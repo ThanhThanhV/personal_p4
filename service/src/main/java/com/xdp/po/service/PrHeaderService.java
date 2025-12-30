@@ -90,7 +90,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                     cid, uid,
                     search.getKeyword(), search.getTypes(),
                     search.getCode(), search.getName(),
-                    search.getFromRequestDate(), search.getToRequestDate(),
+                    search.getFromRequestDate(), search.getToRequestDate(), search.getRequestStatus(),
                     search.getCreators(), search.getStatuses(), search.getStatusWork()
             ).toList();
 
@@ -205,6 +205,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 search.getName(),
                 search.getFromRequestDate(),
                 search.getToRequestDate(),
+                search.getRequestStatus(),
                 search.getCreators(),
                 search.getStatuses(),
                 search.getStatusWork(),
