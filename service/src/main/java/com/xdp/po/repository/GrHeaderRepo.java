@@ -79,7 +79,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query(
             value = """
-                    SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
+                    SELECT NEW com.xdp.po.dto.GrHeaderDTO(
                         grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                         grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                         grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
@@ -88,7 +88,14 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         grh.updateBy, grh.version, grh.status
                     )
                     FROM GrHeader grh
-                    JOIN GrTransaction grt ON grt.headerId = grh.id
+                    INNER JOIN GrTransaction grt ON grt.headerId = grh.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS pid,
+                               SUM(ru.quantity) AS usedQuantity
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'GR' AND ru.targetType = 'INV-GR'
+                        GROUP BY ru.sourceTransId
+                    ) r ON r.pid = grt.id
                     WHERE grh.companyId = :cid
                       AND (
                             LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
@@ -96,21 +103,12 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                             OR :keyword = '#'
                           )
                       AND (-1 = :siteId OR grt.siteId = :siteId)
+                      AND (grh.transaction = :transaction)
                       AND (grh.status = 1)
-                    ORDER BY grh.createDate DESC
-                    """,
-            countQuery = """
-                    SELECT COUNT(DISTINCT grh.id)
-                    FROM GrHeader grh
-                    JOIN GrTransaction grt ON grt.headerId = grh.id
-                    WHERE grh.companyId = :cid
                       AND (
-                            LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
-                            LIKE CONCAT('%', LOWER(:keyword), '%')
-                            OR :keyword = '#'
-                          )
-                      AND (-1 = :siteId OR grt.siteId = :siteId)
-                      AND (grh.status = 1)
+                          :remainingStock = FALSE OR
+                          (grt.quantity - COALESCE(r.usedQuantity, 0)) > 0
+                      )
                     ORDER BY grh.createDate DESC
                     """
     )
@@ -118,6 +116,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
+            @Param("transaction") String transaction,
+            @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
 
