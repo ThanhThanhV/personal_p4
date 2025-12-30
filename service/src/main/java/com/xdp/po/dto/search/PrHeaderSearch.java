@@ -38,6 +38,13 @@ public class PrHeaderSearch extends BasicSearch {
     )
     Date toRequestDate;
 
+    @Builder.Default
+    String requestStatus = DEFAULT_STRING;
+
+    public void setRequestStatus(String requestStatus) {
+        this.requestStatus = ObjectUtils.isEmpty(requestStatus) ? DEFAULT_STRING : requestStatus;
+    }
+
     public void setSupplier(String supplier) {
         this.supplier = ObjectUtils.isEmpty(supplier) ? DEFAULT_STRING : supplier;
     }
