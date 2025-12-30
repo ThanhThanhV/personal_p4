@@ -29,6 +29,8 @@ import java.util.Optional;
                 @Index(name = "po_header_unique", columnList = "companyId, code", unique = true),
                 @Index(name = "po_header_idx_trans_code", columnList = "companyId, transCode"),
                 @Index(name = "po_header_idx_status", columnList = "companyId, status"),
+                @Index(name = "po_header_idx_requester", columnList = "companyId, requester"),
+                @Index(name = "po_header_idx_pur_group", columnList = "companyId, purGroupId"),
         }
 )
 @IdClass(Identity.class)

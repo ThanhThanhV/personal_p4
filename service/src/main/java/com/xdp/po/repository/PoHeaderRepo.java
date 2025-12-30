@@ -32,7 +32,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
-            FROM PoHeader poh
+            FROM PoHeader poh 
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -46,6 +46,18 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (:name = '#' OR poh.name LIKE %:name%)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
+              AND (
+                poh.requester = :uid or poh.createBy = :uid
+                OR EXISTS (
+                    SELECT 1
+                    FROM Involve i
+                    WHERE i.companyId = :cid
+                        AND i.entity = 'PurGroup'
+                        AND i.entityId = poh.purGroupId
+                        AND i.involveId = :uid
+                        
+                )
+              )
               AND (
                 :statusWork = -1
                 OR (:statusWork = 0 AND poh.createBy = :uid)
@@ -174,6 +186,17 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (:name = '#' OR poh.name LIKE %:name%)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
+              AND (
+                poh.requester = :uid or poh.createBy = :uid
+                OR EXISTS (
+                    SELECT 1
+                    FROM Involve i
+                    WHERE i.companyId = :cid
+                        AND i.entity = 'PurGroup'
+                        AND i.entityId = poh.purGroupId
+                        AND i.involveId = :uid                      
+                )
+              )
               AND (
                 :statusWork = -1
                 OR (:statusWork = 0 AND poh.createBy = :uid)
