@@ -12,6 +12,8 @@ import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.handler.import_data.dto.ImportResult;
+import com.xdp.po.handler.notice.NoticeFactory;
+import com.xdp.po.handler.notice.NoticeRequest;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PrHeader;
@@ -22,6 +24,8 @@ import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.ApplicationConstants.KeyMapper;
+import com.xdp.po.utils.BeanMapUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -66,6 +70,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     private ImportHandlerFactory<PrHeaderDTO> getImportHandlerFactory() {
         return StaticContextAccessor.getBean(ImportHandlerFactory.class);
+    }
+
+    private NoticeFactory getNoticeFactory() {
+        return StaticContextAccessor.getBean(NoticeFactory.class);
     }
 
     @Override
@@ -523,6 +531,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                     rootId,
                     status
             );
+
+            // 5. Gui thong bao den nguoi tao
+            notifyForPrWithCreateBy(context, entity);
         } catch (Exception e) {
             log.error("---> PrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
@@ -601,6 +612,24 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         if (rootId == 0L && processInstanceId == 0L) {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public void notifyForPrWithCreateBy(RequestContext context, PrHeader entity) {
+        Map<String, Object> data = BeanMapUtils.toSnakeCaseMap(entity);
+
+        // Build du lieu
+        NoticeRequest request = NoticeRequest.build(
+                "pr_header", "WF_TASK", "closeEmail",
+                data, Set.of(entity.getCreateBy())
+        );
+
+        // Gui thong bao
+        getNoticeFactory().send(
+                context,
+                request,
+                Set.of(KeyMapper.web.getKey(), KeyMapper.email.getKey())
+        );
     }
 
 }
