@@ -417,6 +417,8 @@ public class ApplicationConstants extends Constants {
         // PR Transaction
         pr_transaction_not_found("4000", "pr_transaction.validate.not_found", "pr_transaction.validate.not_found"),
         pr_transaction_not_found_item_id("4001", "pr_transaction.validate.not_found.item_id", "pr_transaction.validate.not_found.item_id"),
+        pr_transaction_not_found_unit("4001", "pr_transaction.validate.not_found.unit", "pr_transaction.validate.not_found.unit"),
+        pr_transaction_not_found_warehouse("4001", "pr_transaction.validate.not_found.warehouse", "pr_transaction.validate.not_found.warehouse"),
         pr_transaction_not_blank_item_id("4100", "pr_transaction.validate.not_blank.item_id", "pr_transaction.validate.not_blank.item_id"),
         pr_transaction_not_blank_quantity("4101", "pr_transaction.validate.not_blank.quantity", "pr_transaction.validate.not_blank.quantity"),
         pr_transaction_not_blank_unit("4102", "pr_transaction.validate.not_blank.unit", "pr_transaction.validate.not_blank.unit"),

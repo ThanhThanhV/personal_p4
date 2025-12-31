@@ -13,9 +13,11 @@ import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
@@ -30,6 +32,8 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 public abstract class AbstractImportHandler<
@@ -47,6 +51,9 @@ public abstract class AbstractImportHandler<
 
     @Autowired
     protected UnitSharedService unitSharedService;
+
+    @Autowired
+    protected SharedWarehouseAPI sharedWarehouseAPI;
 
     @Autowired
     protected ExecuteErpMdService executeErpMdService;
@@ -295,13 +302,28 @@ public abstract class AbstractImportHandler<
                         return Map.of();
                     });
 
+            // Lay du lieu Item Warehouse
+            CompletableFuture<Map<Long, WarehouseDTO>> warehouseF =
+                    ObjectUtils.isNotEmpty(idCollector.getSiteIds())
+                            ? CompletableFuture.supplyAsync(
+                            () -> sharedWarehouseAPI.getBySiteIds(context, idCollector.getSiteIds())
+                                    .stream()
+                                    .collect(Collectors.toMap(WarehouseDTO::getId, Function.identity())),
+                            IO_POOL
+                    ).exceptionally(e -> {
+                        log.error("---> Error fetching Warehouse: ", e);
+                        return Map.of();
+                    })
+                            : CompletableFuture.completedFuture(Map.of());
+
             // Cho tat ca
-            CompletableFuture.allOf(unitInfoF, checkPeriodF, itemF).join();
+            CompletableFuture.allOf(unitInfoF, checkPeriodF, itemF, warehouseF).join();
 
             // Result
             response.setUnitInfo(unitInfoF.join());
             response.setCheckPeriodDTOMap(checkPeriodF.join());
             response.setItemDTOMap(itemF.join());
+            response.setWarehouseDTOMap(warehouseF.join());
 
             return response;
         } catch (CompletionException e) {

@@ -2,6 +2,7 @@ package com.xdp.po.handler.import_data.pr;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
@@ -13,6 +14,8 @@ import com.xdp.po.repository.custom.PrTransactionCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
+import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
@@ -144,19 +147,54 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
             if (ObjectUtils.isNotEmpty(itemDTO.getUnit())) {
                 transaction.setUnitBase(itemDTO.getUnit());
             }
+
+            // Don vi tinh
+            Set<String> units = new HashSet<>();
+            units.add(itemDTO.getUnit());
+
+            List<ItemExchangeDTO> exchanges = itemDTO.getExchanges();
+            if (ObjectUtils.isNotEmpty(exchanges)) {
+                exchanges.forEach(e -> {
+                    units.add(e.getFromUnit());
+                    units.add(e.getToUnit());
+                });
+            }
+            if (!units.contains(transaction.getUnit())) {
+                errors.addTransaction(checkId, "unit", ValidationCode.pr_transaction_not_found_unit);
+                return;
+            }
         }
 
         if (ObjectUtils.isEmpty(transaction.getUnitCost())) {
             errors.addTransaction(checkId, "unitCost", ValidationCode.pr_transaction_not_blank_unit_cost);
+            return;
+        }
+
+        if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseId());
+            if (ObjectUtils.isEmpty(warehouseDTO)) {
+                errors.addTransaction(checkId, "warehouse", ValidationCode.pr_transaction_not_found_warehouse);
+            }
         }
     }
 
     @Override
     protected void buildExtraHeader(RequestContext context, PrHeaderDTO header, RefTransactionResponse<PrTransactionDTO> response) {
         header.setRequestStatus(ApplicationConstants.BusinessStatus.OPEN.getValue());
+
+        // Don vi tinh
+        UnitInfo unitInfo = response.getUnitInfo();
         if (ObjectUtils.isEmpty(header.getCurrency())) {
-            // Gan tien te
-            header.setCurrency(ObjectUtils.isNotEmpty(response.getUnitInfo()) ? response.getUnitInfo().getCode() : "VND");
+            header.setCurrency(
+                    ObjectUtils.isNotEmpty(unitInfo) && ObjectUtils.isNotEmpty(unitInfo.getCode())
+                            ? unitInfo.getCode()
+                            : "VND"
+            );
+            header.setExchangeRate(1.0);
+        }
+        if (ObjectUtils.isNotEmpty(unitInfo)
+                && Objects.equals(unitInfo.getCode(), header.getCurrency())
+                && Boolean.TRUE.equals(unitInfo.isBase())) {
             header.setExchangeRate(1.0);
         }
     }
