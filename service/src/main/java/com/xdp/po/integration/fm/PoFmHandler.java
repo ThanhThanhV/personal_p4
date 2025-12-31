@@ -17,6 +17,7 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -79,16 +80,22 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
             Map<String, Object> conversionField = defaultConversionFields(header, item, org);
 
-            return BudgetTransactionDTO.builder()
+            BudgetTransactionDTO dto = BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
-                    .refTransactionType(getSource() + ApplicationConstants.BusinessType.PR.getValue())
-                    .refDocumentCode(transaction.getRefHeaderCode())
-                    .refTransactionKey(transaction.getRefCode())
+                    .transactionType(getSource() + ApplicationConstants.BusinessType.PO.getValue())
                     .amountBeforeTax(transaction.getTotalAmount())
                     .amountAfterTax(transaction.getTotalAmountAfterTax())
                     .unit(header.getCurrency())
                     .conversionField(conversionField)
                     .build();
+
+            if (ObjectUtils.isNotEmpty(transaction.getRefHeaderCode())) {
+                dto.setRefTransactionType(getSource() + ApplicationConstants.BusinessType.PR.getValue());
+                dto.setRefDocumentCode(transaction.getRefHeaderCode());
+                dto.setRefTransactionKey(transaction.getRefCode());
+            }
+
+            return dto;
         }).collect(Collectors.toList());
     }
 
