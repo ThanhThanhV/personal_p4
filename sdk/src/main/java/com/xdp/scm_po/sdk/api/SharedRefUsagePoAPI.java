@@ -13,7 +13,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.util.List;
 
 @Service
-public class SharedRefUsageOtherAPI extends XDPAbstractApiClient {
+public class SharedRefUsagePoAPI extends XDPAbstractApiClient {
 
     @Value("${nspace.service.scm-po.URL:nothing}")
     private String scmPoServiceURL;
@@ -21,7 +21,7 @@ public class SharedRefUsageOtherAPI extends XDPAbstractApiClient {
     @Value("${nspace.service.scm-po.key:nothing}")
     private String scmPoServiceKey;
 
-    public SharedRefUsageOtherAPI(RestTemplateBuilder builder) {
+    public SharedRefUsagePoAPI(RestTemplateBuilder builder) {
         super(builder);
     }
 

@@ -654,11 +654,7 @@ public class GrHeaderService
         Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
 
         // Info Exchange
-        List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(
-                context.getCompanyId(),
-                context.getRequester(),
-                exchangeRequests
-        );
+        List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeRequests);
 
         Map<String, List<InfoExchangeDTO>> infoExchangeDTOByMap =
                 ObjectUtils.isNotEmpty(infoExchanges)
