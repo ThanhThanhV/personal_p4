@@ -120,14 +120,14 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 FROM RefUsage ru
                 WHERE ru.sourceType = 'GR' AND ru.targetType = 'AP'
                 GROUP BY ru.sourceTransId
-            ) r ON r.sid = refGrt.id
+            ) r ON r.sid = grt.id
             WHERE refGrt.companyId = :cid
               AND grh.refCode IS NOT NULL
               AND ('#' = :supplier OR poh.supplier = :supplier)
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (
                   :remainingStock = FALSE OR
-                  (refGrt.quantity - COALESCE(r.usedQuantity, 0)) > 0
+                  (grt.quantity - COALESCE(r.usedQuantity, 0)) > 0
               )
             """)
     Stream<GrTransactionDTO> getRefGrList(
