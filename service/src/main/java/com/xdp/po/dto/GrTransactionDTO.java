@@ -85,6 +85,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // So luong
     Double quantity;
 
+    // So luong da dung
+    Double invoiceUsedQuantity;
+
     // Don gia
     BigDecimal unitCost;
 
@@ -284,7 +287,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             Long refId, String refCode, String refHeaderCode, Long itemId,
                             String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String poUnit, String poTaxType, Long poOrgId, String location,
-                            Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         // Pr Info
@@ -314,6 +317,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.unit = unit;
         this.location = location;
         this.quantity = quantity;
+        this.invoiceUsedQuantity = invoiceUsedQuantity;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;

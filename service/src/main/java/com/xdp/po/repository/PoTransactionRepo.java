@@ -250,7 +250,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             SELECT DISTINCT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
                 pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
-                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.unit, pot.quantity, COALESCE(r.usedQuantity, 0), pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
@@ -260,18 +260,19 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             LEFT JOIN PrTransaction prt ON prt.id = pot.refId
             INNER JOIN PrHeader prh ON prh.id = prt.headerId
             LEFT JOIN (
-                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                SELECT ru.sourceTransId AS sid,
+                       SUM(ru.quantity) AS usedQuantity
                 FROM RefUsage ru
-                WHERE ru.sourceType = 'PO'
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'AP'
                 GROUP BY ru.sourceTransId
-            ) poUsageSum ON poUsageSum.sid = pot.id
+            ) r ON r.sid = pot.id
             WHERE pot.companyId = :cid
               AND ('#' = :supplier OR poh.supplier = :supplier)
               AND ('#' IN :prHeaderCodes OR prh.code IN :prHeaderCodes)
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (poh.orderDate >= COALESCE(:fromOrderDate, poh.orderDate))
               AND (poh.orderDate <= COALESCE(:toOrderDate, poh.orderDate))
-              AND (:remainingStock = false OR (pot.quantity - COALESCE(poUsageSum.totalQty, 0) > 0))
+              AND (:remainingStock = false OR (pot.quantity - COALESCE(r.usedQuantity, 0) > 0))
               AND (-1 = :status OR poh.status = :status)
             """)
     Stream<PoTransactionDTO> getListBy(

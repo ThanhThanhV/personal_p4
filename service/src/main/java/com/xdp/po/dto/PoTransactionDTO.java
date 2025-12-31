@@ -80,8 +80,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // So luong
     Double quantity;
 
-    // So luong con lai = quantity - quantityReceived
-    Double quantityRemain;
+    // So luong da dung cua Hoa don
+    Double invoiceUsedQuantity;
 
     // Don gia
     BigDecimal unitCost;
@@ -257,6 +257,42 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.orgCode = orgCode;
         this.unit = unit;
         this.quantity = quantity;
+        this.unitCost = unitCost;
+        this.taxType = taxType;
+        this.taxRate = taxRate;
+        this.taxAmount = taxAmount;
+        this.totalAmountAfterTax = totalAmountAfterTax;
+        this.totalAmount = totalAmount;
+        this.description = description;
+
+        // Info Audit
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    // Invoice Used Quantity
+    public PoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId, String orgCode,
+                            String unit, Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost, String taxType, double taxRate,
+                            BigDecimal taxAmount, BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
+                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.code = code;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
+        this.refId = refId;
+        this.refCode = refCode;
+        this.refHeaderCode = refHeaderCode;
+        this.itemId = itemId;
+        this.itemCode = itemCode;
+        this.itemName = itemName;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.orgId = orgId;
+        this.orgCode = orgCode;
+        this.unit = unit;
+        this.quantity = quantity;
+        this.invoiceUsedQuantity = invoiceUsedQuantity;
         this.unitCost = unitCost;
         this.taxType = taxType;
         this.taxRate = taxRate;
