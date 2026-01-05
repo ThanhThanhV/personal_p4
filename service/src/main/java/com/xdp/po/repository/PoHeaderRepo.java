@@ -128,7 +128,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                                         AND wa.workflowProcessInstanceId = poh.processInstanceId
                                         AND wt.responsibleId = :uid)
                        )
-            
+                        
               )
             ORDER BY poh.createDate DESC
             """)
@@ -180,10 +180,20 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
               AND (poh.status = 1)
+              AND (EXISTS (
+                    SELECT 1
+                    FROM Involve i
+                    WHERE i.companyId = :cid
+                        AND i.entity = 'PurGroup'
+                        AND i.entityId = poh.purGroupId
+                        AND i.involveId = :uid
+                    )
+              )
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
             @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("orderStatus") String orderStatus,
@@ -205,10 +215,20 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (poh.status = 1)
+              AND (EXISTS (
+                    SELECT 1
+                    FROM Involve i
+                    WHERE i.companyId = :cid
+                        AND i.entity = 'PurGroup'
+                        AND i.entityId = poh.purGroupId
+                        AND i.involveId = :uid
+                    )
+              )
             ORDER BY poh.createDate DESC
             """)
     Stream<ViewHeaderItemDTO> getViewHeaderItemDTOs(
             @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("orderStatus") String orderStatus
@@ -259,7 +279,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                                         AND wa.workflowProcessInstanceId = poh.processInstanceId
                                         AND wt.responsibleId = :uid)
                        )
-            
+                        
               )
             ORDER BY poh.createDate DESC
             """)
@@ -384,7 +404,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     SUM(
                         CASE WHEN poh.createBy = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
-            
+                        
                 FROM PoHeader poh
                 WHERE poh.companyId = :cid
             """)

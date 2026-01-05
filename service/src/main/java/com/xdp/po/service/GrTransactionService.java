@@ -782,13 +782,13 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     }
 
     @Override
-    protected List<GrTransactionDTO> listByHeaderIds(Long companyId, Long siteId, Set<Long> headerIds) {
-        return grTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds).toList();
+    protected List<GrTransactionDTO> listByHeaderIds(RequestContext context, Long siteId, Set<Long> headerIds) {
+        return grTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds).toList();
     }
 
     @Override
-    protected List<GrTransactionDTO> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds) {
-        return grTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds).toList();
+    protected List<GrTransactionDTO> listByTransactionIds(RequestContext context, Long siteId, Set<Long> transactionIds) {
+        return grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds).toList();
     }
 
     @Override

@@ -760,21 +760,21 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     }
 
     @Override
-    protected List<PoTransactionDTO> listByHeaderIds(Long companyId, Long siteId, Set<Long> headerIds) {
+    protected List<PoTransactionDTO> listByHeaderIds(RequestContext context, Long siteId, Set<Long> headerIds) {
         if (ObjectUtils.isEmpty(headerIds)) {
             return Collections.emptyList();
         }
-        return poTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds, true)
+        return poTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), context.getRequester(), siteId, headerIds, true)
                 .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
 
     @Override
-    protected List<PoTransactionDTO> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds) {
+    protected List<PoTransactionDTO> listByTransactionIds(RequestContext context, Long siteId, Set<Long> transactionIds) {
         if (ObjectUtils.isEmpty(transactionIds)) {
             return Collections.emptyList();
         }
-        return poTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds, true)
+        return poTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), context.getRequester(), siteId, transactionIds, true)
                 .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
