@@ -106,10 +106,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                               (
                                SELECT poh.code
                                FROM PoHeader poh
-                               JOIN Involve i ON i.companyId = :cid
-                                   AND i.entity = 'PurGroup'
-                                   AND i.entityId = poh.purGroupId
-                                   AND i.involveId = :uid
                                WHERE poh.companyId = :cid
                                    AND (poh.purGroupId in (SELECT i.entityId
                                                             FROM Involve i
@@ -220,10 +216,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                               (
                                SELECT poh.code
                                FROM PoHeader poh
-                               JOIN Involve i ON i.companyId = :cid
-                                   AND i.entity = 'PurGroup'
-                                   AND i.entityId = poh.purGroupId
-                                   AND i.involveId = :uid
                                WHERE poh.companyId = :cid
                                    AND (poh.purGroupId in (SELECT i.entityId
                                                             FROM Involve i
@@ -355,10 +347,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                               (
                                SELECT poh.code
                                FROM PoHeader poh
-                               JOIN Involve i ON i.companyId = :cid
-                                   AND i.entity = 'PurGroup'
-                                   AND i.entityId = poh.purGroupId
-                                   AND i.involveId = :uid
                                WHERE poh.companyId = :cid
                                    AND (poh.purGroupId in (SELECT i.entityId
                                                             FROM Involve i
