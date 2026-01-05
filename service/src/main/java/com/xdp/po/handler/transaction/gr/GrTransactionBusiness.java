@@ -105,6 +105,14 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
                     showError, infoMessages, checkId, "item",
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_item_id
             );
+            return;
+        }
+        if (ObjectUtils.isEmpty(record.getOrgId())) {
+            handleInfoMessages(
+                    showError, infoMessages, record.getCheckId(), "org",
+                    ApplicationConstants.ValidationCode.po_transaction_not_blank_org_id
+            );
+            return;
         }
         /*if (ObjectUtils.isEmpty(record.getSiteId())) {
             handleInfoMessages(
@@ -123,6 +131,7 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
                     showError, infoMessages, checkId, "unit",
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_unit
             );
+            return;
         }
         if (ObjectUtils.isEmpty(record.getUnitCost())) {
             handleInfoMessages(
