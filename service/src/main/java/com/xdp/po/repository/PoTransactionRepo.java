@@ -419,7 +419,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.used_qty_at_time AS usedQtyAtTime,
-                        pot.remainQtyAtTime AS remainQtyAtTime,
+                        pot.remain_qty_at_time AS remainQtyAtTime,
                         
                         pot.unit_cost AS unitCost,
                         
