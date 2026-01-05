@@ -7,6 +7,7 @@ import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.payload.response.CarryoverOrCloseResponse;
 import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.service.PoHeaderService;
@@ -77,7 +78,15 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
     ) {
         return transactions.stream().map(transaction -> {
             ItemDTO item = itemMap.getOrDefault(transaction.getItemId(), new ItemDTO());
+            if (ObjectUtils.isEmpty(item)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_found_item_id);
+            }
+
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
+            if (ObjectUtils.isEmpty(org)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_found_org);
+            }
+
             Map<String, Object> conversionField = defaultConversionFields(header, item, org);
 
             BudgetTransactionDTO dto = BudgetTransactionDTO.builder()
