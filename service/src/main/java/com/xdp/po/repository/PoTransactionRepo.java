@@ -263,7 +263,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 SELECT ru.sourceTransId AS sid,
                        SUM(ru.quantity) AS usedQuantity
                 FROM RefUsage ru
-                WHERE ru.sourceType = 'PO' AND ru.targetType = 'AP'
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'INVOICE_AP'
                 GROUP BY ru.sourceTransId
             ) r ON r.sid = pot.id
             WHERE pot.companyId = :cid

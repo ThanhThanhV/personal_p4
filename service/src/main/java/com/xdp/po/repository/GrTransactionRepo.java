@@ -65,7 +65,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 SELECT ru.sourceTransId AS sid,
                        SUM(ru.quantity) AS usedQuantity
                 FROM RefUsage ru
-                WHERE ru.sourceType = 'GR' AND ru.targetType = 'AP'
+                WHERE ru.sourceType = 'GR' AND ru.targetType = 'INVOICE_AP'
                 GROUP BY ru.sourceTransId
             ) r ON r.sid = grt.id
             WHERE grt.companyId = :cid
@@ -118,7 +118,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 SELECT ru.sourceTransId AS sid,
                        SUM(ru.quantity) AS usedQuantity
                 FROM RefUsage ru
-                WHERE ru.sourceType = 'GR' AND ru.targetType = 'AP'
+                WHERE ru.sourceType = 'GR' AND ru.targetType = 'INVOICE_AP'
                 GROUP BY ru.sourceTransId
             ) r ON r.sid = grt.id
             WHERE refGrt.companyId = :cid
