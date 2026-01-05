@@ -83,6 +83,12 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // So luong da dung cua Hoa don
     Double invoiceUsedQuantity;
 
+    // So luong da dung tai thoi diem
+    Double usedQtyAtTime;
+
+    // So luong con lai tai thoi diem
+    Double remainQtyAtTime;
+
     // Don gia
     BigDecimal unitCost;
 
@@ -176,6 +182,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .orgCode(z.getOrgCode())
                 .unit(z.getUnit())
                 .quantity(z.getQuantity())
+                .usedQtyAtTime(z.getUsedQtyAtTime())
+                .remainQtyAtTime(z.getRemainQtyAtTime())
                 .unitCost(z.getUnitCost())
                 .taxType(z.getTaxType())
                 .taxRate(z.getTaxRate())
@@ -330,6 +338,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .orgCode(dto.getOrgCode())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
+                .usedQtyAtTime(dto.getUsedQtyAtTime())
+                .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())
@@ -365,6 +375,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setOrgCode(dto.getOrgCode());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
+        this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
+        this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
         this.setTaxType(dto.getTaxType());
         this.setTaxRate(dto.getTaxRate());

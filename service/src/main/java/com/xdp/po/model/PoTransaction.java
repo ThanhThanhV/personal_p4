@@ -94,6 +94,12 @@ public class PoTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Double quantity;
 
+    // So luong da dung tai thoi diem
+    Double usedQtyAtTime;
+
+    // So luong con lai tai thoi diem
+    Double remainQtyAtTime;
+
     // Don gia
     BigDecimal unitCost;
 

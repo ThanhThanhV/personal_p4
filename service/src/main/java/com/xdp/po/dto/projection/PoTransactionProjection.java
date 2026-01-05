@@ -10,4 +10,7 @@ public interface PoTransactionProjection extends BaseTransactionInfo, RefInfo, R
     BigDecimal getTaxAmount();
     BigDecimal getTotalAmountAfterTax();
 
+    Double getUsedQtyAtTime();
+    Double getRemainQtyAtTime();
+
 }
