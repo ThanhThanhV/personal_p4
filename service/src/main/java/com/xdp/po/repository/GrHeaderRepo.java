@@ -99,29 +99,28 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
                AND (
-                 (grh.createBy = :uid
-                 OR EXISTS (
-                     SELECT 1
-                     FROM PoHeader poh
-                     JOIN Involve i ON i.companyId = :cid
-                         AND i.entity = 'PurGroup'
-                         AND i.entityId = poh.purGroupId
-                         AND i.involveId = :uid
-                     WHERE poh.companyId = :cid
-                         AND poh.code = grh.refCode
-                         AND grh.refType = 'PO'
-                 ))
-               OR ((grh.createBy = :uid)
-                OR (EXISTS (
-                        SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = grh.processInstanceId
-                            AND wt.responsibleId = :uid
-                        ))
-                )
-              )
+                        (EXISTS (
+                               SELECT 1
+                               FROM PoHeader poh
+                               JOIN Involve i ON i.companyId = :cid
+                                   AND i.entity = 'PurGroup'
+                                   AND i.entityId = poh.purGroupId
+                                   AND i.involveId = :uid
+                               WHERE poh.companyId = :cid
+                                   AND poh.code = grh.refCode
+                                   AND grh.refType = 'PO')
+                         )
+                         OR (grh.createBy = :uid)
+                         OR (EXISTS (
+                                  SELECT 1
+                                  FROM WorkflowActivity wa
+                                  JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                                  WHERE wa.companyId = :cid
+                                      AND wa.workflowProcessInstanceId = grh.processInstanceId
+                                      AND wt.responsibleId = :uid)
+                             )
+            
+                     )
             ORDER BY grh.createDate DESC
             """)
     Page<GrHeaderDTO> searchAll(
