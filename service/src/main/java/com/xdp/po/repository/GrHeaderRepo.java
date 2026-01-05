@@ -111,8 +111,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                    AND i.entityId = poh.purGroupId
                                    AND i.involveId = :uid
                                WHERE poh.companyId = :cid
-                                   AND poh.code = grh.refCode
-                                   AND grh.refType = 'PO'))
+                                   AND poh.code = grh.refCode))
                          )
                          OR (grh.createBy = :uid)
                          OR (EXISTS (
@@ -221,8 +220,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                    AND i.entityId = poh.purGroupId
                                    AND i.involveId = :uid
                                WHERE poh.companyId = :cid
-                                   AND poh.code = grh.refCode
-                                   AND grh.refType = 'PO'))
+                                   AND poh.code = grh.refCode))
                          )
                          OR (grh.createBy = :uid)
                          OR (EXISTS (
@@ -351,8 +349,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                     AND i.entityId = poh.purGroupId
                                     AND i.involveId = :uid
                                    WHERE poh.companyId = :cid
-                                     AND poh.code = grh.refCode
-                                     AND grh.refType = 'PO')
+                                     AND poh.code = grh.refCode)
                                )
                         )
                        OR (grh.createBy = :uid)
