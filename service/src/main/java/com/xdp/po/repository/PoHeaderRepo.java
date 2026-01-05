@@ -289,7 +289,24 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
                 SELECT
-                    COUNT(poh.id) AS countAll,
+                    COUNT( ( EXISTS (
+                            SELECT 1
+                            FROM Involve i
+                            WHERE i.companyId = :cid
+                            AND i.entity = 'PurGroup'
+                            AND i.entityId = poh.purGroupId
+                            AND i.involveId = :uid)
+                       )
+                       OR (poh.requester = :uid)
+                       OR (poh.createBy = :uid)
+                       OR (EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowActivity wa
+                                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                                    WHERE wa.companyId = :cid
+                                        AND wa.workflowProcessInstanceId = poh.processInstanceId
+                                        AND wt.responsibleId = :uid)
+                       )) AS countAll,
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1

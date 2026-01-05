@@ -278,9 +278,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
               AND (
-                :statusWork = -1
-                OR (:statusWork = 0 AND prh.createBy = :uid)
-                OR (
+                 (:statusWork = 0 AND prh.createBy = :uid)
+                 OR (
                     :statusWork IN (1, 2)
                     AND EXISTS (
                         SELECT 1
@@ -298,7 +297,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               )
             ORDER BY prh.createDate DESC
             """)
-    Page<PrHeaderDTO> search(
+    Page<PrHeaderDTO> searchWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -311,6 +310,62 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork,
+            Pageable pageable
+    );
+
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
+                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
+                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
+                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
+                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
+                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
+                prh.updateBy, prh.version, prh.status
+            )
+            FROM PrHeader prh
+            WHERE prh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ('#' IN :types OR prh.type IN :types)
+              AND (:code = '#' OR prh.code LIKE %:code%)
+              AND (:name = '#' OR prh.name LIKE %:name%)
+              AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
+              AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+              AND ('#' = :requestStatus OR prh.requestStatus = :requestStatus)
+              AND ('#' IN :creators OR prh.createBy IN :creators)
+              AND (-1 IN :statuses OR prh.status IN :statuses)
+              AND (
+                 (prh.createBy = :uid)
+                 OR (EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = prh.processInstanceId
+                            AND wt.responsibleId = :uid
+                    )
+                )
+              )
+            ORDER BY prh.createDate DESC
+            """)
+    Page<PrHeaderDTO> searchAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("fromRequestDate") Date fromRequestDate,
+            @Param("toRequestDate") Date toRequestDate,
+            @Param("requestStatus") String requestStatus,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
             Pageable pageable
     );
 
@@ -406,7 +461,16 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
                 SELECT
-                    COUNT(prh.id) AS countAll,
+                    COUNT(  (prh.createBy = :uid)
+                        OR (EXISTS (
+                             SELECT 1
+                             FROM WorkflowActivity wa
+                             JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                             WHERE wa.companyId = :cid
+                              AND wa.workflowProcessInstanceId = prh.processInstanceId
+                                AND wt.responsibleId = :uid
+                        )
+                        )) AS countAll,
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1

@@ -204,7 +204,23 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional(readOnly = true)
     public Page<PrHeaderDTO> search(RequestContext context, PrHeaderSearch search, Pageable pageable) {
-        return prHeaderRepo.search(
+        if (search.getStatusWork() == -1) {
+            return prHeaderRepo.searchAll(
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    search.getKeyword(),
+                    search.getTypes(),
+                    search.getCode(),
+                    search.getName(),
+                    search.getFromRequestDate(),
+                    search.getToRequestDate(),
+                    search.getRequestStatus(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    pageable
+            );
+        }
+        return prHeaderRepo.searchWithTask(
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),
