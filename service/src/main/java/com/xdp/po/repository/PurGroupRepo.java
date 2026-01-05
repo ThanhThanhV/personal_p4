@@ -1,8 +1,8 @@
 package com.xdp.po.repository;
 
+import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.response.BasePurGroup;
 import com.xdp.po.model.PurGroup;
-import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -67,6 +67,23 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
             @Param("type") String type,
             @Param("status") Integer status,
             Pageable pageable
+    );
+
+    @Query(
+            value = """
+                    SELECT pg.*
+                    FROM {h-schema}pur_group pg
+                    JOIN {h-schema}involve i ON i.entity_id = pg.id 
+                        AND i.entity = 'PurGroup'
+                    WHERE pg.company_id = :cid
+                        AND i.company_id = :cid
+                        AND i.involve_id = :uid
+                    ORDER BY pg.create_date DESC
+                    """,
+            nativeQuery = true)
+    Stream<PurGroup> getListByUser(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
     );
 
     @Query("SELECT c FROM PurGroup c WHERE c.companyId = :companyId AND c.parentId = :parentId AND c.status = :status")

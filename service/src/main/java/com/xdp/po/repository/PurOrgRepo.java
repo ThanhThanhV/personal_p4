@@ -1,8 +1,8 @@
 package com.xdp.po.repository;
 
+import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.response.BasePurOrg;
 import com.xdp.po.model.PurOrg;
-import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -51,6 +51,29 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
             @Param("type") String type,
             @Param("status") Integer status,
             Pageable pageable
+    );
+
+    @Query(
+            value = """
+                    SELECT DISTINCT po.*
+                    FROM scm_po_service.pur_org po
+                    JOIN scm_po_service.pur_group pg ON pg.id = :purGroupId
+                    JOIN scm_po_service.involve i ON i.entity = 'PurGroup'
+                        AND i.entity_id = pg.id
+                        AND ('#' = :uid OR i.involve_id = :uid)
+                    WHERE po.company_id = :cid
+                      AND i.company_id = :cid
+                      AND EXISTS (
+                            SELECT 1
+                            FROM unnest(pg.orgs) o
+                            WHERE o = po.id
+                          );
+                        """,
+            nativeQuery = true)
+    Stream<PurOrg> getListByPurGroupId(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("purGroupId") Long purGroupId
     );
 
     @Query("SELECT c FROM PurOrg c WHERE c.companyId = :companyId AND c.parentId = :parentId AND c.status = :status")

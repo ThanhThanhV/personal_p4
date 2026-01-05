@@ -239,12 +239,14 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional(readOnly = true)
     public Page<PrHeader> searchForRef(
-            RequestContext context, String keyword, Long siteId,
+            RequestContext context, String keyword,
+            Long siteId, Long purOrgId,
             boolean remainingStock, Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         return prHeaderRepo.searchForRef(
                 context.getCompanyId(),
+                purOrgId,
                 keyword,
                 siteId,
                 remainingStock,
