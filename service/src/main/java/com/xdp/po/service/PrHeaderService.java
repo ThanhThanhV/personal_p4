@@ -615,12 +615,21 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     }
 
     @Transactional(readOnly = true)
+    public void testNotify(RequestContext context, Long id) {
+        PrHeader entity = prHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
+        // Send
+        notifyForPrWithCreateBy(context, entity);
+    }
+
+    @Transactional(readOnly = true)
     public void notifyForPrWithCreateBy(RequestContext context, PrHeader entity) {
         Map<String, Object> data = BeanMapUtils.toSnakeCaseMap(entity);
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
-                "pr_header", "WF_TASK", "closeEmail",
+                ApplicationConstants.Entity.pr_header.getValue(), "WF_TASK", "closeEmail",
                 data, Set.of(entity.getCreateBy())
         );
 
