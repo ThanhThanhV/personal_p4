@@ -369,28 +369,38 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             Pageable pageable
     );
 
-    @Query("""
-            SELECT DISTINCT prh
-            FROM PrHeader prh
-            JOIN PrTransaction prt ON prt.headerId = prh.id
+    @Query(value = """
+            SELECT DISTINCT prh.*
+            FROM scm_po_service.pr_header prh
+            JOIN scm_po_service.pr_transaction prt
+                   ON prt.header_id = prh.id
             LEFT JOIN (
-                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
-                FROM RefUsage ru
-                WHERE ru.sourceType = 'PR'
-                GROUP BY ru.sourceTransId
+                SELECT ru.source_trans_id AS sid, SUM(ru.quantity) AS total_qty
+                FROM scm_po_service.ref_usage ru
+                WHERE ru.source_type = 'PR'
+                GROUP BY ru.source_trans_id
             ) prUsageSum ON prUsageSum.sid = prt.id
-            WHERE prh.companyId = :companyId
+            JOIN scm_po_service.pur_org po ON po.id = :purOrgId
+            WHERE prh.company_id = :cid
+              AND prh.status = 1
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
-              AND (-1 = :siteId OR prt.siteId = :siteId)
-              AND prh.status = 1
-            """)
+              AND (:remainingStock = false 
+                   OR (prt.quantity - COALESCE(prUsageSum.total_qty, 0) > 0))
+              AND (-1 = :siteId OR prt.site_id = :siteId)
+              AND EXISTS (
+                    SELECT 1
+                    FROM unnest(po.orgs) o
+                    WHERE o = prh.org_id
+                  )
+            """,
+            nativeQuery = true)
     Page<PrHeader> searchForRef(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
+            @Param("purOrgId") Long purOrgId,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
