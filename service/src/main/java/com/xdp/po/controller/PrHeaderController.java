@@ -306,4 +306,19 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
         }
     }
 
+    @GetMapping("/test-notify/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    ResponseEntity<?> testNotify(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            prHeaderService.testNotify(RequestContext.of(cid, uid), id);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

@@ -44,7 +44,7 @@ public abstract class AbstractNoticeHandler
 
         List<EventRequest<Map<String, Object>>> events = createNoticeEvents(context, request, config, users);
 
-        if (!events.isEmpty()) {
+        if (ObjectUtils.isNotEmpty(events)) {
             publishNotice(context, getNoticeTopic(), events);
         }
     }
