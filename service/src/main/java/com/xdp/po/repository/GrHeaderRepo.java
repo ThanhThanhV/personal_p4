@@ -285,20 +285,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
-                AND (
-                 grh.createBy = :uid
-                 OR EXISTS (
-                     SELECT 1
-                     FROM PoHeader poh
-                     JOIN Involve i ON i.companyId = :cid
-                         AND i.entity = 'PurGroup'
-                         AND i.entityId = poh.purGroupId
-                         AND i.involveId = :uid
-                     WHERE poh.companyId = :cid
-                         AND poh.code = grh.refCode
-                         AND grh.refType = 'PO'
-                 )
-               )
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
