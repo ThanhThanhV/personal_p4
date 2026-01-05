@@ -197,8 +197,9 @@ public class PoHeaderService
         siteId = Optional.ofNullable(siteId).orElse(-1L);
 
         // Xu ly de lay thong tin du lieu Item
-        List<ViewHeaderItemDTO> headerItems =
-                poHeaderRepo.getViewHeaderItemDTOs(context.getCompanyId(), keyword, siteId, orderStatus).toList();
+        List<ViewHeaderItemDTO> headerItems = poHeaderRepo
+                .getViewHeaderItemDTOs(context.getCompanyId(), context.getRequester(), keyword, siteId, orderStatus)
+                .toList();
 
         // Lay du lieu la Hang hoa vat tu
         Set<Long> itemIds = headerItems.stream()
@@ -224,6 +225,7 @@ public class PoHeaderService
 
         return poHeaderRepo.searchForRef(
                 context.getCompanyId(),
+                context.getRequester(),
                 keyword,
                 siteId,
                 orderStatus,

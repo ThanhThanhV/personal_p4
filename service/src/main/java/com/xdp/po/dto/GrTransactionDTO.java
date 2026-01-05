@@ -88,6 +88,12 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // So luong da dung
     Double invoiceUsedQuantity;
 
+    // So luong da dung tai thoi diem
+    Double usedQtyAtTime;
+
+    // So luong con lai tai thoi diem
+    Double remainQtyAtTime;
+
     // Don gia
     BigDecimal unitCost;
 
@@ -170,6 +176,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .unit(z.getUnit())
                 .location(z.getLocation())
                 .quantity(z.getQuantity())
+                .usedQtyAtTime(z.getUsedQtyAtTime())
+                .remainQtyAtTime(z.getRemainQtyAtTime())
                 .unitCost(z.getUnitCost())
                 .totalAmount(z.getTotalAmount())
                 .description(z.getDescription())
@@ -346,6 +354,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .unit(dto.getUnit())
                 .location(dto.getLocation())
                 .quantity(dto.getQuantity())
+                .usedQtyAtTime(dto.getUsedQtyAtTime())
+                .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
                 .description(dto.getDescription())
@@ -370,6 +380,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setUnit(dto.getUnit());
         this.setLocation(dto.getLocation());
         this.setQuantity(dto.getQuantity());
+        this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
+        this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
         this.setTotalAmount(dto.getTotalAmount());
         this.setDescription(dto.getDescription());
