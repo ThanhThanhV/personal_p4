@@ -108,14 +108,6 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             }
         }
 
-        if (ObjectUtils.isEmpty(record.getUnitCost())) {
-            handleInfoMessages(
-                    showError, infoMessages, record.getCheckId(), "unitCost",
-                    ApplicationConstants.ValidationCode.po_transaction_not_blank_unit_cost
-            );
-            return;
-        }
-
         PoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
         if (ObjectUtils.isEmpty(transaction)) {
             record.setCode("PO_TRANS_" + record.getId());
@@ -124,10 +116,32 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             transaction.update(context, record);
         }
 
+        validateConfirm(showError, infoMessages, record.getCheckId(), record);
+
         // Process chi de thuc hien cap nhap vao DB du lieu thay doi, tao moi
         refResponse.getProcessTransactionDTOMap().put(transaction.getId(), transaction);
         // Giao dich nay thi gan lai de mang di tinh tong du lieu
         refResponse.getTransactionDTOMap().put(transaction.getId(), transaction);
+    }
+
+    private void validateConfirm(
+            boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
+            Long checkId, PoTransactionDTO record
+    ) {
+        if (ObjectUtils.isEmpty(record.getUnitCost())) {
+            handleInfoMessages(
+                    showError, infoMessages, checkId, "unitCost",
+                    ApplicationConstants.ValidationCode.po_transaction_not_blank_unit_cost
+            );
+            return;
+        }
+
+        if (ObjectUtils.isEmpty(record.getOrgId())) {
+            handleInfoMessages(
+                    showError, infoMessages, checkId, "org",
+                    ApplicationConstants.ValidationCode.po_transaction_not_blank_org_id
+            );
+        }
     }
 
 }
