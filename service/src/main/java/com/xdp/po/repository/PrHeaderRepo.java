@@ -461,16 +461,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("""
                 SELECT
-                    COUNT(  (prh.createBy = :uid)
-                        OR (EXISTS (
-                             SELECT 1
-                             FROM WorkflowActivity wa
-                             JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                             WHERE wa.companyId = :cid
-                              AND wa.workflowProcessInstanceId = prh.processInstanceId
-                                AND wt.responsibleId = :uid
-                        )
-                        )) AS countAll,
+                    COUNT(prh.id) AS countAll,
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
@@ -499,6 +490,16 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
                 FROM PrHeader prh
                 WHERE prh.companyId = :cid
+                AND (prh.createBy = :uid)
+                        OR (EXISTS (
+                             SELECT 1
+                             FROM WorkflowActivity wa
+                             JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                             WHERE wa.companyId = :cid
+                              AND wa.workflowProcessInstanceId = prh.processInstanceId
+                                AND wt.responsibleId = :uid
+                        )
+                )
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
