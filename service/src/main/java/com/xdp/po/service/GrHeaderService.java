@@ -155,7 +155,22 @@ public class GrHeaderService
 
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> search(RequestContext context, GrHeaderSearch search, Pageable pageable) {
-        return grHeaderRepo.search(
+        if (search.getStatusWork() == -1) {
+            return grHeaderRepo.searchAll(
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    search.getKeyword(),
+                    search.getTransCodes(),
+                    search.getFromDate(),
+                    search.getToDate(),
+                    search.getFromDocumentDate(),
+                    search.getToDocumentDate(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    pageable
+            );
+        }
+        return grHeaderRepo.searchWithTask(
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),

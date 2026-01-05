@@ -145,7 +145,23 @@ public class PoHeaderService
 
     @Transactional(readOnly = true)
     public Page<PoHeaderDTO> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
-        return poHeaderRepo.search(
+        if (search.getStatusWork() == -1) {
+            return poHeaderRepo.searchAll(
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    search.getKeyword(),
+                    search.getTypes(),
+                    search.getTransCodes(),
+                    search.getSuppliers(),
+                    search.getCode(),
+                    search.getName(),
+                    search.getOrderStatus(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    pageable
+            );
+        }
+        return poHeaderRepo.searchWithTask(
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),
