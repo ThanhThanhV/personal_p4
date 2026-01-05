@@ -106,13 +106,24 @@ public class GrHeaderService
         if (ObjectUtils.isNotEmpty(headerIds)) {
             headers = grHeaderRepo.getByIds(cid, headerIds, -1).toList();
         } else {
-            headers = grHeaderRepo.list(
-                    cid, uid,
-                    search.getKeyword(), search.getTransCodes(),
-                    search.getFromDate(), search.getToDate(),
-                    search.getFromDocumentDate(), search.getToDocumentDate(),
-                    search.getCreators(), search.getStatuses(), search.getStatusWork()
-            ).toList();
+            if (search.getStatusWork() == -1) {
+                headers = grHeaderRepo.listAll(
+                        cid, uid,
+                        search.getKeyword(), search.getTransCodes(),
+                        search.getFromDate(), search.getToDate(),
+                        search.getFromDocumentDate(), search.getToDocumentDate(),
+                        search.getCreators(), search.getStatuses()
+                ).toList();
+            } else {
+                headers = grHeaderRepo.listWithTask(
+                        cid, uid,
+                        search.getKeyword(), search.getTransCodes(),
+                        search.getFromDate(), search.getToDate(),
+                        search.getFromDocumentDate(), search.getToDocumentDate(),
+                        search.getCreators(), search.getStatuses(), search.getStatusWork()
+                ).toList();
+            }
+
 
             headerIds = headers.stream()
                     .map(GrHeaderDTO::getId)

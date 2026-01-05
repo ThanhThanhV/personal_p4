@@ -95,14 +95,24 @@ public class PoHeaderService
         if (ObjectUtils.isNotEmpty(headerIds)) {
             headers = poHeaderRepo.getByIds(cid, headerIds, -1).toList();
         } else {
-            headers = poHeaderRepo.list(
-                    cid, uid,
-                    search.getKeyword(), search.getTypes(),
-                    search.getTransCodes(), search.getSuppliers(),
-                    search.getCode(), search.getName(), search.getOrderStatus(),
-                    search.getCreators(), search.getStatuses(),
-                    search.getStatusWork()
-            ).toList();
+            if (search.getStatusWork() == -1) {
+                headers = poHeaderRepo.listAll(
+                        cid, uid,
+                        search.getKeyword(), search.getTypes(),
+                        search.getTransCodes(), search.getSuppliers(),
+                        search.getCode(), search.getName(), search.getOrderStatus(),
+                        search.getCreators(), search.getStatuses()
+                ).toList();
+            } else {
+                headers = poHeaderRepo.listWithTask(
+                        cid, uid,
+                        search.getKeyword(), search.getTypes(),
+                        search.getTransCodes(), search.getSuppliers(),
+                        search.getCode(), search.getName(), search.getOrderStatus(),
+                        search.getCreators(), search.getStatuses(), search.getStatusWork()
+                ).toList();
+            }
+
 
             headerIds = headers.stream()
                     .map(PoHeaderDTO::getId)
