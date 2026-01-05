@@ -212,7 +212,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
                AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
-                          AND (
+               AND (
                         ( grh.id in (
                               SELECT grt.headerId FROM GrTransaction grt
                                WHERE grt.companyId = :cid
@@ -347,32 +347,37 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
-                AND ( (grh.id in (
-                             SELECT grt.headerId FROM GrTransaction grt
+               AND (
+                        ( grh.id in (
+                              SELECT grt.headerId FROM GrTransaction grt
                                WHERE grt.companyId = :cid
                                AND grt.refHeaderCode in
-                               (
-                                   SELECT poh.code
-                                   FROM PoHeader poh
-                                   WHERE poh.companyId = :cid
-                                     AND (poh.purGroupId in (SELECT i.entityId
+                              (
+                               SELECT poh.code
+                               FROM PoHeader poh
+                               JOIN Involve i ON i.companyId = :cid
+                                   AND i.entity = 'PurGroup'
+                                   AND i.entityId = poh.purGroupId
+                                   AND i.involveId = :uid
+                               WHERE poh.companyId = :cid
+                                   AND (poh.purGroupId in (SELECT i.entityId
                                                             FROM Involve i
                                                             WHERE i.companyId = :cid
                                                               AND i.entity = 'PurGroup'
                                                               AND i.involveId = :uid)
-                                     OR (poh.createBy = :uid AND poh.companyId = :cid))
-                               )
-                        )
-                       OR (grh.createBy = :uid)
-                       OR (EXISTS (
-                             SELECT 1
-                             FROM WorkflowActivity wa
-                             JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                             WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = grh.processInstanceId
-                                AND wt.responsibleId = :uid)
+                                     OR (poh.createBy = :uid AND poh.companyId = :cid))))
+                         )
+                         OR (grh.createBy = :uid)
+                         OR (EXISTS (
+                                  SELECT 1
+                                  FROM WorkflowActivity wa
+                                  JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                                  WHERE wa.companyId = :cid
+                                      AND wa.workflowProcessInstanceId = grh.processInstanceId
+                                      AND wt.responsibleId = :uid)
                              )
-                )
+            
+                     )
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
