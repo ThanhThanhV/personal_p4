@@ -99,8 +99,12 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
                AND (
-                        (EXISTS (
-                               SELECT 1
+                        ( grh.id in (
+                              SELECT grt.headerId FROM GrTransaction grt
+                               WHERE grt.companyId = :cid
+                               AND grt.refHeaderCode in 
+                              (
+                               SELECT poh.code
                                FROM PoHeader poh
                                JOIN Involve i ON i.companyId = :cid
                                    AND i.entity = 'PurGroup'
@@ -108,7 +112,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                    AND i.involveId = :uid
                                WHERE poh.companyId = :cid
                                    AND poh.code = grh.refCode
-                                   AND grh.refType = 'PO')
+                                   AND grh.refType = 'PO'))
                          )
                          OR (grh.createBy = :uid)
                          OR (EXISTS (
@@ -255,26 +259,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     @Query("""
                 SELECT
-                    COUNT((EXISTS (
-                               SELECT 1
-                               FROM PoHeader poh
-                               JOIN Involve i ON i.companyId = :cid
-                                   AND i.entity = 'PurGroup'
-                                   AND i.entityId = poh.purGroupId
-                                   AND i.involveId = :uid
-                               WHERE poh.companyId = :cid
-                                   AND poh.code = grh.refCode
-                                   AND grh.refType = 'PO')
-                         )
-                         OR (grh.createBy = :uid)
-                         OR (EXISTS (
-                                  SELECT 1
-                                  FROM WorkflowActivity wa
-                                  JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                                  WHERE wa.companyId = :cid
-                                      AND wa.workflowProcessInstanceId = grh.processInstanceId
-                                      AND wt.responsibleId = :uid)
-                             )) AS countAll,
+                    COUNT(grh.id) AS countAll,
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
@@ -303,6 +288,32 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
+                AND ( (grh.id in (
+                             SELECT grt.headerId FROM GrTransaction grt
+                               WHERE grt.companyId = :cid
+                               AND grt.refHeaderCode in
+                               (
+                                   SELECT poh.code
+                                   FROM PoHeader poh
+                                   JOIN Involve i ON i.companyId = :cid
+                                    AND i.entity = 'PurGroup'
+                                    AND i.entityId = poh.purGroupId
+                                    AND i.involveId = :uid
+                                   WHERE poh.companyId = :cid
+                                     AND poh.code = grh.refCode
+                                     AND grh.refType = 'PO')
+                               )
+                        )
+                       OR (grh.createBy = :uid)
+                       OR (EXISTS (
+                             SELECT 1
+                             FROM WorkflowActivity wa
+                             JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                             WHERE wa.companyId = :cid
+                                AND wa.workflowProcessInstanceId = grh.processInstanceId
+                                AND wt.responsibleId = :uid)
+                             )
+                )
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
