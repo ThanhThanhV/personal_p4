@@ -472,14 +472,18 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByHeaderId(RequestContext context, Long poHeaderId) {
-        List<PoTransactionDTO> list = getByHeader(context, poHeaderId);
-        if (ObjectUtils.isEmpty(list)) {
-            return Collections.emptyList();
+        try {
+            List<PoTransactionDTO> list = getByHeader(context, poHeaderId);
+            if (ObjectUtils.isEmpty(list)) {
+                return Collections.emptyList();
+            }
+
+            processBindData(context, list, false);
+
+            return list;
+        } catch (Exception e) {
+            throw new BusinessException(ValidationCode.data_error_when_query, e.getMessage());
         }
-
-        processBindData(context, list, false);
-
-        return list;
     }
 
     @Transactional(readOnly = true)

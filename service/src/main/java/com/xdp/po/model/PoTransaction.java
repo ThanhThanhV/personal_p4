@@ -95,9 +95,11 @@ public class PoTransaction extends PersistableEntity<Long> {
     Double quantity;
 
     // So luong da dung tai thoi diem
+    @Column(name = "used_qty_at_time")
     Double usedQtyAtTime;
 
     // So luong con lai tai thoi diem
+    @Column(name = "remain_qty_at_time")
     Double remainQtyAtTime;
 
     // Don gia
