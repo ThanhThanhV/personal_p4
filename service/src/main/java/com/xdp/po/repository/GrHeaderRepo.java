@@ -111,7 +111,12 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                    AND i.entityId = poh.purGroupId
                                    AND i.involveId = :uid
                                WHERE poh.companyId = :cid
-                                   OR (poh.createBy = :uid AND poh.companyId = :cid)))
+                                   AND (poh.purGroupId in (SELECT i.entityId
+                                                            FROM Involve i
+                                                            WHERE i.companyId = :cid
+                                                              AND i.entity = 'PurGroup'
+                                                              AND i.involveId = :uid)
+                                     OR (poh.createBy = :uid AND poh.companyId = :cid))))
                          )
                          OR (grh.createBy = :uid)
                          OR (EXISTS (
@@ -215,12 +220,13 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                               (
                                SELECT poh.code
                                FROM PoHeader poh
-                               JOIN Involve i ON i.companyId = :cid
-                                   AND i.entity = 'PurGroup'
-                                   AND i.entityId = poh.purGroupId
-                                   AND i.involveId = :uid
                                WHERE poh.companyId = :cid
-                                   OR (poh.createBy = :uid AND poh.companyId = :cid)))
+                                     AND (poh.purGroupId in (SELECT i.entityId
+                                                            FROM Involve i
+                                                            WHERE i.companyId = :cid
+                                                              AND i.entity = 'PurGroup'
+                                                              AND i.involveId = :uid)
+                                     OR (poh.createBy = :uid AND poh.companyId = :cid))
                          )
                          OR (grh.createBy = :uid)
                          OR (EXISTS (
@@ -344,11 +350,12 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                (
                                    SELECT poh.code
                                    FROM PoHeader poh
-                                   JOIN Involve i ON i.companyId = :cid
-                                    AND i.entity = 'PurGroup'
-                                    AND i.entityId = poh.purGroupId
-                                    AND i.involveId = :uid
                                    WHERE poh.companyId = :cid
+                                     AND (poh.purGroupId in (SELECT i.entityId
+                                                            FROM Involve i
+                                                            WHERE i.companyId = :cid
+                                                              AND i.entity = 'PurGroup'
+                                                              AND i.involveId = :uid)
                                      OR (poh.createBy = :uid AND poh.companyId = :cid))
                                )
                         )
