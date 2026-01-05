@@ -7,6 +7,7 @@ import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.payload.response.CarryoverOrCloseResponse;
 import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.service.PrHeaderService;
@@ -17,6 +18,7 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -76,7 +78,15 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
     ) {
         return transactions.stream().map(transaction -> {
             ItemDTO item = itemMap.getOrDefault(transaction.getItemId(), new ItemDTO());
+            if (ObjectUtils.isEmpty(item)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.pr_transaction_not_found_item_id);
+            }
+
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());
+            if (ObjectUtils.isEmpty(org)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.pr_transaction_not_found_org);
+            }
+
             Map<String, Object> conversionField = defaultConversionFields(header, item, org);
 
             return BudgetTransactionDTO.builder()
