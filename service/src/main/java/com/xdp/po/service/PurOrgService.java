@@ -8,6 +8,7 @@ import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.dto.response.BasePurOrg;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.model.EntityMapping;
+import com.xdp.po.model.PurGroup;
 import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurOrgRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -98,6 +99,11 @@ public class PurOrgService {
     @Transactional(readOnly = true)
     public Page<PurOrg> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PurOrg> getListByPurGroupId(RequestContext context, Long purGroupId) {
+        return repo.getListByPurGroupId(context.getCompanyId(), context.getRequester(), purGroupId).toList();
     }
 
     @Transactional(readOnly = true)

@@ -19,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -104,6 +105,11 @@ public class PurGroupService {
     public Page<PurGroup> search(RequestContext context, BasicSearch search, Pageable pageable) {
         Page<PurGroup> results = repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
         return results;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PurGroup> getListByUser(RequestContext context) {
+        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
     }
 
     @Transactional(readOnly = true)

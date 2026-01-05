@@ -3,6 +3,8 @@ package com.xdp.po.controller;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.model.PurGroup;
+import com.xdp.po.model.PurOrg;
 import com.xdp.po.service.PurOrgService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.lib.annotation.ActionMapping;
@@ -14,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -127,6 +130,21 @@ public class PurOrgController {
             return ResponseUtils.handlerSuccess(purOrgService.search(RequestContext.of(companyId, requester), search, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/get-list-by/{purGroupId}")
+    @Operation(summary = "Get List By PurGroup ID")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListByPurGroupId(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable Pur Group ID") @PathVariable(value = "purGroupId") Long purGroupId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(purOrgService.getListByPurGroupId(RequestContext.of(cid, uid), purGroupId));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 

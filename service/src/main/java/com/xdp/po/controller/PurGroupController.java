@@ -9,6 +9,7 @@ import com.xdp.po.model.PurGroup;
 import com.xdp.po.service.PurGroupService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -124,7 +125,7 @@ public class PurGroupController {
             @ModelAttribute BasicSearch search,
             Pageable pageable) {
         try {
-            Page<PurGroup> results=purGroupService.search(RequestContext.of(companyId, requester), search, pageable);
+            Page<PurGroup> results = purGroupService.search(RequestContext.of(companyId, requester), search, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -140,10 +141,23 @@ public class PurGroupController {
             @RequestBody BasicSearch search,
             Pageable pageable) {
         try {
-            Page<PurGroup> results=purGroupService.search(RequestContext.of(companyId, requester), search, pageable);
+            Page<PurGroup> results = purGroupService.search(RequestContext.of(companyId, requester), search, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/get-list/by-user")
+    @Operation(summary = "Get List By Users")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListByUser(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid) {
+        try {
+            return ResponseUtils.handlerSuccess(purGroupService.getListByUser(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
