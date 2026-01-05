@@ -4,11 +4,11 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.cache.PurOrgCacheService;
+import com.xdp.po.dto.projection.PurOrgResponse;
 import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.dto.response.BasePurOrg;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.model.EntityMapping;
-import com.xdp.po.model.PurGroup;
 import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurOrgRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -99,6 +99,11 @@ public class PurOrgService {
     @Transactional(readOnly = true)
     public Page<PurOrg> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PurOrgResponse> getListByUser(RequestContext context) {
+        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
     }
 
     @Transactional(readOnly = true)

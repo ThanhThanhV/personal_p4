@@ -1,14 +1,12 @@
 package com.xdp.po.controller;
 
+import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.dto.search.BasicSearch;
-import com.xdp.po.model.PurGroup;
-import com.xdp.po.model.PurOrg;
 import com.xdp.po.service.PurOrgService;
 import com.xdp.po.utils.ApplicationPermission;
-import com.xdp.lib.annotation.ActionMapping;
-import com.xdp.lib.utils.ResponseUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
@@ -16,11 +14,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @RestController
@@ -130,6 +126,20 @@ public class PurOrgController {
             return ResponseUtils.handlerSuccess(purOrgService.search(RequestContext.of(companyId, requester), search, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/get-list/by-user")
+    @Operation(summary = "Get List By User")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListByUser(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(purOrgService.getListByUser(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
