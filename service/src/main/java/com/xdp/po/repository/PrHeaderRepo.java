@@ -547,7 +547,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         CASE WHEN prh.create_by = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
 
-                FROM pr_header prh
+                FROM scm_po_service.pr_header prh
                 WHERE prh.company_id = :cid
                   AND (
                         prh.create_by = :uid
