@@ -339,8 +339,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         grt.location AS location,
 
                         grt.quantity AS quantity,
-                        pot.used_qty_at_time AS usedQtyAtTime,
-                        pot.remain_qty_at_time AS remainQtyAtTime,
+                        grt.used_qty_at_time AS usedQtyAtTime,
+                        grt.remain_qty_at_time AS remainQtyAtTime,
                         grt.unit_cost AS unitCost,
                         grt.total_amount AS totalAmount,
 
