@@ -231,10 +231,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                 WHERE prt.header_id = prh.id
                                   AND (prt.quantity - COALESCE(g.draft_quantity, 0) - COALESCE(r.used_quantity, 0)) > 0
                             )
-                    )
-                      AND (
-                            prh.create_by = :uid
-                            OR EXISTS (
+                      )
+                      AND (EXISTS (
                                 SELECT 1
                                 FROM scm_po_service.involve iv
                                 JOIN scm_po_service.pur_group pg
@@ -246,8 +244,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                   AND iv.involve_id = :uid
                                   AND iv.entity = 'PurGroup'
                                   AND prh.org_id = ANY (po.orgs)
-                            )
-                      )
+                      ))
                     ORDER BY prh.create_date DESC
                     """,
             nativeQuery = true
