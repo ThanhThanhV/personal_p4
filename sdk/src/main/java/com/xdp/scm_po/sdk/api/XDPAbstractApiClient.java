@@ -40,6 +40,25 @@ public abstract class XDPAbstractApiClient {
         return headers;
     }
 
+    protected void exchange(
+            String url,
+            HttpMethod method,
+            Object body,
+            HttpHeaders headers
+    ) {
+        try {
+            HttpEntity<?> entity = (ObjectUtils.isNotEmpty(body))
+                    ? new HttpEntity<>(body, headers)
+                    : new HttpEntity<>(headers);
+
+            restTemplate.exchange(url, method, entity, new ParameterizedTypeReference<>() {
+            });
+        } catch (Exception e) {
+            logError(url, e);
+            throw new RuntimeException(getErrorMessage(e.getMessage()), e);
+        }
+    }
+
     protected <T> T exchange(
             String url,
             HttpMethod method,
