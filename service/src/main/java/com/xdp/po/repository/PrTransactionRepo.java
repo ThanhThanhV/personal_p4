@@ -198,7 +198,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             value = """
                     WITH 
                     /* 1. Lay danh sach PR lien quan === */
-                    base_pr AS MATERIALIZED (
+                    base_pr AS (
                         SELECT id
                         FROM {h-schema}pr_transaction prt
                         WHERE prt.company_id = :cid
@@ -207,7 +207,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     ),
 
                     /* 2. Tong quantity cua PR === */
-                    pr_total AS MATERIALIZED (
+                    pr_total AS (
                         SELECT 
                             prt.id AS ref_id,
                             SUM(prt.quantity) AS total_quantity
@@ -217,7 +217,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     ),
 
                     /* 3. Tong so luong da dung usage PR → PO === */
-                    used_total AS MATERIALIZED (
+                    used_total AS (
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS total_used

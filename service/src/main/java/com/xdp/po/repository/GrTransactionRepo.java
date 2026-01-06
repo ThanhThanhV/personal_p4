@@ -226,15 +226,15 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             value = """
                      WITH
                         /* 1) Lay toan bo ref_id cua Header hien tai */
-                        base_gr AS MATERIALIZED (
-                            SELECT distinct id, ref_id
+                        base_gr AS (
+                            SELECT DISTINCT id, ref_id
                             FROM scm_po_service.gr_transaction
                             WHERE company_id = :cid
                               AND header_id = :headerId
                         ),
-
+                                       
                         /* 2) So luong Draft cua tat ca GR status=5 chi ref lien quan */
-                        draft_other AS MATERIALIZED (
+                        draft_other AS (
                             SELECT
                                 grt.ref_id,
                                 SUM(grt.quantity) AS other_draft_quantity
@@ -245,19 +245,20 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                               AND EXISTS (
                                     SELECT 1
                                     FROM base_gr gr
-                                    WHERE gr.ref_id = grt.ref_id AND gr.id <> grt.id
+                                    WHERE gr.ref_id = grt.ref_id
+                                      AND gr.id <> grt.id
                                 )
                             GROUP BY grt.ref_id
                         ),
-
+                                       
                         /* 3) So luong Draft cua chinh GR hien tai */
-                        draft_this AS MATERIALIZED (
+                        draft_this AS (
                             SELECT
                                 grt.ref_id,
                                 grt.header_id,
                                 SUM(grt.quantity) AS draft_quantity
-                            FROM scm_po_service.gr_transaction grt
-                            JOIN scm_po_service.gr_header grh
+                            FROM {h-schema}gr_transaction grt
+                            JOIN {h-schema}gr_header grh
                                 ON grh.id = grt.header_id
                             WHERE grh.status = 5
                               AND grt.header_id = :headerId
@@ -268,13 +269,13 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                                 )
                             GROUP BY grt.ref_id, grt.header_id
                         ),
-
-                        /* 4) Tong USED cua PO → GR chi ref liên quan */
-                        used_other AS MATERIALIZED (
+                                       
+                        /* 4) Tong USED cua PO → GR chi ref lien quan */
+                        used_other AS (
                             SELECT
                                 ru.source_trans_id AS ref_id,
                                 SUM(ru.quantity) AS other_used_quantity
-                            FROM scm_po_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PO'
                               AND ru.target_type = 'GR'
                               AND EXISTS (
@@ -284,14 +285,14 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                                 )
                             GROUP BY ru.source_trans_id
                         ),
-
+                                       
                         /* 5) Tong Used thuoc GR hien tai */
-                        used_this AS MATERIALIZED (
+                        used_this AS (
                             SELECT
                                 ru.source_trans_id AS ref_id,
                                 ru.target_trans_id AS grt_id,
                                 SUM(ru.quantity) AS used_quantity
-                            FROM scm_po_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PR'
                               AND ru.target_type = 'PO'
                               AND EXISTS (
@@ -301,13 +302,13 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                                 )
                             GROUP BY ru.source_trans_id, ru.target_trans_id
                         ),
-
+                                       
                         /* 6) Tong PO Quantity chi ref lien quan */
-                        po_total AS MATERIALIZED (
+                        po_total AS (
                             SELECT
                                 pot.id AS ref_id,
                                 SUM(pot.quantity) AS total_quantity
-                            FROM scm_po_service.po_transaction pot
+                            FROM {h-schema}po_transaction pot
                             WHERE EXISTS (
                                     SELECT 1
                                     FROM base_gr gr
@@ -315,37 +316,36 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                                 )
                             GROUP BY pot.id
                         )
-
                     SELECT
                         /* ---- GR Transaction ---- */
                         grt.id AS id,
                         grt.code AS code,
                         grt.header_id AS headerId,
                         grt.header_code AS headerCode,
-
+                                       
                         grt.ref_id AS refId,
                         grt.ref_code AS refCode,
                         grt.ref_header_code AS refHeaderCode,
-
+                                       
                         grt.item_id AS itemId,
                         grt.item_code AS itemCode,
                         grt.item_name AS itemName,
-
+                                       
                         grt.site_id AS siteId,
                         grt.warehouse_id AS warehouseId,
                         grt.org_id AS orgId,
-
+                                       
                         grt.unit AS unit,
                         grt.location AS location,
-
+                                       
                         grt.quantity AS quantity,
                         grt.used_qty_at_time AS usedQtyAtTime,
                         grt.remain_qty_at_time AS remainQtyAtTime,
                         grt.unit_cost AS unitCost,
                         grt.total_amount AS totalAmount,
-
+                                       
                         grt.description AS description,
-
+                                       
                         grt.company_id AS companyId,
                         grt.create_date AS createDate,
                         grt.create_by AS createBy,
@@ -353,30 +353,31 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         grt.update_by AS updateBy,
                         grt.version AS version,
                         grt.status AS status,
-
+                                       
                         /* ---- Remaining Info ---- */
-
-                        /* Tong quantity cua PO */
                         COALESCE(po.total_quantity, 0) AS totalQuantity,
-                        /* Draft cua GR hien tai */
                         COALESCE(d_t.draft_quantity, 0) AS draftQuantity,
-                        /* Draft tong cua GR khac */
                         COALESCE(d_o.other_draft_quantity, 0) AS otherDraftQuantity,
-                        /* Used cua GR hien tai */
                         COALESCE(u_t.used_quantity, 0) AS usedQuantity,
-                        /* Used tong cua GR khac */
                         COALESCE(u_o.other_used_quantity, 0) AS otherUsedQuantity
-
-                    FROM scm_po_service.gr_transaction grt
-                    LEFT JOIN po_total po ON po.ref_id = grt.ref_id
-                    LEFT JOIN draft_other d_o ON d_o.ref_id = grt.ref_id
-                    LEFT JOIN draft_this d_t ON d_t.ref_id = grt.ref_id AND d_t.header_id = grt.header_id
-                    LEFT JOIN used_other u_o ON u_o.ref_id = grt.ref_id
-                    LEFT JOIN used_this u_t ON u_t.ref_id = grt.ref_id AND u_t.grt_id = grt.id
-
+                                       
+                    FROM {h-schema}gr_transaction grt
+                    LEFT JOIN po_total po
+                           ON po.ref_id = grt.ref_id
+                    LEFT JOIN draft_other d_o
+                           ON d_o.ref_id = grt.ref_id
+                    LEFT JOIN draft_this d_t
+                           ON d_t.ref_id = grt.ref_id
+                          AND d_t.header_id = grt.header_id
+                    LEFT JOIN used_other u_o
+                           ON u_o.ref_id = grt.ref_id
+                    LEFT JOIN used_this u_t
+                           ON u_t.ref_id = grt.ref_id
+                          AND u_t.grt_id = grt.id
+                                       
                     WHERE grt.company_id = :cid
-                      AND grt.header_id = :headerId
-                     """,
+                      AND grt.header_id = :headerId;
+                      """,
             nativeQuery = true
     )
     Stream<GrTransactionProjection> findByHeaderId(

@@ -77,7 +77,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             value = """
                     WITH 
                     /* === 1) Lấy danh sách PO liên quan === */
-                    base_po AS MATERIALIZED (
+                    base_po AS (
                         SELECT id
                         FROM {h-schema}po_transaction pot
                         WHERE pot.company_id = :cid
@@ -89,7 +89,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ),
 
                     /* === 2) Tổng quantity của PO === */
-                    po_total AS MATERIALIZED (
+                    po_total AS (
                         SELECT 
                             pot.id AS ref_id,
                             SUM(pot.quantity) AS total_quantity
@@ -99,7 +99,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ),
 
                     /* === 3) Tổng draft GR status=5 theo ref PO === */
-                    draft_total AS MATERIALIZED (
+                    draft_total AS (
                         SELECT 
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS total_draft
@@ -112,7 +112,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ),
 
                     /* === 4) Draft thuộc GR khác === */
-                    draft_other AS MATERIALIZED (
+                    draft_other AS (
                         SELECT 
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS other_draft
@@ -126,7 +126,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ),
 
                     /* === 5) Tổng usage PO → GR === */
-                    used_total AS MATERIALIZED (
+                    used_total AS (
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS total_used
@@ -138,7 +138,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ),
 
                     /* === 6) Usage thuộc GR khác === */
-                    used_other AS MATERIALIZED (
+                    used_other AS (
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS other_used
@@ -306,20 +306,20 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             value = """
                      WITH
                         /* 1) Lay toan bo ref_id cua Header hien tai */
-                        base_po AS MATERIALIZED (
-                            SELECT distinct id, ref_id
-                            FROM scm_po_service.po_transaction
+                        base_po AS (
+                            SELECT DISTINCT id, ref_id
+                            FROM {h-schema}po_transaction
                             WHERE company_id = :cid
                               AND header_id = :headerId
                         ),
 
                         /* 2) So luong Draft cua tat ca PO status=5 chi ref lien quan */
-                        draft_other AS MATERIALIZED (
+                        draft_other AS (
                             SELECT
                                 pot.ref_id,
                                 SUM(pot.quantity) AS other_draft_quantity
-                            FROM scm_po_service.po_transaction pot
-                            JOIN scm_po_service.po_header poh
+                            FROM {h-schema}po_transaction pot
+                            JOIN {h-schema}po_header poh
                                 ON poh.id = pot.header_id
                             WHERE poh.status = 5
                               AND EXISTS (
@@ -331,13 +331,13 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         ),
 
                         /* 3) So luong Draft cua chinh PO hien tai */
-                        draft_this AS MATERIALIZED (
+                        draft_this AS (
                             SELECT
                                 pot.ref_id,
                                 pot.header_id,
                                 SUM(pot.quantity) AS draft_quantity
-                            FROM scm_po_service.po_transaction pot
-                            JOIN scm_po_service.po_header poh
+                            FROM {h-schema}po_transaction pot
+                            JOIN {h-schema}po_header poh
                                 ON poh.id = pot.header_id
                             WHERE poh.status = 5
                               AND pot.header_id = :headerId
@@ -350,11 +350,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         ),
 
                         /* 4) Tong USED cua PR → PO chi ref liên quan */
-                        used_other AS MATERIALIZED (
+                        used_other AS (
                             SELECT
                                 ru.source_trans_id AS ref_id,
                                 SUM(ru.quantity) AS other_used_quantity
-                            FROM scm_po_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PR'
                               AND ru.target_type = 'PO'
                               AND EXISTS (
@@ -366,12 +366,12 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         ),
 
                         /* 5) Tong Used thuoc PO hien tai */
-                        used_this AS MATERIALIZED (
+                        used_this AS (
                             SELECT
                                 ru.source_trans_id AS ref_id,
                                 ru.target_trans_id AS pot_id,
                                 SUM(ru.quantity) AS used_quantity
-                            FROM scm_po_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PR'
                               AND ru.target_type = 'PO'
                               AND EXISTS (
@@ -383,11 +383,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         ),
 
                         /* 6) Tong PR Quantity chi ref lien quan */
-                        pr_total AS MATERIALIZED (
+                        pr_total AS (
                             SELECT
                                 prt.id AS ref_id,
                                 SUM(prt.quantity) AS total_quantity
-                            FROM scm_po_service.pr_transaction prt
+                            FROM {h-schema}pr_transaction prt
                             WHERE EXISTS (
                                     SELECT 1
                                     FROM base_po po
@@ -450,7 +450,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         /* Used tong cua PO khac */
                         COALESCE(u_o.other_used_quantity, 0) AS otherUsedQuantity
 
-                    FROM scm_po_service.po_transaction pot
+                    FROM {h-schema}po_transaction pot
                     LEFT JOIN pr_total pr ON pr.ref_id = pot.ref_id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = pot.ref_id
                     LEFT JOIN draft_this d_t ON d_t.ref_id = pot.ref_id AND d_t.header_id = pot.header_id
@@ -513,7 +513,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             value = """
                     WITH 
                     /* === 1) Lấy danh sách PO liên quan === */
-                    base_po AS MATERIALIZED (
+                    base_po AS (
                         SELECT id
                         FROM {h-schema}po_transaction pot
                         WHERE pot.company_id = :cid
@@ -523,7 +523,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ),
 
                     /* === 2) Tổng quantity của PO === */
-                    po_total AS MATERIALIZED (
+                    po_total AS (
                         SELECT 
                             pot.id AS ref_id,
                             SUM(pot.quantity) AS total_quantity
@@ -533,7 +533,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ),
 
                     /* === 3) Tổng draft GR status=5 theo ref PO === */
-                    draft_total AS MATERIALIZED (
+                    draft_total AS (
                         SELECT 
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS total_draft
@@ -546,7 +546,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ),
 
                     /* === 4) Draft thuộc GR khác === */
-                    draft_other AS MATERIALIZED (
+                    draft_other AS (
                         SELECT 
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS other_draft
@@ -559,7 +559,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ),
 
                     /* === 5) Tổng usage PO → GR === */
-                    used_total AS MATERIALIZED (
+                    used_total AS (
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS total_used
@@ -571,7 +571,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ),
 
                     /* === 6) Usage thuộc GR khác === */
-                    used_other AS MATERIALIZED (
+                    used_other AS (
                         SELECT 
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS other_used
