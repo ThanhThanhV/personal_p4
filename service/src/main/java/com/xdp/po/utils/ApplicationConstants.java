@@ -197,6 +197,12 @@ public class ApplicationConstants extends Constants {
         }
     }
 
+    public enum ExportType {
+        EXCEL,
+        WORD,
+        PDF
+    }
+
     public enum ActionType {
         SEND,
         APPROVED
