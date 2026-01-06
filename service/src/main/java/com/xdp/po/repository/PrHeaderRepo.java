@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.projection.PrHeaderProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.model.PrHeader;
 import org.springframework.data.domain.Page;
@@ -313,48 +314,91 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             Pageable pageable
     );
 
+    @Query(
+            value = """
+                    SELECT
+                        prh.id                    AS id,
+                        prh.code                  AS code,
+                        prh.name                  AS name,
+                        prh.type                  AS type,
+                        prh.trans_code            AS transCode,
+                        prh.trans_type            AS transType,
+                        prh.currency              AS currency,
+                        prh.exchange_rate         AS exchangeRate,
+                        prh.exchange_type         AS exchangeType,
+                        prh.refer_type            AS referType,
+                        prh.refer_no              AS referNo,
+                        prh.contract_no           AS contractNo,
+                        prh.exchange_effect_date  AS exchangeEffectDate,
+                        prh.total_amount          AS totalAmount,
+                        prh.base_amount           AS baseAmount,
+                        prh.request_date          AS requestDate,
+                        prh.requester             AS requester,
+                        prh.org_id                AS orgId,
+                        prh.emp_id                AS empId,
+                        prh.promise_date          AS promiseDate,
+                        prh.due_date              AS dueDate,
+                        prh.close_date            AS closeDate,
+                        prh.payment_term          AS paymentTerm,
+                        prh.payment_term_day      AS paymentTermDay,
+                        prh.request_status        AS requestStatus,
+                        prh.description           AS description,
+                        prh.responsible_id        AS responsibleId,
+                        prh.process_instance_id   AS processInstanceId,
+                        prh.state                 AS state,
+                        prh.company_id            AS companyId,
+                        prh.create_date           AS createDate,
+                        prh.create_by             AS createBy,
+                        prh.modified_date         AS modifiedDate,
+                        prh.update_by             AS updateBy,
+                        prh.version               AS version,
+                        prh.status                AS status
+                    FROM scm_po_service.pr_header prh
+                    WHERE prh.company_id = :cid
+                      AND (
+                            LOWER(COALESCE(prh.code, '') || COALESCE(prh.name, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND ('#' IN (:types) OR prh.type IN (:types))
+                      AND (:code = '#' OR prh.code LIKE %:code%)
+                      AND (:name = '#' OR prh.name LIKE %:name%)
+                      AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
+                      AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
+                      AND ('#' = :requestStatus OR prh.request_status = :requestStatus)
+                      AND ('#' IN (:creators) OR prh.create_by IN (:creators))
+                      AND (-1 IN (:statuses) OR prh.status IN (:statuses))
+                      AND (
+                            prh.create_by = :uid
 
-    @Query("""
-            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
-                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
-                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
-                prh.updateBy, prh.version, prh.status
-            )
-            FROM PrHeader prh
-            WHERE prh.companyId = :cid
-              AND (
-                    LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
-                    OR :keyword = '#'
-                  )
-              AND ('#' IN :types OR prh.type IN :types)
-              AND (:code = '#' OR prh.code LIKE %:code%)
-              AND (:name = '#' OR prh.name LIKE %:name%)
-              AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
-              AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-              AND ('#' = :requestStatus OR prh.requestStatus = :requestStatus)
-              AND ('#' IN :creators OR prh.createBy IN :creators)
-              AND (-1 IN :statuses OR prh.status IN :statuses)
-              AND (
-                 (prh.createBy = :uid)
-                 OR (EXISTS (
-                        SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = prh.processInstanceId
-                            AND wt.responsibleId = :uid
-                    )
-                )
-              )
-            ORDER BY prh.createDate DESC
-            """)
-    Page<PrHeaderDTO> searchAll(
+                            OR EXISTS (
+                                SELECT 1
+                                FROM scm_po_service.workflow_activity wa
+                                JOIN scm_po_service.workflow_task wt
+                                  ON wt.workflow_activity_id = wa.id
+                                WHERE wa.company_id = :cid
+                                  AND wa.workflow_process_instance_id = prh.process_instance_id
+                                  AND wt.responsible_id = :uid
+                            )
+
+                            OR EXISTS (
+                                SELECT 1
+                                FROM scm_po_service.involve iv
+                                JOIN scm_po_service.pur_group pg
+                                  ON pg.id = iv.entity_id
+                                JOIN scm_po_service.pur_org po
+                                  ON po.id = ANY (pg.orgs)
+                                WHERE iv.company_id = :cid 
+                                  AND iv.involve_id = :uid
+                                  AND iv.entity = 'PurGroup'
+                                  AND prh.org_id = ANY (pg.orgs)
+                            )
+                      )
+                    ORDER BY prh.create_date DESC
+                    """,
+            nativeQuery = true
+    )
+    Page<PrHeaderProjection> searchAll(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -469,48 +513,67 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("statusWork") Integer statusWork
     );
 
-    @Query("""
+    @Query(value = """
                 SELECT
                     COUNT(prh.id) AS countAll,
+
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = prh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status = 0
+                            FROM scm_po_service.workflow_activity wa
+                            JOIN scm_po_service.workflow_task wt
+                              ON wt.workflow_activity_id = wa.id
+                            WHERE wa.company_id = :cid
+                              AND wa.workflow_process_instance_id = prh.process_instance_id
+                              AND wt.responsible_id = :uid
+                              AND wt.status = 0
                         ) THEN 1 ELSE 0 END
                     ) AS countPending,
+
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = prh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status IN (1, 3)
+                            FROM scm_po_service.workflow_activity wa
+                            JOIN scm_po_service.workflow_task wt
+                              ON wt.workflow_activity_id = wa.id
+                            WHERE wa.company_id = :cid
+                              AND wa.workflow_process_instance_id = prh.process_instance_id
+                              AND wt.responsible_id = :uid
+                              AND wt.status IN (1, 3)
                         ) THEN 1 ELSE 0 END
                     ) AS countApproved,
+
                     SUM(
-                        CASE WHEN prh.createBy = :uid THEN 1 ELSE 0 END
+                        CASE WHEN prh.create_by = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
 
-                FROM PrHeader prh
-                WHERE prh.companyId = :cid
-                AND (prh.createBy = :uid)
-                        OR (EXISTS (
-                             SELECT 1
-                             FROM WorkflowActivity wa
-                             JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                             WHERE wa.companyId = :cid
-                              AND wa.workflowProcessInstanceId = prh.processInstanceId
-                                AND wt.responsibleId = :uid
+                FROM pr_header prh
+                WHERE prh.company_id = :cid
+                  AND (
+                        prh.create_by = :uid
+                        OR EXISTS (
+                            SELECT 1
+                            FROM scm_po_service.workflow_activity wa
+                            JOIN scm_po_service.workflow_task wt
+                              ON wt.workflow_activity_id = wa.id
+                            WHERE wa.company_id = :cid
+                              AND wa.workflow_process_instance_id = prh.process_instance_id
+                              AND wt.responsible_id = :uid
                         )
-                )
-            """)
+                        OR EXISTS (
+                            SELECT 1
+                            FROM scm_po_service.involve iv
+                            JOIN scm_po_service.pur_group pg
+                              ON pg.id = iv.entity_id
+                            JOIN scm_po_service.pur_org po
+                              ON po.id = ANY (pg.orgs)
+                            WHERE iv.company_id = :cid 
+                              AND iv.involve_id = :uid
+                              AND iv.entity = 'PurGroup'
+                              AND prh.org_id = ANY (pg.orgs)
+                        )
+                  )
+            """, nativeQuery = true)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
             @Param("uid") String uid

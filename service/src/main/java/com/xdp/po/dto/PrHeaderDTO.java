@@ -2,6 +2,7 @@ package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.po.dto.projection.PrHeaderProjection;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import jakarta.persistence.Column;
 import jakarta.persistence.Temporal;
@@ -48,7 +49,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
     Double exchangeRate;
 
     // Loai ty gia
-    Double exchangeType;
+    String exchangeType;
 
     String referType;
 
@@ -137,7 +138,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
     List<PrTransactionDTO> prTransactionDTOs;
 
     public PrHeaderDTO(Long id, String code, String name, String type, String transCode, String transType,
-                       String currency, Double exchangeRate, Double exchangeType,
+                       String currency, Double exchangeRate, String exchangeType,
                        String referType, String referNo, String contractNo,
                        Date exchangeEffectDate, BigDecimal totalAmount,
                        BigDecimal baseAmount, Date requestDate, String requester,
@@ -176,6 +177,47 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.processInstanceId = processInstanceId;
         this.state = state;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public static PrHeaderDTO toDTO(PrHeaderProjection p) {
+        return PrHeaderDTO.builder()
+                .id(p.getId())
+                .code(p.getCode())
+                .name(p.getName())
+                .type(p.getType())
+                .transCode(p.getTransCode())
+                .transType(p.getTransType())
+                .currency(p.getCurrency())
+                .exchangeRate(p.getExchangeRate())
+                .exchangeType(p.getExchangeType())
+                .referType(p.getReferType())
+                .referNo(p.getReferNo())
+                .contractNo(p.getContractNo())
+                .exchangeEffectDate(p.getExchangeEffectDate())
+                .totalAmount(p.getTotalAmount())
+                .baseAmount(p.getBaseAmount())
+                .requestDate(p.getRequestDate())
+                .requester(p.getRequester())
+                .orgId(p.getOrgId())
+                .empId(p.getEmpId())
+                .promiseDate(p.getPromiseDate())
+                .dueDate(p.getDueDate())
+                .closeDate(p.getCloseDate())
+                .paymentTerm(p.getPaymentTerm())
+                .paymentTermDay(p.getPaymentTermDay())
+                .requestStatus(p.getRequestStatus())
+                .description(p.getDescription())
+                .responsibleId(p.getResponsibleId())
+                .processInstanceId(p.getProcessInstanceId())
+                .state(p.getState())
+                .companyId(p.getCompanyId())
+                .createDate(p.getCreateDate())
+                .createBy(p.getCreateBy())
+                .modifiedDate(p.getModifiedDate())
+                .updateBy(p.getUpdateBy())
+                .version(p.getVersion())
+                .status(p.getStatus())
+                .build();
     }
 
     public Date getDueDate() {

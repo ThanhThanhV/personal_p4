@@ -62,7 +62,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(nullable = false)
     Double exchangeRate;
 
-    Double exchangeType;
+    String exchangeType;
 
     // Doi tuong phat sinh yeu cau
     // @Column(nullable = false)

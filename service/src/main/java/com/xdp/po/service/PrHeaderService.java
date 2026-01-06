@@ -218,7 +218,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                     search.getCreators(),
                     search.getStatuses(),
                     pageable
-            );
+            ).map(PrHeaderDTO::toDTO);
         }
         return prHeaderRepo.searchWithTask(
                 context.getCompanyId(),
