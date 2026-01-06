@@ -354,13 +354,18 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         grt.version AS version,
                         grt.status AS status,
                                        
-                        /* ---- Remaining Info ---- */
+                        /* ---- Remaining Info ---- */                   
+                        /* Tong quantity cua PO */
                         COALESCE(po.total_quantity, 0) AS totalQuantity,
+                        /* Draft cua GR hien tai */
                         COALESCE(d_t.draft_quantity, 0) AS draftQuantity,
+                        /* Draft tong cua GR khac */
                         COALESCE(d_o.other_draft_quantity, 0) AS otherDraftQuantity,
+                        /* Used cua GR hien tai */
                         COALESCE(u_t.used_quantity, 0) AS usedQuantity,
+                        /* Used tong cua GR khac */
                         COALESCE(u_o.other_used_quantity, 0) AS otherUsedQuantity
-                                       
+
                     FROM {h-schema}gr_transaction grt
                     LEFT JOIN po_total po
                            ON po.ref_id = grt.ref_id
