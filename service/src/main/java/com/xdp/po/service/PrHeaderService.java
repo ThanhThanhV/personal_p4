@@ -263,7 +263,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 search.getTypes(),
                 search.getFromRequestDate(),
                 search.getToRequestDate(),
-                search.getPurOrgId(),
+                // search.getPurOrgId(),
                 search.isRemainingStock(),
                 pageable
         ).map(PrHeaderDTO::toDTO);
