@@ -41,6 +41,8 @@ public class PrHeaderSearch extends BasicSearch {
     @Builder.Default
     String requestStatus = DEFAULT_STRING;
 
+    Long purOrgId;
+
     public void setRequestStatus(String requestStatus) {
         this.requestStatus = ObjectUtils.isEmpty(requestStatus) ? DEFAULT_STRING : requestStatus;
     }
