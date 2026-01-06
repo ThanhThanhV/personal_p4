@@ -245,7 +245,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                   AND po.id = :purOrgId
                                   AND iv.involve_id = :uid
                                   AND iv.entity = 'PurGroup'
-                                  AND prh.org_id = ANY (pg.orgs)
+                                  AND prh.org_id = ANY (po.orgs)
                             )
                       )
                     ORDER BY prh.create_date DESC
@@ -403,7 +403,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                 WHERE iv.company_id = :cid 
                                   AND iv.involve_id = :uid
                                   AND iv.entity = 'PurGroup'
-                                  AND prh.org_id = ANY (pg.orgs)
+                                  AND prh.org_id = ANY (po.orgs)
                             )
                       )
                     ORDER BY prh.create_date DESC
