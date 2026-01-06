@@ -256,15 +256,17 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional(readOnly = true)
     public Page<PrHeaderDTO> searchBy(RequestContext context, PrHeaderSearch search, Pageable pageable) {
-        Page<PrHeaderDTO> page = prHeaderRepo.search(
+        Page<PrHeaderDTO> page = prHeaderRepo.searchBy(
                 context.getCompanyId(),
+                context.getRequester(),
                 search.getKeyword(),
                 search.getTypes(),
                 search.getFromRequestDate(),
                 search.getToRequestDate(),
+                search.getPurOrgId(),
                 search.isRemainingStock(),
                 pageable
-        );
+        ).map(PrHeaderDTO::toDTO);
 
         if (page.isEmpty()) {
             return Page.empty(pageable);
