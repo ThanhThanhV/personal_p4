@@ -8,7 +8,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -142,9 +141,9 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 FROM RefUsage ru
                 WHERE ru.companyId = :cid
                     AND ru.status = 1
-                    AND CONCAT(ru.sourceType, '#', ru.sourceCode, '#', ru.sourceTransId) IN :keys
+                    AND CONCAT(ru.sourceType, '#', ru.sourceCode, '#', ru.sourceTransId, '#', ru.targetType) IN :keys
             """)
-    Stream<RefUsage> findBySources(
+    Stream<RefUsage> findByUsedSources(
             @Param("cid") Long cid, @Param("keys") Set<String> keys
     );
 
