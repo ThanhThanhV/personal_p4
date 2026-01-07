@@ -4,6 +4,9 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.util.List;
+import java.util.Map;
+
 @Setter
 @Getter
 @SuperBuilder
@@ -13,6 +16,10 @@ import lombok.experimental.SuperBuilder;
 // Ket qua du lieu
 public class ExportResult {
 
-    Long fileId;
+    String application;
+
+    String refType;
+
+    List<Map<String, Object>> infos;
 
 }

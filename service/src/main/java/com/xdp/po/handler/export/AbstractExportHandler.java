@@ -1,29 +1,43 @@
 package com.xdp.po.handler.export;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MapperUtils;
+import com.xdp.po.service.external.ExecuteMdService;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
-import com.xdp.scm_inv.sdk.dto.*;
-import com.xdp.scm_inv.sdk.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.SiteDTO;
+import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
+import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
+import com.xdp.storage.share.dto.*;
+import com.xdp.storage.share.external.AttachmentShareApi;
+import com.xdp.storage.share.external.AttachmentShareV2Api;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 
 @Slf4j
 public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends BaseTransactionDTO> implements ExportHandler {
+
+    @Value("${spring.application.name:scm-po-service}")
+    protected String application;
+
+    protected final ObjectMapper mapper = new ObjectMapper();
 
     @Autowired
     protected ItemClient itemClient;
@@ -33,6 +47,15 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
     @Autowired
     protected SiteClient siteClient;
+
+    @Autowired
+    protected ExecuteMdService executeMdService;
+
+    @Autowired
+    protected AttachmentShareApi attachmentShareApi;
+
+    @Autowired
+    protected AttachmentShareV2Api attachmentShareV2Api;
 
     @Autowired
     @Qualifier("ioPool")
@@ -50,19 +73,146 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     }
 
     @Override
-    public List<ExportResult> process(RequestContext context, ExportRequest request) {
+    public ExportResult process(RequestContext context, ExportRequest request) {
         if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getIds())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
         }
 
+        // Loai ket xuat
+        ApplicationConstants.ExportType exportType = ApplicationConstants.ExportType.fromValue(request.getExportType());
+
+        ExportResult result = ExportResult.builder()
+                .application(this.application)
+                .refType(getTemplate().getValue())
+                .build();
+
+        List<Map<String, Object>> infos = new ArrayList<>();
+
+        // Lay du lieu File
+        AttachmentResponse attachmentResponse = getAttachment(context);
+
+        // Lay du lieu Headers
         List<H> headers = getHeaders(context, request.getIds());
+
+        // Lay du lieu dung chung
         ExportResponse<H> response = initData(context, headers);
 
         headers.forEach(header -> {
-            Map<String, Object> result = buildData(context, header, response);
+            List<Map<String, Object>> fillTransactions = new ArrayList<>();
+            Map<String, Object> fillHeader = new HashMap<>();
+
+            // Bind header
+            bindInfoHeader(context, fillHeader, header, response);
+
+            for (T transaction : getTransactions(header)) {
+                Map<String, Object> fillTransaction = new HashMap<>();
+                // Bind Info transaction
+                bindInfoTransaction(context, fillTransaction, header, transaction, response);
+
+                // Bind Info Business Transaction
+                bindInfoBusinessTransaction(context, fillTransaction, header, transaction, response);
+
+                // Add du lieu
+                fillTransactions.add(fillTransaction);
+            }
+            fillHeader.put("transactions", fillTransactions);
+
+            // Clone File
+            AttachmentActionResponse attachmentActionResponse = cloneAttachment(context, attachmentResponse, header.getId());
+
+            // Xu ly Fill du lieu
+            Map<String, Object> actionResult = actionFillAttachment(context, header.getId(), fillHeader, attachmentActionResponse);
+            infos.add(actionResult);
         });
 
-        return null;
+        result.setInfos(infos);
+        return result;
+    }
+
+    public AttachmentResponse getAttachment(RequestContext context) {
+        Map<String, Object> templateData = executeMdService.getTemplateDataByGroup(context, getTemplate().getValue());
+        if (ObjectUtils.isEmpty(templateData)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_found_template);
+        }
+
+        String id = String.valueOf(MapUtils.getLong(templateData, "id"));
+        String code = MapUtils.getString(templateData, "code");
+
+        List<AttachmentResponse> attachmentResponses = attachmentShareApi.getByRefId(
+                context.getCompanyId(), context.getRequester(), "ui-md", code, id
+        );
+
+        if (ObjectUtils.isEmpty(attachmentResponses)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_found_file);
+        }
+
+        return attachmentResponses.getFirst();
+    }
+
+    public AttachmentActionResponse cloneAttachment(RequestContext context,
+                                                    AttachmentResponse attachment,
+                                                    Long headerId) {
+        CloneAttachmentDTO cloneAttachmentDTO = new CloneAttachmentDTO();
+        cloneAttachmentDTO.setSrcAttachment(buildAttachment(attachment));
+        cloneAttachmentDTO.setTargetAttachment(buildAttachment(headerId));
+
+        // Lay du lieu Clone
+        List<AttachmentActionResponse> attachmentActionResponses = attachmentShareApi
+                .clone(context.getCompanyId(), context.getRequester(), cloneAttachmentDTO);
+
+        if (ObjectUtils.isEmpty(attachmentActionResponses)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_found_file_clone);
+        }
+        return attachmentActionResponses.getFirst();
+    }
+
+    public Map<String, Object> actionFillAttachment(RequestContext context,
+                                                    Long headerId,
+                                                    Map<String, Object> data,
+                                                    AttachmentActionResponse attachment) {
+        ActionRequest actionRequest = MapperUtils.map(attachment, ActionRequest.class);
+        actionRequest.setCompanyId(context.getCompanyId());
+        actionRequest.setRequester(context.getRequester());
+
+        String locate = Optional.ofNullable(context.getLocale()).orElse("vi");
+
+        Map<String, Object> props = new HashMap<>(data);
+        actionRequest.setProps(props);
+        actionRequest.setAction(Set.of(ApplicationConstants.AttachmentAction.fill.name()));
+        actionRequest.setIds(Set.of(attachment.getId()));
+
+        // Xu ly Fill file
+        List<AttachmentResponse> responses = attachmentShareApi.action(
+                context.getCompanyId(), context.getRequester(), locate, actionRequest
+        );
+
+        AttachmentResponse response = mapper.convertValue(responses.getFirst(), AttachmentResponse.class);
+        if (ObjectUtils.isEmpty(response)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_found_file_fill);
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("refId", headerId);
+        result.put("attachmentId", response.getId());
+        result.put("fileId", response.getFile().getId());
+
+        return result;
+    }
+
+    public AttachmentRequest buildAttachment(AttachmentResponse attachment) {
+        return AttachmentRequest.builder()
+                .application(attachment.getApplication())
+                .refType(attachment.getRefType())
+                .refId(attachment.getRefId())
+                .build();
+    }
+
+    public AttachmentRequest buildAttachment(Long headerId) {
+        return AttachmentRequest.builder()
+                .application(this.application)
+                .refType(getTemplate().getValue())
+                .refId(String.valueOf(headerId))
+                .build();
     }
 
     private ExportResponse<H> initData(RequestContext context, List<H> headers) {
@@ -171,13 +321,38 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
         }
     }
 
+    protected abstract Long getHeaderId(H header);
+
     protected abstract Long getSiteId(H header);
 
     protected abstract List<H> getHeaders(RequestContext context, Set<Long> ids);
 
     protected abstract List<T> getTransactions(H header);
 
-    protected abstract Map<String, Object> buildData(RequestContext context, H header, ExportResponse<H> response);
+    protected abstract void bindInfoHeader(RequestContext context, Map<String, Object> data, H header, ExportResponse<H> response);
+
+    protected void bindInfoTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response) {
+        // Lay du lieu hang hoa
+        ItemDTO itemDTO = response.getItemDTOMap().get(transaction.getItemId());
+        data.put("itemCode", itemDTO.getCode());
+        data.put("itemName", itemDTO.getName());
+
+        // Lay du lieu Kho
+        if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseId());
+            data.put("warehouseCode", warehouseDTO.getCode());
+            data.put("warehouseName", warehouseDTO.getName());
+        }
+
+        // Lay du lieu Site
+        if (ObjectUtils.isNotEmpty(transaction.getSiteId())) {
+            SiteDTO siteDTO = response.getSiteDTOMap().get(transaction.getSiteId());
+            data.put("siteCode", siteDTO.getCode());
+            data.put("siteName", siteDTO.getName());
+        }
+    }
+
+    protected abstract void bindInfoBusinessTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response);
 
     protected abstract void enrichReferences(
             RequestContext context,

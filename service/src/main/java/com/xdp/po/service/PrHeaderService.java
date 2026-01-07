@@ -9,6 +9,9 @@ import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PrHeaderSearch;
+import com.xdp.po.handler.export.ExportHandlerFactory;
+import com.xdp.po.handler.export.ExportRequest;
+import com.xdp.po.handler.export.ExportResult;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.handler.import_data.dto.ImportResult;
@@ -70,6 +73,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     private ImportHandlerFactory<PrHeaderDTO> getImportHandlerFactory() {
         return StaticContextAccessor.getBean(ImportHandlerFactory.class);
+    }
+
+    private ExportHandlerFactory getExportHandlerFactory() {
+        return StaticContextAccessor.getBean(ExportHandlerFactory.class);
     }
 
     private NoticeFactory getNoticeFactory() {
@@ -349,6 +356,11 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     @Transactional
     public ImportResult importData(RequestContext context, ImportRequest<PrHeaderDTO> request) {
         return getImportHandlerFactory().importData(context, request);
+    }
+
+    @Transactional
+    public ExportResult exportData(RequestContext context, ExportRequest request) {
+        return getExportHandlerFactory().exportData(context, request);
     }
 
     @Transactional

@@ -1,0 +1,85 @@
+package com.xdp.po.handler.export.pr;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.handler.export.AbstractExportHandler;
+import com.xdp.po.handler.export.ExportResponse;
+import com.xdp.po.repository.PrHeaderRepo;
+import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.SiteDTO;
+import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_inv.sdk.utils.IdCollector;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransactionDTO> {
+
+    final PrHeaderRepo prHeaderRepo;
+
+    final PrTransactionRepo prTransactionRepo;
+
+    @Override
+    public ApplicationConstants.BusinessType getType() {
+        return ApplicationConstants.BusinessType.PR;
+    }
+
+    @Override
+    public ApplicationConstants.TemplateType getTemplate() {
+        return ApplicationConstants.TemplateType.PR;
+    }
+
+    @Override
+    protected Long getHeaderId(PrHeaderDTO header) {
+        return header.getId();
+    }
+
+    @Override
+    protected Long getSiteId(PrHeaderDTO header) {
+        return null;
+    }
+
+    @Override
+    protected List<PrHeaderDTO> getHeaders(RequestContext context, Set<Long> ids) {
+        // Lay du lieu Giao dich
+        Map<Long, List<PrTransactionDTO>> transactionByHeaderId = prTransactionRepo
+                .findByHeaderIds(context.getCompanyId(), ids)
+                .collect(Collectors.groupingBy(PrTransactionDTO::getHeaderId));
+
+        return prHeaderRepo.getByIds(context.getCompanyId(), ids)
+                .peek(header -> header.setTransactions(transactionByHeaderId.getOrDefault(header.getId(), Collections.emptyList())))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    protected List<PrTransactionDTO> getTransactions(PrHeaderDTO header) {
+        return header.getTransactions();
+    }
+
+    @Override
+    protected void bindInfoHeader(RequestContext context, Map<String, Object> data, PrHeaderDTO header, ExportResponse<PrHeaderDTO> response) {
+        data.put("code", header.getCode());
+    }
+
+    @Override
+    protected void bindInfoBusinessTransaction(RequestContext context, Map<String, Object> data, PrHeaderDTO header, PrTransactionDTO transaction, ExportResponse<PrHeaderDTO> response) {
+
+    }
+
+
+    @Override
+    protected void enrichReferences(RequestContext context, IdCollector idCollector, ExportResponse<PrHeaderDTO> response) {
+
+    }
+
+}
