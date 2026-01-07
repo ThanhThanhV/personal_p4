@@ -652,22 +652,12 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             - COALESCE(d_t.total_draft, 0)
                             - COALESCE(u_t.total_used, 0)) > 0
                       )
-                      AND (EXISTS (
-                            SELECT 1
-                            FROM {h-schema}involve i
-                            WHERE i.company_id = :cid
-                                AND i.entity = 'PurGroup'
-                                AND i.entity_id = poh.pur_group_id
-                                AND i.involve_id = :uid
-                            )
-                      )
                     ORDER BY pot.id
                     """,
             nativeQuery = true
     )
     Stream<PoTransactionProjection> getListDataByHeaderIds(
             @Param("cid") Long cid,
-            @Param("uid") String uid,
             @Param("siteId") Long siteId,
             @Param("headerIds") Set<Long> headerIds,
             @Param("remainingStock") boolean remainingStock
@@ -816,22 +806,12 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             - COALESCE(d_t.total_draft, 0)
                             - COALESCE(u_t.total_used, 0)) > 0
                       )
-                      AND (EXISTS (
-                            SELECT 1
-                            FROM {h-schema}involve i
-                            WHERE i.company_id = :cid
-                                AND i.entity = 'PurGroup'
-                                AND i.entity_id = poh.pur_group_id
-                                AND i.involve_id = :uid
-                            )
-                      )
                     ORDER BY pot.id
                     """,
             nativeQuery = true
     )
     Stream<PoTransactionProjection> getListDataByTransactionIds(
             @Param("cid") Long cid,
-            @Param("uid") String uid,
             @Param("siteId") Long siteId,
             @Param("transactionIds") Set<Long> transactionIds,
             @Param("remainingStock") boolean remainingStock
