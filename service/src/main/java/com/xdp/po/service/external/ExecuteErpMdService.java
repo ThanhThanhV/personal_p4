@@ -36,7 +36,7 @@ public class ExecuteErpMdService extends AbstractExternalService {
 
     @Override
     protected String serviceName() {
-        return "MD-SERVICE";
+        return "MD-ERP-SERVICE";
     }
 
     @Override

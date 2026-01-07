@@ -395,7 +395,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         }
 
         headers.forEach(header -> {
-            // getFmHandlerRegistry().closeData(context, ApplicationConstants.BusinessType.PR.getValue(), header.getCode());
+            getFmHandlerRegistry().closeData(context, ApplicationConstants.BusinessType.PR.getValue(), header.getCode());
             // Update state sau khi close
             header.updateRequestStatus(context);
         });
