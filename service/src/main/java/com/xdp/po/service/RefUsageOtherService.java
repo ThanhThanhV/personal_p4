@@ -214,10 +214,10 @@ public class RefUsageOtherService {
             return Map.of();
         }
 
-        Set<String> usageKeys = DTOs.stream().map(RefUsageOtherDTO::buildUsageKey).collect(Collectors.toSet());
+        Set<String> usedSourceKeys = DTOs.stream().map(RefUsageOtherDTO::buildUsedSourceKey).collect(Collectors.toSet());
 
         return refUsageRepo
-                .findBySources(context.getCompanyId(), usageKeys)
+                .findByUsedSources(context.getCompanyId(), usedSourceKeys)
                 .filter(u -> ObjectUtils.isNotEmpty(u.getBaseQuantity()) && u.getBaseQuantity() > EPSILON)
                 .collect(Collectors.groupingBy(
                         u -> new SourceKey(

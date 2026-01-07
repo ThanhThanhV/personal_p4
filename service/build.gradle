@@ -9,6 +9,7 @@ dependencies {
     implementation 'com.xdp:ns-native'
     implementation 'com.xdp:sys-share'
     implementation 'com.xdp:config-share'
+    implementation 'com.xdp:storage-share'
     implementation 'com.xdp:md-sdk'
     implementation 'com.xdp:workflow-sdk'
     implementation 'com.xdp:scm-inv-sdk'

@@ -145,9 +145,9 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(19, dto.getTaxAmount());
         preparedStatement.setObject(20, dto.getTotalAmountAfterTax());
         preparedStatement.setObject(21, dto.getTotalAmount());
-        preparedStatement.setObject(21, dto.getDescription());
-        preparedStatement.setObject(22, context.getCompanyId());
-        preparedStatement.setObject(23, dto.getId());
+        preparedStatement.setObject(22, dto.getDescription());
+        preparedStatement.setObject(23, context.getCompanyId());
+        preparedStatement.setObject(24, dto.getId());
     }
 
 }
