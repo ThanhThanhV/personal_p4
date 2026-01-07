@@ -745,12 +745,14 @@ public class PoHeaderService
                 .collect(Collectors.toSet());
 
         // 2. Lay Map sourceCode -> remainQuantity
-        Map<String, Double> refUsageWithSummaryDTOByMap = refUsageRepo
-                .getRefUsageSummaryWithPR(context.getCompanyId(), refHeaderCodes)
-                .collect(Collectors.toMap(
+        Map<String, Double> refUsageWithSummaryDTOByMap =
+                refUsageRepo.getRefUsageSummaryWithPR(
+                        context.getCompanyId(),
+                        refHeaderCodes
+                ).collect(Collectors.toMap(
                         dto -> StringUtils.buildMultiKey(dto.getSourceCode()),
                         RefUsageWithSummaryDTO::getRemainQuantity,
-                        (a, b) -> a
+                        Double::sum
                 ));
 
         // 3. Lay closeHeaderCodes de mang di cap nhap trang thai
