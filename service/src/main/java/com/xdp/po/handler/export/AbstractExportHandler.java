@@ -30,6 +30,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
+import java.util.stream.Collectors;
 
 @Slf4j
 public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends BaseTransactionDTO> implements ExportHandler {
@@ -89,7 +90,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
         List<Map<String, Object>> infos = new ArrayList<>();
 
         // Lay du lieu File
-        AttachmentResponse attachmentResponse = getAttachment(context);
+        AttachmentResponse attachmentResponse = getAttachment(context, exportType);
 
         // Lay du lieu Headers
         List<H> headers = getHeaders(context, request.getIds());
@@ -129,10 +130,16 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
         return result;
     }
 
-    public AttachmentResponse getAttachment(RequestContext context) {
-        Map<String, Object> templateData = executeMdService.getTemplateDataByGroup(context, getTemplate().getValue());
+    public AttachmentResponse getAttachment(RequestContext context, ApplicationConstants.ExportType exportType) {
+        Map<String, Object> templateData =
+                executeMdService.getTemplateDataByGroup(context, getTemplate().getValue());
+
         if (ObjectUtils.isEmpty(templateData)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_found_template);
+        }
+
+        if (!isTemplateFormatSupported(templateData, exportType)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_found_file_format);
         }
 
         String id = String.valueOf(MapUtils.getLong(templateData, "id"));
@@ -320,6 +327,26 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             throw new BusinessException("---> Failed to load reference data: ", e.getCause());
         }
     }
+
+    private boolean isTemplateFormatSupported(
+            Map<String, Object> templateData,
+            ApplicationConstants.ExportType exportType
+    ) {
+        Object formatTypeObj = templateData.get("formatType");
+        if (!(formatTypeObj instanceof String formatType) || formatType.isBlank()) {
+            return false;
+        }
+
+        Set<String> templateExtensions = Arrays.stream(formatType.split(ApplicationConstants.Symbol.COMMA.getValue()))
+                .map(String::trim)
+                .map(String::toLowerCase)
+                .collect(Collectors.toSet());
+
+        return exportType.getExtensions().stream()
+                .map(String::toLowerCase)
+                .anyMatch(templateExtensions::contains);
+    }
+
 
     protected abstract Long getHeaderId(H header);
 

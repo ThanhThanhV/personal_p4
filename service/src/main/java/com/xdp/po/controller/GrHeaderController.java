@@ -249,7 +249,7 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     ResponseEntity<?> syncInventory(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
-            @Parameter(description = "Param UpdateAudit") @RequestParam(value = "syncAuto", defaultValue = "false") boolean syncAuto,
+            @Parameter(description = "Param Sync Auto") @RequestParam(value = "syncAuto", defaultValue = "false") boolean syncAuto,
             @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
     ) {
         try {
