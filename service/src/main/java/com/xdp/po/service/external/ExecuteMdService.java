@@ -14,8 +14,13 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.util.*;
+import java.time.format.DateTimeFormatter;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -52,7 +57,7 @@ public class ExecuteMdService extends AbstractExternalService {
 
     @Getter
     public enum MdContextPath {
-        TEMPLATE("TEMPLATE_DATA_BY_GROUP", "/md/template/data-by-group");
+        TEMPLATE("TEMPLATE_DATA_BY_GROUP", "/template/data-by-group");
 
         private final String key;
         private final String path;
@@ -98,7 +103,7 @@ public class ExecuteMdService extends AbstractExternalService {
         );
 
         if (ObjectUtils.isEmpty(list)) {
-            return null;
+            return Map.of();
         }
 
         return pickEffective(list);
@@ -109,37 +114,56 @@ public class ExecuteMdService extends AbstractExternalService {
             return null;
         }
 
-        long now = System.currentTimeMillis();
+        // long now = System.currentTimeMillis();
 
         return list.stream()
                 .map(m -> {
                     Object v = m.get("effectiveDate");
-                    Long epoch = null;
-
-                    if (v instanceof Number) {
-                        epoch = ((Number) v).longValue();
-                    } else if (v instanceof Date) {
-                        epoch = ((Date) v).getTime();
-                    } else if (v instanceof String s) {
-                        try {
-                            epoch = Instant.parse(s).toEpochMilli();
-                        } catch (Exception e) {
-                            try {
-                                epoch = LocalDate.parse(s)
-                                        .atStartOfDay(ZoneId.systemDefault())
-                                        .toInstant()
-                                        .toEpochMilli();
-                            } catch (Exception ignore) {
-                            }
-                        }
-                    }
+                    Long epoch = parseToEpoch(v);
                     return epoch == null ? null : Map.entry(epoch, m);
                 })
                 .filter(Objects::nonNull)
-                .filter(e -> e.getKey() <= now)
-                .max(Comparator.comparingLong(Map.Entry::getKey))
+                // .filter(e -> e.getKey() <= now)
+                .sorted(Map.Entry.<Long, Map<String, Object>>comparingByKey().reversed())
                 .map(Map.Entry::getValue)
+                .findFirst()
                 .orElse(null);
+    }
+
+    private static Long parseToEpoch(Object v) {
+        if (v instanceof Number) {
+            return ((Number) v).longValue();
+        }
+        if (v instanceof Date) {
+            return ((Date) v).getTime();
+        }
+        if (v instanceof String s) {
+            try {
+                return Instant.parse(s).toEpochMilli();
+            } catch (Exception ignore) {
+            }
+
+            // +0700
+            try {
+                DateTimeFormatter formatter =
+                        DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
+                return OffsetDateTime.parse(s, formatter)
+                        .toInstant()
+                        .toEpochMilli();
+            } catch (Exception ignore) {
+            }
+
+            // yyyy-MM-dd
+            try {
+                return LocalDate.parse(s)
+                        .atStartOfDay(ZoneId.systemDefault())
+                        .toInstant()
+                        .toEpochMilli();
+            } catch (Exception ignore) {
+            }
+        }
+
+        return null;
     }
 
 }

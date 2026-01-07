@@ -4,6 +4,9 @@ import com.xdp.lib.utils.BusinessState;
 import com.xdp.lib.utils.Constants;
 import lombok.Getter;
 
+import java.util.Arrays;
+import java.util.List;
+
 public class ApplicationConstants extends Constants {
 
     // Status Workflow
@@ -197,15 +200,89 @@ public class ApplicationConstants extends Constants {
         }
     }
 
+    @Getter
     public enum ExportType {
-        EXCEL,
-        WORD,
-        PDF
+        WORD(
+                "WORD",
+                List.of(".doc", ".docx"),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        ),
+
+        EXCEL(
+                "EXCEL",
+                List.of(".xlsx", ".xls"),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ),
+
+        PDF(
+                "PDF",
+                List.of(".pdf"),
+                "application/pdf"
+        );
+
+        private final String value;
+        private final List<String> extensions;
+        private final String contentType;
+
+        ExportType(String value, List<String> extensions, String contentType) {
+            this.value = value;
+            this.extensions = extensions;
+            this.contentType = contentType;
+        }
+
+        public static ExportType fromValue(String value) {
+            for (ExportType t : values()) {
+                if (t.value.equalsIgnoreCase(value)) {
+                    return t;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Export Type cho giá trị: " + value);
+        }
+
+        public String defaultExtension() {
+            return extensions.getFirst();
+        }
+
+        public static List<String> getExtensionsByValue(String value) {
+            return Arrays.stream(values())
+                    .filter(t -> t.value.equalsIgnoreCase(value))
+                    .findFirst()
+                    .map(ExportType::getExtensions)
+                    .orElseThrow(() ->
+                            new IllegalArgumentException("---> Unsupported export type: " + value)
+                    );
+        }
+    }
+
+    public enum AttachmentAction {
+        fill
     }
 
     public enum ActionType {
         SEND,
         APPROVED
+    }
+
+    @Getter
+    public enum TemplateType {
+        PR("PO_PR"), // Yeu cau mua hang
+        PO("PO_PO"), // Don mua hang
+        GR("PO_GR"); // Lenh nhap hang
+
+        private final String value;
+
+        TemplateType(String value) {
+            this.value = value;
+        }
+
+        public static TemplateType fromValue(String value) {
+            for (TemplateType templateType : TemplateType.values()) {
+                if (templateType.getValue().equalsIgnoreCase(value)) {
+                    return templateType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Template Type cho giá trị: " + value);
+        }
     }
 
     @Getter
@@ -387,6 +464,11 @@ public class ApplicationConstants extends Constants {
         not_found_data_save("1214", "common.validate.not_found.data.save", "common.validate.not_found.data.save"),
         not_found_data_delete("1215", "common.validate.not_found.data.delete", "common.validate.not_found.data.delete"),
         not_found_data_parent("1216", "common.validate.not_found.data.parent", "common.validate.not_found.data.parent"),
+        not_found_template("1217", "common.validate.not_found.template", "common.validate.not_found.template"),
+        not_found_file("1218", "common.validate.not_found.file", "common.validate.not_found.file"),
+        not_found_file_clone("1218", "common.validate.not_found.file_clone", "common.validate.not_found.file_clone"),
+        not_found_file_fill("1219", "common.validate.not_found.file_fill", "common.validate.not_found.file_fill"),
+        not_found_file_format("1220", "common.validate.not_found.file_format", "common.validate.not_found.file_format"),
         // Not Support
         not_support_status("1301", "common.validate.not_support.status", "common.validate.not_support.status"),
         not_support_state("1302", "common.validate.not_support.state", "common.validate.not_support.state"),
