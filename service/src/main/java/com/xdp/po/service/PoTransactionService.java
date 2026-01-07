@@ -764,7 +764,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         if (ObjectUtils.isEmpty(headerIds)) {
             return Collections.emptyList();
         }
-        return poTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), context.getRequester(), siteId, headerIds, true)
+        return poTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds, true)
                 .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
@@ -774,7 +774,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         if (ObjectUtils.isEmpty(transactionIds)) {
             return Collections.emptyList();
         }
-        return poTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), context.getRequester(), siteId, transactionIds, true)
+        return poTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds, true)
                 .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
