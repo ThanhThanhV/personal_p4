@@ -1,6 +1,7 @@
 package com.xdp.po.service.external;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.utils.ApplicationConstants;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -17,10 +18,8 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -73,13 +72,22 @@ public class ExecuteMdService extends AbstractExternalService {
             RequestContext context,
             String group
     ) {
-        return getTemplateDataByGroup(context, group, this.application);
+        return getTemplateDataByGroup(context, group, this.application, null);
     }
 
     public Map<String, Object> getTemplateDataByGroup(
             RequestContext context,
             String group,
-            String application
+            ApplicationConstants.ExportType exportType
+    ) {
+        return getTemplateDataByGroup(context, group, this.application, exportType);
+    }
+
+    public Map<String, Object> getTemplateDataByGroup(
+            RequestContext context,
+            String group,
+            String application,
+            ApplicationConstants.ExportType exportType
     ) {
         if (ObjectUtils.isEmpty(application)) {
             application = this.application;
@@ -106,10 +114,11 @@ public class ExecuteMdService extends AbstractExternalService {
             return Map.of();
         }
 
-        return pickEffective(list);
+        return pickEffective(list, exportType);
     }
 
-    public static Map<String, Object> pickEffective(List<Map<String, Object>> list) {
+    public static Map<String, Object> pickEffective(List<Map<String, Object>> list,
+                                                    ApplicationConstants.ExportType exportType) {
         if (list == null || list.isEmpty()) {
             return null;
         }
@@ -123,6 +132,7 @@ public class ExecuteMdService extends AbstractExternalService {
                     return epoch == null ? null : Map.entry(epoch, m);
                 })
                 .filter(Objects::nonNull)
+                .filter(e -> ObjectUtils.isEmpty(exportType) || isTemplateFormatSupported(e.getValue(), exportType))
                 // .filter(e -> e.getKey() <= now)
                 .sorted(Map.Entry.<Long, Map<String, Object>>comparingByKey().reversed())
                 .map(Map.Entry::getValue)
@@ -164,6 +174,25 @@ public class ExecuteMdService extends AbstractExternalService {
         }
 
         return null;
+    }
+
+    private static boolean isTemplateFormatSupported(
+            Map<String, Object> templateData,
+            ApplicationConstants.ExportType exportType
+    ) {
+        Object formatTypeObj = templateData.get("formatType");
+        if (!(formatTypeObj instanceof String formatType) || formatType.isBlank()) {
+            return false;
+        }
+
+        Set<String> templateExtensions = Arrays.stream(formatType.split(ApplicationConstants.Symbol.COMMA.getValue()))
+                .map(String::trim)
+                .map(String::toLowerCase)
+                .collect(Collectors.toSet());
+
+        return exportType.getExtensions().stream()
+                .map(String::toLowerCase)
+                .anyMatch(templateExtensions::contains);
     }
 
 }

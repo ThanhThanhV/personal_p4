@@ -360,6 +360,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional
     public ExportResult exportData(RequestContext context, ExportRequest request) {
+        request.setType(ApplicationConstants.BusinessType.PR.getValue());
         return getExportHandlerFactory().exportData(context, request);
     }
 
