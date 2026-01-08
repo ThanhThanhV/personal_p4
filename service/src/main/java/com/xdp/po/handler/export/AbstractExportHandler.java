@@ -19,6 +19,7 @@ import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import com.xdp.storage.share.dto.*;
 import com.xdp.storage.share.external.AttachmentShareApi;
 import com.xdp.storage.share.external.AttachmentShareV2Api;
+import io.vertx.core.json.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -98,6 +99,8 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
                 fillTransactions.add(fillTransaction);
             }
             fillHeader.put("transactions", fillTransactions);
+
+            log.info("---> Data Export Header: {}, Payload: {}", header.getCode(), JsonObject.mapFrom(fillHeader));
 
             // Clone File
             AttachmentActionResponse attachmentActionResponse = cloneAttachment(context, attachmentResponse, header.getId());
