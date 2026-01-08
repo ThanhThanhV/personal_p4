@@ -1,6 +1,7 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.dto.PurOrgDTO;
 import com.xdp.po.dto.projection.PurOrgResponse;
 import com.xdp.po.dto.response.BasePurOrg;
 import com.xdp.po.model.PurOrg;
@@ -115,4 +116,20 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
 
     @Query("SELECT c FROM PurOrg c WHERE c.companyId = :companyId AND c.parentId = :parentId AND c.status = :status")
     List<PurOrg> findByCompanyIdAndParentIdAndStatus(@Param("companyId") Long companyId, @Param("parentId") Long parentId, @Param("status") Integer status);
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PurOrgDTO(
+                    po.id, po.code, po.name, po.type, po.description,
+                    po.companyId, po.createDate, po.createBy, po.modifiedDate,
+                    po.updateBy, po.version, po.status
+                )
+            FROM PurOrg po
+            WHERE po.companyId = :cid
+              AND (po.id IN :ids)
+            """)
+    Stream<PurOrgDTO> getByIds(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids
+    );
+
 }
