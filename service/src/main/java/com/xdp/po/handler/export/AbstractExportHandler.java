@@ -329,11 +329,11 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
     protected void bindInfoHeader(RequestContext context, Map<String, Object> data, H header, ExportResponse<H> response) {
         Map<String, Object> createBy = response.getUserInfoMap().getOrDefault(header.getCreateBy(), new HashMap<>());
-        data.put("createBy", MapUtils.getString(createBy, "fullName -> Trần Thị Thúy", header.getCreateBy()));
+        data.put("createBy", MapUtils.getString(createBy, "fullName", header.getCreateBy()));
 
         if (!Objects.equals(header.getCreateBy(), header.getUpdateBy())) {
             Map<String, Object> updateBy = response.getUserInfoMap().getOrDefault(header.getUpdateBy(), new HashMap<>());
-            data.put("updateBy", MapUtils.getString(updateBy, "fullName -> Trần Thị Thúy", header.getUpdateBy()));
+            data.put("updateBy", MapUtils.getString(updateBy, "fullName", header.getUpdateBy()));
         }
 
         data.put("code", header.getCode());
