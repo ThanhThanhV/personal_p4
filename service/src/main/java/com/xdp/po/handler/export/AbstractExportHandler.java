@@ -108,9 +108,10 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             // Bind Business Header
             bindInfoBusinessHeader(context, fillHeader, header, response);
 
-            int count = 0;
+            int count = 1;
             for (T transaction : getTransactions(header)) {
-                Map<String, Object> fillTransaction = Map.of("no", count++);
+                Map<String, Object> fillTransaction = new HashMap<>();
+                fillTransaction.put("no", count++);
 
                 // Bind Info transaction
                 bindInfoTransaction(context, fillTransaction, header, transaction, response);
@@ -349,20 +350,20 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
     protected void bindInfoTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response) {
         // Lay du lieu hang hoa
-        ItemDTO itemDTO = response.getItemDTOMap().get(transaction.getItemId());
+        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(transaction.getItemId(), new ItemDTO());
         data.put("itemCode", itemDTO.getCode());
         data.put("itemName", itemDTO.getName());
 
         // Lay du lieu Kho
         if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
-            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseId());
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().getOrDefault(transaction.getWarehouseId(), new WarehouseDTO());
             data.put("warehouseCode", warehouseDTO.getCode());
             data.put("warehouseName", warehouseDTO.getName());
         }
 
         // Lay du lieu Site
         if (ObjectUtils.isNotEmpty(transaction.getSiteId())) {
-            SiteDTO siteDTO = response.getSiteDTOMap().get(transaction.getSiteId());
+            SiteDTO siteDTO = response.getSiteDTOMap().getOrDefault(transaction.getSiteId(), new SiteDTO());
             data.put("siteCode", siteDTO.getCode());
             data.put("siteName", siteDTO.getName());
         }
