@@ -14,6 +14,7 @@ import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import com.xdp.storage.share.dto.*;
@@ -30,7 +31,6 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
-import java.util.stream.Collectors;
 
 @Slf4j
 public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends BaseTransactionDTO> implements ExportHandler {
@@ -102,11 +102,16 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             List<Map<String, Object>> fillTransactions = new ArrayList<>();
             Map<String, Object> fillHeader = new HashMap<>();
 
-            // Bind header
+            // Bind Header
             bindInfoHeader(context, fillHeader, header, response);
 
+            // Bind Business Header
+            bindInfoBusinessHeader(context, fillHeader, header, response);
+
+            int count = 0;
             for (T transaction : getTransactions(header)) {
-                Map<String, Object> fillTransaction = new HashMap<>();
+                Map<String, Object> fillTransaction = Map.of("no", count++);
+
                 // Bind Info transaction
                 bindInfoTransaction(context, fillTransaction, header, transaction, response);
 
@@ -132,14 +137,10 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
     public AttachmentResponse getAttachment(RequestContext context, ApplicationConstants.ExportType exportType) {
         Map<String, Object> templateData =
-                executeMdService.getTemplateDataByGroup(context, getTemplate().getValue());
+                executeMdService.getTemplateDataByGroup(context, getTemplate().getValue(), exportType);
 
         if (ObjectUtils.isEmpty(templateData)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_found_template);
-        }
-
-        if (!isTemplateFormatSupported(templateData, exportType)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_found_file_format);
         }
 
         String id = String.valueOf(MapUtils.getLong(templateData, "id"));
@@ -328,26 +329,6 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
         }
     }
 
-    private boolean isTemplateFormatSupported(
-            Map<String, Object> templateData,
-            ApplicationConstants.ExportType exportType
-    ) {
-        Object formatTypeObj = templateData.get("formatType");
-        if (!(formatTypeObj instanceof String formatType) || formatType.isBlank()) {
-            return false;
-        }
-
-        Set<String> templateExtensions = Arrays.stream(formatType.split(ApplicationConstants.Symbol.COMMA.getValue()))
-                .map(String::trim)
-                .map(String::toLowerCase)
-                .collect(Collectors.toSet());
-
-        return exportType.getExtensions().stream()
-                .map(String::toLowerCase)
-                .anyMatch(templateExtensions::contains);
-    }
-
-
     protected abstract Long getHeaderId(H header);
 
     protected abstract Long getSiteId(H header);
@@ -356,7 +337,15 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
     protected abstract List<T> getTransactions(H header);
 
-    protected abstract void bindInfoHeader(RequestContext context, Map<String, Object> data, H header, ExportResponse<H> response);
+    protected void bindInfoHeader(RequestContext context, Map<String, Object> data, H header, ExportResponse<H> response) {
+        data.put("code", header.getCode());
+        data.put("createBy", header.getCreateBy());
+        data.put("createDate", DateUtils.formatDate(header.getCreateDate(), DateUtils.PATTERN_DATE_FORMAT_DMY));
+        data.put("updateBy", header.getUpdateBy());
+        data.put("modifiedDate", DateUtils.formatDate(header.getModifiedDate(), DateUtils.PATTERN_DATE_FORMAT_DMY));
+    }
+
+    protected abstract void bindInfoBusinessHeader(RequestContext context, Map<String, Object> data, H header, ExportResponse<H> response);
 
     protected void bindInfoTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response) {
         // Lay du lieu hang hoa
