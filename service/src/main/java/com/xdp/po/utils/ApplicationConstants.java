@@ -2,10 +2,15 @@ package com.xdp.po.utils;
 
 import com.xdp.lib.utils.BusinessState;
 import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.MessageContext;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class ApplicationConstants extends Constants {
 
@@ -24,6 +29,29 @@ public class ApplicationConstants extends Constants {
 
     public enum STATE {
         INIT, PENDING, CANCELED, REJECTED, APPROVED, ERROR
+    }
+
+    @Getter
+    @AllArgsConstructor
+    public enum CommonStatus {
+        APPROVED(1, ValidationCode.field_status_approved),
+        PENDING(2, ValidationCode.field_status_pending),
+        REJECTED(3, ValidationCode.field_status_rejected),
+        CANCELLED(4, ValidationCode.field_status_canceled),
+        NEW(5, ValidationCode.field_status_new);
+
+        private final int code;
+        private final ApplicationConstants.ValidationCode text;
+
+        private static final Map<Integer, CommonStatus> MAP =
+                Arrays.stream(values())
+                        .collect(Collectors.toMap(CommonStatus::getCode, e -> e));
+
+        public static String toText(Integer code) {
+            if (code == null) return StringUtils.EMPTY;
+            CommonStatus st = MAP.get(code);
+            return st != null ? MessageContext.getMessage(st.getText().msg) : StringUtils.EMPTY;
+        }
     }
 
     public enum Mapping {
@@ -411,6 +439,13 @@ public class ApplicationConstants extends Constants {
         data_approved("0009", "common.data.approved", "common.data.approved"),
         data_has_closed("0010", "common.data.has_closed", "common.data.has_closed"),
         data_has_closed_period("0011", "common.data.has_closed.period", "common.data.has_closed.period"),
+        // Field
+        field_status("0012", "common.field.status", "common.field.status"),
+        field_status_approved("0013", "common.field.status.approved", "common.field.status.approved"),
+        field_status_pending("0014", "common.field.status.pending", "common.field.status.pending"),
+        field_status_rejected("0015", "common.field.status.rejected", "common.field.status.rejected"),
+        field_status_canceled("0016", "common.field.status.canceled", "common.field.status.canceled"),
+        field_status_new("0017", "common.field.status.new", "common.field.status.new"),
         // Not Change
         not_change_application("1001", "common.validate.not_change.application", "common.validate.not_change.application"),
         not_change_module("1002", "common.validate.not_change.module", "common.validate.not_change.module"),
