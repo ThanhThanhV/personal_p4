@@ -68,4 +68,19 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
             @Param("ids") Set<Long> ids
     );
 
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PurTypeDTO(
+                    pt.id, pt.code, pt.name, pt.duration, pt.transType, pt.itemType, pt.description,
+                    pt.companyId, pt.createDate, pt.createBy, pt.modifiedDate,
+                    pt.updateBy, pt.version, pt.status
+                )
+            FROM PurType pt
+            WHERE pt.companyId = :cid
+              AND (pt.code IN :codes)
+            """)
+    Stream<PurTypeDTO> getByCodes(
+            @Param("cid") Long cid,
+            @Param("codes") Set<String> codes
+    );
+
 }

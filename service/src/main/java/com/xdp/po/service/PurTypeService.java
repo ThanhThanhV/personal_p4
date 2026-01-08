@@ -119,6 +119,22 @@ public class PurTypeService {
     }
 
     @Transactional(readOnly = true)
+    public Map<Long, PurTypeDTO> getMapByCodes(RequestContext context, Set<String> codes) {
+        if (ObjectUtils.isEmpty(codes)) {
+            return Map.of();
+        }
+
+        try (Stream<PurTypeDTO> stream = repo.getByCodes(context.getCompanyId(), codes)) {
+            return stream
+                    .collect(Collectors.toMap(
+                            PurTypeDTO::getId,
+                            Function.identity(),
+                            (u1, u2) -> u1
+                    ));
+        }
+    }
+
+    @Transactional(readOnly = true)
     public List<BaseType> findByIds(RequestContext context, Set<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();
