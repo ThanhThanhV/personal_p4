@@ -1,16 +1,18 @@
 package com.xdp.po.service;
 
-import com.xdp.po.cache.PurTypeCacheService;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.po.cache.PurTypeCacheService;
+import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.dto.request.TypeRequest;
 import com.xdp.po.dto.response.BaseType;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.model.PurType;
 import com.xdp.po.repository.PurTypeRepo;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -19,11 +21,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @Slf4j
 public class PurTypeService {
+
     @Autowired
     private PurTypeRepo repo;
 
@@ -96,6 +101,38 @@ public class PurTypeService {
     @Transactional(readOnly = true)
     public Page<PurType> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, PurTypeDTO> getMapByIds(RequestContext context, Set<Long> ids) {
+        if (ObjectUtils.isEmpty(ids)) {
+            return Map.of();
+        }
+
+        try (Stream<PurTypeDTO> stream = repo.getByIds(context.getCompanyId(), ids)) {
+            return stream
+                    .collect(Collectors.toMap(
+                            PurTypeDTO::getId,
+                            Function.identity(),
+                            (u1, u2) -> u1
+                    ));
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, PurTypeDTO> getMapByCodes(RequestContext context, Set<String> codes) {
+        if (ObjectUtils.isEmpty(codes)) {
+            return Map.of();
+        }
+
+        try (Stream<PurTypeDTO> stream = repo.getByCodes(context.getCompanyId(), codes)) {
+            return stream
+                    .collect(Collectors.toMap(
+                            PurTypeDTO::getCode,
+                            Function.identity(),
+                            (u1, u2) -> u1
+                    ));
+        }
     }
 
     @Transactional(readOnly = true)

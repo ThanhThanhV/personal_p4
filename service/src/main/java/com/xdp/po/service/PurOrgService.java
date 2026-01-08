@@ -4,6 +4,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.cache.PurOrgCacheService;
+import com.xdp.po.dto.PurGroupDTO;
+import com.xdp.po.dto.PurOrgDTO;
 import com.xdp.po.dto.projection.PurOrgResponse;
 import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.dto.response.BasePurOrg;
@@ -13,6 +15,7 @@ import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurOrgRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -21,7 +24,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @Slf4j
@@ -114,6 +119,22 @@ public class PurOrgService {
     @Transactional(readOnly = true)
     public List<PurOrg> findByParentId(RequestContext context, Long parentId) {
         return repo.findByCompanyIdAndParentIdAndStatus(context.getCompanyId(), parentId, ApplicationConstants.ENTITY_ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, PurOrgDTO> getMapByIds(RequestContext context, Set<Long> ids) {
+        if (ObjectUtils.isEmpty(ids)) {
+            return Map.of();
+        }
+
+        try (Stream<PurOrgDTO> stream = repo.getByIds(context.getCompanyId(), ids)) {
+            return stream
+                    .collect(Collectors.toMap(
+                            PurOrgDTO::getId,
+                            Function.identity(),
+                            (u1, u2) -> u1
+                    ));
+        }
     }
 
     @Transactional(readOnly = true)

@@ -4,33 +4,30 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.UnitInfo;
+import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.service.external.ExecuteMdService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.IdCollector;
 import com.xdp.po.utils.MapUtils;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.client.SiteClient;
-import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
-import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import com.xdp.storage.share.dto.*;
 import com.xdp.storage.share.external.AttachmentShareApi;
 import com.xdp.storage.share.external.AttachmentShareV2Api;
-import jakarta.annotation.PreDestroy;
+import io.vertx.core.json.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.ExecutorService;
 
 @Slf4j
 public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends BaseTransactionDTO> implements ExportHandler {
@@ -41,13 +38,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     protected final ObjectMapper mapper = new ObjectMapper();
 
     @Autowired
-    protected ItemClient itemClient;
-
-    @Autowired
-    protected WarehouseClient warehouseClient;
-
-    @Autowired
-    protected SiteClient siteClient;
+    protected ExportReferenceLoader referenceLoader;
 
     @Autowired
     protected ExecuteMdService executeMdService;
@@ -57,21 +48,6 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
     @Autowired
     protected AttachmentShareV2Api attachmentShareV2Api;
-
-    @Autowired
-    @Qualifier("ioPool")
-    protected ExecutorService IO_POOL;
-
-    @Autowired
-    @Qualifier("cpuPool")
-    protected ExecutorService CPU_POOL;
-
-    @PreDestroy
-    public void shutdownPools() {
-        log.info("---> Shutting down common thread pools ---> AbstractImportHandler()");
-        IO_POOL.shutdown();
-        CPU_POOL.shutdown();
-    }
 
     @Override
     public ExportResult process(RequestContext context, ExportRequest request) {
@@ -124,6 +100,8 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             }
             fillHeader.put("transactions", fillTransactions);
 
+            log.info("---> Data Export Header: {}, Payload: {}", header.getCode(), JsonObject.mapFrom(fillHeader));
+
             // Clone File
             AttachmentActionResponse attachmentActionResponse = cloneAttachment(context, attachmentResponse, header.getId());
 
@@ -137,8 +115,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     }
 
     public AttachmentResponse getAttachment(RequestContext context, ApplicationConstants.ExportType exportType) {
-        Map<String, Object> templateData =
-                executeMdService.getTemplateDataByGroup(context, getTemplate().getValue(), exportType);
+        Map<String, Object> templateData = executeMdService.getTemplateDataByGroup(context, getTemplate().getValue(), exportType);
 
         if (ObjectUtils.isEmpty(templateData)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_found_template);
@@ -235,9 +212,6 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
         // Query song song du lieu
         ExportResponse<H> response = loadReferences(context, idCollector);
 
-        // Query khac (Bo sung lay du lieu mo rong...
-        enrichReferences(context, idCollector, response);
-
         // Gan du lieu Headers
         response.setHeaders(headers);
 
@@ -252,6 +226,14 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
                     if (ObjectUtils.isNotEmpty(getSiteId(header))) {
                         idCollector.addSiteId(getSiteId(header));
                     }
+                    if (ObjectUtils.isNotEmpty(header.getCreateBy())) {
+                        idCollector.addUserId(header.getCreateBy());
+                    }
+                    if (ObjectUtils.isNotEmpty(header.getUpdateBy())) {
+                        idCollector.addUserId(header.getUpdateBy());
+                    }
+
+                    collectAllId(idCollector, header);
 
                     for (T transaction : getTransactions(header)) {
                         if (ObjectUtils.isNotEmpty(transaction.getItemId())) {
@@ -266,8 +248,10 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
                         if (ObjectUtils.isNotEmpty(transaction.getRefCode())) {
                             idCollector.addRefCode(transaction.getRefCode());
                         }
+
+                        collectAllId(idCollector, transaction);
                     }
-                }, CPU_POOL))
+                }, referenceLoader.CPU_POOL))
                 .toList();
 
         CompletableFuture.allOf(
@@ -285,50 +269,55 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
         ExportResponse<H> response = new ExportResponse<>();
 
         try {
+            // Lay danh sanh Don vi tinh
+            CompletableFuture<Map<String, UnitInfo>> unitInfoF = referenceLoader.loadUnitInfoMap(context);
+
             // Lay danh sach du lieu Item
-            Set<Long> filterItemIds = new HashSet<>(idCollector.getItemIds());
-            CompletableFuture<Map<Long, ItemDTO>> itemF =
-                    CompletableFuture.supplyAsync(
-                            () -> itemClient.getMapByIds(context, filterItemIds),
-                            IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Item: ", e);
-                        return Map.of();
-                    });
+            CompletableFuture<Map<Long, ItemDTO>> itemF = referenceLoader.loadItemMap(context, idCollector);
 
             // Lay du lieu Warehouse
-            CompletableFuture<Map<Long, WarehouseDTO>> warehouseF =
-                    CompletableFuture.supplyAsync(
-                            () -> warehouseClient.getMapByIds(context, idCollector.getWarehouseIds()),
-                            IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Warehouse: ", e);
-                        return Map.of();
-                    });
+            CompletableFuture<Map<Long, WarehouseDTO>> warehouseF = referenceLoader.loadWarehouseMap(context, idCollector);
 
             // Lay du lieu Site
-            CompletableFuture<Map<Long, SiteDTO>> siteF =
-                    CompletableFuture.supplyAsync(
-                            () -> siteClient.getMapByIds(context, idCollector.getSiteIds()),
-                            IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Site: ", e);
-                        return Map.of();
-                    });
+            CompletableFuture<Map<Long, SiteDTO>> siteF = referenceLoader.loadSiteMap(context, idCollector);
 
-            // Cho tat ca
-            CompletableFuture.allOf(itemF, warehouseF, siteF).join();
+            // Lay du lieu Loai mua hang
+            CompletableFuture<Map<String, PurTypeDTO>> purTypeF = referenceLoader.loadPurTypeMap(context, idCollector);
+
+            // Gom tat ca future
+            List<CompletableFuture<?>> futures = new ArrayList<>(
+                    List.of(unitInfoF, itemF, warehouseF, siteF, purTypeF)
+            );
+
+            // Cho class con bo sung
+            futures.addAll(loadAdditionalReferences(context, idCollector, response));
+
+            CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
 
             // Result
+            response.setUnitInfoMap(unitInfoF.join());
             response.setItemDTOMap(itemF.join());
             response.setWarehouseDTOMap(warehouseF.join());
             response.setSiteDTOMap(siteF.join());
+            response.setPurTypeCodeDTOMap(purTypeF.join());
+
+            // Lay du lieu nguoi dung
+            try {
+                Map<String, Map<String, Object>> userInfo = referenceLoader.userService.getUserInfo(context.getCompanyId(), idCollector.getUserIds());
+                response.setUserInfoMap(userInfo);
+            } catch (Exception e) {
+                throw new BusinessException(e.getMessage());
+            }
 
             return response;
         } catch (CompletionException e) {
             throw new BusinessException("---> Failed to load reference data: ", e.getCause());
         }
     }
+
+    protected abstract void collectAllId(IdCollector idCollector, H header);
+
+    protected abstract void collectAllId(IdCollector idCollector, T transaction);
 
     protected abstract Long getHeaderId(H header);
 
@@ -339,10 +328,16 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     protected abstract List<T> getTransactions(H header);
 
     protected void bindInfoHeader(RequestContext context, Map<String, Object> data, H header, ExportResponse<H> response) {
+        Map<String, Object> createBy = response.getUserInfoMap().getOrDefault(header.getCreateBy(), new HashMap<>());
+        data.put("createBy", MapUtils.getString(createBy, "fullName -> Trần Thị Thúy", header.getCreateBy()));
+
+        if (!Objects.equals(header.getCreateBy(), header.getUpdateBy())) {
+            Map<String, Object> updateBy = response.getUserInfoMap().getOrDefault(header.getUpdateBy(), new HashMap<>());
+            data.put("updateBy", MapUtils.getString(updateBy, "fullName -> Trần Thị Thúy", header.getUpdateBy()));
+        }
+
         data.put("code", header.getCode());
-        data.put("createBy", header.getCreateBy());
         data.put("createDate", DateUtils.formatDate(header.getCreateDate(), DateUtils.PATTERN_DATE_FORMAT_DMY));
-        data.put("updateBy", header.getUpdateBy());
         data.put("modifiedDate", DateUtils.formatDate(header.getModifiedDate(), DateUtils.PATTERN_DATE_FORMAT_DMY));
     }
 
@@ -371,7 +366,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
     protected abstract void bindInfoBusinessTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response);
 
-    protected abstract void enrichReferences(
+    protected abstract List<CompletableFuture<?>> loadAdditionalReferences(
             RequestContext context,
             IdCollector idCollector,
             ExportResponse<H> response
