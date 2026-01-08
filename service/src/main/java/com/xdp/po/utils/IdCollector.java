@@ -30,6 +30,8 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
 
     final Set<String> deliveryTermCodes = ConcurrentHashMap.newKeySet();
 
+    final Set<String> userIds = ConcurrentHashMap.newKeySet();
+
     public void addPurTypeCode(String code) {
         if (ObjectUtils.isNotEmpty(code)) purTypeCodes.add(code);
     }
@@ -64,6 +66,10 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
 
     public void addDeliveryTermCode(String code) {
         if (ObjectUtils.isNotEmpty(code)) deliveryTermCodes.add(code);
+    }
+
+    public void addUserId(String id) {
+        if (ObjectUtils.isNotEmpty(id)) userIds.add(id);
     }
 
 }
