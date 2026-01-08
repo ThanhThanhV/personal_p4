@@ -8,15 +8,17 @@ import com.xdp.po.handler.export.ExportResponse;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.utils.IdCollector;
+import com.xdp.po.utils.IdCollector;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -66,8 +68,20 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
     }
 
     @Override
+    protected void collectAllId(IdCollector idCollector, PrHeaderDTO header) {
+        if (ObjectUtils.isNotEmpty(header.getOrgId())) {
+            idCollector.addOrgId(header.getOrgId());
+        }
+    }
+
+    @Override
+    protected void collectAllId(IdCollector idCollector, PrTransactionDTO transaction) {
+
+    }
+
+    @Override
     protected void bindInfoBusinessHeader(RequestContext context, Map<String, Object> data, PrHeaderDTO header, ExportResponse<PrHeaderDTO> response) {
-        
+
     }
 
     @Override
@@ -75,10 +89,9 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
 
     }
 
-
     @Override
-    protected void enrichReferences(RequestContext context, IdCollector idCollector, ExportResponse<PrHeaderDTO> response) {
-
+    protected List<CompletableFuture<?>> loadAdditionalReferences(RequestContext context, IdCollector idCollector, ExportResponse<PrHeaderDTO> response) {
+        return null;
     }
 
 }

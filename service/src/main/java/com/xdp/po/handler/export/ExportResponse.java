@@ -1,8 +1,17 @@
 package com.xdp.po.handler.export;
 
+import com.xdp.md.sdk.dto.OrgDTO;
+import com.xdp.md.sdk.dto.UnitInfo;
+import com.xdp.po.dto.DeliveryTermsDTO;
+import com.xdp.po.dto.PurGroupDTO;
+import com.xdp.po.dto.PurOrgDTO;
+import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.scm_inv.sdk.dto.erp.TaxDTO;
+import com.xdp.scm_inv.sdk.dto.erp.TermDTO;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -25,6 +34,30 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class ExportResponse<H extends XDPBaseDTO> {
 
     @Builder.Default
+    Map<String, Map<String, Object>> userInfoMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<String, UnitInfo> unitInfoMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<String, VendorDTO> vendorDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<String, TaxDTO> taxDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<String, TermDTO> termDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<String, DeliveryTermsDTO> deliveryTermsDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<Long, OrgDTO> orgDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<Long, Map<String, Object>> orgMap = Collections.emptyMap();
+
+    @Builder.Default
     Map<Long, SiteDTO> siteDTOMap = Collections.emptyMap();
 
     @Builder.Default
@@ -32,6 +65,18 @@ public class ExportResponse<H extends XDPBaseDTO> {
 
     @Builder.Default
     Map<Long, WarehouseDTO> warehouseDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<Long, PurTypeDTO> purTypeDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<String, PurTypeDTO> purTypeCodeDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<Long, PurGroupDTO> purGroupDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<Long, PurOrgDTO> purOrgDTOMap = Collections.emptyMap();
 
     @Builder.Default
     Set<Long> headerIds = ConcurrentHashMap.newKeySet();
