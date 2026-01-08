@@ -265,16 +265,17 @@ public class ExecuteErpMdService extends AbstractExternalService {
                     .build()
                     .toUriString();
 
-            Map<String, TermDTO> fetched = fetch(context, url, HttpMethod.GET, null,
+            List<TermDTO> fetched = fetch(context, url, HttpMethod.GET, null,
                     new ParameterizedTypeReference<>() {
                     }
             );
 
             if (ObjectUtils.isNotEmpty(fetched)) {
-                for (var e : fetched.entrySet()) {
-                    putToCache(context, api.getKey(), e.getKey(), e.getValue());
-                    result.put(e.getKey(), e.getValue());
-                }
+                fetched.forEach(term -> {
+                    String key = term.getTermCode();
+                    putToCache(context, api.getKey(), key, term);
+                    result.put(key, term);
+                });
             }
         }
 
@@ -304,16 +305,17 @@ public class ExecuteErpMdService extends AbstractExternalService {
                     .build()
                     .toUriString();
 
-            Map<String, TaxDTO> fetched = fetch(context, url, HttpMethod.GET, null,
+            List<TaxDTO> fetched = fetch(context, url, HttpMethod.GET, null,
                     new ParameterizedTypeReference<>() {
                     }
             );
 
             if (ObjectUtils.isNotEmpty(fetched)) {
-                for (var e : fetched.entrySet()) {
-                    putToCache(context, api.getKey(), e.getKey(), e.getValue());
-                    result.put(e.getKey(), e.getValue());
-                }
+                fetched.forEach(term -> {
+                    String key = term.getTaxCode();
+                    putToCache(context, api.getKey(), key, term);
+                    result.put(key, term);
+                });
             }
         }
 

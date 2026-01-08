@@ -2,6 +2,7 @@ package com.xdp.po.service.external;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.scm_inv.sdk.dto.erp.TermDTO;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -85,16 +86,17 @@ public class ExecuteCrmMdService extends AbstractExternalService {
                     .build()
                     .toUriString();
 
-            Map<String, VendorDTO> fetched = fetch(context, url, HttpMethod.GET, null,
+            List<VendorDTO> fetched = fetch(context, url, HttpMethod.GET, null,
                     new ParameterizedTypeReference<>() {
                     }
             );
 
             if (ObjectUtils.isNotEmpty(fetched)) {
-                for (var e : fetched.entrySet()) {
-                    putToCache(context, api.getKey(), e.getKey(), e.getValue());
-                    result.put(e.getKey(), e.getValue());
-                }
+                fetched.forEach(term -> {
+                    String key = term.getCode();
+                    putToCache(context, api.getKey(), key, term);
+                    result.put(key, term);
+                });
             }
         }
 
