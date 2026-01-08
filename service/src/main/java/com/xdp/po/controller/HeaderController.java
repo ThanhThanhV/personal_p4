@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "PoHeaderController", description = "Po Header Controller")
+@Tag(name = "HeaderController", description = "Header Controller")
 public class HeaderController {
 
     private ExportHandlerFactory getExportHandlerFactory() {
