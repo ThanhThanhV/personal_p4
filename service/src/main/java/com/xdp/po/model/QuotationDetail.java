@@ -3,36 +3,57 @@ package com.xdp.po.model;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.models.PersistableEntity;
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 
 @Entity
-@Data
-@RequiredArgsConstructor
+@Setter
+@Getter
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(
+        name = "quotation_detail",
+        indexes = {
+                @Index(name = "quotation_detail_idx_status", columnList = "companyId, status"),
+                @Index(name = "quotation_detail_idx_item", columnList = "companyId, itemId, itemCode"),
+                @Index(name = "quotation_detail_idx_quotation_id", columnList = "companyId, quotationId"),
+        }
+)
+@IdClass(Identity.class)
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
-@Table(indexes = {
-        @Index(name = "QuotationDetailIndex", columnList = "companyId,quotationId"),
-})
-@SuperBuilder
-@IdClass(Identity.class)
+@FieldDefaults(level = AccessLevel.PRIVATE)
+// Bao gia chi tiet mua hang
 public class QuotationDetail extends PersistableEntity<Long> {
+
     @Id
-    private Long id;
-    private Long quotationId;
-    private Long itemId;
-    private String itemCode;
-    private Long quotedQuantity;
-    //Đơn vị tính
-    private String unit;
-    private BigDecimal unitPrice;
-    private BigDecimal tax;
-    private BigDecimal discount;
-    private BigDecimal netPrice;
-    private String description;
+    Long id;
+
+    Long quotationId;
+
+    Long itemId;
+
+    String itemCode;
+
+    // Don vi tinh
+    String unit;
+
+    Double quantity;
+
+    BigDecimal unitCost;
+
+    BigDecimal tax;
+
+    BigDecimal discount;
+
+    BigDecimal netPrice;
+
+    BigDecimal totalAmount;
+
+    String description;
 
 }

@@ -210,7 +210,8 @@ public class ApplicationConstants extends Constants {
         PO("PO"),
         GR("GR"),
         GR_PO("GR-PO"),
-        GI_RET("GI-RET");
+        GI_RET("GI-RET"),
+        QUOTATION("QUOTATION");
 
         private final String value;
 
@@ -368,7 +369,9 @@ public class ApplicationConstants extends Constants {
         po_header("po_header"), // Phieu nhap Yeu cau dat hang
         po_transaction("po_transaction"), // Giao dich Yeu cau dat hang
         gr_header("gr_header"), // Phieu nhap Yeu cau dat hang
-        gr_transaction("gr_transaction"); // Giao dich Yeu cau dat hang
+        gr_transaction("gr_transaction"), // Giao dich Yeu cau dat hang
+        quotation("quotation"), // ...
+        quotation_detail("quotation_detail"); // ...
 
         private final String value;
 
@@ -638,6 +641,13 @@ public class ApplicationConstants extends Constants {
         ref_usage_validate_check_value_quantity("9300", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
         ref_usage_validate_check_value_remain_quantity("9302", "ref_usage.validate.check_value.remain_quantity", "ref_usage.validate.check_value.remain_quantity"),
         ref_usage_validate_check_value_cancel_overflow("9303", "ref_usage.validate.check_value.cancel_overflow", "ref_usage.validate.check_value.cancel_overflow"),
+        // Quotation
+        quotation_not_found("10000", "quotation.validate.not_found", "quotation.validate.not_found"),
+        quotation_not_blank_detail("11000", "quotation.validate.not_blank.detail", "quotation.validate.not_blank.detail"),
+        quotation_not_blank_supplier("11002", "quotation.validate.not_blank.supplier", "quotation.validate.not_blank.supplier"),
+        quotation_not_blank_currency("11003", "quotation.validate.not_blank.currency", "quotation.validate.not_blank.currency"),
+        quotation_not_blank_exchange_rate("11004", "quotation.validate.not_blank.exchange_rate", "quotation.validate.not_blank.exchange_rate"),
+        quotation_not_change_code("12000", "quotation.validate.not_change.code", "quotation.validate.not_change.code"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),
