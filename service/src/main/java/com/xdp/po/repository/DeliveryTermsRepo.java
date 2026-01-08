@@ -1,6 +1,7 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.dto.DeliveryTermsDTO;
 import com.xdp.po.dto.response.BaseDeliveryTerms;
 import com.xdp.po.model.DeliveryTerms;
 import org.springframework.data.domain.Page;
@@ -68,5 +69,20 @@ public interface DeliveryTermsRepo extends BaseRepo<DeliveryTerms, Long> {
                                      @Param("keyword") String keyword,
                                      @Param("status") Integer status,
                                      Pageable pageable);
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.DeliveryTermsDTO(
+                    dt.id, dt.code, dt.name, dt.type, dt.description,
+                    dt.companyId, dt.createDate, dt.createBy, dt.modifiedDate,
+                    dt.updateBy, dt.version, dt.status
+                )
+            FROM DeliveryTerms dt
+            WHERE dt.companyId = :cid
+              AND (dt.code IN :codes)
+            """)
+    Stream<DeliveryTermsDTO> getByCodes(
+            @Param("cid") Long cid,
+            @Param("codes") Set<String> codes
+    );
 
 }

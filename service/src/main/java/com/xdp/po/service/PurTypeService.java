@@ -28,6 +28,7 @@ import java.util.stream.Stream;
 @Service
 @Slf4j
 public class PurTypeService {
+
     @Autowired
     private PurTypeRepo repo;
 
@@ -119,7 +120,7 @@ public class PurTypeService {
     }
 
     @Transactional(readOnly = true)
-    public Map<Long, PurTypeDTO> getMapByCodes(RequestContext context, Set<String> codes) {
+    public Map<String, PurTypeDTO> getMapByCodes(RequestContext context, Set<String> codes) {
         if (ObjectUtils.isEmpty(codes)) {
             return Map.of();
         }
@@ -127,7 +128,7 @@ public class PurTypeService {
         try (Stream<PurTypeDTO> stream = repo.getByCodes(context.getCompanyId(), codes)) {
             return stream
                     .collect(Collectors.toMap(
-                            PurTypeDTO::getId,
+                            PurTypeDTO::getCode,
                             Function.identity(),
                             (u1, u2) -> u1
                     ));
