@@ -9,9 +9,6 @@ import com.xdp.po.dto.*;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
-import com.xdp.po.handler.export.ExportHandlerFactory;
-import com.xdp.po.handler.export.ExportRequest;
-import com.xdp.po.handler.export.ExportResult;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.LogSyncData;
@@ -76,10 +73,6 @@ public class PoHeaderService
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
     }
 
-    private ExportHandlerFactory getExportHandlerFactory() {
-        return StaticContextAccessor.getBean(ExportHandlerFactory.class);
-    }
-
     @Override
     @Transactional(readOnly = true)
     public List<PoHeaderDTO> getList(RequestContext context, PoHeaderSearch search) {
@@ -139,12 +132,6 @@ public class PoHeaderService
         // Gan transaction vao header
         headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
         return headers;
-    }
-
-    @Transactional
-    public ExportResult exportData(RequestContext context, ExportRequest request) {
-        request.setType(ApplicationConstants.BusinessType.PO.getValue());
-        return getExportHandlerFactory().exportData(context, request);
     }
 
     @Override
