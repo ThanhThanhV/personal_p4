@@ -85,6 +85,15 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
+    public BigDecimal getTotalAmount() {
+        BigDecimal quantity = Optional.ofNullable(this.getQuantity())
+                .map(BigDecimal::valueOf)
+                .orElse(BigDecimal.ZERO);
+
+        BigDecimal unitCost = Optional.ofNullable(this.getUnitCost()).orElse(BigDecimal.ZERO);
+        return quantity.multiply(unitCost);
+    }
+
     public static QuotationDetailDTO create(RequestContext context, QuotationDTO quotationDTO, QuotationDetailDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         return QuotationDetailDTO.builder()

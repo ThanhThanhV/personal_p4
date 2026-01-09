@@ -9,6 +9,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -20,8 +21,10 @@ import java.util.List;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// ...
+// Bao gia mua hang
 public class QuotationDTO extends XDPBaseDTO {
+
+    Long checkId;
 
     String code;
 
@@ -49,6 +52,8 @@ public class QuotationDTO extends XDPBaseDTO {
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)
     String paymentTerm;
 
+    BigDecimal totalAmount;
+
     String description;
 
     // Nguoi phu trach
@@ -62,7 +67,7 @@ public class QuotationDTO extends XDPBaseDTO {
     List<QuotationDetailDTO> details = new ArrayList<>();
 
     public QuotationDTO(Long id, String code, String supplier, String currency, Double exchangeRate,
-                        Date expiredDate, Integer leadTime, String paymentTerm,
+                        Date expiredDate, Integer leadTime, String paymentTerm, BigDecimal totalAmount,
                         String description, String responsibleId, Long processInstanceId, String state,
                         Long companyId, Date createDate, String createBy, Date modifiedDate,
                         String updateBy, Long version, Integer status) {

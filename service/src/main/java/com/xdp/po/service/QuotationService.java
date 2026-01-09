@@ -17,9 +17,11 @@ import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.QuotationRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
+import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +49,8 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<Quotation> workflowService;
+
+    final ExecuteCrmMdService executeCrmMdService;
 
     protected QuotationDetailService getQuotationDetailService() {
         return StaticContextAccessor.getBean(QuotationDetailService.class);
@@ -146,6 +150,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
     @Transactional
     public Quotation create(RequestContext context, QuotationDTO dto) {
         validate(dto);
+        validateVendor(context, dto);
         dto.setCode(generateCode(context, dto));
         Quotation entity = Quotation.create(context, dto);
         return quotationRepo.save(entity);
@@ -155,6 +160,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
     public Quotation update(RequestContext context, Long id, QuotationDTO dto) {
         Quotation entity = findById(context, id);
         validate(dto, entity);
+        validateVendor(context, dto);
         entity.update(context, dto);
         return quotationRepo.save(entity);
     }
@@ -326,6 +332,13 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
         }
         if (ObjectUtils.isEmpty(dto.getExchangeRate())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_blank_exchange_rate);
+        }
+    }
+
+    private void validateVendor(RequestContext context, QuotationDTO dto) {
+        Map<String, VendorDTO> vendorDTOMap = executeCrmMdService.getVendorByMap(context, Set.of(dto.getSupplier()));
+        if (ObjectUtils.isEmpty(vendorDTOMap)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_found_supplier);
         }
     }
 
