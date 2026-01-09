@@ -91,7 +91,7 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
 
     @Override
     protected List<CompletableFuture<?>> loadAdditionalReferences(RequestContext context, IdCollector idCollector, ExportResponse<PrHeaderDTO> response) {
-        return null;
+        return List.of();
     }
 
 }
