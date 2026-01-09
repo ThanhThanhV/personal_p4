@@ -40,6 +40,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
               )
               AND (qt.expiredDate >= COALESCE(:fromExpiredDate, qt.expiredDate))
               AND (qt.expiredDate <= COALESCE(:toExpiredDate, qt.expiredDate))
+              AND ('#' IN :suppliers OR qt.supplier IN :suppliers)
               AND (-1 IN :statuses OR qt.status IN :statuses)
               AND (
                  (:statusWork = -1)
@@ -72,6 +73,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
+            @Param("suppliers") Set<String> suppliers,
             @Param("fromExpiredDate") Date fromExpiredDate,
             @Param("toExpiredDate") Date toExpiredDate,
             @Param("statuses") Set<Integer> statuses,
@@ -98,6 +100,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
               )
               AND (qt.expiredDate >= COALESCE(:fromExpiredDate, qt.expiredDate))
               AND (qt.expiredDate <= COALESCE(:toExpiredDate, qt.expiredDate))
+              AND ('#' IN :suppliers OR qt.supplier IN :suppliers)
               AND (-1 IN :statuses OR qt.status IN :statuses)
               AND (
                  (:statusWork = -1)
@@ -130,6 +133,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
+            @Param("suppliers") Set<String> suppliers,
             @Param("fromExpiredDate") Date fromExpiredDate,
             @Param("toExpiredDate") Date toExpiredDate,
             @Param("statuses") Set<Integer> statuses,

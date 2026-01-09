@@ -66,6 +66,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),
+                search.getSuppliers(),
                 search.getFromExpiredDate(),
                 search.getToExpiredDate(),
                 search.getStatuses(),
@@ -99,6 +100,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
             headers = quotationRepo.list(
                     cid, uid,
                     search.getKeyword(),
+                    search.getSuppliers(),
                     search.getFromExpiredDate(),
                     search.getToExpiredDate(),
                     search.getStatuses(),
