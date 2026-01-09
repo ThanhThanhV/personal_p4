@@ -72,7 +72,7 @@ public class QuotationImportHandler extends AbstractImportHandler<QuotationDTO, 
 
     @Override
     protected List<QuotationDetailDTO> getTransactions(QuotationDTO header) {
-        return ObjectUtils.isNotEmpty(header.getDetails()) ? header.getDetails() : new CopyOnWriteArrayList<>();
+        return ObjectUtils.isNotEmpty(header.getTransactions()) ? header.getTransactions() : new CopyOnWriteArrayList<>();
     }
 
     @Override
@@ -96,6 +96,11 @@ public class QuotationImportHandler extends AbstractImportHandler<QuotationDTO, 
         }
         if (ObjectUtils.isEmpty(header.getExchangeRate())) {
             errors.addHeader(checkId, "exchange_rate", ValidationCode.quotation_not_blank_exchange_rate);
+        }
+
+        VendorDTO vendorDTO = response.getVendorDTOMap().get(header.getSupplier());
+        if (ObjectUtils.isEmpty(vendorDTO)) {
+            errors.addHeader(checkId, "supplier", ValidationCode.quotation_not_found_supplier);
         }
     }
 

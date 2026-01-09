@@ -127,7 +127,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
                 .collect(Collectors.groupingBy(QuotationDetailDTO::getHeaderId));
 
         // Gan transaction vao header
-        headers.forEach(h -> h.setDetails(detailByQuotationId.getOrDefault(h.getId(), Collections.emptyList())));
+        headers.forEach(h -> h.setTransactions(detailByQuotationId.getOrDefault(h.getId(), Collections.emptyList())));
         return headers;
     }
 
@@ -341,7 +341,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
 
     private void validateVendor(RequestContext context, QuotationDTO dto) {
         Map<String, VendorDTO> vendorDTOMap = executeCrmMdService.getVendorByMap(context, Set.of(dto.getSupplier()));
-        if (ObjectUtils.isEmpty(vendorDTOMap)) {
+        if (ObjectUtils.isEmpty(vendorDTOMap.get(dto.getSupplier()))) {
             throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_found_supplier);
         }
     }

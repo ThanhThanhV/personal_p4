@@ -64,7 +64,7 @@ public class QuotationDTO extends XDPBaseDTO {
     String state;
 
     @Builder.Default
-    List<QuotationDetailDTO> details = new ArrayList<>();
+    List<QuotationDetailDTO> transactions = new ArrayList<>();
 
     public QuotationDTO(Long id, String code, String supplier, String currency, Double exchangeRate,
                         Date expiredDate, Integer leadTime, String paymentTerm, BigDecimal totalAmount,
