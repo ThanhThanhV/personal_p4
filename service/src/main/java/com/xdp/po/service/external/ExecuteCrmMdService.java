@@ -92,10 +92,10 @@ public class ExecuteCrmMdService extends AbstractExternalService {
             );
 
             if (ObjectUtils.isNotEmpty(fetched)) {
-                fetched.forEach(term -> {
-                    String key = term.getCode();
-                    putToCache(context, api.getKey(), key, term);
-                    result.put(key, term);
+                fetched.forEach(data -> {
+                    String key = data.getCode();
+                    putToCache(context, api.getKey(), key, data);
+                    result.put(key, data);
                 });
             }
         }
