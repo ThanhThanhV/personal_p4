@@ -204,6 +204,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
 
     @Transactional
     public ImportResult importData(RequestContext context, ImportRequest<QuotationDTO> request) {
+        request.setType(ApplicationConstants.BusinessType.QUOTATION.getValue());
         return getImportHandlerFactory().importData(context, request);
     }
 
