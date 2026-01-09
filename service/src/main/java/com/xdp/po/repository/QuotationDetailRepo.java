@@ -82,4 +82,6 @@ public interface QuotationDetailRepo extends BaseRepo<QuotationDetail, Long> {
             @Param("ignoreIds") Set<Long> ignoreIds
     );
 
+    boolean existsAllByCompanyIdAndQuotationId(Long cid, Long quotationId);
+
 }
