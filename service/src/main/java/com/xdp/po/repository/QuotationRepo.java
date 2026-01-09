@@ -24,7 +24,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -82,7 +82,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -185,7 +185,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -219,7 +219,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -236,7 +236,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -253,7 +253,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -270,7 +270,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status

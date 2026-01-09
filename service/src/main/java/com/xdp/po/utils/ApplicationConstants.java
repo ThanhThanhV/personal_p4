@@ -141,7 +141,9 @@ public class ApplicationConstants extends Constants {
         po_transaction("po_transaction"),
         gr_header("gr_header"),
         gr_transaction("gr_transaction"),
-        ref_usage("ref_usage");
+        ref_usage("ref_usage"),
+        quotation("quotation"),
+        quotation_detail("quotation_detail");
 
         private final String value;
 
@@ -643,11 +645,22 @@ public class ApplicationConstants extends Constants {
         ref_usage_validate_check_value_cancel_overflow("9303", "ref_usage.validate.check_value.cancel_overflow", "ref_usage.validate.check_value.cancel_overflow"),
         // Quotation
         quotation_not_found("10000", "quotation.validate.not_found", "quotation.validate.not_found"),
+        quotation_not_found_supplier("10001", "quotation.validate.not_found.supplier", "quotation.validate.not_found.supplier"),
         quotation_not_blank_detail("11000", "quotation.validate.not_blank.detail", "quotation.validate.not_blank.detail"),
         quotation_not_blank_supplier("11002", "quotation.validate.not_blank.supplier", "quotation.validate.not_blank.supplier"),
         quotation_not_blank_currency("11003", "quotation.validate.not_blank.currency", "quotation.validate.not_blank.currency"),
         quotation_not_blank_exchange_rate("11004", "quotation.validate.not_blank.exchange_rate", "quotation.validate.not_blank.exchange_rate"),
         quotation_not_change_code("12000", "quotation.validate.not_change.code", "quotation.validate.not_change.code"),
+        // Quotation Detail
+        quotation_detail_not_found("20000", "quotation_detail.validate.not_found", "quotation_detail.validate.not_found"),
+        quotation_detail_not_found_item_id("20001", "quotation_detail.validate.not_found.item_id", "quotation_detail.validate.not_found.item_id"),
+        quotation_detail_not_found_unit("20002", "quotation_detail.validate.not_found.unit", "quotation_detail.validate.not_found.unit"),
+        quotation_detail_not_found_warehouse("20003", "quotation_detail.validate.not_found.warehouse", "quotation_detail.validate.not_found.warehouse"),
+        quotation_detail_not_found_org("20004", "quotation_detail.validate.not_found.org", "quotation_detail.validate.not_found.org"),
+        quotation_detail_not_blank_item_id("21000", "quotation_detail.validate.not_blank.item_id", "quotation_detail.validate.not_blank.item_id"),
+        quotation_detail_not_blank_quantity("21001", "quotation_detail.validate.not_blank.quantity", "quotation_detail.validate.not_blank.quantity"),
+        quotation_detail_not_blank_unit("21002", "quotation_detail.validate.not_blank.unit", "quotation_detail.validate.not_blank.unit"),
+        quotation_detail_not_blank_unit_cost("21003", "quotation_detail.validate.not_blank.unit_cost", "quotation_detail.validate.not_blank.unit_cost"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),

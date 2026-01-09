@@ -63,4 +63,23 @@ public interface QuotationDetailRepo extends BaseRepo<QuotationDetail, Long> {
             @Param("quotationIds") Set<Long> quotationIds
     );
 
+    @Query("""
+            SELECT NEW com.xdp.po.dto.QuotationDetailDTO(
+                qtd.id, qtd.quotationId, qtd.itemId, qtd.itemCode, qtd.unit, qtd.quantity,
+                qtd.unitCost, qtd.tax, qtd.discount, qtd.netPrice, qtd.totalAmount, qtd.description,
+                qtd.companyId, qtd.createDate, qtd.createBy, qtd.modifiedDate,
+                qtd.updateBy, qtd.version, qtd.status
+            )
+            FROM QuotationDetail qtd
+            JOIN Quotation qt ON qt.id = qtd.quotationId
+            WHERE qtd.companyId = :cid
+              AND (qtd.quotationId = :quotationId)
+              AND (-1 IN :ignoreIds OR qtd.id NOT IN :ignoreIds)
+            """)
+    Stream<QuotationDetailDTO> getQuotationDetailDTOsBy(
+            @Param("cid") Long cid,
+            @Param("quotationId") Long quotationId,
+            @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
 }
