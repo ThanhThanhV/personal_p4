@@ -15,6 +15,7 @@ import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.model.Quotation;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.repository.QuotationDetailRepo;
 import com.xdp.po.repository.QuotationRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
@@ -44,7 +45,7 @@ import java.util.stream.Stream;
 public class QuotationService implements IBaseHeaderService<QuotationDTO, QuotationSearch> {
 
     final QuotationRepo quotationRepo;
-    final PrTransactionRepo prTransactionRepo;
+    final QuotationDetailRepo quotationDetailRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
@@ -79,7 +80,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
     @Transactional(readOnly = true)
     public List<QuotationDTO> getList(RequestContext context, QuotationSearch search) {
         return quotationRepo.getList(
-                context.getCompanyId(), search.getKeyword(),
+                context.getCompanyId(), search.getKeyword(), search.getSuppliers(),
                 search.getFromExpiredDate(), search.getToExpiredDate(),
                 search.getStatuses()
         ).toList();
@@ -348,11 +349,8 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
         return supportService.generateCode(context, ApplicationConstants.EntityType.quotation);
     }
 
-    private void validateHasTransaction(RequestContext context, Long headerId) {
-        boolean exists = prTransactionRepo
-                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
-                .findAny()
-                .isPresent();
+    private void validateHasTransaction(RequestContext context, Long quotationId) {
+        boolean exists = quotationDetailRepo.existsAllByCompanyIdAndQuotationId(context.getCompanyId(), quotationId);
 
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_blank_detail);

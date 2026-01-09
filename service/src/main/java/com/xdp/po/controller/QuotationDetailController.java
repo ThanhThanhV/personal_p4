@@ -74,13 +74,13 @@ public class QuotationDetailController {
         }
     }
 
-    @GetMapping("/quotation/{quotationId}")
+    @GetMapping("/header/{quotationId}")
     @Operation(summary = "Find By Quotation ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> findByQuotationId(
+    public ResponseEntity<?> findByHeaderId(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable PrHeaderID") @PathVariable(value = "quotationId") Long quotationId
+            @Parameter(description = "Path Variable Quotation ID") @PathVariable(value = "quotationId") Long quotationId
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationDetailService.findByQuotationId(RequestContext.of(cid, uid), quotationId));

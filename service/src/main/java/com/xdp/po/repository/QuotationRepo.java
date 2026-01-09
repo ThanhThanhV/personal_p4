@@ -13,7 +13,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -203,6 +202,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
                    )) LIKE CONCAT('%', LOWER(:keyword), '%')
                    OR :keyword = '#'
               )
+              AND ('#' IN :suppliers OR qt.supplier IN :suppliers)
               AND (qt.expiredDate >= COALESCE(:fromExpiredDate, qt.expiredDate))
               AND (qt.expiredDate <= COALESCE(:toExpiredDate, qt.expiredDate))
               AND (-1 IN :statuses OR qt.status IN :statuses)
@@ -211,6 +211,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     Stream<QuotationDTO> getList(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
+            @Param("suppliers") Set<String> suppliers,
             @Param("fromExpiredDate") Date fromExpiredDate,
             @Param("toExpiredDate") Date toExpiredDate,
             @Param("statuses") Set<Integer> statuses
