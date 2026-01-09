@@ -472,14 +472,18 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByHeaderId(RequestContext context, Long poHeaderId) {
-        List<PoTransactionDTO> list = getByHeader(context, poHeaderId);
-        if (ObjectUtils.isEmpty(list)) {
-            return Collections.emptyList();
+        try {
+            List<PoTransactionDTO> list = getByHeader(context, poHeaderId);
+            if (ObjectUtils.isEmpty(list)) {
+                return Collections.emptyList();
+            }
+
+            processBindData(context, list, false);
+
+            return list;
+        } catch (Exception e) {
+            throw new BusinessException(ValidationCode.data_error_when_query, e.getMessage());
         }
-
-        processBindData(context, list, false);
-
-        return list;
     }
 
     @Transactional(readOnly = true)
@@ -635,7 +639,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
                 : new HashMap<>();
 
-        List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context.getCompanyId(), context.getRequester(), exchangeDTOs);
+        List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);
         Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
                 ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
                 : new HashMap<>();
@@ -756,21 +760,21 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     }
 
     @Override
-    protected List<PoTransactionDTO> listByHeaderIds(Long companyId, Long siteId, Set<Long> headerIds) {
+    protected List<PoTransactionDTO> listByHeaderIds(RequestContext context, Long siteId, Set<Long> headerIds) {
         if (ObjectUtils.isEmpty(headerIds)) {
             return Collections.emptyList();
         }
-        return poTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds, true)
+        return poTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds, true)
                 .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
 
     @Override
-    protected List<PoTransactionDTO> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds) {
+    protected List<PoTransactionDTO> listByTransactionIds(RequestContext context, Long siteId, Set<Long> transactionIds) {
         if (ObjectUtils.isEmpty(transactionIds)) {
             return Collections.emptyList();
         }
-        return poTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds, true)
+        return poTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds, true)
                 .map(PoTransactionDTO::toDTORef)
                 .toList();
     }

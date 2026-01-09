@@ -34,12 +34,13 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(30, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(32, "?") + ")";
         sql.append("INSERT INTO {db_schema}.po_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
-        sql.append("item_id, item_code, item_name, site_id, warehouse_id, org_id, org_code, unit, quantity, unit_cost, \n");
-        sql.append("tax_type, tax_rate, tax_amount, total_amount_after_tax, total_amount, description) \n");
+        sql.append("item_id, item_code, item_name, site_id, warehouse_id, org_id, org_code, unit, \n");
+        sql.append("quantity, used_qty_at_time, remain_qty_at_time, \n");
+        sql.append("unit_cost, tax_type, tax_rate, tax_amount, total_amount_after_tax, total_amount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -51,7 +52,7 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
                 UPDATE {db_schema}.po_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, org_code = ?, \s
-                unit = ?, quantity = ?, unit_cost = ?, tax_type = ?, tax_rate = ?, tax_amount = ?, \s
+                unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, unit_cost = ?, tax_type = ?, tax_rate = ?, tax_amount = ?, \s
                 total_amount_after_tax = ?, total_amount = ?, description = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
@@ -111,13 +112,15 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(21, dto.getOrgCode());
         preparedStatement.setObject(22, dto.getUnit());
         preparedStatement.setObject(23, dto.getQuantity());
-        preparedStatement.setObject(24, dto.getUnitCost());
-        preparedStatement.setObject(25, dto.getTaxType());
-        preparedStatement.setObject(26, dto.getTaxRate());
-        preparedStatement.setObject(27, dto.getTaxAmount());
-        preparedStatement.setObject(28, dto.getTotalAmountAfterTax());
-        preparedStatement.setObject(29, dto.getTotalAmount());
-        preparedStatement.setObject(30, dto.getDescription());
+        preparedStatement.setObject(24, dto.getUsedQtyAtTime());
+        preparedStatement.setObject(25, dto.getRemainQtyAtTime());
+        preparedStatement.setObject(26, dto.getUnitCost());
+        preparedStatement.setObject(27, dto.getTaxType());
+        preparedStatement.setObject(28, dto.getTaxRate());
+        preparedStatement.setObject(29, dto.getTaxAmount());
+        preparedStatement.setObject(30, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(31, dto.getTotalAmount());
+        preparedStatement.setObject(32, dto.getDescription());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, PoTransactionDTO dto) throws SQLException {
@@ -134,15 +137,17 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(11, dto.getOrgCode());
         preparedStatement.setObject(12, dto.getUnit());
         preparedStatement.setObject(13, dto.getQuantity());
-        preparedStatement.setObject(14, dto.getUnitCost());
-        preparedStatement.setObject(15, dto.getTaxType());
-        preparedStatement.setObject(16, dto.getTaxRate());
-        preparedStatement.setObject(17, dto.getTaxAmount());
-        preparedStatement.setObject(18, dto.getTotalAmountAfterTax());
-        preparedStatement.setObject(19, dto.getTotalAmount());
-        preparedStatement.setObject(20, dto.getDescription());
-        preparedStatement.setObject(21, context.getCompanyId());
-        preparedStatement.setObject(22, dto.getId());
+        preparedStatement.setObject(14, dto.getUsedQtyAtTime());
+        preparedStatement.setObject(15, dto.getRemainQtyAtTime());
+        preparedStatement.setObject(16, dto.getUnitCost());
+        preparedStatement.setObject(17, dto.getTaxType());
+        preparedStatement.setObject(18, dto.getTaxRate());
+        preparedStatement.setObject(19, dto.getTaxAmount());
+        preparedStatement.setObject(20, dto.getTotalAmountAfterTax());
+        preparedStatement.setObject(21, dto.getTotalAmount());
+        preparedStatement.setObject(22, dto.getDescription());
+        preparedStatement.setObject(23, context.getCompanyId());
+        preparedStatement.setObject(24, dto.getId());
     }
 
 }

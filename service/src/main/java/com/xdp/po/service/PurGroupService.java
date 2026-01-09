@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.cache.PurGroupCacheService;
+import com.xdp.po.dto.PurGroupDTO;
 import com.xdp.po.dto.request.PurGroupRequest;
 import com.xdp.po.dto.response.BasePurGroup;
 import com.xdp.po.dto.search.BasicSearch;
@@ -13,14 +14,18 @@ import com.xdp.po.model.PurGroup;
 import com.xdp.po.repository.PurGroupRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @Slf4j
@@ -59,7 +64,7 @@ public class PurGroupService {
         PurGroup purGroup = repo.save(PurGroup.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
         entityMappingsService.createBatch(context, EntityMapping.of(context, request));
-        involveService.saveAll(Involve.of(context, PurGroup.class.getName(), purGroup.getId(), request.getInvolves()));
+        involveService.saveAll(Involve.of(context, PurGroup.class.getSimpleName(), purGroup.getId(), request.getInvolves()));
         return purGroup;
     }
 
@@ -107,8 +112,29 @@ public class PurGroupService {
     }
 
     @Transactional(readOnly = true)
+    public List<PurGroup> getListByUser(RequestContext context) {
+        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<PurGroup> findByParentId(RequestContext context, Long parentId) {
         return repo.findByCompanyIdAndParentIdAndStatus(context.getCompanyId(), parentId, ApplicationConstants.ENTITY_ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, PurGroupDTO> getMapByIds(RequestContext context, Set<Long> ids) {
+        if (ObjectUtils.isEmpty(ids)) {
+            return Map.of();
+        }
+
+        try (Stream<PurGroupDTO> stream = repo.getByIds(context.getCompanyId(), ids)) {
+            return stream
+                    .collect(Collectors.toMap(
+                            PurGroupDTO::getId,
+                            Function.identity(),
+                            (u1, u2) -> u1
+                    ));
+        }
     }
 
     @Transactional(readOnly = true)

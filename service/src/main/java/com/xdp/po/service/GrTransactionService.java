@@ -662,7 +662,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
                 ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
                 : new HashMap<>();
 
-        List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context.getCompanyId(), context.getRequester(), exchangeDTOs);
+        List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);
         Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
                 ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
                 : new HashMap<>();
@@ -782,13 +782,13 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     }
 
     @Override
-    protected List<GrTransactionDTO> listByHeaderIds(Long companyId, Long siteId, Set<Long> headerIds) {
-        return grTransactionRepo.getListDataByHeaderIds(companyId, siteId, headerIds).toList();
+    protected List<GrTransactionDTO> listByHeaderIds(RequestContext context, Long siteId, Set<Long> headerIds) {
+        return grTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds).toList();
     }
 
     @Override
-    protected List<GrTransactionDTO> listByTransactionIds(Long companyId, Long siteId, Set<Long> transactionIds) {
-        return grTransactionRepo.getListDataByTransactionIds(companyId, siteId, transactionIds).toList();
+    protected List<GrTransactionDTO> listByTransactionIds(RequestContext context, Long siteId, Set<Long> transactionIds) {
+        return grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds).toList();
     }
 
     @Override

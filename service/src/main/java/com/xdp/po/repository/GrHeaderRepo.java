@@ -41,9 +41,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
                AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
-               AND (
-                :statusWork = -1
-                OR (:statusWork = 0 AND grh.createBy = :uid)
+               AND ((:statusWork = 0 AND grh.createBy = :uid)
                 OR (
                     :statusWork IN (1, 2)
                     AND EXISTS (
@@ -62,7 +60,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
               )
             ORDER BY grh.createDate DESC
             """)
-    Page<GrHeaderDTO> search(
+    Page<GrHeaderDTO> searchWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -74,50 +72,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork,
-            Pageable pageable
-    );
-
-    @Query(
-            value = """
-                    SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
-                        grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
-                        grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
-                        grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                        grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
-                        grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                        grh.updateBy, grh.version, grh.status
-                    )
-                    FROM GrHeader grh
-                    JOIN GrTransaction grt ON grt.headerId = grh.id
-                    WHERE grh.companyId = :cid
-                      AND (
-                            LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
-                            LIKE CONCAT('%', LOWER(:keyword), '%')
-                            OR :keyword = '#'
-                          )
-                      AND (-1 = :siteId OR grt.siteId = :siteId)
-                      AND (grh.status = 1)
-                    ORDER BY grh.createDate DESC
-                    """,
-            countQuery = """
-                    SELECT COUNT(DISTINCT grh.id)
-                    FROM GrHeader grh
-                    JOIN GrTransaction grt ON grt.headerId = grh.id
-                    WHERE grh.companyId = :cid
-                      AND (
-                            LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
-                            LIKE CONCAT('%', LOWER(:keyword), '%')
-                            OR :keyword = '#'
-                          )
-                      AND (-1 = :siteId OR grt.siteId = :siteId)
-                      AND (grh.status = 1)
-                    ORDER BY grh.createDate DESC
-                    """
-    )
-    Page<GrHeaderDTO> searchForRef(
-            @Param("cid") Long cid,
-            @Param("keyword") String keyword,
-            @Param("siteId") Long siteId,
             Pageable pageable
     );
 
@@ -145,8 +99,183 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
                AND (
-                :statusWork = -1
-                OR (:statusWork = 0 AND grh.createBy = :uid)
+                        ( grh.id in (
+                              SELECT grt.headerId FROM GrTransaction grt
+                               WHERE grt.companyId = :cid
+                               AND grt.refHeaderCode in
+                              (
+                               SELECT poh.code
+                               FROM PoHeader poh
+                               WHERE poh.companyId = :cid
+                                   AND (poh.purGroupId in (SELECT i.entityId
+                                                            FROM Involve i
+                                                            WHERE i.companyId = :cid
+                                                              AND i.entity = 'PurGroup'
+                                                              AND i.involveId = :uid)
+                                     OR (poh.createBy = :uid AND poh.companyId = :cid))))
+                         )
+                         OR (grh.createBy = :uid)
+                         OR (EXISTS (
+                                  SELECT 1
+                                  FROM WorkflowActivity wa
+                                  JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                                  WHERE wa.companyId = :cid
+                                      AND wa.workflowProcessInstanceId = grh.processInstanceId
+                                      AND wt.responsibleId = :uid)
+                             )
+            
+                     )
+            ORDER BY grh.createDate DESC
+            """)
+    Page<GrHeaderDTO> searchAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromDocumentDate") Date fromDocumentDate,
+            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            Pageable pageable
+    );
+
+    @Query(
+            value = """
+                    SELECT NEW com.xdp.po.dto.GrHeaderDTO(
+                        grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                        grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                        grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                        grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                        grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
+                        grh.updateBy, grh.version, grh.status
+                    )
+                    FROM GrHeader grh
+                    INNER JOIN GrTransaction grt ON grt.headerId = grh.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS pid,
+                               SUM(ru.quantity) AS usedQuantity
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'GR' AND ru.targetType = 'INV-GR'
+                        GROUP BY ru.sourceTransId
+                    ) r ON r.pid = grt.id
+                    WHERE grh.companyId = :cid
+                      AND (
+                            LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND (-1 = :siteId OR grt.siteId = :siteId)
+                      AND (grh.transaction = :transaction)
+                      AND (grh.status = 1)
+                      AND (
+                          :remainingStock = FALSE OR
+                          (grt.quantity - COALESCE(r.usedQuantity, 0)) > 0
+                      )
+                    ORDER BY grh.createDate DESC
+                    """
+    )
+    Page<GrHeaderDTO> searchForRef(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("siteId") Long siteId,
+            @Param("transaction") String transaction,
+            @Param("remainingStock") boolean remainingStock,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.GrHeaderDTO(
+                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
+                grh.updateBy, grh.version, grh.status
+            )
+            FROM GrHeader grh
+            WHERE grh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+               AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
+               AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
+               AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
+               AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
+               AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
+               AND ('#' IN :creators OR grh.createBy IN :creators)
+               AND (-1 IN :statuses OR grh.status IN :statuses)
+               AND (
+                        ( grh.id in (
+                              SELECT grt.headerId FROM GrTransaction grt
+                               WHERE grt.companyId = :cid
+                               AND grt.refHeaderCode in
+                              (
+                               SELECT poh.code
+                               FROM PoHeader poh
+                               WHERE poh.companyId = :cid
+                                   AND (poh.purGroupId in (SELECT i.entityId
+                                                            FROM Involve i
+                                                            WHERE i.companyId = :cid
+                                                              AND i.entity = 'PurGroup'
+                                                              AND i.involveId = :uid)
+                                     OR (poh.createBy = :uid AND poh.companyId = :cid))))
+                         )
+                         OR (grh.createBy = :uid)
+                         OR (EXISTS (
+                                  SELECT 1
+                                  FROM WorkflowActivity wa
+                                  JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                                  WHERE wa.companyId = :cid
+                                      AND wa.workflowProcessInstanceId = grh.processInstanceId
+                                      AND wt.responsibleId = :uid)
+                             )
+            
+                     )
+            ORDER BY grh.createDate DESC
+            """)
+    Stream<GrHeaderDTO> listAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("fromDocumentDate") Date fromDocumentDate,
+            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses
+    );
+
+
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.GrHeaderDTO(
+                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
+                grh.updateBy, grh.version, grh.status
+            )
+            FROM GrHeader grh
+            WHERE grh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+               AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
+               AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
+               AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
+               AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
+               AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
+               AND ('#' IN :creators OR grh.createBy IN :creators)
+               AND (-1 IN :statuses OR grh.status IN :statuses)
+               AND ((:statusWork = 0 AND grh.createBy = :uid)
                 OR (
                     :statusWork IN (1, 2)
                     AND EXISTS (
@@ -165,7 +294,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
               )
             ORDER BY grh.createDate DESC
             """)
-    Stream<GrHeaderDTO> list(
+    Stream<GrHeaderDTO> listWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -210,6 +339,33 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
+               AND (
+                        ( grh.id in (
+                              SELECT grt.headerId FROM GrTransaction grt
+                               WHERE grt.companyId = :cid
+                               AND grt.refHeaderCode in
+                              (
+                               SELECT poh.code
+                               FROM PoHeader poh
+                               WHERE poh.companyId = :cid
+                                   AND (poh.purGroupId in (SELECT i.entityId
+                                                            FROM Involve i
+                                                            WHERE i.companyId = :cid
+                                                              AND i.entity = 'PurGroup'
+                                                              AND i.involveId = :uid)
+                                     OR (poh.createBy = :uid AND poh.companyId = :cid))))
+                         )
+                         OR (grh.createBy = :uid)
+                         OR (EXISTS (
+                                  SELECT 1
+                                  FROM WorkflowActivity wa
+                                  JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                                  WHERE wa.companyId = :cid
+                                      AND wa.workflowProcessInstanceId = grh.processInstanceId
+                                      AND wt.responsibleId = :uid)
+                             )
+            
+                     )
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,

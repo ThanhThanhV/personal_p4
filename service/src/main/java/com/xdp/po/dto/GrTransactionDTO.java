@@ -85,6 +85,15 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // So luong
     Double quantity;
 
+    // So luong da dung
+    Double invoiceUsedQuantity;
+
+    // So luong da dung tai thoi diem
+    Double usedQtyAtTime;
+
+    // So luong con lai tai thoi diem
+    Double remainQtyAtTime;
+
     // Don gia
     BigDecimal unitCost;
 
@@ -101,20 +110,14 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     List<InfoExchangeDTO> infoExchanges;
 
-    private static RemainingInfoDTO buildRemainingInfo(
-            GrTransactionProjection z,
-            boolean includeOther
-    ) {
+    private static RemainingInfoDTO buildRemainingInfo(GrTransactionProjection z) {
         Double total = MapUtils.safe(z.getTotalQuantity());
         Double draft = MapUtils.safe(z.getDraftQuantity());
         Double used = MapUtils.safe(z.getUsedQuantity());
         Double otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
         Double otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
 
-        Double remaining = includeOther
-                ? total - (draft + used + otherDraft + otherUsed)
-                : total - (draft + used);
-
+        Double remaining = total - (draft + used + otherDraft + otherUsed);
         Double remainingAtOtherDocsTime = total - otherUsed;
 
         return RemainingInfoDTO.builder()
@@ -128,15 +131,28 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .build();
     }
 
+    private static RemainingInfoDTO buildRemainingInfoRef(GrTransactionProjection z) {
+        Double total = MapUtils.safe(z.getTotalQuantity());
+        Double used = MapUtils.safe(z.getUsedQuantity());
+        Double remaining = total - used;
+
+        return RemainingInfoDTO.builder()
+                .totalQuantity(total)
+                .usedQuantity(used)
+                .remainingQuantity(remaining)
+                .otherRemainQuantity(remaining)
+                .build();
+    }
+
     public static GrTransactionDTO toDTO(GrTransactionProjection z) {
         GrTransactionDTO dto = buildBaseDTO(z);
-        dto.setRemainingInfo(buildRemainingInfo(z, true));
+        dto.setRemainingInfo(buildRemainingInfo(z));
         return dto;
     }
 
     public static GrTransactionDTO toDTORef(GrTransactionProjection z) {
         GrTransactionDTO dto = buildBaseDTO(z);
-        dto.setRemainingInfo(buildRemainingInfo(z, false));
+        dto.setRemainingInfo(buildRemainingInfoRef(z));
         return dto;
     }
 
@@ -160,6 +176,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .unit(z.getUnit())
                 .location(z.getLocation())
                 .quantity(z.getQuantity())
+                .usedQtyAtTime(z.getUsedQtyAtTime())
+                .remainQtyAtTime(z.getRemainQtyAtTime())
                 .unitCost(z.getUnitCost())
                 .totalAmount(z.getTotalAmount())
                 .description(z.getDescription())
@@ -277,7 +295,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             Long refId, String refCode, String refHeaderCode, Long itemId,
                             String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String poUnit, String poTaxType, Long poOrgId, String location,
-                            Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         // Pr Info
@@ -307,6 +325,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.unit = unit;
         this.location = location;
         this.quantity = quantity;
+        this.invoiceUsedQuantity = invoiceUsedQuantity;
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;
@@ -335,6 +354,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .unit(dto.getUnit())
                 .location(dto.getLocation())
                 .quantity(dto.getQuantity())
+                .usedQtyAtTime(dto.getUsedQtyAtTime())
+                .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
                 .description(dto.getDescription())
@@ -359,6 +380,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setUnit(dto.getUnit());
         this.setLocation(dto.getLocation());
         this.setQuantity(dto.getQuantity());
+        this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
+        this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
         this.setTotalAmount(dto.getTotalAmount());
         this.setDescription(dto.getDescription());

@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.projection.PrHeaderProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.model.PrHeader;
 import org.springframework.data.domain.Page;
@@ -159,94 +160,103 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query(
             value = """
-                    SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
-                        prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                        prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
-                        prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                        prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                        prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                        prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
-                        prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
-                        prh.updateBy, prh.version, prh.status
-                    )
-                    FROM PrHeader prh
-                    JOIN PrTransaction prt ON prt.headerId = prh.id
-                    LEFT JOIN (
-                        SELECT pot.refId AS pid,
-                               SUM(pot.quantity) AS draftQuantity
-                        FROM PoTransaction pot
-                        JOIN PoHeader poh ON poh.id = pot.headerId
-                        WHERE pot.companyId = :cid AND poh.status = 5
-                        GROUP BY pot.refId
-                    ) g ON g.pid = prt.id
-                    LEFT JOIN (
-                        SELECT ru.sourceTransId AS pid,
-                               SUM(ru.quantity) AS usedQuantity
-                        FROM RefUsage ru
-                        WHERE ru.sourceType = 'PR' AND ru.targetType = 'PO'
-                        GROUP BY ru.sourceTransId
-                    ) r ON r.pid = prt.id
-                    WHERE prh.companyId = :cid
+                    SELECT
+                        prh.id                    AS id,
+                        prh.code                  AS code,
+                        prh.name                  AS name,
+                        prh.type                  AS type,
+                        prh.trans_code            AS transCode,
+                        prh.trans_type            AS transType,
+                        prh.currency              AS currency,
+                        prh.exchange_rate         AS exchangeRate,
+                        prh.exchange_type         AS exchangeType,
+                        prh.refer_type            AS referType,
+                        prh.refer_no              AS referNo,
+                        prh.contract_no           AS contractNo,
+                        prh.exchange_effect_date  AS exchangeEffectDate,
+                        prh.total_amount          AS totalAmount,
+                        prh.base_amount           AS baseAmount,
+                        prh.request_date          AS requestDate,
+                        prh.requester             AS requester,
+                        prh.org_id                AS orgId,
+                        prh.emp_id                AS empId,
+                        prh.promise_date          AS promiseDate,
+                        prh.due_date              AS dueDate,
+                        prh.close_date            AS closeDate,
+                        prh.payment_term          AS paymentTerm,
+                        prh.payment_term_day      AS paymentTermDay,
+                        prh.request_status        AS requestStatus,
+                        prh.description           AS description,
+                        prh.responsible_id        AS responsibleId,
+                        prh.process_instance_id   AS processInstanceId,
+                        prh.state                 AS state,
+                        prh.company_id            AS companyId,
+                        prh.create_date           AS createDate,
+                        prh.create_by             AS createBy,
+                        prh.modified_date         AS modifiedDate,
+                        prh.update_by             AS updateBy,
+                        prh.version               AS version,
+                        prh.status                AS status
+                    FROM scm_po_service.pr_header prh
+                    WHERE prh.company_id = :cid
                       AND (
                         LOWER(
                             CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
                             LIKE CONCAT('%', LOWER(:keyword), '%')
                         OR :keyword = '#'
                       )
-                      AND ('#' IN :types OR prh.type IN :types)
-                      AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
-                      AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+                      AND ('#' IN (:types) OR prh.type IN (:types))
+                      AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
+                      AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
                       AND prh.status = 1
-                      AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
+                      AND (prh.request_status IS NULL OR prh.request_status <> 'close')
                       AND (
-                          :remainingStock = FALSE OR
-                          (prt.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
+                            :remainingStock = FALSE
+                            OR EXISTS (
+                                SELECT 1
+                                FROM scm_po_service.pr_transaction prt
+                                LEFT JOIN (
+                                    SELECT pot.ref_id, SUM(pot.quantity) draft_quantity
+                                    FROM scm_po_service.po_transaction pot
+                                    JOIN scm_po_service.po_header poh ON poh.id = pot.header_id
+                                    WHERE pot.company_id = :cid AND poh.status = 5
+                                    GROUP BY pot.ref_id
+                                ) g ON g.ref_id = prt.id
+                                LEFT JOIN (
+                                    SELECT ru.source_trans_id, SUM(ru.quantity) used_quantity
+                                    FROM scm_po_service.ref_usage ru
+                                    WHERE ru.source_type = 'PR' AND ru.target_type = 'PO'
+                                    GROUP BY ru.source_trans_id
+                                ) r ON r.source_trans_id = prt.id
+                                WHERE prt.header_id = prh.id
+                                  AND (prt.quantity - COALESCE(g.draft_quantity, 0) - COALESCE(r.used_quantity, 0)) > 0
+                            )
                       )
-                    ORDER BY prh.createDate DESC
+                      AND (EXISTS (
+                                SELECT 1
+                                FROM scm_po_service.involve iv
+                                JOIN scm_po_service.pur_group pg
+                                  ON pg.id = iv.entity_id
+                                JOIN scm_po_service.pur_org po
+                                  ON po.id = ANY (pg.orgs)
+                                WHERE iv.company_id = :cid
+                                  AND po.id = :purOrgId
+                                  AND iv.involve_id = :uid
+                                  AND iv.entity = 'PurGroup'
+                                  AND prh.org_id = ANY (po.orgs)
+                      ))
+                    ORDER BY prh.create_date DESC
                     """,
-            countQuery = """
-                        SELECT COUNT(DISTINCT prh.id)
-                        FROM PrHeader prh
-                        JOIN PrTransaction prt ON prt.headerId = prh.id
-                        LEFT JOIN (
-                            SELECT pot.refId AS pid,
-                                   SUM(pot.quantity) AS draftQuantity
-                            FROM PoTransaction pot
-                            JOIN PoHeader poh ON poh.id = pot.headerId
-                            WHERE pot.companyId = :cid AND poh.status = 5
-                            GROUP BY pot.refId
-                        ) g ON g.pid = prt.id
-                        LEFT JOIN (
-                            SELECT ru.sourceTransId AS pid,
-                                   SUM(ru.quantity) AS usedQuantity
-                            FROM RefUsage ru
-                            WHERE ru.sourceType = 'PR' AND ru.targetType = 'PO'
-                            GROUP BY ru.sourceTransId
-                        ) r ON r.pid = prt.id
-                        WHERE prh.companyId = :cid
-                          AND (
-                            LOWER(
-                                CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
-                                LIKE CONCAT('%', LOWER(:keyword), '%')
-                            OR :keyword = '#'
-                          )
-                          AND ('#' IN :types OR prh.type IN :types)
-                          AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
-                          AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-                          AND prh.status = 1
-                          AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
-                          AND (
-                              :remainingStock = FALSE OR
-                              (prt.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
-                          )
-                    """
+            nativeQuery = true
     )
-    Page<PrHeaderDTO> search(
+    Page<PrHeaderProjection> searchBy(
             @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("types") Set<String> types,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
+            @Param("purOrgId") Long purOrgId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
@@ -274,12 +284,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (:name = '#' OR prh.name LIKE %:name%)
               AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+              AND ('#' = :requestStatus OR prh.requestStatus = :requestStatus)
               AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
               AND (
-                :statusWork = -1
-                OR (:statusWork = 0 AND prh.createBy = :uid)
-                OR (
+                 (:statusWork = 0 AND prh.createBy = :uid)
+                 OR (
                     :statusWork IN (1, 2)
                     AND EXISTS (
                         SELECT 1
@@ -297,7 +307,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               )
             ORDER BY prh.createDate DESC
             """)
-    Page<PrHeaderDTO> search(
+    Page<PrHeaderDTO> searchWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -306,34 +316,145 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("name") String name,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
+            @Param("requestStatus") String requestStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork,
             Pageable pageable
     );
 
-    @Query("""
-            SELECT DISTINCT prh
-            FROM PrHeader prh
-            JOIN PrTransaction prt ON prt.headerId = prh.id
+    @Query(
+            value = """
+                    SELECT
+                        prh.id                    AS id,
+                        prh.code                  AS code,
+                        prh.name                  AS name,
+                        prh.type                  AS type,
+                        prh.trans_code            AS transCode,
+                        prh.trans_type            AS transType,
+                        prh.currency              AS currency,
+                        prh.exchange_rate         AS exchangeRate,
+                        prh.exchange_type         AS exchangeType,
+                        prh.refer_type            AS referType,
+                        prh.refer_no              AS referNo,
+                        prh.contract_no           AS contractNo,
+                        prh.exchange_effect_date  AS exchangeEffectDate,
+                        prh.total_amount          AS totalAmount,
+                        prh.base_amount           AS baseAmount,
+                        prh.request_date          AS requestDate,
+                        prh.requester             AS requester,
+                        prh.org_id                AS orgId,
+                        prh.emp_id                AS empId,
+                        prh.promise_date          AS promiseDate,
+                        prh.due_date              AS dueDate,
+                        prh.close_date            AS closeDate,
+                        prh.payment_term          AS paymentTerm,
+                        prh.payment_term_day      AS paymentTermDay,
+                        prh.request_status        AS requestStatus,
+                        prh.description           AS description,
+                        prh.responsible_id        AS responsibleId,
+                        prh.process_instance_id   AS processInstanceId,
+                        prh.state                 AS state,
+                        prh.company_id            AS companyId,
+                        prh.create_date           AS createDate,
+                        prh.create_by             AS createBy,
+                        prh.modified_date         AS modifiedDate,
+                        prh.update_by             AS updateBy,
+                        prh.version               AS version,
+                        prh.status                AS status
+                    FROM scm_po_service.pr_header prh
+                    WHERE prh.company_id = :cid
+                      AND (
+                            LOWER(COALESCE(prh.code, '') || COALESCE(prh.name, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND ('#' IN (:types) OR prh.type IN (:types))
+                      AND (:code = '#' OR prh.code LIKE %:code%)
+                      AND (:name = '#' OR prh.name LIKE %:name%)
+                      AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
+                      AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
+                      AND ('#' = :requestStatus OR prh.request_status = :requestStatus)
+                      AND ('#' IN (:creators) OR prh.create_by IN (:creators))
+                      AND (-1 IN (:statuses) OR prh.status IN (:statuses))
+                      AND (
+                            prh.create_by = :uid
+
+                            OR EXISTS (
+                                SELECT 1
+                                FROM scm_po_service.workflow_activity wa
+                                JOIN scm_po_service.workflow_task wt
+                                  ON wt.workflow_activity_id = wa.id
+                                WHERE wa.company_id = :cid
+                                  AND wa.workflow_process_instance_id = prh.process_instance_id
+                                  AND wt.responsible_id = :uid
+                            )
+
+                            OR EXISTS (
+                                SELECT 1
+                                FROM scm_po_service.involve iv
+                                JOIN scm_po_service.pur_group pg
+                                  ON pg.id = iv.entity_id
+                                JOIN scm_po_service.pur_org po
+                                  ON po.id = ANY (pg.orgs)
+                                WHERE iv.company_id = :cid 
+                                  AND iv.involve_id = :uid
+                                  AND iv.entity = 'PurGroup'
+                                  AND prh.org_id = ANY (po.orgs)
+                            )
+                      )
+                    ORDER BY prh.create_date DESC
+                    """,
+            nativeQuery = true
+    )
+    Page<PrHeaderProjection> searchAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("fromRequestDate") Date fromRequestDate,
+            @Param("toRequestDate") Date toRequestDate,
+            @Param("requestStatus") String requestStatus,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            Pageable pageable
+    );
+
+    @Query(value = """
+            SELECT DISTINCT prh.*
+            FROM scm_po_service.pr_header prh
+            JOIN scm_po_service.pr_transaction prt
+                   ON prt.header_id = prh.id
             LEFT JOIN (
-                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
-                FROM RefUsage ru
-                WHERE ru.sourceType = 'PR'
-                GROUP BY ru.sourceTransId
+                SELECT ru.source_trans_id AS sid, SUM(ru.quantity) AS total_qty
+                FROM scm_po_service.ref_usage ru
+                WHERE ru.source_type = 'PR'
+                GROUP BY ru.source_trans_id
             ) prUsageSum ON prUsageSum.sid = prt.id
-            WHERE prh.companyId = :companyId
+            JOIN scm_po_service.pur_org po ON po.id = :purOrgId
+            WHERE prh.company_id = :cid
+              AND prh.status = 1
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
-              AND (-1 = :siteId OR prt.siteId = :siteId)
-              AND prh.status = 1
-            """)
+              AND (:remainingStock = false 
+                   OR (prt.quantity - COALESCE(prUsageSum.total_qty, 0) > 0))
+              AND (-1 = :siteId OR prt.site_id = :siteId)
+              AND (prh.create_by = :uid 
+                OR EXISTS (
+                    SELECT 1
+                    FROM unnest(po.orgs) o
+                    WHERE o = prh.org_id
+                ))
+            """,
+            nativeQuery = true)
     Page<PrHeader> searchForRef(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
+            @Param("purOrgId") Long purOrgId,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
@@ -363,6 +484,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (:name = '#' OR prh.name LIKE %:name%)
               AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
+              AND ('#' = :requestStatus OR prh.requestStatus = :requestStatus)
               AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
               AND (
@@ -395,43 +517,73 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("name") String name,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
+            @Param("requestStatus") String requestStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork
     );
 
-    @Query("""
+    @Query(value = """
                 SELECT
                     COUNT(prh.id) AS countAll,
+
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = prh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status = 0
+                            FROM scm_po_service.workflow_activity wa
+                            JOIN scm_po_service.workflow_task wt
+                              ON wt.workflow_activity_id = wa.id
+                            WHERE wa.company_id = :cid
+                              AND wa.workflow_process_instance_id = prh.process_instance_id
+                              AND wt.responsible_id = :uid
+                              AND wt.status = 0
                         ) THEN 1 ELSE 0 END
                     ) AS countPending,
+
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = prh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status IN (1, 3)
+                            FROM scm_po_service.workflow_activity wa
+                            JOIN scm_po_service.workflow_task wt
+                              ON wt.workflow_activity_id = wa.id
+                            WHERE wa.company_id = :cid
+                              AND wa.workflow_process_instance_id = prh.process_instance_id
+                              AND wt.responsible_id = :uid
+                              AND wt.status IN (1, 3)
                         ) THEN 1 ELSE 0 END
                     ) AS countApproved,
+
                     SUM(
-                        CASE WHEN prh.createBy = :uid THEN 1 ELSE 0 END
+                        CASE WHEN prh.create_by = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
 
-                FROM PrHeader prh
-                WHERE prh.companyId = :cid
-            """)
+                FROM scm_po_service.pr_header prh
+                WHERE prh.company_id = :cid
+                  AND (
+                        prh.create_by = :uid
+                        OR EXISTS (
+                            SELECT 1
+                            FROM scm_po_service.workflow_activity wa
+                            JOIN scm_po_service.workflow_task wt
+                              ON wt.workflow_activity_id = wa.id
+                            WHERE wa.company_id = :cid
+                              AND wa.workflow_process_instance_id = prh.process_instance_id
+                              AND wt.responsible_id = :uid
+                        )
+                        OR EXISTS (
+                            SELECT 1
+                            FROM scm_po_service.involve iv
+                            JOIN scm_po_service.pur_group pg
+                              ON pg.id = iv.entity_id
+                            JOIN scm_po_service.pur_org po
+                              ON po.id = ANY (pg.orgs)
+                            WHERE iv.company_id = :cid 
+                              AND iv.involve_id = :uid
+                              AND iv.entity = 'PurGroup'
+                              AND prh.org_id = ANY (po.orgs)
+                        )
+                  )
+            """, nativeQuery = true)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
             @Param("uid") String uid

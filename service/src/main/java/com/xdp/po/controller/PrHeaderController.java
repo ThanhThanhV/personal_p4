@@ -136,11 +136,12 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
             @Parameter(description = "Param Site ID") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
+            @Parameter(description = "Param PurOrg ID") @RequestParam(value = "purOrgId", defaultValue = "-1") Long purOrgId,
             @Parameter(description = "Param Remaining Stock") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(prHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(prHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, purOrgId, remainingStock, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -301,6 +302,21 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(prHeaderService.getByProcessInstanceId(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/test-notify/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    ResponseEntity<?> testNotify(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            prHeaderService.testNotify(RequestContext.of(cid, uid), id);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

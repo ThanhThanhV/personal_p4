@@ -44,11 +44,11 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
               AND (:code = '#' OR poh.code LIKE %:code%)
               AND (:name = '#' OR poh.name LIKE %:name%)
+              AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
               AND (
-                :statusWork = -1
-                OR (:statusWork = 0 AND poh.createBy = :uid)
+               (:statusWork = 0 AND poh.createBy = :uid)
                 OR (
                     :statusWork IN (1, 2)
                     AND EXISTS (
@@ -67,7 +67,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               )
             ORDER BY poh.createDate DESC
             """)
-    Page<PoHeaderDTO> search(
+    Page<PoHeaderDTO> searchWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -76,9 +76,74 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("suppliers") Set<String> suppliers,
             @Param("code") String code,
             @Param("name") String name,
+            @Param("orderStatus") String orderStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PoHeaderDTO(
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier,
+                poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
+                poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.updateBy, poh.version, poh.status
+            )
+            FROM PoHeader poh
+            WHERE poh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ('#' IN :types OR poh.type IN :types)
+              AND ('#' IN :transCodes OR poh.transCode IN :transCodes)
+              AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
+              AND (:code = '#' OR poh.code LIKE %:code%)
+              AND (:name = '#' OR poh.name LIKE %:name%)
+              AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
+              AND ('#' IN :creators OR poh.createBy IN :creators)
+              AND (-1 IN (:statuses) OR poh.status IN :statuses)
+              AND (
+                       ( EXISTS (
+                            SELECT 1
+                            FROM Involve i
+                            WHERE i.companyId = :cid
+                            AND i.entity = 'PurGroup'
+                            AND i.entityId = poh.purGroupId
+                            AND i.involveId = :uid)
+                       )
+                       OR (poh.requester = :uid)
+                       OR (poh.createBy = :uid)
+                       OR (EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowActivity wa
+                                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                                    WHERE wa.companyId = :cid
+                                        AND wa.workflowProcessInstanceId = poh.processInstanceId
+                                        AND wt.responsibleId = :uid)
+                       )
+                        
+              )
+            ORDER BY poh.createDate DESC
+            """)
+    Page<PoHeaderDTO> searchAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("suppliers") Set<String> suppliers,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("orderStatus") String orderStatus,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
             Pageable pageable
     );
 
@@ -115,10 +180,20 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
               AND (poh.status = 1)
+              AND (EXISTS (
+                    SELECT 1
+                    FROM Involve i
+                    WHERE i.companyId = :cid
+                        AND i.entity = 'PurGroup'
+                        AND i.entityId = poh.purGroupId
+                        AND i.involveId = :uid
+                    )
+              )
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
             @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("orderStatus") String orderStatus,
@@ -140,10 +215,20 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (poh.status = 1)
+              AND (EXISTS (
+                    SELECT 1
+                    FROM Involve i
+                    WHERE i.companyId = :cid
+                        AND i.entity = 'PurGroup'
+                        AND i.entityId = poh.purGroupId
+                        AND i.involveId = :uid
+                    )
+              )
             ORDER BY poh.createDate DESC
             """)
     Stream<ViewHeaderItemDTO> getViewHeaderItemDTOs(
             @Param("cid") Long cid,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("orderStatus") String orderStatus
@@ -172,11 +257,75 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
               AND (:code = '#' OR poh.code LIKE %:code%)
               AND (:name = '#' OR poh.name LIKE %:name%)
+              AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
               AND (
-                :statusWork = -1
-                OR (:statusWork = 0 AND poh.createBy = :uid)
+                       ( EXISTS (
+                            SELECT 1
+                            FROM Involve i
+                            WHERE i.companyId = :cid
+                            AND i.entity = 'PurGroup'
+                            AND i.entityId = poh.purGroupId
+                            AND i.involveId = :uid)
+                       )
+                       OR (poh.requester = :uid)
+                       OR (poh.createBy = :uid)
+                       OR (EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowActivity wa
+                                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                                    WHERE wa.companyId = :cid
+                                        AND wa.workflowProcessInstanceId = poh.processInstanceId
+                                        AND wt.responsibleId = :uid)
+                       )
+                        
+              )
+            ORDER BY poh.createDate DESC
+            """)
+    Stream<PoHeaderDTO> listAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("transCodes") Set<String> transCodes,
+            @Param("suppliers") Set<String> suppliers,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("orderStatus") String orderStatus,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses
+    );
+
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PoHeaderDTO(
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.supplier,
+                poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
+                poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
+                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.updateBy, poh.version, poh.status
+            )
+            FROM PoHeader poh
+            WHERE poh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ('#' IN :types OR poh.type IN :types)
+              AND ('#' IN :transCodes OR poh.transCode IN :transCodes)
+              AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
+              AND (:code = '#' OR poh.code LIKE %:code%)
+              AND (:name = '#' OR poh.name LIKE %:name%)
+              AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
+              AND ('#' IN :creators OR poh.createBy IN :creators)
+              AND (-1 IN (:statuses) OR poh.status IN :statuses)
+              AND (
+               (:statusWork = 0 AND poh.createBy = :uid)
                 OR (
                     :statusWork IN (1, 2)
                     AND EXISTS (
@@ -195,7 +344,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               )
             ORDER BY poh.createDate DESC
             """)
-    Stream<PoHeaderDTO> list(
+    Stream<PoHeaderDTO> listWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -204,6 +353,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("suppliers") Set<String> suppliers,
             @Param("code") String code,
             @Param("name") String name,
+            @Param("orderStatus") String orderStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork
@@ -211,7 +361,24 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
                 SELECT
-                    COUNT(poh.id) AS countAll,
+                    COUNT( ( EXISTS (
+                            SELECT 1
+                            FROM Involve i
+                            WHERE i.companyId = :cid
+                            AND i.entity = 'PurGroup'
+                            AND i.entityId = poh.purGroupId
+                            AND i.involveId = :uid)
+                       )
+                       OR (poh.requester = :uid)
+                       OR (poh.createBy = :uid)
+                       OR (EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowActivity wa
+                                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                                    WHERE wa.companyId = :cid
+                                        AND wa.workflowProcessInstanceId = poh.processInstanceId
+                                        AND wt.responsibleId = :uid)
+                       )) AS countAll,
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
@@ -237,7 +404,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     SUM(
                         CASE WHEN poh.createBy = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
-
+                        
                 FROM PoHeader poh
                 WHERE poh.companyId = :cid
             """)

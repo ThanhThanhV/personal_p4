@@ -35,11 +35,12 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(26, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(28, "?") + ")";
         sql.append("INSERT INTO {db_schema}.gr_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
-        sql.append("item_id, item_code, item_name, site_id, warehouse_id, org_id, unit, quantity, location, \n");
+        sql.append("item_id, item_code, item_name, site_id, warehouse_id, org_id, unit, \n");
+        sql.append("quantity, used_qty_at_time, remain_qty_at_time, location, \n");
         sql.append("unit_cost, total_amount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
@@ -52,7 +53,7 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
                 UPDATE {db_schema}.gr_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, \s
-                unit = ?, quantity = ?, location = ?, unit_cost = ?, total_amount = ?, description = ? \s
+                unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, location = ?, unit_cost = ?, total_amount = ?, description = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -129,10 +130,12 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(20, dto.getOrgId());
         preparedStatement.setObject(21, dto.getUnit());
         preparedStatement.setObject(22, dto.getQuantity());
-        preparedStatement.setObject(23, dto.getLocation());
-        preparedStatement.setObject(24, dto.getUnitCost());
-        preparedStatement.setObject(25, dto.getTotalAmount());
-        preparedStatement.setObject(26, dto.getDescription());
+        preparedStatement.setObject(23, dto.getUsedQtyAtTime());
+        preparedStatement.setObject(24, dto.getRemainQtyAtTime());
+        preparedStatement.setObject(25, dto.getLocation());
+        preparedStatement.setObject(26, dto.getUnitCost());
+        preparedStatement.setObject(27, dto.getTotalAmount());
+        preparedStatement.setObject(28, dto.getDescription());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, GrTransactionDTO dto) throws SQLException {
@@ -148,12 +151,14 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(10, dto.getOrgId());
         preparedStatement.setObject(11, dto.getUnit());
         preparedStatement.setObject(12, dto.getQuantity());
-        preparedStatement.setObject(13, dto.getLocation());
-        preparedStatement.setObject(14, dto.getUnitCost());
-        preparedStatement.setObject(15, dto.getTotalAmount());
-        preparedStatement.setObject(16, dto.getDescription());
-        preparedStatement.setObject(17, context.getCompanyId());
-        preparedStatement.setObject(18, dto.getId());
+        preparedStatement.setObject(13, dto.getUsedQtyAtTime());
+        preparedStatement.setObject(14, dto.getRemainQtyAtTime());
+        preparedStatement.setObject(15, dto.getLocation());
+        preparedStatement.setObject(16, dto.getUnitCost());
+        preparedStatement.setObject(17, dto.getTotalAmount());
+        preparedStatement.setObject(18, dto.getDescription());
+        preparedStatement.setObject(19, context.getCompanyId());
+        preparedStatement.setObject(20, dto.getId());
     }
 
 }

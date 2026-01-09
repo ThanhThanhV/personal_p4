@@ -81,7 +81,7 @@ public class RefUsageOtherService {
         Map<String, RefUsage> existingUsageMap = validateAndLoadUsages(context, DTOs);
 
         // Load tong da dung
-        Map<SourceKey, Double> usedMap = loadUsedQuantity(context, grouped.keySet());
+        Map<SourceKey, Double> usedMap = loadUsedQuantity(context, DTOs);
 
         // Load du lieu nguon
         Map<SourceKey, SourceInfo> sourceMap = loadSourceInfo(context, grouped.keySet());
@@ -208,18 +208,16 @@ public class RefUsageOtherService {
 
     private Map<SourceKey, Double> loadUsedQuantity(
             RequestContext context,
-            Set<SourceKey> keys
+            List<RefUsageOtherDTO> DTOs
     ) {
-        if (keys.isEmpty()) {
+        if (ObjectUtils.isEmpty(DTOs)) {
             return Map.of();
         }
 
-        Set<String> keyStrings = keys.stream()
-                .map(k -> String.format("%s#%s#%s", k.type, k.code, k.transId))
-                .collect(Collectors.toSet());
+        Set<String> usedSourceKeys = DTOs.stream().map(RefUsageOtherDTO::buildUsedSourceKey).collect(Collectors.toSet());
 
         return refUsageRepo
-                .findBySources(context.getCompanyId(), keyStrings)
+                .findByUsedSources(context.getCompanyId(), usedSourceKeys)
                 .filter(u -> ObjectUtils.isNotEmpty(u.getBaseQuantity()) && u.getBaseQuantity() > EPSILON)
                 .collect(Collectors.groupingBy(
                         u -> new SourceKey(
@@ -235,11 +233,11 @@ public class RefUsageOtherService {
             RequestContext context,
             List<RefUsageOtherDTO> DTOs
     ) {
-        Set<String> keys = DTOs.stream().map(RefUsageOtherDTO::buildUsageKey).collect(Collectors.toSet());
-
-        if (keys.isEmpty()) {
+        if (ObjectUtils.isEmpty(DTOs)) {
             return Map.of();
         }
+
+        Set<String> keys = DTOs.stream().map(RefUsageOtherDTO::buildUsageKey).collect(Collectors.toSet());
 
         try (Stream<RefUsage> stream = refUsageRepo.findExistingUsageKeys(context.getCompanyId(), keys)) {
             return stream

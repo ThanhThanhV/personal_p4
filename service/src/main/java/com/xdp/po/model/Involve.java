@@ -20,7 +20,9 @@ import java.util.*;
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId", "entityId"})
 @Table(indexes = {
-        @Index(name = "involve_idx", columnList = "companyId, entityId"),
+        @Index(name = "involve_entityId_idx", columnList = "companyId, entityId"),
+        @Index(name = "involveId_idx", columnList = "companyId, involveId"),
+
 })
 @SuperBuilder
 public class Involve extends BaseEntity<Long> {

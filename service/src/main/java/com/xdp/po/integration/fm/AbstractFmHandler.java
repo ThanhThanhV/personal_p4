@@ -28,7 +28,7 @@ import java.util.concurrent.Executors;
 @FieldDefaults(level = AccessLevel.PROTECTED)
 public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
 
-    @Value("${spring.application.name:scm-pr-service}")
+    @Value("${spring.application.name:scm-po-service}")
     private String application;
 
     @Autowired

@@ -1,8 +1,9 @@
 package com.xdp.po.repository;
 
+import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.dto.response.BaseType;
 import com.xdp.po.model.PurType;
-import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -50,6 +51,36 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
             @Param("keyword") String keyword,
             @Param("status") Integer status,
             Pageable pageable
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PurTypeDTO(
+                    pt.id, pt.code, pt.name, pt.duration, pt.transType, pt.itemType, pt.description,
+                    pt.companyId, pt.createDate, pt.createBy, pt.modifiedDate,
+                    pt.updateBy, pt.version, pt.status
+                )
+            FROM PurType pt
+            WHERE pt.companyId = :cid
+              AND (pt.id IN :ids)
+            """)
+    Stream<PurTypeDTO> getByIds(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PurTypeDTO(
+                    pt.id, pt.code, pt.name, pt.duration, pt.transType, pt.itemType, pt.description,
+                    pt.companyId, pt.createDate, pt.createBy, pt.modifiedDate,
+                    pt.updateBy, pt.version, pt.status
+                )
+            FROM PurType pt
+            WHERE pt.companyId = :cid
+              AND (pt.code IN :codes)
+            """)
+    Stream<PurTypeDTO> getByCodes(
+            @Param("cid") Long cid,
+            @Param("codes") Set<String> codes
     );
 
 }

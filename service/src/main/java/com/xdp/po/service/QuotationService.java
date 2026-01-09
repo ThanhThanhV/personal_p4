@@ -1,0 +1,353 @@
+package com.xdp.po.service;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.po.dto.QuotationDTO;
+import com.xdp.po.dto.QuotationDetailDTO;
+import com.xdp.po.dto.projection.TaskCountResponse;
+import com.xdp.po.dto.request.WorkflowRequest;
+import com.xdp.po.dto.search.QuotationSearch;
+import com.xdp.po.handler.import_data.ImportHandlerFactory;
+import com.xdp.po.handler.import_data.dto.ImportRequest;
+import com.xdp.po.handler.import_data.dto.ImportResult;
+import com.xdp.po.model.Quotation;
+import com.xdp.po.model.WorkflowConfig;
+import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.repository.QuotationRepo;
+import com.xdp.po.service.base.IBaseHeaderService;
+import com.xdp.po.service.support.SupportService;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
+import com.xdp.workflow.sdk.service.WorkflowService;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = lombok.AccessLevel.PRIVATE)
+public class QuotationService implements IBaseHeaderService<QuotationDTO, QuotationSearch> {
+
+    final QuotationRepo quotationRepo;
+    final PrTransactionRepo prTransactionRepo;
+
+    final SupportService supportService;
+    final WorkflowConfigService workflowConfigService;
+    final WorkflowService<Quotation> workflowService;
+
+    protected QuotationDetailService getQuotationDetailService() {
+        return StaticContextAccessor.getBean(QuotationDetailService.class);
+    }
+
+    private ImportHandlerFactory<QuotationDTO> getImportHandlerFactory() {
+        return StaticContextAccessor.getBean(ImportHandlerFactory.class);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<QuotationDTO> search(RequestContext context, QuotationSearch search, Pageable pageable) {
+        return quotationRepo.search(
+                context.getCompanyId(),
+                context.getRequester(),
+                search.getKeyword(),
+                search.getFromExpiredDate(),
+                search.getToExpiredDate(),
+                search.getStatuses(),
+                search.getStatusWork(),
+                pageable
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<QuotationDTO> getList(RequestContext context, QuotationSearch search) {
+        return quotationRepo.getList(
+                context.getCompanyId(), search.getKeyword(),
+                search.getFromExpiredDate(), search.getToExpiredDate(),
+                search.getStatuses()
+        ).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<QuotationDTO> export(RequestContext context, QuotationSearch search) {
+        final Long cid = context.getCompanyId();
+        final String uid = context.getRequester();
+
+        List<QuotationDTO> headers;
+        Set<Long> quotationIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(quotationIds)) {
+            headers = quotationRepo.getByIds(cid, quotationIds).toList();
+        } else {
+            headers = quotationRepo.list(
+                    cid, uid,
+                    search.getKeyword(),
+                    search.getFromExpiredDate(),
+                    search.getToExpiredDate(),
+                    search.getStatuses(),
+                    search.getStatusWork()
+            ).toList();
+
+            quotationIds = headers.stream()
+                    .map(QuotationDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(quotationIds)) {
+            return headers;
+        }
+
+        // Lay du lieu va convert
+        List<QuotationDetailDTO> details = getQuotationDetailService().findByQuotationIds(context, quotationIds).toList();
+        getQuotationDetailService().processBindData(context, details);
+
+        // Lay detail theo quotationId
+        Map<Long, List<QuotationDetailDTO>> detailByQuotationId = details
+                .stream()
+                .collect(Collectors.groupingBy(QuotationDetailDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setDetails(detailByQuotationId.getOrDefault(h.getId(), Collections.emptyList())));
+        return headers;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public QuotationDTO getById(RequestContext context, Long id) {
+        return quotationRepo.getById(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(QuotationDTO.class, id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public QuotationDTO getByCode(RequestContext context, String code) {
+        return quotationRepo.getByCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(QuotationDTO.class, code));
+    }
+
+    @Override
+    public TaskCountResponse countTask(RequestContext context) {
+        return quotationRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+    }
+
+    @Transactional
+    public Quotation create(RequestContext context, QuotationDTO dto) {
+        validate(dto);
+        dto.setCode(generateCode(context, dto));
+        Quotation entity = Quotation.create(context, dto);
+        return quotationRepo.save(entity);
+    }
+
+    @Transactional
+    public Quotation update(RequestContext context, Long id, QuotationDTO dto) {
+        Quotation entity = findById(context, id);
+        validate(dto, entity);
+        entity.update(context, dto);
+        return quotationRepo.save(entity);
+    }
+
+    @Transactional
+    public Quotation disable(RequestContext context, Long id) {
+        return changeStatus(context, id, ApplicationConstants.ENTITY_INACTIVE);
+    }
+
+    @Transactional
+    public Quotation enable(RequestContext context, Long id) {
+        return changeStatus(context, id, ApplicationConstants.ENTITY_ACTIVE);
+    }
+
+    @Transactional
+    public Quotation changeStatus(RequestContext context, Long id, Integer status) {
+        Quotation entity = findById(context, id);
+        entity.changeStatus(context, status);
+        return quotationRepo.save(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public Quotation findById(RequestContext context, Long id) {
+        return quotationRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(Quotation.class, id));
+    }
+
+    @Transactional(readOnly = true)
+    public Quotation findByCode(RequestContext context, String code) {
+        return quotationRepo.findByCompanyIdAndCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(Quotation.class, code));
+    }
+
+    @Transactional(readOnly = true)
+    public Stream<QuotationDTO> getByIds(RequestContext context, Set<Long> ids) {
+        return quotationRepo.getByIds(context.getCompanyId(), ids);
+    }
+
+    @Transactional
+    public ImportResult importData(RequestContext context, ImportRequest<QuotationDTO> request) {
+        return getImportHandlerFactory().importData(context, request);
+    }
+
+    @Transactional
+    public Quotation startRequest(RequestContext context, Long id) {
+        Integer processStatus = ApplicationConstants.STATUS_PENDING;
+
+        // 1. Lay entity
+        Quotation entity = quotationRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(Quotation.class, id));
+
+        // 2.1 Validate
+        ValidateUtils.validateStatus(entity.getStatus());
+
+        // 2.2. Validate ton tai transaction khong?
+        validateHasTransaction(context, id);
+
+        // 3. Lay ten entityName
+        String entityName = StringUtils.toEntityName(Quotation.class);
+
+        // 4. Workflow config
+        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
+
+        log.info("---> QuotationService.startRequest() ---> workflowCode: {}, entityName: {}",
+                workflowConfig.getWorkflowCode(), entityName);
+
+        // 5. Gui phe duyet
+        Quotation result = workflowService.startRequest(
+                entity,
+                context.getCompanyId(),
+                context.getRequester(),
+                entityName,
+                null,
+                workflowConfig.getWorkflowCode(),
+                entity.getSupplier(),
+                context.getLocale()
+        );
+
+        result.setStatus(processStatus);
+        quotationRepo.save(result);
+
+        return result;
+    }
+
+    @Transactional
+    public Quotation cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
+
+        // Validate trang thai
+        ValidateUtils.validateStatusCancel(processStatus);
+
+        // 1. Lay entity
+        Quotation entity = quotationRepo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
+                .orElseThrow(() -> new EntityNotFoundException(Quotation.class, rootId));
+
+        Integer prevStatus = entity.getStatus();
+
+        // 2. Neu NEW → update truc tiep khong can qua workflow
+        if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
+            entity.setStatus(processStatus);
+            quotationRepo.save(entity);
+            return null;
+        }
+
+        // 3. Workflow cancel
+        Quotation result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
+        result.setStatus(processStatus);
+        quotationRepo.save(result);
+
+        return result;
+    }
+
+    @Transactional
+    public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
+
+        validateFinishRequestInput(rootId, processInstanceId);
+
+        // 1. Lay entity
+        Quotation entity = quotationRepo
+                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
+                .orElseThrow(() -> new EntityNotFoundException(Quotation.class, rootId));
+
+        // 2. Update status & state
+        entity.setStatus(status);
+        if (!ObjectUtils.isEmpty(state)) {
+            entity.setState(state);
+        }
+
+        quotationRepo.save(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
+        Quotation entity = quotationRepo
+                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
+                .orElseThrow(() -> new EntityNotFoundException(Quotation.class, processId));
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("id", entity.getId());
+
+        return result;
+    }
+
+    private void validate(QuotationDTO dto) {
+        validateRequired(dto);
+    }
+
+    private void validate(QuotationDTO dto, Quotation entity) {
+        validateRequired(dto);
+
+        if (ObjectUtils.isNotEmpty(entity)) {
+            if (!Objects.equals(dto.getCode(), entity.getCode())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_change_code);
+            }
+        }
+    }
+
+    private void validateRequired(QuotationDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getSupplier())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_blank_supplier);
+        }
+        if (ObjectUtils.isEmpty(dto.getCurrency())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_blank_currency);
+        }
+        if (ObjectUtils.isEmpty(dto.getExchangeRate())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_blank_exchange_rate);
+        }
+    }
+
+    public String generateCode(RequestContext context, QuotationDTO dto) {
+        return supportService.generateCode(context, ApplicationConstants.EntityType.quotation);
+    }
+
+    private void validateHasTransaction(RequestContext context, Long headerId) {
+        boolean exists = prTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
+                .findAny()
+                .isPresent();
+
+        if (!exists) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_blank_detail);
+        }
+    }
+
+    private void validateFinishRequestInput(Long rootId, Long processInstanceId) {
+        if (rootId == 0L && processInstanceId == 0L) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+        }
+    }
+
+}

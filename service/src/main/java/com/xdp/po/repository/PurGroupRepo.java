@@ -1,8 +1,9 @@
 package com.xdp.po.repository;
 
+import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.dto.PurGroupDTO;
 import com.xdp.po.dto.response.BasePurGroup;
 import com.xdp.po.model.PurGroup;
-import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -69,6 +70,39 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
             Pageable pageable
     );
 
+    @Query(
+            value = """
+                    SELECT pg.*
+                    FROM {h-schema}pur_group pg
+                    JOIN {h-schema}involve i ON i.entity_id = pg.id 
+                        AND i.entity = 'PurGroup'
+                    WHERE pg.company_id = :cid
+                        AND i.company_id = :cid
+                        AND i.involve_id = :uid
+                    ORDER BY pg.create_date DESC
+                    """,
+            nativeQuery = true)
+    Stream<PurGroup> getListByUser(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
+    );
+
     @Query("SELECT c FROM PurGroup c WHERE c.companyId = :companyId AND c.parentId = :parentId AND c.status = :status")
     List<PurGroup> findByCompanyIdAndParentIdAndStatus(@Param("companyId") Long companyId, @Param("parentId") Long parentId, @Param("status") Integer status);
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PurGroupDTO(
+                    pg.id, pg.code, pg.name, pg.type, pg.description,
+                    pg.companyId, pg.createDate, pg.createBy, pg.modifiedDate,
+                    pg.updateBy, pg.version, pg.status
+                )
+            FROM PurGroup pg
+            WHERE pg.companyId = :cid
+              AND (pg.id IN :ids)
+            """)
+    Stream<PurGroupDTO> getByIds(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids
+    );
+
 }

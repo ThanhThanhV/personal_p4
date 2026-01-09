@@ -7,7 +7,10 @@ import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
-import com.xdp.po.dto.*;
+import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.RefUsageWithSummaryDTO;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
@@ -106,13 +109,24 @@ public class GrHeaderService
         if (ObjectUtils.isNotEmpty(headerIds)) {
             headers = grHeaderRepo.getByIds(cid, headerIds, -1).toList();
         } else {
-            headers = grHeaderRepo.list(
-                    cid, uid,
-                    search.getKeyword(), search.getTransCodes(),
-                    search.getFromDate(), search.getToDate(),
-                    search.getFromDocumentDate(), search.getToDocumentDate(),
-                    search.getCreators(), search.getStatuses(), search.getStatusWork()
-            ).toList();
+            if (search.getStatusWork() == -1) {
+                headers = grHeaderRepo.listAll(
+                        cid, uid,
+                        search.getKeyword(), search.getTransCodes(),
+                        search.getFromDate(), search.getToDate(),
+                        search.getFromDocumentDate(), search.getToDocumentDate(),
+                        search.getCreators(), search.getStatuses()
+                ).toList();
+            } else {
+                headers = grHeaderRepo.listWithTask(
+                        cid, uid,
+                        search.getKeyword(), search.getTransCodes(),
+                        search.getFromDate(), search.getToDate(),
+                        search.getFromDocumentDate(), search.getToDocumentDate(),
+                        search.getCreators(), search.getStatuses(), search.getStatusWork()
+                ).toList();
+            }
+
 
             headerIds = headers.stream()
                     .map(GrHeaderDTO::getId)
@@ -155,7 +169,22 @@ public class GrHeaderService
 
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> search(RequestContext context, GrHeaderSearch search, Pageable pageable) {
-        return grHeaderRepo.search(
+        if (search.getStatusWork() == -1) {
+            return grHeaderRepo.searchAll(
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    search.getKeyword(),
+                    search.getTransCodes(),
+                    search.getFromDate(),
+                    search.getToDate(),
+                    search.getFromDocumentDate(),
+                    search.getToDocumentDate(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    pageable
+            );
+        }
+        return grHeaderRepo.searchWithTask(
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),
@@ -174,7 +203,7 @@ public class GrHeaderService
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> searchForRef(
             RequestContext context, String keyword,
-            Long siteId, boolean remainingStock,
+            Long siteId, String transaction, boolean remainingStock,
             Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
@@ -184,7 +213,8 @@ public class GrHeaderService
                 context.getCompanyId(),
                 keyword,
                 siteId,
-                // remainingStock,
+                transaction,
+                remainingStock,
                 pageable
         );
     }
@@ -203,6 +233,7 @@ public class GrHeaderService
                         poHeaderCodes,
                         search.getFromDocumentDate(),
                         search.getToDocumentDate(),
+                        search.isRemainingStock(),
                         STATUS_APPROVED
                 );
                 // Lay danh sach du lieu GR Nhap hang ---> Lien ket GR Tra hang ---> lien ket voi PO
@@ -213,7 +244,9 @@ public class GrHeaderService
                         poHeaderCodes,
                         search.getFromDocumentDate(),
                         search.getToDocumentDate(),
+                        search.isRemainingStock(),
                         STATUS_APPROVED
+
                 )
         ) {
             // Gop 2 Stream thanh 1 List
@@ -653,11 +686,7 @@ public class GrHeaderService
         Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
 
         // Info Exchange
-        List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(
-                context.getCompanyId(),
-                context.getRequester(),
-                exchangeRequests
-        );
+        List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeRequests);
 
         Map<String, List<InfoExchangeDTO>> infoExchangeDTOByMap =
                 ObjectUtils.isNotEmpty(infoExchanges)
@@ -714,12 +743,14 @@ public class GrHeaderService
                 .collect(Collectors.toSet());
 
         // 2. Lay Map sourceCode -> remainQuantity
-        Map<String, Double> refUsageWithSummaryDTOByMap = refUsageRepo
-                .getRefUsageSummaryWithPO(context.getCompanyId(), refHeaderCodes)
-                .collect(Collectors.toMap(
+        Map<String, Double> refUsageWithSummaryDTOByMap =
+                refUsageRepo.getRefUsageSummaryWithPO(
+                        context.getCompanyId(),
+                        refHeaderCodes
+                ).collect(Collectors.toMap(
                         dto -> StringUtils.buildMultiKey(dto.getSourceCode()),
                         RefUsageWithSummaryDTO::getRemainQuantity,
-                        (a, b) -> a
+                        Double::sum
                 ));
 
         // 3. Lay closeHeaderCodes de mang di cap nhap trang thai

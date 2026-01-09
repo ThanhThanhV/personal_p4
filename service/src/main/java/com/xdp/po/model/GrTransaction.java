@@ -90,6 +90,14 @@ public class GrTransaction extends PersistableEntity<Long> {
     @Column(nullable = false)
     Double quantity;
 
+    // So luong da dung tai thoi diem
+    @Column(name = "used_qty_at_time")
+    Double usedQtyAtTime;
+
+    // So luong con lai tai thoi diem
+    @Column(name = "remain_qty_at_time")
+    Double remainQtyAtTime;
+
     // Vi tri trong kho (Ke...)
     @Column(length = 30)
     String location;

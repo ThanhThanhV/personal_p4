@@ -60,4 +60,14 @@ public class RefUsageOtherDTO extends XDPBaseDTO {
         );
     }
 
+    public String buildUsedSourceKey() {
+        return String.join(
+                "#",
+                this.sourceType,
+                this.sourceCode,
+                String.valueOf(this.sourceTransId),
+                this.targetType
+        );
+    }
+
 }

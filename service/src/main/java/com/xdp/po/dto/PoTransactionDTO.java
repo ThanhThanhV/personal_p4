@@ -80,8 +80,14 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // So luong
     Double quantity;
 
-    // So luong con lai = quantity - quantityReceived
-    Double quantityRemain;
+    // So luong da dung cua Hoa don
+    Double invoiceUsedQuantity;
+
+    // So luong da dung tai thoi diem
+    Double usedQtyAtTime;
+
+    // So luong con lai tai thoi diem
+    Double remainQtyAtTime;
 
     // Don gia
     BigDecimal unitCost;
@@ -110,20 +116,14 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
     List<InfoExchangeDTO> infoExchanges;
 
-    private static RemainingInfoDTO buildRemainingInfo(
-            PoTransactionProjection z,
-            boolean includeOther
-    ) {
+    private static RemainingInfoDTO buildRemainingInfo(PoTransactionProjection z) {
         Double total = MapUtils.safe(z.getTotalQuantity());
         Double draft = MapUtils.safe(z.getDraftQuantity());
         Double used = MapUtils.safe(z.getUsedQuantity());
         Double otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
         Double otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
 
-        Double remaining = includeOther
-                ? total - (draft + used + otherDraft + otherUsed)
-                : total - (draft + used);
-
+        Double remaining = total - (draft + used + otherDraft + otherUsed);
         Double remainingAtOtherDocsTime = total - otherUsed;
 
         return RemainingInfoDTO.builder()
@@ -137,15 +137,28 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .build();
     }
 
+    private static RemainingInfoDTO buildRemainingInfoRef(PoTransactionProjection z) {
+        Double total = MapUtils.safe(z.getTotalQuantity());
+        Double used = MapUtils.safe(z.getUsedQuantity());
+        Double remaining = total - used;
+
+        return RemainingInfoDTO.builder()
+                .totalQuantity(total)
+                .usedQuantity(used)
+                .remainingQuantity(remaining)
+                .otherRemainQuantity(remaining)
+                .build();
+    }
+
     public static PoTransactionDTO toDTO(PoTransactionProjection z) {
         PoTransactionDTO dto = buildBaseDTO(z);
-        dto.setRemainingInfo(buildRemainingInfo(z, true));
+        dto.setRemainingInfo(buildRemainingInfo(z));
         return dto;
     }
 
     public static PoTransactionDTO toDTORef(PoTransactionProjection z) {
         PoTransactionDTO dto = buildBaseDTO(z);
-        dto.setRemainingInfo(buildRemainingInfo(z, false));
+        dto.setRemainingInfo(buildRemainingInfoRef(z));
         return dto;
     }
 
@@ -169,6 +182,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .orgCode(z.getOrgCode())
                 .unit(z.getUnit())
                 .quantity(z.getQuantity())
+                .usedQtyAtTime(z.getUsedQtyAtTime())
+                .remainQtyAtTime(z.getRemainQtyAtTime())
                 .unitCost(z.getUnitCost())
                 .taxType(z.getTaxType())
                 .taxRate(z.getTaxRate())
@@ -262,6 +277,42 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
+    // Invoice Used Quantity
+    public PoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId, String orgCode,
+                            String unit, Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost, String taxType, double taxRate,
+                            BigDecimal taxAmount, BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
+                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            String updateBy, Long version, Integer status) {
+        this.id = id;
+        this.code = code;
+        this.headerId = headerId;
+        this.headerCode = headerCode;
+        this.refId = refId;
+        this.refCode = refCode;
+        this.refHeaderCode = refHeaderCode;
+        this.itemId = itemId;
+        this.itemCode = itemCode;
+        this.itemName = itemName;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.orgId = orgId;
+        this.orgCode = orgCode;
+        this.unit = unit;
+        this.quantity = quantity;
+        this.invoiceUsedQuantity = invoiceUsedQuantity;
+        this.unitCost = unitCost;
+        this.taxType = taxType;
+        this.taxRate = taxRate;
+        this.taxAmount = taxAmount;
+        this.totalAmountAfterTax = totalAmountAfterTax;
+        this.totalAmount = totalAmount;
+        this.description = description;
+
+        // Info Audit
+        setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
     public static PoTransactionDTO create(RequestContext context, PoHeaderDTO headerDTO, PoTransactionDTO dto) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
@@ -287,6 +338,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .orgCode(dto.getOrgCode())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
+                .usedQtyAtTime(dto.getUsedQtyAtTime())
+                .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())
@@ -322,6 +375,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setOrgCode(dto.getOrgCode());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
+        this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
+        this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
         this.setTaxType(dto.getTaxType());
         this.setTaxRate(dto.getTaxRate());

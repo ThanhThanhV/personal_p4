@@ -20,18 +20,19 @@ import java.util.Set;
 public class PoHeaderSearch extends BasicSearch {
 
     @Builder.Default
-    String supplier = "#";
+    String supplier = DEFAULT_STRING;
 
     @Builder.Default
-    Set<String> suppliers = Set.of("#");
+    Set<String> suppliers = DEFAULT_STRING_SET;
 
+    @Builder.Default
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromOrderDate;
+    Date fromOrderDate = new Date(0);
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -41,12 +42,19 @@ public class PoHeaderSearch extends BasicSearch {
     )
     Date toOrderDate;
 
+    @Builder.Default
+    String orderStatus = DEFAULT_STRING;
+
+    public void setOrderStatus(String orderStatus) {
+        this.orderStatus = ObjectUtils.isEmpty(orderStatus) ? DEFAULT_STRING : orderStatus;
+    }
+
     public void setSupplier(String supplier) {
-        this.supplier = ObjectUtils.isEmpty(supplier) ? "#" : supplier;
+        this.supplier = ObjectUtils.isEmpty(supplier) ? DEFAULT_STRING : supplier;
     }
 
     public void setSuppliers(Set<String> suppliers) {
-        this.suppliers = ObjectUtils.isEmpty(suppliers) ? Set.of("#") : suppliers;
+        this.suppliers = ObjectUtils.isEmpty(suppliers) ? DEFAULT_STRING_SET : suppliers;
     }
 
 }

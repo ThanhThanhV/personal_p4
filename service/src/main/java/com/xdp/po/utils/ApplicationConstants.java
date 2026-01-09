@@ -2,7 +2,15 @@ package com.xdp.po.utils;
 
 import com.xdp.lib.utils.BusinessState;
 import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.MessageContext;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class ApplicationConstants extends Constants {
 
@@ -21,6 +29,29 @@ public class ApplicationConstants extends Constants {
 
     public enum STATE {
         INIT, PENDING, CANCELED, REJECTED, APPROVED, ERROR
+    }
+
+    @Getter
+    @AllArgsConstructor
+    public enum CommonStatus {
+        APPROVED(1, ValidationCode.field_status_approved),
+        PENDING(2, ValidationCode.field_status_pending),
+        REJECTED(3, ValidationCode.field_status_rejected),
+        CANCELLED(4, ValidationCode.field_status_canceled),
+        NEW(5, ValidationCode.field_status_new);
+
+        private final int code;
+        private final ApplicationConstants.ValidationCode text;
+
+        private static final Map<Integer, CommonStatus> MAP =
+                Arrays.stream(values())
+                        .collect(Collectors.toMap(CommonStatus::getCode, e -> e));
+
+        public static String toText(Integer code) {
+            if (code == null) return StringUtils.EMPTY;
+            CommonStatus st = MAP.get(code);
+            return st != null ? MessageContext.getMessage(st.getText().msg) : StringUtils.EMPTY;
+        }
     }
 
     public enum Mapping {
@@ -179,7 +210,8 @@ public class ApplicationConstants extends Constants {
         PO("PO"),
         GR("GR"),
         GR_PO("GR-PO"),
-        GI_RET("GI-RET");
+        GI_RET("GI-RET"),
+        QUOTATION("QUOTATION");
 
         private final String value;
 
@@ -197,9 +229,89 @@ public class ApplicationConstants extends Constants {
         }
     }
 
+    @Getter
+    public enum ExportType {
+        WORD(
+                "WORD",
+                List.of(".doc", ".docx"),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        ),
+
+        EXCEL(
+                "EXCEL",
+                List.of(".xlsx", ".xls"),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ),
+
+        PDF(
+                "PDF",
+                List.of(".pdf"),
+                "application/pdf"
+        );
+
+        private final String value;
+        private final List<String> extensions;
+        private final String contentType;
+
+        ExportType(String value, List<String> extensions, String contentType) {
+            this.value = value;
+            this.extensions = extensions;
+            this.contentType = contentType;
+        }
+
+        public static ExportType fromValue(String value) {
+            for (ExportType t : values()) {
+                if (t.value.equalsIgnoreCase(value)) {
+                    return t;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Export Type cho giá trị: " + value);
+        }
+
+        public String defaultExtension() {
+            return extensions.getFirst();
+        }
+
+        public static List<String> getExtensionsByValue(String value) {
+            return Arrays.stream(values())
+                    .filter(t -> t.value.equalsIgnoreCase(value))
+                    .findFirst()
+                    .map(ExportType::getExtensions)
+                    .orElseThrow(() ->
+                            new IllegalArgumentException("---> Unsupported export type: " + value)
+                    );
+        }
+    }
+
+    public enum AttachmentAction {
+        fill
+    }
+
     public enum ActionType {
         SEND,
         APPROVED
+    }
+
+    @Getter
+    public enum TemplateType {
+        PR("PO_PR"), // Yeu cau mua hang
+        PO("PO_PO"), // Don mua hang
+        GR("PO_GR"); // Lenh nhap hang
+
+        private final String value;
+
+        TemplateType(String value) {
+            this.value = value;
+        }
+
+        public static TemplateType fromValue(String value) {
+            for (TemplateType templateType : TemplateType.values()) {
+                if (templateType.getValue().equalsIgnoreCase(value)) {
+                    return templateType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Template Type cho giá trị: " + value);
+        }
     }
 
     @Getter
@@ -257,7 +369,9 @@ public class ApplicationConstants extends Constants {
         po_header("po_header"), // Phieu nhap Yeu cau dat hang
         po_transaction("po_transaction"), // Giao dich Yeu cau dat hang
         gr_header("gr_header"), // Phieu nhap Yeu cau dat hang
-        gr_transaction("gr_transaction"); // Giao dich Yeu cau dat hang
+        gr_transaction("gr_transaction"), // Giao dich Yeu cau dat hang
+        quotation("quotation"), // ...
+        quotation_detail("quotation_detail"); // ...
 
         private final String value;
 
@@ -328,6 +442,13 @@ public class ApplicationConstants extends Constants {
         data_approved("0009", "common.data.approved", "common.data.approved"),
         data_has_closed("0010", "common.data.has_closed", "common.data.has_closed"),
         data_has_closed_period("0011", "common.data.has_closed.period", "common.data.has_closed.period"),
+        // Field
+        field_status("0012", "common.field.status", "common.field.status"),
+        field_status_approved("0013", "common.field.status.approved", "common.field.status.approved"),
+        field_status_pending("0014", "common.field.status.pending", "common.field.status.pending"),
+        field_status_rejected("0015", "common.field.status.rejected", "common.field.status.rejected"),
+        field_status_canceled("0016", "common.field.status.canceled", "common.field.status.canceled"),
+        field_status_new("0017", "common.field.status.new", "common.field.status.new"),
         // Not Change
         not_change_application("1001", "common.validate.not_change.application", "common.validate.not_change.application"),
         not_change_module("1002", "common.validate.not_change.module", "common.validate.not_change.module"),
@@ -381,6 +502,11 @@ public class ApplicationConstants extends Constants {
         not_found_data_save("1214", "common.validate.not_found.data.save", "common.validate.not_found.data.save"),
         not_found_data_delete("1215", "common.validate.not_found.data.delete", "common.validate.not_found.data.delete"),
         not_found_data_parent("1216", "common.validate.not_found.data.parent", "common.validate.not_found.data.parent"),
+        not_found_template("1217", "common.validate.not_found.template", "common.validate.not_found.template"),
+        not_found_file("1218", "common.validate.not_found.file", "common.validate.not_found.file"),
+        not_found_file_clone("1218", "common.validate.not_found.file_clone", "common.validate.not_found.file_clone"),
+        not_found_file_fill("1219", "common.validate.not_found.file_fill", "common.validate.not_found.file_fill"),
+        not_found_file_format("1220", "common.validate.not_found.file_format", "common.validate.not_found.file_format"),
         // Not Support
         not_support_status("1301", "common.validate.not_support.status", "common.validate.not_support.status"),
         not_support_state("1302", "common.validate.not_support.state", "common.validate.not_support.state"),
@@ -417,6 +543,9 @@ public class ApplicationConstants extends Constants {
         // PR Transaction
         pr_transaction_not_found("4000", "pr_transaction.validate.not_found", "pr_transaction.validate.not_found"),
         pr_transaction_not_found_item_id("4001", "pr_transaction.validate.not_found.item_id", "pr_transaction.validate.not_found.item_id"),
+        pr_transaction_not_found_unit("4002", "pr_transaction.validate.not_found.unit", "pr_transaction.validate.not_found.unit"),
+        pr_transaction_not_found_warehouse("4003", "pr_transaction.validate.not_found.warehouse", "pr_transaction.validate.not_found.warehouse"),
+        pr_transaction_not_found_org("4004", "pr_transaction.validate.not_found.org", "pr_transaction.validate.not_found.org"),
         pr_transaction_not_blank_item_id("4100", "pr_transaction.validate.not_blank.item_id", "pr_transaction.validate.not_blank.item_id"),
         pr_transaction_not_blank_quantity("4101", "pr_transaction.validate.not_blank.quantity", "pr_transaction.validate.not_blank.quantity"),
         pr_transaction_not_blank_unit("4102", "pr_transaction.validate.not_blank.unit", "pr_transaction.validate.not_blank.unit"),
@@ -442,6 +571,7 @@ public class ApplicationConstants extends Constants {
         po_transaction_not_found("6100", "po_transaction.validate.not_found", "po_transaction.validate.not_found"),
         po_transaction_not_found_item_id("6101", "po_transaction.validate.not_found.item_id", "po_transaction.validate.not_found.item_id"),
         po_transaction_not_found_quantity_exchange("6102", "po_transaction.validate.not_found.quantity.exchange", "po_transaction.validate.not_found.quantity.exchange"),
+        po_transaction_not_found_org("6103", "po_transaction.validate.not_found.org", "po_transaction.validate.not_found.org"),
         po_transaction_not_blank_po_header_id("6201", "po_transaction.validate.not_blank.po_header_id", "po_transaction.validate.not_blank.po_header_id"),
         po_transaction_not_blank_pr_header_id("6202", "po_transaction.validate.not_blank.po_header_id", "po_transaction.validate.not_blank.po_header_id"),
         po_transaction_not_blank_item_id("6203", "po_transaction.validate.not_blank.item_id", "po_transaction.validate.not_blank.item_id"),
@@ -450,6 +580,7 @@ public class ApplicationConstants extends Constants {
         po_transaction_not_blank_unit("6206", "po_transaction.validate.not_blank.unit", "po_transaction.validate.not_blank.unit"),
         po_transaction_not_blank_unit_cost("6207", "po_transaction.validate.not_blank.unit_cost", "po_transaction.validate.not_blank.unit_cost"),
         po_transaction_not_blank_quantity("6208", "po_transaction.validate.not_blank.quantity", "po_transaction.validate.not_blank.quantity"),
+        po_transaction_not_blank_org_id("6209", "po_transaction.validate.not_blank.org_id", "po_transaction.validate.not_blank.org_id"),
         po_transaction_not_change_po_header_id("6300", "po_transaction.validate.not_change.po_header_id", "po_transaction.validate.not_change.po_header_id"),
         po_transaction_not_change_pr_header_id("6301", "po_transaction.validate.not_change.pr_header_id", "po_transaction.validate.not_change.pr_header_id"),
         po_transaction_not_change_pr_transaction_id("6302", "po_transaction.validate.not_change.pr_transaction_id", "po_transaction.validate.not_change.pr_transaction_id"),
@@ -476,6 +607,7 @@ public class ApplicationConstants extends Constants {
         gr_transaction_not_found("8100", "gr_transaction.validate.not_found", "gr_transaction.validate.not_found"),
         gr_transaction_not_found_item_id("8101", "gr_transaction.validate.not_found.item_id", "gr_transaction.validate.not_found.item_id"),
         gr_transaction_not_found_quantity_exchange("8102", "gr_transaction.validate.not_found.quantity.exchange", "gr_transaction.validate.not_found.quantity.exchange"),
+        gr_transaction_not_found_org("8103", "gr_transaction.validate.not_found.org", "gr_transaction.validate.not_found.org"),
         gr_transaction_not_blank_id("8200", "gr_transaction.validate.not_blank.id", "gr_transaction.validate.not_blank.id"),
         gr_transaction_not_blank_gr_header_id("8201", "gr_transaction.validate.not_blank.gr_header_id", "gr_transaction.validate.not_blank.gr_header_id"),
         gr_transaction_not_blank_po_header_id("8201", "gr_transaction.validate.not_blank.po_header_id", "gr_transaction.validate.not_blank.po_header_id"),
@@ -509,6 +641,13 @@ public class ApplicationConstants extends Constants {
         ref_usage_validate_check_value_quantity("9300", "ref_usage.validate.check_value.quantity", "ref_usage.validate.check_value.quantity"),
         ref_usage_validate_check_value_remain_quantity("9302", "ref_usage.validate.check_value.remain_quantity", "ref_usage.validate.check_value.remain_quantity"),
         ref_usage_validate_check_value_cancel_overflow("9303", "ref_usage.validate.check_value.cancel_overflow", "ref_usage.validate.check_value.cancel_overflow"),
+        // Quotation
+        quotation_not_found("10000", "quotation.validate.not_found", "quotation.validate.not_found"),
+        quotation_not_blank_detail("11000", "quotation.validate.not_blank.detail", "quotation.validate.not_blank.detail"),
+        quotation_not_blank_supplier("11002", "quotation.validate.not_blank.supplier", "quotation.validate.not_blank.supplier"),
+        quotation_not_blank_currency("11003", "quotation.validate.not_blank.currency", "quotation.validate.not_blank.currency"),
+        quotation_not_blank_exchange_rate("11004", "quotation.validate.not_blank.exchange_rate", "quotation.validate.not_blank.exchange_rate"),
+        quotation_not_change_code("12000", "quotation.validate.not_change.code", "quotation.validate.not_change.code"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),

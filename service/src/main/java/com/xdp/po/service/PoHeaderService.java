@@ -95,14 +95,24 @@ public class PoHeaderService
         if (ObjectUtils.isNotEmpty(headerIds)) {
             headers = poHeaderRepo.getByIds(cid, headerIds, -1).toList();
         } else {
-            headers = poHeaderRepo.list(
-                    cid, uid,
-                    search.getKeyword(), search.getTypes(),
-                    search.getTransCodes(), search.getSuppliers(),
-                    search.getCode(), search.getName(),
-                    search.getCreators(), search.getStatuses(),
-                    search.getStatusWork()
-            ).toList();
+            if (search.getStatusWork() == -1) {
+                headers = poHeaderRepo.listAll(
+                        cid, uid,
+                        search.getKeyword(), search.getTypes(),
+                        search.getTransCodes(), search.getSuppliers(),
+                        search.getCode(), search.getName(), search.getOrderStatus(),
+                        search.getCreators(), search.getStatuses()
+                ).toList();
+            } else {
+                headers = poHeaderRepo.listWithTask(
+                        cid, uid,
+                        search.getKeyword(), search.getTypes(),
+                        search.getTransCodes(), search.getSuppliers(),
+                        search.getCode(), search.getName(), search.getOrderStatus(),
+                        search.getCreators(), search.getStatuses(), search.getStatusWork()
+                ).toList();
+            }
+
 
             headerIds = headers.stream()
                     .map(PoHeaderDTO::getId)
@@ -145,7 +155,23 @@ public class PoHeaderService
 
     @Transactional(readOnly = true)
     public Page<PoHeaderDTO> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
-        return poHeaderRepo.search(
+        if (search.getStatusWork() == -1) {
+            return poHeaderRepo.searchAll(
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    search.getKeyword(),
+                    search.getTypes(),
+                    search.getTransCodes(),
+                    search.getSuppliers(),
+                    search.getCode(),
+                    search.getName(),
+                    search.getOrderStatus(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    pageable
+            );
+        }
+        return poHeaderRepo.searchWithTask(
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),
@@ -154,6 +180,7 @@ public class PoHeaderService
                 search.getSuppliers(),
                 search.getCode(),
                 search.getName(),
+                search.getOrderStatus(),
                 search.getCreators(),
                 search.getStatuses(),
                 search.getStatusWork(),
@@ -170,8 +197,9 @@ public class PoHeaderService
         siteId = Optional.ofNullable(siteId).orElse(-1L);
 
         // Xu ly de lay thong tin du lieu Item
-        List<ViewHeaderItemDTO> headerItems =
-                poHeaderRepo.getViewHeaderItemDTOs(context.getCompanyId(), keyword, siteId, orderStatus).toList();
+        List<ViewHeaderItemDTO> headerItems = poHeaderRepo
+                .getViewHeaderItemDTOs(context.getCompanyId(), context.getRequester(), keyword, siteId, orderStatus)
+                .toList();
 
         // Lay du lieu la Hang hoa vat tu
         Set<Long> itemIds = headerItems.stream()
@@ -197,6 +225,7 @@ public class PoHeaderService
 
         return poHeaderRepo.searchForRef(
                 context.getCompanyId(),
+                context.getRequester(),
                 keyword,
                 siteId,
                 orderStatus,
@@ -716,12 +745,14 @@ public class PoHeaderService
                 .collect(Collectors.toSet());
 
         // 2. Lay Map sourceCode -> remainQuantity
-        Map<String, Double> refUsageWithSummaryDTOByMap = refUsageRepo
-                .getRefUsageSummaryWithPR(context.getCompanyId(), refHeaderCodes)
-                .collect(Collectors.toMap(
+        Map<String, Double> refUsageWithSummaryDTOByMap =
+                refUsageRepo.getRefUsageSummaryWithPR(
+                        context.getCompanyId(),
+                        refHeaderCodes
+                ).collect(Collectors.toMap(
                         dto -> StringUtils.buildMultiKey(dto.getSourceCode()),
                         RefUsageWithSummaryDTO::getRemainQuantity,
-                        (a, b) -> a
+                        Double::sum
                 ));
 
         // 3. Lay closeHeaderCodes de mang di cap nhap trang thai

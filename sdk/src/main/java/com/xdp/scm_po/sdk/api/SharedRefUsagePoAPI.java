@@ -13,7 +13,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.util.List;
 
 @Service
-public class SharedRefUsageOtherAPI extends XDPAbstractApiClient {
+public class SharedRefUsagePoAPI extends XDPAbstractApiClient {
 
     @Value("${nspace.service.scm-po.URL:nothing}")
     private String scmPoServiceURL;
@@ -21,7 +21,7 @@ public class SharedRefUsageOtherAPI extends XDPAbstractApiClient {
     @Value("${nspace.service.scm-po.key:nothing}")
     private String scmPoServiceKey;
 
-    public SharedRefUsageOtherAPI(RestTemplateBuilder builder) {
+    public SharedRefUsagePoAPI(RestTemplateBuilder builder) {
         super(builder);
     }
 
@@ -29,26 +29,22 @@ public class SharedRefUsageOtherAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
-    public void processSaveOther(RequestContext context, List<RefUsageOtherDTO> DTOs, boolean isThrow) {
+    public void processSaveOther(RequestContext context, List<RefUsageOtherDTO> DTOs) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/ref-usage/process-save/other")
                 .toUriString();
 
-        exchange(URI, HttpMethod.POST, DTOs, createHeader(context), new ParameterizedTypeReference<>() {
-                }, isThrow
-        );
+        exchange(URI, HttpMethod.POST, DTOs, createHeader(context));
     }
 
-    public void processCancelOther(RequestContext context, List<RefUsageOtherDTO> DTOs, boolean isThrow) {
+    public void processCancelOther(RequestContext context, List<RefUsageOtherDTO> DTOs) {
         String URI = UriComponentsBuilder
                 .fromHttpUrl(this.scmPoServiceURL)
                 .path("/ref-usage/process-cancel/other")
                 .toUriString();
 
-        exchange(URI, HttpMethod.PUT, DTOs, createHeader(context), new ParameterizedTypeReference<>() {
-                }, isThrow
-        );
+        exchange(URI, HttpMethod.PUT, DTOs, createHeader(context));
     }
 
 }

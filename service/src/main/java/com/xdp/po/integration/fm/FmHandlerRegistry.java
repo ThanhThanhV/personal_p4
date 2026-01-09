@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class FmHandlerRegistry {
 
-    @Value("${spring.application.name:scm-pr-service}")
+    @Value("${spring.application.name:scm-po-service}")
     String application;
 
     @Autowired
