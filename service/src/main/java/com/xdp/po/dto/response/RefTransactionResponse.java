@@ -9,6 +9,7 @@ import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
 import com.xdp.scm_inv.sdk.dto.erp.PeriodDTO;
 import lombok.*;
@@ -49,6 +50,9 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     Map<String, CheckPeriodDTO> checkPeriodDTOMap = new ConcurrentHashMap<>();
 
     @Builder.Default
+    Map<String, VendorDTO> vendorDTOMap = new ConcurrentHashMap<>();
+
+    @Builder.Default
     Map<String, PrHeaderDTO> prHeaderDTOMap = new ConcurrentHashMap<>();
 
     @Builder.Default
@@ -62,6 +66,9 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
 
     @Builder.Default
     Map<Long, H> transactionDTOMap = new ConcurrentHashMap<>();
+
+    @Builder.Default
+    Map<Long, H> detailDTOMap = new ConcurrentHashMap<>();
 
     @Builder.Default
     Map<Long, H> processTransactionDTOMap = new ConcurrentHashMap<>();
