@@ -13,12 +13,12 @@ import com.xdp.po.repository.custom.PrHeaderCustomRepo;
 import com.xdp.po.repository.custom.PrTransactionCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.po.utils.IdCollector;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
-import com.xdp.scm_inv.sdk.utils.IdCollector;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -249,6 +249,16 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
 
         // Luu PrHeader
         prHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+    }
+
+    @Override
+    protected void collectAllId(IdCollector idCollector, PrHeaderDTO header) {
+
+    }
+
+    @Override
+    protected void collectAllId(IdCollector idCollector, PrTransactionDTO transaction) {
+
     }
 
     @Override

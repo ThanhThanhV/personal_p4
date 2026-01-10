@@ -13,7 +13,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -24,7 +23,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -40,6 +39,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
               )
               AND (qt.expiredDate >= COALESCE(:fromExpiredDate, qt.expiredDate))
               AND (qt.expiredDate <= COALESCE(:toExpiredDate, qt.expiredDate))
+              AND ('#' IN :suppliers OR qt.supplier IN :suppliers)
               AND (-1 IN :statuses OR qt.status IN :statuses)
               AND (
                  (:statusWork = -1)
@@ -72,6 +72,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
+            @Param("suppliers") Set<String> suppliers,
             @Param("fromExpiredDate") Date fromExpiredDate,
             @Param("toExpiredDate") Date toExpiredDate,
             @Param("statuses") Set<Integer> statuses,
@@ -82,7 +83,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -98,6 +99,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
               )
               AND (qt.expiredDate >= COALESCE(:fromExpiredDate, qt.expiredDate))
               AND (qt.expiredDate <= COALESCE(:toExpiredDate, qt.expiredDate))
+              AND ('#' IN :suppliers OR qt.supplier IN :suppliers)
               AND (-1 IN :statuses OR qt.status IN :statuses)
               AND (
                  (:statusWork = -1)
@@ -130,6 +132,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
+            @Param("suppliers") Set<String> suppliers,
             @Param("fromExpiredDate") Date fromExpiredDate,
             @Param("toExpiredDate") Date toExpiredDate,
             @Param("statuses") Set<Integer> statuses,
@@ -185,7 +188,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -199,6 +202,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
                    )) LIKE CONCAT('%', LOWER(:keyword), '%')
                    OR :keyword = '#'
               )
+              AND ('#' IN :suppliers OR qt.supplier IN :suppliers)
               AND (qt.expiredDate >= COALESCE(:fromExpiredDate, qt.expiredDate))
               AND (qt.expiredDate <= COALESCE(:toExpiredDate, qt.expiredDate))
               AND (-1 IN :statuses OR qt.status IN :statuses)
@@ -207,6 +211,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     Stream<QuotationDTO> getList(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
+            @Param("suppliers") Set<String> suppliers,
             @Param("fromExpiredDate") Date fromExpiredDate,
             @Param("toExpiredDate") Date toExpiredDate,
             @Param("statuses") Set<Integer> statuses
@@ -219,7 +224,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -236,7 +241,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -253,7 +258,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
@@ -270,7 +275,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
-                qt.expiredDate, qt.leadTime, qt.paymentTerm,
+                qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
                 qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status

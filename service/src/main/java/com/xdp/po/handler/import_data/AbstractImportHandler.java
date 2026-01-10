@@ -13,13 +13,13 @@ import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.IdCollector;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
-import com.xdp.scm_inv.sdk.utils.IdCollector;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
@@ -237,6 +237,10 @@ public abstract class AbstractImportHandler<
 
     protected abstract void saveBatchAll(RequestContext context, List<H> headers, RefTransactionResponse<T> response);
 
+    protected abstract void collectAllId(IdCollector idCollector, H header);
+
+    protected abstract void collectAllId(IdCollector idCollector, T transaction);
+
     private IdCollector collectAllIds(List<H> headers) {
         IdCollector idCollector = new IdCollector();
 
@@ -245,11 +249,15 @@ public abstract class AbstractImportHandler<
                     setCheckId(header);
                     idCollector.addDate(getDate(header));
 
+                    collectAllId(idCollector, header);
+
                     for (T transaction : getTransactions(header)) {
                         idCollector.addItemId(transaction.getItemId());
                         idCollector.addWarehouseId(transaction.getWarehouseId());
                         idCollector.addSiteId(transaction.getSiteId());
                         idCollector.addRefCode(transaction.getRefCode());
+
+                        collectAllId(idCollector, transaction);
                     }
                 }, CPU_POOL))
                 .toList();

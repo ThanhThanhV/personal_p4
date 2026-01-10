@@ -15,11 +15,14 @@ import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.model.Quotation;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.repository.QuotationDetailRepo;
 import com.xdp.po.repository.QuotationRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
+import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
@@ -42,11 +45,13 @@ import java.util.stream.Stream;
 public class QuotationService implements IBaseHeaderService<QuotationDTO, QuotationSearch> {
 
     final QuotationRepo quotationRepo;
-    final PrTransactionRepo prTransactionRepo;
+    final QuotationDetailRepo quotationDetailRepo;
 
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<Quotation> workflowService;
+
+    final ExecuteCrmMdService executeCrmMdService;
 
     protected QuotationDetailService getQuotationDetailService() {
         return StaticContextAccessor.getBean(QuotationDetailService.class);
@@ -62,6 +67,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),
+                search.getSuppliers(),
                 search.getFromExpiredDate(),
                 search.getToExpiredDate(),
                 search.getStatuses(),
@@ -74,7 +80,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
     @Transactional(readOnly = true)
     public List<QuotationDTO> getList(RequestContext context, QuotationSearch search) {
         return quotationRepo.getList(
-                context.getCompanyId(), search.getKeyword(),
+                context.getCompanyId(), search.getKeyword(), search.getSuppliers(),
                 search.getFromExpiredDate(), search.getToExpiredDate(),
                 search.getStatuses()
         ).toList();
@@ -95,6 +101,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
             headers = quotationRepo.list(
                     cid, uid,
                     search.getKeyword(),
+                    search.getSuppliers(),
                     search.getFromExpiredDate(),
                     search.getToExpiredDate(),
                     search.getStatuses(),
@@ -120,7 +127,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
                 .collect(Collectors.groupingBy(QuotationDetailDTO::getHeaderId));
 
         // Gan transaction vao header
-        headers.forEach(h -> h.setDetails(detailByQuotationId.getOrDefault(h.getId(), Collections.emptyList())));
+        headers.forEach(h -> h.setTransactions(detailByQuotationId.getOrDefault(h.getId(), Collections.emptyList())));
         return headers;
     }
 
@@ -146,6 +153,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
     @Transactional
     public Quotation create(RequestContext context, QuotationDTO dto) {
         validate(dto);
+        validateVendor(context, dto);
         dto.setCode(generateCode(context, dto));
         Quotation entity = Quotation.create(context, dto);
         return quotationRepo.save(entity);
@@ -155,6 +163,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
     public Quotation update(RequestContext context, Long id, QuotationDTO dto) {
         Quotation entity = findById(context, id);
         validate(dto, entity);
+        validateVendor(context, dto);
         entity.update(context, dto);
         return quotationRepo.save(entity);
     }
@@ -195,6 +204,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
 
     @Transactional
     public ImportResult importData(RequestContext context, ImportRequest<QuotationDTO> request) {
+        request.setType(ApplicationConstants.BusinessType.QUOTATION.getValue());
         return getImportHandlerFactory().importData(context, request);
     }
 
@@ -329,15 +339,19 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
         }
     }
 
+    private void validateVendor(RequestContext context, QuotationDTO dto) {
+        Map<String, VendorDTO> vendorDTOMap = executeCrmMdService.getVendorByMap(context, Set.of(dto.getSupplier()));
+        if (ObjectUtils.isEmpty(vendorDTOMap.get(dto.getSupplier()))) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_found_supplier);
+        }
+    }
+
     public String generateCode(RequestContext context, QuotationDTO dto) {
         return supportService.generateCode(context, ApplicationConstants.EntityType.quotation);
     }
 
-    private void validateHasTransaction(RequestContext context, Long headerId) {
-        boolean exists = prTransactionRepo
-                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
-                .findAny()
-                .isPresent();
+    private void validateHasTransaction(RequestContext context, Long quotationId) {
+        boolean exists = quotationDetailRepo.existsAllByCompanyIdAndQuotationId(context.getCompanyId(), quotationId);
 
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_blank_detail);
