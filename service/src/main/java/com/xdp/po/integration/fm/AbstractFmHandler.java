@@ -80,8 +80,14 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
             Map<String, Object> org
     ) {
         Map<String, Object> conversionField = new HashMap<>();
-        conversionField.put("orgCode", ObjectUtils.isNotEmpty(org) ? org.get("code") : null);
-        conversionField.put("itemGroupScm", ObjectUtils.isNotEmpty(item) ? item.getGoodsGroupCode() : null);
+        if (ObjectUtils.isNotEmpty(org) && ObjectUtils.isEmpty(org.get("code"))) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_found_conversion_field_fm.getMsg(), "orgCode");
+        }
+        if (ObjectUtils.isNotEmpty(item) && ObjectUtils.isEmpty(item.getGoodsGroupCode())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_found_conversion_field_fm.getMsg(), "itemGroupScm");
+        }
+        conversionField.put("orgCode", org.get("code"));
+        conversionField.put("itemGroupScm", item.getGoodsGroupCode());
         // Kiem tra la loai tai san hay hang hoa
         // boolean isAsset = extractTransType(header).equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue());
 
