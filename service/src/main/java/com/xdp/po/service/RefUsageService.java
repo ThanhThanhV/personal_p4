@@ -87,10 +87,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
 
         // Load Item
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
-        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
-        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
-                : new HashMap<>();
+        Map<Long, ItemDTO> itemDTOByMap  = itemClient.getMapByIds(context, itemIds);
 
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
