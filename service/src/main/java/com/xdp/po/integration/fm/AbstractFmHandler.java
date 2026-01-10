@@ -81,7 +81,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
     ) {
         Map<String, Object> conversionField = new HashMap<>();
         if (ObjectUtils.isNotEmpty(org) && ObjectUtils.isEmpty(org.get("code"))) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.not_found_conversion_field_fm.getMsg(), "code");
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_found_conversion_field_fm.getMsg(), "orgCode");
         }
         if (ObjectUtils.isNotEmpty(item) && ObjectUtils.isEmpty(item.getGoodsGroupCode())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.not_found_conversion_field_fm.getMsg(), "itemGroupScm");
