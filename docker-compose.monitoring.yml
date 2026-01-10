@@ -4,7 +4,7 @@ services:
   # Grafana - Dashboard và visualization
   grafana:
     image: grafana/grafana:10.2.0
-    container_name: taskcenter-grafana
+    container_name: scm-po-grafana
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -27,7 +27,7 @@ services:
   # Prometheus - Metrics collection và storage
   prometheus:
     image: prom/prometheus:v2.47.0
-    container_name: taskcenter-prometheus
+    container_name: scm-po-prometheus
     restart: unless-stopped
     ports:
       - "9090:9090"
@@ -48,7 +48,7 @@ services:
   # Loki - Log aggregation
   loki:
     image: grafana/loki:2.9.0
-    container_name: taskcenter-loki
+    container_name: scm-po-loki
     restart: unless-stopped
     ports:
       - "3100:3100"
@@ -62,7 +62,7 @@ services:
   # Promtail - Log shipper cho Loki
   promtail:
     image: grafana/promtail:2.9.0
-    container_name: taskcenter-promtail
+    container_name: scm-po-promtail
     restart: unless-stopped
     volumes:
       - /var/log:/var/log:ro
@@ -78,7 +78,7 @@ services:
   # Tempo - Distributed tracing
   tempo:
     image: grafana/tempo:2.3.0
-    container_name: taskcenter-tempo
+    container_name: scm-po-tempo
     restart: unless-stopped
     command: ["-config.file=/etc/tempo/tempo.yml"]
     volumes:
@@ -93,7 +93,7 @@ services:
   # OpenTelemetry Collector
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.91.0
-    container_name: taskcenter-otel-collector
+    container_name: scm-po-otel-collector
     restart: unless-stopped
     command: ["--config=/etc/otel/config.yml"]
     volumes:
@@ -113,7 +113,7 @@ services:
   # Node Exporter - System metrics (optional)
   node-exporter:
     image: prom/node-exporter:v1.6.1
-    container_name: taskcenter-node-exporter
+    container_name: scm-po-node-exporter
     restart: unless-stopped
     ports:
       - "9100:9100"
@@ -142,4 +142,4 @@ volumes:
 networks:
   monitoring:
     driver: bridge
-    name: taskcenter-monitoring 
+    name: scm-po-monitoring 
