@@ -509,6 +509,7 @@ public class ApplicationConstants extends Constants {
         not_found_file_clone("1218", "common.validate.not_found.file_clone", "common.validate.not_found.file_clone"),
         not_found_file_fill("1219", "common.validate.not_found.file_fill", "common.validate.not_found.file_fill"),
         not_found_file_format("1220", "common.validate.not_found.file_format", "common.validate.not_found.file_format"),
+        not_found_conversion_field_fm("1221", "common.validate.not_found.conversion_field.fm", "common.validate.not_found.conversion_field.fm"),
         // Not Support
         not_support_status("1301", "common.validate.not_support.status", "common.validate.not_support.status"),
         not_support_state("1302", "common.validate.not_support.state", "common.validate.not_support.state"),
