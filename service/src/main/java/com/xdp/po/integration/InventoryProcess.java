@@ -3,9 +3,9 @@ package com.xdp.po.integration;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.po.model.GrHeader;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.model.GrHeader;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,7 +20,7 @@ import java.util.Map;
 @Slf4j
 public class InventoryProcess {
 
-    @Value("${nspace.publish-handler.topic-sync.inventory.gr:scm-inv-service-sync-gr}")
+    @Value("${nspace.publish-handler.topic-sync.inventory.po:scm-inv-service-sync-po}")
     String inventoryTopic;
 
     @Autowired
