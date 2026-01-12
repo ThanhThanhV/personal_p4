@@ -86,6 +86,9 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             if (ObjectUtils.isEmpty(record.getUnit())) {
                 record.setUnit(prTransactionDTO.getUnit());
             }
+            if (ObjectUtils.isEmpty(record.getPromiseDate())) {
+                record.setPromiseDate(prTransactionDTO.getPromiseDate());
+            }
         }
 
         // Kiem tra la loai tai san hay hang hoa
