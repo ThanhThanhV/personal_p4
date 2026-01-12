@@ -1,5 +1,6 @@
 package com.xdp.po.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
@@ -8,6 +9,8 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -70,6 +73,15 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
     // OrgCode lay ngam theo du lieu cua thang PR_Header
     String orgCode;
+
+    // Ngay du kien nhan hang
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date promiseDate;
 
     // Don vi tinh
     String unit;
@@ -180,6 +192,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .warehouseId(z.getWarehouseId())
                 .orgId(z.getOrgId())
                 .orgCode(z.getOrgCode())
+                .promiseDate(z.getPromiseDate())
                 .unit(z.getUnit())
                 .quantity(z.getQuantity())
                 .usedQtyAtTime(z.getUsedQtyAtTime())
@@ -206,7 +219,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
             Long id, String code, Long headerId, String headerCode,
             Long refId, String refCode, String refHeaderCode,
             Long itemId, String itemCode, String itemName,
-            Long siteId, Long warehouseId, Long orgId, String orgCode,
+            Long siteId, Long warehouseId, Long orgId, String orgCode, Date promiseDate,
             String unit, Double quantity, BigDecimal unitCost,
             String taxType, double taxRate, BigDecimal taxAmount,
             BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
@@ -228,6 +241,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.warehouseId = warehouseId;
         this.orgId = orgId;
         this.orgCode = orgCode;
+        this.promiseDate = promiseDate;
         this.unit = unit;
         this.quantity = quantity;
         this.unitCost = unitCost;
@@ -243,10 +257,13 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    public PoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long refId, String refCode, String refHeaderCode,
-                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId, String orgCode,
-                            String unit, Double quantity, BigDecimal unitCost, String taxType, double taxRate,
-                            BigDecimal taxAmount, BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
+    public PoTransactionDTO(Long id, String code, Long headerId, String headerCode,
+                            Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemCode, String itemName,
+                            Long siteId, Long warehouseId, Long orgId, String orgCode, Date promiseDate,
+                            String unit, Double quantity, BigDecimal unitCost,
+                            String taxType, double taxRate, BigDecimal taxAmount,
+                            BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -263,6 +280,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.warehouseId = warehouseId;
         this.orgId = orgId;
         this.orgCode = orgCode;
+        this.promiseDate = promiseDate;
         this.unit = unit;
         this.quantity = quantity;
         this.unitCost = unitCost;
@@ -278,10 +296,13 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     }
 
     // Invoice Used Quantity
-    public PoTransactionDTO(Long id, String code, Long headerId, String headerCode, Long refId, String refCode, String refHeaderCode,
-                            Long itemId, String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId, String orgCode,
-                            String unit, Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost, String taxType, double taxRate,
-                            BigDecimal taxAmount, BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
+    public PoTransactionDTO(Long id, String code, Long headerId, String headerCode,
+                            Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemCode, String itemName,
+                            Long siteId, Long warehouseId, Long orgId, String orgCode, Date promiseDate,
+                            String unit, Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost,
+                            String taxType, double taxRate, BigDecimal taxAmount,
+                            BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -298,6 +319,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.warehouseId = warehouseId;
         this.orgId = orgId;
         this.orgCode = orgCode;
+        this.promiseDate = promiseDate;
         this.unit = unit;
         this.quantity = quantity;
         this.invoiceUsedQuantity = invoiceUsedQuantity;
@@ -336,6 +358,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .warehouseId(dto.getWarehouseId())
                 .orgId(dto.getOrgId())
                 .orgCode(dto.getOrgCode())
+                .promiseDate(dto.getPromiseDate())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .usedQtyAtTime(dto.getUsedQtyAtTime())
@@ -373,6 +396,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setWarehouseId(dto.getWarehouseId());
         this.setOrgId(dto.getOrgId());
         this.setOrgCode(dto.getOrgCode());
+        this.setPromiseDate(dto.getPromiseDate());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUsedQtyAtTime(dto.getUsedQtyAtTime());

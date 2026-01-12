@@ -5,6 +5,8 @@ import java.util.Date;
 
 public interface PoTransactionProjection extends BaseTransactionInfo, RefInfo, RemainingInfo {
 
+    Date getPromiseDate();
+
     String getTaxType();
     Double getTaxRate();
     BigDecimal getTaxAmount();
