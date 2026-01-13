@@ -364,6 +364,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             data.put("siteName", siteDTO.getName());
         }
 
+        data.put("refHeaderCode", ObjectUtils.isNotEmpty(transaction.getRefHeaderCode()) ? transaction.getRefHeaderCode() : StringUtils.EMPTY);
         data.put("quantity", ObjectUtils.isNotEmpty(transaction.getQuantity()) ? transaction.getQuantity() : StringUtils.EMPTY);
     }
 
