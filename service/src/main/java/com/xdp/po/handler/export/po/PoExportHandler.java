@@ -14,6 +14,7 @@ import com.xdp.po.utils.MoneyUtils;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TaxDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TermDTO;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -229,6 +230,9 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
 
         data.put("orgCode", MapUtils.getString(org, "code", StringUtils.EMPTY));
         data.put("orgName", MapUtils.getString(org, "name", StringUtils.EMPTY));
+
+        // Ngay nhan hang du kien
+        data.put("promiseDate", DateUtils.formatDate(transaction.getPromiseDate(), DateUtils.PATTERN_DATE_FORMAT_DMY));
 
         // Don gia
         data.put("unitCost", MoneyUtils.format(transaction.getUnitCost()));
