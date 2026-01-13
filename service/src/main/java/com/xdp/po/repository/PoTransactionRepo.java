@@ -171,6 +171,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
+                        pot.promise_date AS promiseDate,
                               
                         pot.unit AS unit,
                         pot.quantity AS quantity,
@@ -415,6 +416,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
+                        pot.promise_date AS promiseDate,
                         
                         pot.unit AS unit,
                         pot.quantity AS quantity,
@@ -600,19 +602,20 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
-                              
+                        pot.promise_date AS promiseDate,
+
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
-                              
+
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-                              
+
                         pot.description AS description,
-                              
+
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
                         pot.create_by AS createBy,
@@ -741,32 +744,33 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.code AS code,
                         pot.header_id AS headerId,
                         pot.header_code AS headerCode,
-                              
+
                         pot.ref_id AS refId,
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
-                              
+
                         pot.item_id AS itemId,
                         pot.item_code AS itemCode,
                         pot.item_name AS itemName,
-                              
+
                         pot.site_id AS siteId,
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
-                              
+                        pot.promise_date AS promiseDate,
+
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
-                              
+
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-                              
+  
                         pot.description AS description,
-                              
+
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
                         pot.create_by AS createBy,

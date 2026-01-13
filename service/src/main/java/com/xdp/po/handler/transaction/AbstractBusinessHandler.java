@@ -2,11 +2,11 @@ package com.xdp.po.handler.transaction;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
-import com.xdp.po.dto.response.RefTransactionResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 
@@ -79,8 +79,9 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
             try {
                 validateCommon(record, showError, refResponse, infoMessages);
                 processRecord(context, header, record, refResponse, showError, infoMessages);
-            } catch (BusinessException ex) {
-                handleInfoMessages(showError, infoMessages, record.getId(), "exception", ApplicationConstants.ValidationCode.data_save_error);
+            } catch (BusinessException e) {
+                throw new BusinessException(e.getMessage());
+                // handleInfoMessages(showError, infoMessages, record.getId(), "exception", ApplicationConstants.ValidationCode.data_save_error);
             }
         }
     }
