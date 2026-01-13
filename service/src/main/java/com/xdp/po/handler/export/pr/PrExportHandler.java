@@ -1,6 +1,7 @@
 package com.xdp.po.handler.export.pr;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.handler.export.AbstractExportHandler;
@@ -81,7 +82,14 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
 
     @Override
     protected void bindInfoBusinessHeader(RequestContext context, Map<String, Object> data, PrHeaderDTO header, ExportResponse<PrHeaderDTO> response) {
+        // Loai tien te
+        String currency = header.getCurrency();
+        UnitInfo unitInfo = ObjectUtils.isEmpty(currency)
+                ? new UnitInfo()
+                : response.getUnitInfoMap().getOrDefault(currency, new UnitInfo());
 
+        data.put("currencyCode", unitInfo.getCode());
+        data.put("currencyName", unitInfo.getName());
     }
 
     @Override

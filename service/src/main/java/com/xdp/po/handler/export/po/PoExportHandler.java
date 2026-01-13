@@ -117,6 +117,15 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
             return;
         }
 
+        // Loai tien te
+        String currency = header.getCurrency();
+        UnitInfo unitInfo = ObjectUtils.isEmpty(currency)
+                ? new UnitInfo()
+                : response.getUnitInfoMap().getOrDefault(currency, new UnitInfo());
+
+        data.put("currencyCode", unitInfo.getCode());
+        data.put("currencyName", unitInfo.getName());
+
         // Loai mua hang
         String purTypeKey = header.getType();
         PurTypeDTO purTypeDTO = ObjectUtils.isEmpty(purTypeKey)
@@ -197,8 +206,8 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
                 ? new UnitInfo()
                 : response.getUnitInfoMap().getOrDefault(unitKey, new UnitInfo());
 
-        data.put("currencyCode", unitInfo.getCode());
-        data.put("currencyName", unitInfo.getName());
+        data.put("unitCode", unitInfo.getCode());
+        data.put("unitName", unitInfo.getName());
 
         // Thue
         String taxTypeKey = transaction.getTaxType();
