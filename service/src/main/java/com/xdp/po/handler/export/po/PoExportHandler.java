@@ -187,8 +187,9 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         data.put("deliveryTermsCode", deliveryTermsDTO.getCode());
         data.put("deliveryTermsName", deliveryTermsDTO.getName());
 
-        // Tien
-        data.put("totalAmountText", MoneyUtils.format(header.getTotalAmount()));
+        // Tong tien
+        data.put("totalAmount", MoneyUtils.format(header.getTotalAmount()));
+        data.put("totalAmountText", MoneyUtils.toVietnameseWords(header.getTotalAmount()));
 
         // Trang thai
         data.put("statusName", ApplicationConstants.CommonStatus.toText(header.getStatus()));
@@ -218,6 +219,7 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         data.put("taxCode", taxDTO.getTaxCode());
         data.put("taxType", taxDTO.getTaxType());
         data.put("taxName", taxDTO.getTaxName());
+        data.put("taxRate", taxDTO.getRate());
 
         // Don vi
         Long orgId = transaction.getOrgId();
@@ -227,6 +229,18 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
 
         data.put("orgCode", MapUtils.getString(org, "code", StringUtils.EMPTY));
         data.put("orgName", MapUtils.getString(org, "name", StringUtils.EMPTY));
+
+        // Don gia
+        data.put("unitCost", MoneyUtils.format(transaction.getUnitCost()));
+
+        // Tien thue
+        data.put("taxAmount", MoneyUtils.format(transaction.getTaxAmount()));
+
+        // Tong gia sau thue
+        data.put("totalAmountAfterTax", MoneyUtils.format(transaction.getTotalAmountAfterTax()));
+
+        // Thanh tien
+        data.put("totalAmount", MoneyUtils.format(transaction.getTotalAmount()));
     }
 
     @Override

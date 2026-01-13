@@ -647,7 +647,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     @Transactional(readOnly = true)
     public void notifyForPrWithCreateBy(RequestContext context, PrHeader entity) {
         Map<String, Object> data = BeanMapUtils.toSnakeCaseMap(entity);
-        data.put("totalAmount", MoneyUtils.format(entity.getTotalAmount()));
+        data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
