@@ -123,7 +123,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                       AND wa.workflowProcessInstanceId = grh.processInstanceId
                                       AND wt.responsibleId = :uid)
                              )
-            
+                        
                      )
             ORDER BY grh.createDate DESC
             """)
@@ -141,41 +141,39 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             Pageable pageable
     );
 
-    @Query(
-            value = """
-                    SELECT NEW com.xdp.po.dto.GrHeaderDTO(
-                        grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
-                        grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
-                        grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                        grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
-                        grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                        grh.updateBy, grh.version, grh.status
-                    )
-                    FROM GrHeader grh
-                    INNER JOIN GrTransaction grt ON grt.headerId = grh.id
-                    LEFT JOIN (
-                        SELECT ru.sourceTransId AS pid,
-                               SUM(ru.quantity) AS usedQuantity
-                        FROM RefUsage ru
-                        WHERE ru.sourceType = 'GR' AND ru.targetType = 'INV-GR'
-                        GROUP BY ru.sourceTransId
-                    ) r ON r.pid = grt.id
-                    WHERE grh.companyId = :cid
-                      AND (
-                            LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
-                            LIKE CONCAT('%', LOWER(:keyword), '%')
-                            OR :keyword = '#'
-                          )
-                      AND (-1 = :siteId OR grt.siteId = :siteId)
-                      AND (grh.transaction = :transaction)
-                      AND (grh.status = 1)
-                      AND (
-                          :remainingStock = FALSE OR
-                          (grt.quantity - COALESCE(r.usedQuantity, 0)) > 0
+    @Query("""
+                SELECT NEW com.xdp.po.dto.GrHeaderDTO(
+                    grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                    grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                    grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                    grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                    grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
+                    grh.updateBy, grh.version, grh.status
+                )
+                FROM GrHeader grh
+                WHERE grh.companyId = :cid
+                  AND (
+                        LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
+                        OR :keyword = '#'
                       )
-                    ORDER BY grh.createDate DESC
-                    """
-    )
+                  AND grh.transaction = :transaction
+                  AND grh.status = 1
+                  AND EXISTS (
+                      SELECT 1
+                      FROM GrTransaction grt
+                      LEFT JOIN RefUsage ru ON ru.sourceTransId = grt.id
+                            AND ru.sourceType = 'GR'
+                            AND ru.targetType = 'INV-GR'
+                      WHERE grt.headerId = grh.id
+                        AND (-1 = :siteId OR grt.siteId = :siteId)
+                        AND (
+                            :remainingStock = FALSE
+                            OR (grt.quantity - COALESCE(ru.quantity, 0)) > 0
+                        )
+                  )
+                ORDER BY grh.createDate DESC
+            """)
     Page<GrHeaderDTO> searchForRef(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
@@ -233,7 +231,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                       AND wa.workflowProcessInstanceId = grh.processInstanceId
                                       AND wt.responsibleId = :uid)
                              )
-            
+                        
                      )
             ORDER BY grh.createDate DESC
             """)
@@ -249,7 +247,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses
     );
-
 
 
     @Query("""
@@ -364,7 +361,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                       AND wa.workflowProcessInstanceId = grh.processInstanceId
                                       AND wt.responsibleId = :uid)
                              )
-            
+                        
                      )
             """)
     TaskCountResponse countTaskSummary(
