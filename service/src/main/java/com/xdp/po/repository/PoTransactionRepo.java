@@ -23,7 +23,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                             pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
                             pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
-                            pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                            pot.promiseDate, pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                             pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                             pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                             pot.updateBy, pot.version, pot.status,
@@ -171,6 +171,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
+                        pot.promise_date AS promiseDate,
                               
                         pot.unit AS unit,
                         pot.quantity AS quantity,
@@ -249,7 +250,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, COALESCE(r.usedQuantity, 0), pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
@@ -289,7 +290,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
@@ -415,6 +416,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
+                        pot.promise_date AS promiseDate,
                         
                         pot.unit AS unit,
                         pot.quantity AS quantity,
@@ -470,7 +472,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
@@ -600,19 +602,20 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
-                              
+                        pot.promise_date AS promiseDate,
+
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
-                              
+
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-                              
+
                         pot.description AS description,
-                              
+
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
                         pot.create_by AS createBy,
@@ -741,32 +744,33 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.code AS code,
                         pot.header_id AS headerId,
                         pot.header_code AS headerCode,
-                              
+
                         pot.ref_id AS refId,
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
-                              
+
                         pot.item_id AS itemId,
                         pot.item_code AS itemCode,
                         pot.item_name AS itemName,
-                              
+
                         pot.site_id AS siteId,
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
-                              
+                        pot.promise_date AS promiseDate,
+
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
-                              
+
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-                              
+  
                         pot.description AS description,
-                              
+
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
                         pot.create_by AS createBy,
@@ -820,7 +824,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
@@ -841,7 +845,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
@@ -866,7 +870,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,

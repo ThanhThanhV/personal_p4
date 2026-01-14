@@ -662,30 +662,32 @@ public class ApplicationConstants extends Constants {
         quotation_detail_not_blank_quantity("21001", "quotation_detail.validate.not_blank.quantity", "quotation_detail.validate.not_blank.quantity"),
         quotation_detail_not_blank_unit("21002", "quotation_detail.validate.not_blank.unit", "quotation_detail.validate.not_blank.unit"),
         quotation_detail_not_blank_unit_cost("21003", "quotation_detail.validate.not_blank.unit_cost", "quotation_detail.validate.not_blank.unit_cost"),
+        // Category
+        category_not_found("30000", "category.validate.not_found", "category.validate.not_found"),
+        category_not_blank_code("31000", "category.validate.not_blank.code", "category.validate.not_blank.code"),
+        category_not_blank_name("31001", "category.validate.not_blank.name", "category.validate.not_blank.name"),
+        category_not_blank_type("31002", "category.validate.not_blank.type", "category.validate.not_blank.type"),
+        category_exists_code("32000", "category.validate.exists.code", "category.validate.exists.code"),
+        // Pur Type
+        pur_type_not_found("30000", "pur_type.validate.not_found", "pur_type.validate.not_found"),
+        pur_type_not_blank_code("31000", "pur_type.validate.not_blank.code", "pur_type.validate.not_blank.code"),
+        pur_type_not_blank_name("31001", "pur_type.validate.not_blank.name", "pur_type.validate.not_blank.name"),
+        pur_type_exists_code("32000", "pur_type.validate.exists.code", "pur_type.validate.exists.code"),
+        // Pur Group
+        pur_group_not_found("40000", "pur_group.validate.not_found", "pur_group.validate.not_found"),
+        pur_group_not_blank_code("41000", "pur_group.validate.not_blank.code", "pur_group.validate.not_blank.code"),
+        pur_group_not_blank_name("41001", "pur_group.validate.not_blank.name", "pur_group.validate.not_blank.name"),
+        pur_group_exists_code("42000", "pur_group.validate.exists.code", "pur_group.validate.exists.code"),
+        // Pur Org
+        pur_org_not_found("50000", "pur_org.validate.not_found", "pur_org.validate.not_found"),
+        pur_org_not_blank_code("51000", "pur_org.validate.not_blank.code", "pur_org.validate.not_blank.code"),
+        pur_org_not_blank_name("51001", "pur_org.validate.not_blank.name", "pur_org.validate.not_blank.name"),
+        pur_org_exists_code("52000", "pur_org.validate.exists.code", "pur_org.validate.exists.code"),
         //
         // Common validation codes
         import_error("3000", "import_error", "import_error"),
         not_found("3001", "not_found", "not_found"),
         entity_not_found("3002", "entity_not_found", "entity_not_found"),
-
-        // Category validation codes
-        category_type_code_exits("3002", "category_type_code_exits", "category_type_code_exits"),
-        category_type_required("3003", "category_type_required", "category_type_required"),
-        category_code_required("3004", "category_code_required", "category_code_required"),
-        category_name_required("3005", "category_name_required", "category_name_required"),
-        // PurGroup validation codes
-        purgroup_type_code_exits("3006", "purgroup_type_code_exits", "purgroup_type_code_exits"),
-        purgroup_type_required("3007", "purgroup_type_required", "purgroup_type_required"),
-        purgroup_code_required("3008", "purgroup_code_required", "purgroup_code_required"),
-
-        // PurOrg validation codes
-        purorg_type_code_exits("3009", "purorg_type_code_exits", "purorg_type_code_exits"),
-        purorg_type_required("3010", "purorg_type_required", "purorg_type_required"),
-        purorg_code_required("3010", "purorg_code_required", "purorg_code_required"),
-
-        // Type validation codes
-        type_code_exits("3011", "type_code_exits", "type_code_exits"),
-        type_code_required("3012", "type_code_required", "type_code_required"),
 
         // Workflow validation codes
         type_required("3013", "type_required", "type_required"),

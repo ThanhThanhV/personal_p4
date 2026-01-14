@@ -1,5 +1,6 @@
 package com.xdp.po.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
@@ -13,6 +14,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.Date;
 import java.util.Optional;
 
 @Entity
@@ -85,6 +87,15 @@ public class PoTransaction extends PersistableEntity<Long> {
 
     // OrgCode lay ngam theo du lieu cua thang PR_Header
     String orgCode;
+
+    // Ngay du kien nhan hang
+    @Temporal(TemporalType.TIMESTAMP)
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Date promiseDate;
 
     // Don vi tinh
     @Column(nullable = false, length = 15)

@@ -30,6 +30,7 @@ import java.util.stream.Stream;
 @Service
 @Slf4j
 public class PurGroupService {
+
     @Autowired
     private PurGroupRepo repo;
 
@@ -38,22 +39,23 @@ public class PurGroupService {
 
     @Autowired
     private EntityMappingsService entityMappingsService;
+
     @Autowired
     private InvolveService involveService;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, PurGroupRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(purGroup -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.purgroup_type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_group_exists_code);
         });
     }
 
     private void valid(PurGroupRequest request) {
-        /*if (StringUtils.isEmpty(request.getType())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.purgroup_type_required);
-        }*/
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.purgroup_code_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_group_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_group_not_blank_name);
         }
     }
 
@@ -107,8 +109,7 @@ public class PurGroupService {
 
     @Transactional(readOnly = true)
     public Page<PurGroup> search(RequestContext context, BasicSearch search, Pageable pageable) {
-        Page<PurGroup> results = repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
-        return results;
+        return repo.search(context.getCompanyId(), search.getKeyword(), search.getType(), search.getStatus(), pageable);
     }
 
     @Transactional(readOnly = true)
@@ -205,4 +206,5 @@ public class PurGroupService {
         result.put("errors", errors);
         return result;
     }
+
 }

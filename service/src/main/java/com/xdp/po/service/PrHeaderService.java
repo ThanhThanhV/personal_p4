@@ -26,6 +26,7 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.KeyMapper;
 import com.xdp.po.utils.BeanMapUtils;
+import com.xdp.po.utils.MoneyUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -646,10 +647,13 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     @Transactional(readOnly = true)
     public void notifyForPrWithCreateBy(RequestContext context, PrHeader entity) {
         Map<String, Object> data = BeanMapUtils.toSnakeCaseMap(entity);
+        data.put("root_id", entity.getId());
+        data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
+        data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
-                ApplicationConstants.Entity.pr_header.getValue(), "WF_TASK", "closeEmail",
+                ApplicationConstants.Entity.pr_header.getValue(), "WF_TASK", "close",
                 data, Set.of(entity.getCreateBy())
         );
 

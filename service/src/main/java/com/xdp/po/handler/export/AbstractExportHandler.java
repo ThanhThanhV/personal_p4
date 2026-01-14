@@ -22,6 +22,7 @@ import com.xdp.storage.share.external.AttachmentShareV2Api;
 import io.vertx.core.json.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -362,6 +363,9 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             data.put("siteCode", siteDTO.getCode());
             data.put("siteName", siteDTO.getName());
         }
+
+        data.put("refHeaderCode", ObjectUtils.isNotEmpty(transaction.getRefHeaderCode()) ? transaction.getRefHeaderCode() : StringUtils.EMPTY);
+        data.put("quantity", ObjectUtils.isNotEmpty(transaction.getQuantity()) ? transaction.getQuantity() : StringUtils.EMPTY);
     }
 
     protected abstract void bindInfoBusinessTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response);

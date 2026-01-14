@@ -2,12 +2,12 @@ package com.xdp.po.service;
 
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.cache.CategoryCacheService;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.CategoryRequest;
 import com.xdp.po.dto.response.BaseCategory;
 import com.xdp.po.dto.search.BasicSearch;
@@ -44,17 +44,17 @@ public class CategoryService {
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, CategoryRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(category -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.category_type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.category_exists_code);
         });
     }
 
 
     private void validate(CategoryRequest request, Category entity) {
         if (StringUtils.isEmpty(request.getType())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.category_type_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.category_not_blank_type);
         }
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.category_code_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.category_not_blank_code);
         }
 
         if (ObjectUtils.isEmpty(entity)) {
@@ -229,14 +229,14 @@ public class CategoryService {
     public Map<String, Object> valid(RequestContext context, boolean forceUpdate, CategoryRequest request, Set<String> codeExist) {
         Map<String, Object> error = new ConcurrentHashMap<>();
         if (StringUtils.isEmpty(request.getCode())) {
-            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_code_required.getMsg()));
+            error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_not_blank_code.getMsg()));
         } else {
             if (forceUpdate && codeExist.contains(request.getCode())) {
-                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_type_code_exits.getMsg()));
+                error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_exists_code.getMsg()));
             }
         }
         if (StringUtils.isEmpty(request.getName())) {
-            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_name_required.getMsg()));
+            error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_not_blank_name.getMsg()));
         }
 
         if (!error.isEmpty()) {

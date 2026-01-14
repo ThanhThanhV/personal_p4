@@ -38,13 +38,16 @@ public class PurTypeService {
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, TypeRequest request) {
         repo.findByCompanyIdAndCode(context.getCompanyId(), request.getCode()).ifPresent(type -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_exists_code);
         });
     }
 
     private void valid(TypeRequest request) {
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.type_code_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_not_blank_name);
         }
     }
 

@@ -1,14 +1,18 @@
 package com.xdp.po.handler.export.pr;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.handler.export.AbstractExportHandler;
 import com.xdp.po.handler.export.ExportResponse;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
+import com.xdp.po.utils.MoneyUtils;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -81,12 +85,45 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
 
     @Override
     protected void bindInfoBusinessHeader(RequestContext context, Map<String, Object> data, PrHeaderDTO header, ExportResponse<PrHeaderDTO> response) {
+        // Loai tien te
+        String currency = header.getCurrency();
+        UnitInfo unitInfo = ObjectUtils.isEmpty(currency)
+                ? new UnitInfo()
+                : response.getUnitInfoMap().getOrDefault(currency, new UnitInfo());
 
+        data.put("currencyCode", unitInfo.getCode());
+        data.put("currencyName", unitInfo.getName());
+
+        // Loai mua hang
+        String purTypeKey = header.getType();
+        PurTypeDTO purTypeDTO = ObjectUtils.isEmpty(purTypeKey)
+                ? new PurTypeDTO()
+                : response.getPurTypeCodeDTOMap().getOrDefault(purTypeKey, new PurTypeDTO());
+
+        data.put("purTypeCode", purTypeDTO.getCode());
+        data.put("purTypeName", purTypeDTO.getName());
+
+        // So hop dong
+        data.put("contractNo", header.getContractNo());
+
+        // Tong tien
+        data.put("totalAmount", MoneyUtils.format(header.getTotalAmount()));
+        data.put("totalAmountText", MoneyUtils.toVietnameseWords(header.getTotalAmount()));
+
+        // Trang thai
+        data.put("statusName", ApplicationConstants.CommonStatus.toText(header.getStatus()));
     }
 
     @Override
     protected void bindInfoBusinessTransaction(RequestContext context, Map<String, Object> data, PrHeaderDTO header, PrTransactionDTO transaction, ExportResponse<PrHeaderDTO> response) {
+        // Ngay nhan hang du kien
+        data.put("promiseDate", DateUtils.formatDate(transaction.getPromiseDate(), DateUtils.PATTERN_DATE_FORMAT_DMY));
 
+        // Don gia
+        data.put("unitCost", MoneyUtils.format(transaction.getUnitCost()));
+
+        // Thanh tien
+        data.put("totalAmount", MoneyUtils.format(transaction.getTotalAmount()));
     }
 
     @Override
