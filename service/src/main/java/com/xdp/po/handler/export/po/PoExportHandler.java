@@ -21,6 +21,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -192,8 +193,29 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         data.put("totalAmount", MoneyUtils.format(header.getTotalAmount()));
         data.put("totalAmountText", MoneyUtils.toVietnameseWords(header.getTotalAmount()));
 
-        // Trang thai
-        data.put("statusName", ApplicationConstants.CommonStatus.toText(header.getStatus()));
+        List<PoTransactionDTO> transactionDTOs = header.getTransactions();
+        BigDecimal totalTaxAmount = BigDecimal.ZERO;
+        BigDecimal totalAmountAfterTax = BigDecimal.ZERO;
+
+        for (PoTransactionDTO dto : transactionDTOs) {
+            if (ObjectUtils.isNotEmpty(dto.getTaxAmount())) {
+                totalTaxAmount = totalTaxAmount.add(dto.getTaxAmount());
+            }
+            if (ObjectUtils.isNotEmpty(dto.getTotalAmountAfterTax())) {
+                totalAmountAfterTax = totalAmountAfterTax.add(dto.getTotalAmountAfterTax());
+            }
+        }
+
+        // Tong tien thue
+        data.put("totalTaxAmount", MoneyUtils.format(totalTaxAmount));
+        data.put("totalTaxAmountText", MoneyUtils.toVietnameseWords(totalTaxAmount));
+
+        // Tong tien sau thue
+        data.put("totalAmountAfterTax", MoneyUtils.format(totalAmountAfterTax));
+        data.put("totalAmountAfterTaxText", MoneyUtils.toVietnameseWords(totalAmountAfterTax));
+
+        // Mo ta
+        data.put("description", header.getDescription());
     }
 
     @Override
@@ -245,6 +267,9 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
 
         // Thanh tien
         data.put("totalAmount", MoneyUtils.format(transaction.getTotalAmount()));
+
+        // Mo ta
+        data.put("description", transaction.getDescription());
     }
 
     @Override

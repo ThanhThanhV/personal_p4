@@ -340,6 +340,9 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
         data.put("code", header.getCode());
         data.put("createDate", DateUtils.formatDate(header.getCreateDate(), DateUtils.PATTERN_DATE_FORMAT_DMY));
         data.put("modifiedDate", DateUtils.formatDate(header.getModifiedDate(), DateUtils.PATTERN_DATE_FORMAT_DMY));
+
+        // Trang thai
+        data.put("statusName", ApplicationConstants.CommonStatus.toText(header.getStatus()));
     }
 
     protected abstract void bindInfoBusinessHeader(RequestContext context, Map<String, Object> data, H header, ExportResponse<H> response);
