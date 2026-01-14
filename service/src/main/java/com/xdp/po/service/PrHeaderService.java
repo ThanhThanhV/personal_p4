@@ -652,7 +652,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
-                ApplicationConstants.Entity.pr_header.getValue(), "WF_TASK", "closeEmail",
+                ApplicationConstants.Entity.pr_header.getValue(), "WF_TASK", "close",
                 data, Set.of(entity.getCreateBy())
         );
 
