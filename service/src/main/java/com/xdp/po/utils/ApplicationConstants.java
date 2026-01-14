@@ -286,7 +286,7 @@ public class ApplicationConstants extends Constants {
     }
 
     public enum AttachmentAction {
-        fill
+        fill, toPdf, topdf
     }
 
     public enum ActionType {

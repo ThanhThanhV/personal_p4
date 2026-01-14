@@ -101,13 +101,13 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             }
             fillHeader.put("transactions", fillTransactions);
 
-            log.info("---> Data Export Header: {}, Payload: {}", header.getCode(), JsonObject.mapFrom(fillHeader));
+            // log.info("---> Data Export Header: {}, Payload: {}", header.getCode(), JsonObject.mapFrom(fillHeader));
 
             // Clone File
             AttachmentActionResponse attachmentActionResponse = cloneAttachment(context, attachmentResponse, header.getId());
 
             // Xu ly Fill du lieu
-            Map<String, Object> actionResult = actionFillAttachment(context, header.getId(), fillHeader, attachmentActionResponse);
+            Map<String, Object> actionResult = actionFillAttachment(context, header.getId(), fillHeader, exportType, attachmentActionResponse);
             infos.add(actionResult);
         });
 
@@ -156,6 +156,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     public Map<String, Object> actionFillAttachment(RequestContext context,
                                                     Long headerId,
                                                     Map<String, Object> data,
+                                                    ApplicationConstants.ExportType exportType,
                                                     AttachmentActionResponse attachment) {
         ActionRequest actionRequest = MapperUtils.map(attachment, ActionRequest.class);
         actionRequest.setCompanyId(context.getCompanyId());
@@ -165,8 +166,16 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
         Map<String, Object> props = new HashMap<>(data);
         actionRequest.setProps(props);
-        actionRequest.setAction(Set.of(ApplicationConstants.AttachmentAction.fill.name()));
         actionRequest.setIds(Set.of(attachment.getId()));
+
+        Set<String> actions = new HashSet<>(Set.of(ApplicationConstants.AttachmentAction.fill.name()));
+        if (Objects.equals(exportType.getValue(), ApplicationConstants.ExportType.PDF.getValue())) {
+            actions.addAll(Set.of(
+                    ApplicationConstants.AttachmentAction.toPdf.name(),
+                    ApplicationConstants.AttachmentAction.topdf.name()
+            ));
+        }
+        actionRequest.setAction(actions);
 
         // Xu ly Fill file
         List<AttachmentResponse> responses = attachmentShareApi.action(

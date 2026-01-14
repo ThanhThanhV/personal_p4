@@ -180,6 +180,11 @@ public class ExecuteMdService extends AbstractExternalService {
             Map<String, Object> templateData,
             ApplicationConstants.ExportType exportType
     ) {
+        // Neu la PDF thi khong check cau hinh nua, ghi nhan su dung Excel va Word
+        if (Objects.equals(exportType.getValue(), ApplicationConstants.ExportType.PDF.getValue())) {
+            return true;
+        }
+
         Object formatTypeObj = templateData.get("formatType");
         if (!(formatTypeObj instanceof String formatType) || formatType.isBlank()) {
             return false;
