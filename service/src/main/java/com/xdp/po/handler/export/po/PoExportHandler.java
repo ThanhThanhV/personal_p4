@@ -189,6 +189,9 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         data.put("deliveryTermsCode", deliveryTermsDTO.getCode());
         data.put("deliveryTermsName", deliveryTermsDTO.getName());
 
+        // So hop dong
+        data.put("contractNo", header.getContractNo());
+
         // Tong tien
         data.put("totalAmount", MoneyUtils.format(header.getTotalAmount()));
         data.put("totalAmountText", MoneyUtils.toVietnameseWords(header.getTotalAmount()));
@@ -196,6 +199,7 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         List<PoTransactionDTO> transactionDTOs = header.getTransactions();
         BigDecimal totalTaxAmount = BigDecimal.ZERO;
         BigDecimal totalAmountAfterTax = BigDecimal.ZERO;
+        BigDecimal totalAmountBeforeTax = BigDecimal.ZERO;
 
         for (PoTransactionDTO dto : transactionDTOs) {
             if (ObjectUtils.isNotEmpty(dto.getTaxAmount())) {
@@ -204,11 +208,18 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
             if (ObjectUtils.isNotEmpty(dto.getTotalAmountAfterTax())) {
                 totalAmountAfterTax = totalAmountAfterTax.add(dto.getTotalAmountAfterTax());
             }
+            if (ObjectUtils.isNotEmpty(dto.getTotalAmount())) {
+                totalAmountBeforeTax = totalAmountBeforeTax.add(dto.getTotalAmount());
+            }
         }
 
         // Tong tien thue
         data.put("totalTaxAmount", MoneyUtils.format(totalTaxAmount));
         data.put("totalTaxAmountText", MoneyUtils.toVietnameseWords(totalTaxAmount));
+
+        // Tong tien truoc thue
+        data.put("totalAmountBeforeTax", MoneyUtils.format(totalAmountBeforeTax));
+        data.put("totalAmountBeforeTaxText", MoneyUtils.toVietnameseWords(totalAmountBeforeTax));
 
         // Tong tien sau thue
         data.put("totalAmountAfterTax", MoneyUtils.format(totalAmountAfterTax));
@@ -254,7 +265,11 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         data.put("orgName", MapUtils.getString(org, "name", StringUtils.EMPTY));
 
         // Ngay nhan hang du kien
-        data.put("promiseDate", DateUtils.formatDate(transaction.getPromiseDate(), DateUtils.PATTERN_DATE_FORMAT_DMY));
+        data.put("promiseDate",
+                ObjectUtils.isNotEmpty(transaction.getPromiseDate())
+                        ? DateUtils.formatDate(transaction.getPromiseDate(), DateUtils.PATTERN_DATE_FORMAT_DMY)
+                        : StringUtils.EMPTY
+        );
 
         // Don gia
         data.put("unitCost", MoneyUtils.format(transaction.getUnitCost()));
