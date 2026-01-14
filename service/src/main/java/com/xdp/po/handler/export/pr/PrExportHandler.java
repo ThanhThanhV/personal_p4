@@ -110,8 +110,8 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
         data.put("totalAmount", MoneyUtils.format(header.getTotalAmount()));
         data.put("totalAmountText", MoneyUtils.toVietnameseWords(header.getTotalAmount()));
 
-        // Trang thai
-        data.put("statusName", ApplicationConstants.CommonStatus.toText(header.getStatus()));
+        // Mo ta
+        data.put("description", header.getDescription());
     }
 
     @Override
@@ -124,6 +124,9 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
 
         // Thanh tien
         data.put("totalAmount", MoneyUtils.format(transaction.getTotalAmount()));
+
+        // Mo ta
+        data.put("description", transaction.getDescription());
     }
 
     @Override

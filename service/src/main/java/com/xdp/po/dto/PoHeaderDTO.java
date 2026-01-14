@@ -11,6 +11,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -145,7 +146,8 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     String state;
 
-    List<PoTransactionDTO> transactions;
+    @Builder.Default
+    List<PoTransactionDTO> transactions = new ArrayList<>();
 
     public PoHeaderDTO(
             Long id, String code, String name, String type, String transCode, String transType,
