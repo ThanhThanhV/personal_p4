@@ -42,16 +42,16 @@ public class PurOrgService {
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, PurOrgRequest request) {
         repo.findByCompanyIdAndTypeAndCode(context.getCompanyId(), request.getType(), request.getCode()).ifPresent(purOrg -> {
-            throw new BusinessException(ApplicationConstants.ValidationCode.purorg_type_code_exits);
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_org_exists_code);
         });
     }
 
     private void valid(PurOrgRequest request) {
-        /*if (StringUtils.isEmpty(request.getType())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.purorg_type_required);
-        }*/
         if (StringUtils.isEmpty(request.getCode())) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.purorg_code_required);
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_org_not_blank_code);
+        }
+        if (StringUtils.isEmpty(request.getName())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_org_not_blank_name);
         }
     }
 
