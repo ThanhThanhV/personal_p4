@@ -4,11 +4,11 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.request.RefUsageRequest;
-import com.xdp.po.service.RefUsageOtherService;
+import com.xdp.po.service.RefUsagePoService;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.policy.utils.Permission;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.scm_po.sdk.dto.RefUsageOtherDTO;
+import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AccessLevel;
@@ -29,7 +29,7 @@ import java.util.List;
 public class RefUsageController {
 
     final RefUsageService<BaseTransactionDTO, BaseTransactionDTO> service;
-    final RefUsageOtherService otherService;
+    final RefUsagePoService otherService;
 
     @PostMapping("/get-data-by-map")
     @ActionMapping(action = Permission.VIEW)
@@ -92,7 +92,7 @@ public class RefUsageController {
     ResponseEntity<?> processSaveOther(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody List<RefUsageOtherDTO> DTOs
+            @Parameter(description = "Payload Request") @RequestBody List<RefUsagePoDTO> DTOs
     ) {
         otherService.processSave(RequestContext.of(cid, uid), DTOs);
         try {
@@ -107,7 +107,7 @@ public class RefUsageController {
     ResponseEntity<?> processCancelOther(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody List<RefUsageOtherDTO> DTOs
+            @Parameter(description = "Payload Request") @RequestBody List<RefUsagePoDTO> DTOs
     ) {
         otherService.processCancel(RequestContext.of(cid, uid), DTOs);
         try {

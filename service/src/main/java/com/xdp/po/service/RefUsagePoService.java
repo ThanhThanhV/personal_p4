@@ -15,7 +15,7 @@ import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
-import com.xdp.scm_po.sdk.dto.RefUsageOtherDTO;
+import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +35,7 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class RefUsageOtherService {
+public class RefUsagePoService {
 
     static final double EPSILON = 1e-6;
 
@@ -66,13 +66,13 @@ public class RefUsageOtherService {
     }
 
     @Transactional
-    public void processSave(RequestContext context, List<RefUsageOtherDTO> DTOs) {
+    public void processSave(RequestContext context, List<RefUsagePoDTO> DTOs) {
         if (ObjectUtils.isEmpty(DTOs)) {
             return;
         }
 
         // Nhom theo Source
-        Map<SourceKey, List<RefUsageOtherDTO>> grouped = DTOs.stream()
+        Map<SourceKey, List<RefUsagePoDTO>> grouped = DTOs.stream()
                 .collect(Collectors.groupingBy(dto ->
                         new SourceKey(dto.getSourceType(), dto.getSourceCode(), dto.getSourceTransId())
                 ));
@@ -92,7 +92,7 @@ public class RefUsageOtherService {
         // Validate
         for (var entry : grouped.entrySet()) {
             SourceKey key = entry.getKey();
-            List<RefUsageOtherDTO> list = entry.getValue();
+            List<RefUsagePoDTO> list = entry.getValue();
 
             SourceInfo source = sourceMap.get(key);
             if (ObjectUtils.isEmpty(source)) {
@@ -102,7 +102,7 @@ public class RefUsageOtherService {
             double used = usedMap.getOrDefault(key, 0.0);
             double requestBase = 0.0;
 
-            for (RefUsageOtherDTO dto : list) {
+            for (RefUsagePoDTO dto : list) {
                 ItemDTO itemDTO = resolveTargetItem(dto, itemMaps);
                 convertDTOToBase(dto, itemDTO);
 
@@ -136,7 +136,7 @@ public class RefUsageOtherService {
     }
 
     @Transactional
-    public void processCancel(RequestContext context, List<RefUsageOtherDTO> DTOs) {
+    public void processCancel(RequestContext context, List<RefUsagePoDTO> DTOs) {
         if (ObjectUtils.isEmpty(DTOs)) {
             return;
         }
@@ -148,7 +148,7 @@ public class RefUsageOtherService {
         Map<String, RefUsage> usageMap = loadActiveRefUsage(context, DTOs);
 
         // Cancel tung DTO
-        for (RefUsageOtherDTO dto : DTOs) {
+        for (RefUsagePoDTO dto : DTOs) {
             String key = dto.buildUsageKey();
 
             RefUsage usage = usageMap.get(key);
@@ -183,9 +183,9 @@ public class RefUsageOtherService {
 
     private Map<String, RefUsage> validateAndLoadUsages(
             RequestContext context,
-            List<RefUsageOtherDTO> DTOs
+            List<RefUsagePoDTO> DTOs
     ) {
-        Set<String> usageKeys = DTOs.stream().map(RefUsageOtherDTO::buildUsageKey).collect(Collectors.toSet());
+        Set<String> usageKeys = DTOs.stream().map(RefUsagePoDTO::buildUsageKey).collect(Collectors.toSet());
 
         Map<String, RefUsage> usageMap = new HashMap<>();
 
@@ -208,13 +208,13 @@ public class RefUsageOtherService {
 
     private Map<SourceKey, Double> loadUsedQuantity(
             RequestContext context,
-            List<RefUsageOtherDTO> DTOs
+            List<RefUsagePoDTO> DTOs
     ) {
         if (ObjectUtils.isEmpty(DTOs)) {
             return Map.of();
         }
 
-        Set<String> usedSourceKeys = DTOs.stream().map(RefUsageOtherDTO::buildUsedSourceKey).collect(Collectors.toSet());
+        Set<String> usedSourceKeys = DTOs.stream().map(RefUsagePoDTO::buildUsedSourceKey).collect(Collectors.toSet());
 
         return refUsageRepo
                 .findByUsedSources(context.getCompanyId(), usedSourceKeys)
@@ -231,13 +231,13 @@ public class RefUsageOtherService {
 
     private Map<String, RefUsage> loadActiveRefUsage(
             RequestContext context,
-            List<RefUsageOtherDTO> DTOs
+            List<RefUsagePoDTO> DTOs
     ) {
         if (ObjectUtils.isEmpty(DTOs)) {
             return Map.of();
         }
 
-        Set<String> keys = DTOs.stream().map(RefUsageOtherDTO::buildUsageKey).collect(Collectors.toSet());
+        Set<String> keys = DTOs.stream().map(RefUsagePoDTO::buildUsageKey).collect(Collectors.toSet());
 
         try (Stream<RefUsage> stream = refUsageRepo.findExistingUsageKeys(context.getCompanyId(), keys)) {
             return stream
@@ -394,22 +394,22 @@ public class RefUsageOtherService {
         return map;
     }
 
-    private void convertDTOToBase(RefUsageOtherDTO dto, ItemDTO itemDTO) {
+    private void convertDTOToBase(RefUsagePoDTO dto, ItemDTO itemDTO) {
         Map<String, Double> exchange = UnitConverter.convertAll(itemDTO, dto.getUnit(), dto.getQuantity());
         dto.setBaseUnit(itemDTO.getUnit());
         dto.setBaseQuantity(exchange.getOrDefault(itemDTO.getUnit(), 0.0));
     }
 
-    private ItemMaps loadTargetItems(RequestContext context, List<RefUsageOtherDTO> DTOs) {
+    private ItemMaps loadTargetItems(RequestContext context, List<RefUsagePoDTO> DTOs) {
         Set<Long> targetItemIds =
                 DTOs.stream()
-                        .map(RefUsageOtherDTO::getTargetItemId)
+                        .map(RefUsagePoDTO::getTargetItemId)
                         .filter(Objects::nonNull)
                         .collect(Collectors.toSet());
 
         Set<String> targetItemCodes =
                 DTOs.stream()
-                        .map(RefUsageOtherDTO::getTargetItemCode)
+                        .map(RefUsagePoDTO::getTargetItemCode)
                         .filter(StringUtils::hasText)
                         .collect(Collectors.toSet());
 
@@ -421,7 +421,7 @@ public class RefUsageOtherService {
     }
 
 
-    private ItemDTO resolveTargetItem(RefUsageOtherDTO dto, ItemMaps itemMaps) {
+    private ItemDTO resolveTargetItem(RefUsagePoDTO dto, ItemMaps itemMaps) {
         if (ObjectUtils.isNotEmpty(dto.getTargetItemId())) {
             ItemDTO item = itemMaps.itemById.get(dto.getTargetItemId());
             if (ObjectUtils.isEmpty(item)) {
