@@ -113,7 +113,6 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
 
         PoTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
         if (ObjectUtils.isEmpty(transaction)) {
-            record.setCode("PO_TRANS_" + record.getId());
             transaction = PoTransactionDTO.create(context, headerDTO, record);
         } else {
             transaction.update(context, record);

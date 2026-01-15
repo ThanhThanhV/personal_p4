@@ -463,6 +463,7 @@ public class PoHeaderService
                     null,
                     workflowConfig.getWorkflowCode(),
                     entity.getName(),
+                    null,
                     context.getLocale()
             );
             workflowStarted = true;

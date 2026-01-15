@@ -347,9 +347,11 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .build();
 
         Long id = SnowflakeId.getInstance().nextId();
+        String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._POT_.name() + id;
+
         return PoTransactionDTO.builder()
                 .id(id)
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .code(code)
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
                 .refId(dto.getRefId())

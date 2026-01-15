@@ -81,7 +81,6 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
 
         PrTransactionDTO transaction = refResponse.getTransactionDTOMap().get(record.getId());
         if (ObjectUtils.isEmpty(transaction)) {
-            record.setCode("PR_TRANS_" + record.getId());
             transaction = PrTransactionDTO.create(context, headerDTO, record);
         } else {
             transaction.update(context, headerDTO, record);
