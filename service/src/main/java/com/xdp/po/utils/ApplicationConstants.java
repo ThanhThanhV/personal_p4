@@ -243,12 +243,6 @@ public class ApplicationConstants extends Constants {
                 "EXCEL",
                 List.of(".xlsx", ".xls"),
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ),
-
-        PDF(
-                "PDF",
-                List.of(".pdf"),
-                "application/pdf"
         );
 
         private final String value;
