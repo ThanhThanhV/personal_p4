@@ -92,6 +92,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // So luong
     Double quantity;
 
+    Double baseQuantity;
+
+    Double rate;
+
     // So luong da dung cua Hoa don
     Double invoiceUsedQuantity;
 
