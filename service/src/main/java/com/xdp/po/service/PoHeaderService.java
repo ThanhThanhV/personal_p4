@@ -69,6 +69,10 @@ public class PoHeaderService
 
     final ItemClient itemClient;
 
+    protected PoTransactionService getPoTransactionService() {
+        return StaticContextAccessor.getBean(PoTransactionService.class);
+    }
+
     protected FmHandlerRegistry getFmHandlerRegistry() {
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
     }
@@ -123,11 +127,14 @@ public class PoHeaderService
             return headers;
         }
 
+        // Lay du lieu va convert
+        List<PoTransactionDTO> transactionDTOs = poTransactionRepo.findByHeaderIds(cid, headerIds).toList();
+        getPoTransactionService().processBindData(context, transactionDTOs, false);
+
         // Lay transaction theo headerId
-        Map<Long, List<PoTransactionDTO>> transactionByHeaderId =
-                poTransactionRepo
-                        .findByHeaderIds(cid, headerIds)
-                        .collect(Collectors.groupingBy(PoTransactionDTO::getHeaderId));
+        Map<Long, List<PoTransactionDTO>> transactionByHeaderId = transactionDTOs
+                .stream()
+                .collect(Collectors.groupingBy(PoTransactionDTO::getHeaderId));
 
         // Gan transaction vao header
         headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
