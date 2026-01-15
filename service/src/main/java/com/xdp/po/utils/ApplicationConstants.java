@@ -133,6 +133,10 @@ public class ApplicationConstants extends Constants {
         daily, none, over_max_sequence
     }
 
+    public enum TransactionCode {
+        _PRT_, _POT_, _GRT_
+    }
+
     @Getter
     public enum Entity {
         pr_header("pr_header"),

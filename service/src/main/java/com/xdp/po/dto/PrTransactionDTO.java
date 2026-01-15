@@ -256,9 +256,10 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     public static PrTransactionDTO create(RequestContext context, PrHeaderDTO headerDTO, PrTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
+        String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._PRT_.name() + id;
         return PrTransactionDTO.builder()
                 .id(Optional.ofNullable(dto.getId()).orElse(id))
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .code(code)
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())

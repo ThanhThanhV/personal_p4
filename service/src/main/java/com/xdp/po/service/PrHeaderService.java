@@ -448,6 +448,12 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
             // ---- 2) Neu createData OK -> goi startRequest()
             try {
+                // Convert du lieu
+                Map<String, Object> data = BeanMapUtils.toSnakeCaseMap(entity);
+                data.put("root_id", entity.getId());
+                data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
+                data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
+
                 PrHeader result = workflowService.startRequest(
                         entity,
                         context.getCompanyId(),
@@ -456,6 +462,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                         null,
                         workflowConfig.getWorkflowCode(),
                         entity.getName(),
+                        data,
                         context.getLocale()
                 );
 
@@ -552,12 +559,12 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                     rootId,
                     status
             );
-
-            // 5. Gui thong bao den nguoi tao
-            notifyForPrWithCreateBy(context, entity);
         } catch (Exception e) {
             log.error("---> PrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
+        } finally {
+            // 5. Gui thong bao den nguoi tao
+            notifyForPrWithCreateBy(context, entity);
         }
     }
 

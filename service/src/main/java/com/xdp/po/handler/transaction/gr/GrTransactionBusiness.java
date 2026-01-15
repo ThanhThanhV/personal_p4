@@ -2,15 +2,15 @@ package com.xdp.po.handler.transaction.gr;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.handler.transaction.AbstractBusinessHandler;
-import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
+import com.xdp.po.handler.transaction.AbstractBusinessHandler;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,7 +82,6 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
 
         GrTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
         if (ObjectUtils.isEmpty(transaction)) {
-            record.setCode("GR_TRANS_" + record.getId());
             transaction = GrTransactionDTO.create(context, headerDTO, record);
         } else {
             transaction.update(context, record);

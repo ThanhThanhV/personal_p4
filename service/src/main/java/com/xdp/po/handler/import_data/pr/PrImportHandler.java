@@ -211,7 +211,9 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
 
         transaction.setUnitCost(unitCost.doubleValue());
         transaction.setTotalAmount(quantity.multiply(unitCost));
-        transaction.setCode(String.format("PR_TRANS_%s", transaction.getId()));
+
+        String code = header.getCode() + ApplicationConstants.TransactionCode._PRT_.name() + transaction.getId();
+        transaction.setCode(code);
     }
 
 

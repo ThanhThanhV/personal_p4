@@ -409,6 +409,7 @@ public class GrHeaderService
                     null,
                     workflowConfig.getWorkflowCode(),
                     entity.getName(),
+                    null,
                     context.getLocale()
             );
             workflowStarted = true;

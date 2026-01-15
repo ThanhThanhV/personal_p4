@@ -6,6 +6,7 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -157,9 +158,10 @@ public class PrTransaction extends PersistableEntity<Long> {
 
     public static PrTransaction clone(RequestContext context, PrHeader header, PrTransaction transaction) {
         Long id = SnowflakeId.getInstance().nextId();
+        String code = header.getCode() + ApplicationConstants.TransactionCode._PRT_.name() + id;
         return PrTransaction.builder()
                 .id(id)
-                .code(String.format("PR_TRANS_%s", id))
+                .code(code)
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
