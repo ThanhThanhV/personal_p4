@@ -107,7 +107,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             AttachmentActionResponse attachmentActionResponse = cloneAttachment(context, attachmentResponse, header.getId());
 
             // Xu ly Fill du lieu
-            Map<String, Object> actionResult = actionFillAttachment(context, header.getId(), fillHeader, exportType, attachmentActionResponse);
+            Map<String, Object> actionResult = actionFillAttachment(context, header.getId(), fillHeader, request.isToPdf(), attachmentActionResponse);
             infos.add(actionResult);
         });
 
@@ -156,7 +156,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     public Map<String, Object> actionFillAttachment(RequestContext context,
                                                     Long headerId,
                                                     Map<String, Object> data,
-                                                    ApplicationConstants.ExportType exportType,
+                                                    boolean toPdf,
                                                     AttachmentActionResponse attachment) {
         ActionRequest actionRequest = MapperUtils.map(attachment, ActionRequest.class);
         actionRequest.setCompanyId(context.getCompanyId());
@@ -169,7 +169,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
         actionRequest.setIds(Set.of(attachment.getId()));
 
         Set<String> actions = new HashSet<>(Set.of(ApplicationConstants.AttachmentAction.fill.name()));
-        if (Objects.equals(exportType.getValue(), ApplicationConstants.ExportType.PDF.getValue())) {
+        if (toPdf) {
             actions.addAll(Set.of(
                     ApplicationConstants.AttachmentAction.toPdf.name(),
                     ApplicationConstants.AttachmentAction.topdf.name()
