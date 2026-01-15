@@ -144,7 +144,7 @@ public class PoTransaction extends PersistableEntity<Long> {
         Long id = SnowflakeId.getInstance().nextId();
         return PoTransaction.builder()
                 .id(id)
-                .code(String.format("PO_TRANS_%s", id))
+                .code(header.getCode() + ApplicationConstants.TransactionCode._POT_.name() + id)
                 .headerId(header.getId())
                 .headerCode(header.getCode())
                 .refId(transaction.getRefId())

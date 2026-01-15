@@ -92,6 +92,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // So luong
     Double quantity;
 
+    Double baseQuantity;
+
+    Double rate;
+
     // So luong da dung cua Hoa don
     Double invoiceUsedQuantity;
 
@@ -343,9 +347,11 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .build();
 
         Long id = SnowflakeId.getInstance().nextId();
+        String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._POT_.name() + id;
+
         return PoTransactionDTO.builder()
                 .id(id)
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .code(code)
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
                 .refId(dto.getRefId())

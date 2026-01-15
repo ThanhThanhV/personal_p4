@@ -348,7 +348,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         poHeaderRepo.save(header);
     }*/
 
-    private void processBindData(RequestContext context, List<PoTransactionDTO> list, boolean hasRef) {
+    public void processBindData(RequestContext context, List<PoTransactionDTO> list, boolean hasRef) {
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
@@ -398,6 +398,15 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
+
+            // Gia tri quy doi
+            double rate = 1;
+            if (!Objects.equals(dto.getUnit(), dto.getUnitBase()) && ObjectUtils.isNotEmpty(infoExchanges)) {
+                InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(o -> Objects.equals(dto.getUnit(), o.getUnit())).findFirst().orElse(null);
+                rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : 1.0;
+            }
+            dto.setRate(rate);
+            dto.setBaseQuantity(dto.getQuantity() * rate);
         });
     }
 

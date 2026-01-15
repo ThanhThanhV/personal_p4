@@ -133,6 +133,10 @@ public class ApplicationConstants extends Constants {
         daily, none, over_max_sequence
     }
 
+    public enum TransactionCode {
+        _PRT_, _POT_, _GRT_
+    }
+
     @Getter
     public enum Entity {
         pr_header("pr_header"),
@@ -243,12 +247,6 @@ public class ApplicationConstants extends Constants {
                 "EXCEL",
                 List.of(".xlsx", ".xls"),
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ),
-
-        PDF(
-                "PDF",
-                List.of(".pdf"),
-                "application/pdf"
         );
 
         private final String value;

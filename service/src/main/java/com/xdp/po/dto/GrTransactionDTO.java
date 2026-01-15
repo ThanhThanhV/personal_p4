@@ -337,9 +337,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     public static GrTransactionDTO create(RequestContext context, GrHeaderDTO headerDTO, GrTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
+        String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._GRT_.name() + id;
+
         return GrTransactionDTO.builder()
                 .id(id)
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
+                .code(code)
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
                 .refId(dto.getRefId())

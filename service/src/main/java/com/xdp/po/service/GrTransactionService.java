@@ -56,13 +56,10 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     final GrHeaderRepo grHeaderRepo;
     final GrTransactionRepo grTransactionRepo;
     final GrTransactionCustomRepo grTransactionCustomRepo;
-    // final PoHeaderRepo poHeaderRepo;
-    // final PoTransactionRepo poTransactionRepo;
 
     final SupportService supportService;
     final GrHeaderService grHeaderService;
     final PoHeaderService poHeaderService;
-    // final PoTransactionService poTransactionService;
 
     final TransactionProcessor transactionProcessor;
 
@@ -180,13 +177,15 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
         grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), refCode)
                 .forEach(transaction -> {
+                    String code = header.getCode() + ApplicationConstants.TransactionCode._GRT_.name() + transaction.getId();
+
                     transaction.setRefId(transaction.getId());
                     transaction.setRefCode(transaction.getCode());
                     transaction.setRefHeaderCode(refCode);
                     transaction.setHeaderId(header.getId());
                     transaction.setHeaderCode(header.getCode());
                     transaction.setId(SnowflakeId.getInstance().nextId());
-                    transaction.setCode("GR_TRANS_" + transaction.getId());
+                    transaction.setCode(code);
                     transaction.setNew(true);
 
                     transaction.updateAudit(context);

@@ -20,6 +20,8 @@ public class ExportRequest {
 
     String exportType;
 
+    boolean toPdf;
+
     Set<Long> ids;
 
 }
