@@ -582,6 +582,20 @@ public class GrHeaderService
                 }
             }
 
+            if (!hasError) {
+                // 4. Success → FM Handler
+                try {
+                    getFmHandlerRegistry().changeStatusData(
+                            context,
+                            BusinessType.GR.getValue(),
+                            rootId,
+                            status
+                    );
+                } catch (Exception e) {
+                    log.error("---> GrHeaderService.finishRequest() ---> FM changeStatusData() ---> Error: {}", e.getMessage());
+                }
+            }
+
             grHeaderRepo.save(entity);
         } catch (Exception e) {
             log.error("---> GrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);

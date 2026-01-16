@@ -584,6 +584,7 @@ public class PoHeaderService
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
 
         Integer prevStatus = entity.getStatus();
+
         try {
             // 2. Kiem tra chan ky
             supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
@@ -636,12 +637,16 @@ public class PoHeaderService
 
             if (!hasError) {
                 // 3. Success → FM Handler
-                getFmHandlerRegistry().changeStatusData(
-                        context,
-                        BusinessType.PO.getValue(),
-                        rootId,
-                        status
-                );
+                try {
+                    getFmHandlerRegistry().changeStatusData(
+                            context,
+                            BusinessType.PO.getValue(),
+                            rootId,
+                            status
+                    );
+                } catch (Exception e) {
+                    log.error("---> PoHeaderService.finishRequest() ---> FM changeStatusData() ---> Error: {}", e.getMessage());
+                }
             }
         } catch (Exception e) {
             log.error("---> PoHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
