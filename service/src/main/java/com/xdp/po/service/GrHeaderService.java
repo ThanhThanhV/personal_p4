@@ -582,6 +582,8 @@ public class GrHeaderService
                 }
             }
 
+            grHeaderRepo.save(entity);
+
             if (!hasError) {
                 // 4. Success → FM Handler
                 try {
@@ -595,8 +597,6 @@ public class GrHeaderService
                     log.error("---> GrHeaderService.finishRequest() ---> FM changeStatusData() ---> Error: {}", e.getMessage());
                 }
             }
-
-            grHeaderRepo.save(entity);
         } catch (Exception e) {
             log.error("---> GrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
