@@ -540,6 +540,8 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, rootId));
 
+        // Integer prevStatus = entity.getStatus();
+
         try {
             // 2. Kiem tra chan ky
             supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getRequestDate());
@@ -553,18 +555,22 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             prHeaderRepo.save(entity);
 
             // 4. Success → FM Handler
-            getFmHandlerRegistry().changeStatusData(
-                    context,
-                    ApplicationConstants.BusinessType.PR.getValue(),
-                    rootId,
-                    status
-            );
+            try {
+                getFmHandlerRegistry().changeStatusData(
+                        context,
+                        ApplicationConstants.BusinessType.PR.getValue(),
+                        rootId,
+                        status
+                );
+            } catch (Exception e) {
+                log.error("---> PrHeaderService.finishRequest() ---> FM changeStatusData() ---> Error: {}", e.getMessage());
+            }
+
+            // 5. Gui thong bao den nguoi tao
+            notifyForPrWithCreateBy(context, entity);
         } catch (Exception e) {
             log.error("---> PrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
-        } finally {
-            // 5. Gui thong bao den nguoi tao
-            notifyForPrWithCreateBy(context, entity);
         }
     }
 

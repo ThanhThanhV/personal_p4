@@ -583,6 +583,20 @@ public class GrHeaderService
             }
 
             grHeaderRepo.save(entity);
+
+            if (!hasError) {
+                // 4. Success → FM Handler
+                try {
+                    getFmHandlerRegistry().changeStatusData(
+                            context,
+                            BusinessType.GR.getValue(),
+                            rootId,
+                            status
+                    );
+                } catch (Exception e) {
+                    log.error("---> GrHeaderService.finishRequest() ---> FM changeStatusData() ---> Error: {}", e.getMessage());
+                }
+            }
         } catch (Exception e) {
             log.error("---> GrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
