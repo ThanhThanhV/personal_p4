@@ -667,12 +667,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
         try {
-            Map<String, Map<String, Object>> userInfo = userService.getUserInfo(context.getCompanyId(), Set.of(entity.getCreateBy(), entity.getUpdateBy()));
+            Map<String, Map<String, Object>> userInfo = userService.getUserInfo(context.getCompanyId(), Set.of(entity.getCreateBy()));
             Map<String, Object> createBy = userInfo.getOrDefault(entity.getCreateBy(), new HashMap<>());
             data.put("created_by", createBy.get("fullName"));
-
-            Map<String, Object> updateBy = userInfo.getOrDefault(entity.getUpdateBy(), new HashMap<>());
-            data.put("updated_by", updateBy.get("fullName"));
         } catch (Exception ignore) {
 
         }
