@@ -29,6 +29,7 @@ import com.xdp.po.utils.BeanMapUtils;
 import com.xdp.po.utils.MoneyUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
+import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -663,6 +664,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         data.put("root_id", entity.getId());
         data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
         data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
+        data.put("created_by", entity.getCreateBy());
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(

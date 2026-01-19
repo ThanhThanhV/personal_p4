@@ -5,6 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.cache.PurTypeCacheService;
 import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.po.dto.projection.SelectInfo;
 import com.xdp.po.dto.request.TypeRequest;
 import com.xdp.po.dto.response.BaseType;
 import com.xdp.po.dto.search.BasicSearch;
@@ -104,6 +105,11 @@ public class PurTypeService {
     @Transactional(readOnly = true)
     public Page<PurType> search(RequestContext context, BasicSearch search, Pageable pageable) {
         return repo.search(context.getCompanyId(), search.getKeyword(), search.getStatus(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SelectInfo> getListBySelect(RequestContext context, BasicSearch search) {
+        return repo.getListBySelect(context.getCompanyId(), ApplicationConstants.ENTITY_ACTIVE).toList();
     }
 
     @Transactional(readOnly = true)
