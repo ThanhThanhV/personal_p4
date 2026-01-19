@@ -61,7 +61,6 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
-    final UserService userService;
 
     protected PrTransactionService getPrTransactionService() {
         return StaticContextAccessor.getBean(PrTransactionService.class);
@@ -665,14 +664,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         data.put("root_id", entity.getId());
         data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
         data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
-
-        try {
-            Map<String, Map<String, Object>> userInfo = userService.getUserInfo(context.getCompanyId(), Set.of(entity.getCreateBy()));
-            Map<String, Object> createBy = userInfo.getOrDefault(entity.getCreateBy(), new HashMap<>());
-            data.put("created_by", createBy.get("fullName"));
-        } catch (Exception ignore) {
-
-        }
+        data.put("created_by", entity.getCreateBy());
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
