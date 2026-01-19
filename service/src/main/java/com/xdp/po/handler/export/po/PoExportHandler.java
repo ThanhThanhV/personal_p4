@@ -56,6 +56,11 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     }
 
     @Override
+    protected Long getProcessInstanceId(PoHeaderDTO header) {
+        return header.getProcessInstanceId();
+    }
+
+    @Override
     protected List<PoHeaderDTO> getHeaders(RequestContext context, Set<Long> ids) {
         // Lay du lieu Giao dich
         Map<Long, List<PoTransactionDTO>> transactionByHeaderId = poTransactionRepo
