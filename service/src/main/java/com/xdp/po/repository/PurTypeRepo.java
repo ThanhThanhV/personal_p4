@@ -86,8 +86,8 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
 
     @Query("""
             SELECT  pt.id AS key,
-                    pt.name AS value,
-                    pt.code AS typeCode
+                    pt.code AS value,
+                    pt.name AS name
             FROM PurType pt
             WHERE pt.companyId = :cid
               AND (-1 = :status OR pt.status = :status)

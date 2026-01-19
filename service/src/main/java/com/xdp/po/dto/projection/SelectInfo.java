@@ -4,10 +4,10 @@ public interface SelectInfo {
 
     Long getKey();
 
+    String getCode();
+
     String getValue();
 
     String getName();
-
-    String getTypeCode();
 
 }
