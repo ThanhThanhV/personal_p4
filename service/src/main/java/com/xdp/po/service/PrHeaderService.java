@@ -29,6 +29,7 @@ import com.xdp.po.utils.BeanMapUtils;
 import com.xdp.po.utils.MoneyUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
+import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -60,6 +61,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
+    final UserService userService;
 
     protected PrTransactionService getPrTransactionService() {
         return StaticContextAccessor.getBean(PrTransactionService.class);
@@ -663,6 +665,14 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         data.put("root_id", entity.getId());
         data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
         data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
+
+        try {
+            Map<String, Map<String, Object>> userInfo = userService.getUserInfo(context.getCompanyId(), Set.of(entity.getCreateBy()));
+            Map<String, Object> createBy = userInfo.getOrDefault(entity.getCreateBy(), new HashMap<>());
+            data.put("created_by", createBy.get("fullName"));
+        } catch (Exception ignore) {
+
+        }
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
