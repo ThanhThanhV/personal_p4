@@ -10,4 +10,6 @@ public interface SelectInfo {
 
     String getName();
 
+    String getLabel();
+
 }
