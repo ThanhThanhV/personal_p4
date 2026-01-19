@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.po.dto.projection.SelectInfo;
 import com.xdp.po.dto.response.BaseType;
 import com.xdp.po.model.PurType;
 import org.springframework.data.domain.Page;
@@ -81,6 +82,19 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
     Stream<PurTypeDTO> getByCodes(
             @Param("cid") Long cid,
             @Param("codes") Set<String> codes
+    );
+
+    @Query("""
+            SELECT  pt.id AS key,
+                    pt.name AS value,
+                    pt.code AS typeCode
+            FROM PurType pt
+            WHERE pt.companyId = :cid
+              AND (-1 = :status OR pt.status = :status)
+            """)
+    Stream<SelectInfo> getListBySelect(
+            @Param("cid") Long cid,
+            @Param("status") Integer status
     );
 
 }

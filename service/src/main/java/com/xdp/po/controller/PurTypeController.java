@@ -1,13 +1,14 @@
 package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
-import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.request.TypeRequest;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.service.PurTypeService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -122,6 +123,21 @@ public class PurTypeController {
             Pageable pageable) {
         try {
             return ResponseUtils.handlerSuccess(typeService.search(RequestContext.of(companyId, requester), search, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/list/by-select")
+    @Operation(summary = "Get List by Select")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getListBySelect(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody BasicSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(typeService.getListBySelect(RequestContext.of(cid, uid), search));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
