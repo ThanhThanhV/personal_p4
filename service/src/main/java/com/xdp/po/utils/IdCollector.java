@@ -25,6 +25,8 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
 
     final Set<Long> orgIds = ConcurrentHashMap.newKeySet();
 
+    final Set<Long> empIds = ConcurrentHashMap.newKeySet();
+
     final Set<String> supplierCodes = ConcurrentHashMap.newKeySet();
 
     final Set<String> taxCodes = ConcurrentHashMap.newKeySet();
@@ -55,6 +57,10 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
 
     public void addOrgId(Long id) {
         if (ObjectUtils.isNotEmpty(id)) orgIds.add(id);
+    }
+
+    public void addEmpId(Long id) {
+        if (ObjectUtils.isNotEmpty(id)) empIds.add(id);
     }
 
     public void addSupplierCode(String code) {

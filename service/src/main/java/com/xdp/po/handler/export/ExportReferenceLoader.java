@@ -2,6 +2,7 @@ package com.xdp.po.handler.export;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.UnitInfo;
+import com.xdp.md.sdk.shared.EmployeeSharedService;
 import com.xdp.md.sdk.shared.OrgSharedService;
 import com.xdp.md.sdk.shared.UnitSharedService;
 import com.xdp.po.dto.DeliveryTermsDTO;
@@ -82,6 +83,9 @@ public class ExportReferenceLoader {
 
     @Autowired
     OrgSharedService orgSharedService;
+
+    @Autowired
+    EmployeeSharedService employeeSharedService;
 
     @Autowired
     UnitSharedService unitSharedService;
@@ -293,6 +297,24 @@ public class ExportReferenceLoader {
                         context.getCompanyId(),
                         context.getRequester(),
                         new HashSet<>(idCollector.getOrgIds())
+                );
+            } catch (Exception e) {
+                log.error("---> Error fetching Org: ", e);
+                return Map.of();
+            }
+        }, IO_POOL);
+    }
+
+    public CompletableFuture<Map<Long, Map<String, Object>>> loadEmployeeMap(
+            RequestContext context,
+            IdCollector idCollector
+    ) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return employeeSharedService.getEmpInfos(
+                        context.getCompanyId(),
+                        context.getRequester(),
+                        new HashSet<>(idCollector.getEmpIds())
                 );
             } catch (Exception e) {
                 log.error("---> Error fetching Org: ", e);

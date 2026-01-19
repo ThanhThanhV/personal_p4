@@ -14,7 +14,6 @@ import com.xdp.po.utils.IdCollector;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.MoneyUtils;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
-import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -81,6 +80,9 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
         if (ObjectUtils.isNotEmpty(header.getOrgId())) {
             idCollector.addOrgId(header.getOrgId());
         }
+        if (ObjectUtils.isNotEmpty(header.getEmpId())) {
+            idCollector.addEmpId(header.getEmpId());
+        }
         if (ObjectUtils.isNotEmpty(header.getRequester())) {
             idCollector.addUserId(header.getRequester());
         }
@@ -104,51 +106,40 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
         data.put("companyName", MapUtils.getString(company, "name", null));
 
         // Loai tien te
-        String currency = header.getCurrency();
-        UnitInfo unitInfo = ObjectUtils.isEmpty(currency)
-                ? new UnitInfo()
-                : response.getUnitInfoMap().getOrDefault(currency, new UnitInfo());
-
-        data.put("currencyCode", unitInfo.getCode());
-        data.put("currencyName", unitInfo.getName());
+        UnitInfo unitInfo = safeGet(response.getUnitInfoMap(), header.getCurrency(), UnitInfo::new);
+        data.put("currencyCode", unitInfo != null ? unitInfo.getCode() : null);
+        data.put("currencyName", unitInfo != null ? unitInfo.getName() : null);
 
         // Loai mua hang
-        String purTypeKey = header.getType();
-        PurTypeDTO purTypeDTO = ObjectUtils.isEmpty(purTypeKey)
-                ? new PurTypeDTO()
-                : response.getPurTypeCodeDTOMap().getOrDefault(purTypeKey, new PurTypeDTO());
-
-        data.put("purTypeCode", purTypeDTO.getCode());
-        data.put("purTypeName", purTypeDTO.getName());
+        PurTypeDTO purTypeDTO = safeGet(response.getPurTypeCodeDTOMap(), header.getType(), PurTypeDTO::new);
+        data.put("purTypeCode", purTypeDTO != null ? purTypeDTO.getCode() : null);
+        data.put("purTypeName", purTypeDTO != null ? purTypeDTO.getName() : null);
 
         // So hop dong
         data.put("contractNo", header.getContractNo());
 
         // Ngay yeu cau
-        data.put("requestDate",
-                ObjectUtils.isNotEmpty(header.getRequestDate())
-                        ? DateUtils.formatDate(header.getRequestDate(), DateUtils.PATTERN_DATE_FORMAT_DMY)
-                        : StringUtils.EMPTY
-        );
+        data.put("requestDate", safeFormatDate(header.getRequestDate()));
 
         // Don vi
-        Long orgId = header.getOrgId();
-        Map<String, Object> org = orgId == null
-                ? new HashMap<>()
-                : response.getOrgMap().getOrDefault(orgId, new HashMap<>());
-
+        Map<String, Object> org = safeGetMap(response.getOrgMap(), header.getOrgId());
         data.put("orgCode", MapUtils.getString(org, "code", StringUtils.EMPTY));
         data.put("orgName", MapUtils.getString(org, "name", StringUtils.EMPTY));
+
+        // Nhan vien
+        Map<String, Object> employee = safeGetMap(response.getEmployeeMap(), header.getEmpId());
+        data.put("empNo", MapUtils.getString(employee, "code", StringUtils.EMPTY));
+        data.put("empName", MapUtils.getString(employee, "name", StringUtils.EMPTY));
 
         // Tong tien
         data.put("totalAmount", MoneyUtils.format(header.getTotalAmount()));
         data.put("totalAmountText", MoneyUtils.toVietnameseWords(header.getTotalAmount()));
 
         // Nguoi yeu cau
-        String requesterKey = header.getRequester();
-        String requesterName = ObjectUtils.isNotEmpty(requesterKey)
-                ? MapUtils.getString(response.getUserInfoMap().get(requesterKey), "fullName", requesterKey)
-                : requesterKey;
+        String requesterName = Optional.ofNullable(header.getRequester())
+                .map(key -> response.getUserInfoMap().get(key))
+                .map(m -> MapUtils.getString(m, "fullName"))
+                .orElse(header.getRequester());
         data.put("requester", requesterName);
 
         // Mo ta
@@ -158,20 +149,12 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
     @Override
     protected void bindInfoBusinessTransaction(RequestContext context, Map<String, Object> data, PrHeaderDTO header, PrTransactionDTO transaction, ExportResponse<PrHeaderDTO> response) {
         // Loai tien te
-        String unitKey = transaction.getUnit();
-        UnitInfo unitInfo = ObjectUtils.isEmpty(unitKey)
-                ? new UnitInfo()
-                : response.getUnitInfoMap().getOrDefault(unitKey, new UnitInfo());
-
-        data.put("unitCode", unitInfo.getCode());
-        data.put("unitName", unitInfo.getName());
+        UnitInfo unitInfo = safeGet(response.getUnitInfoMap(), transaction.getUnit(), UnitInfo::new);
+        data.put("unitCode", unitInfo != null ? unitInfo.getCode() : null);
+        data.put("unitName", unitInfo != null ? unitInfo.getName() : null);
 
         // Ngay nhan hang du kien
-        data.put("promiseDate",
-                ObjectUtils.isNotEmpty(transaction.getPromiseDate())
-                        ? DateUtils.formatDate(transaction.getPromiseDate(), DateUtils.PATTERN_DATE_FORMAT_DMY)
-                        : StringUtils.EMPTY
-        );
+        data.put("promiseDate", safeFormatDate(header.getPromiseDate()));
 
         // Ton kho
         String key = StringUtils.buildMultiKey(transaction.getSiteId(), transaction.getWarehouseId(), transaction.getItemId());
@@ -199,11 +182,17 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
     protected List<CompletableFuture<?>> loadAdditionalReferences(RequestContext context, IdCollector idCollector, ExportResponse<PrHeaderDTO> response) {
         // Thong tin quy doi
         CompletableFuture<Map<String, List<InfoExchangeDTO>>> infoExchangeF = referenceLoader.loadInfoExchangeMap(context, idCollector);
+        // Don vi
+        CompletableFuture<Map<Long, Map<String, Object>>> orgF = referenceLoader.loadOrgInfoMap(context, idCollector);
+        // Nhan vien
+        CompletableFuture<Map<Long, Map<String, Object>>> employeeF = referenceLoader.loadEmployeeMap(context, idCollector);
 
         // Sau khi allOf.join() thi join du lieu tim duoc vao response
         infoExchangeF.thenAccept(response::setInfoExchangeDTOMap);
+        orgF.thenAccept(response::setOrgMap);
+        employeeF.thenAccept(response::setEmployeeMap);
 
-        return List.of(infoExchangeF);
+        return List.of(infoExchangeF, orgF, employeeF);
     }
 
 }
