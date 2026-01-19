@@ -128,8 +128,8 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
 
         // Nhan vien
         Map<String, Object> employee = safeGetMap(response.getEmployeeMap(), header.getEmpId());
-        data.put("empNo", MapUtils.getString(employee, "code", StringUtils.EMPTY));
-        data.put("empName", MapUtils.getString(employee, "name", StringUtils.EMPTY));
+        data.put("empNo", MapUtils.getString(employee, "empNo", StringUtils.EMPTY));
+        data.put("empName", MapUtils.getString(employee, "fullName", StringUtils.EMPTY));
 
         // Tong tien
         data.put("totalAmount", MoneyUtils.format(header.getTotalAmount()));
