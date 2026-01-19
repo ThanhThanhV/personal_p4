@@ -62,6 +62,9 @@ public class ExportResponse<H extends XDPBaseDTO> {
     Map<Long, Map<String, Object>> orgMap = Collections.emptyMap();
 
     @Builder.Default
+    Map<Long, Map<String, Object>> employeeMap = Collections.emptyMap();
+
+    @Builder.Default
     Map<Long, SiteDTO> siteDTOMap = Collections.emptyMap();
 
     @Builder.Default

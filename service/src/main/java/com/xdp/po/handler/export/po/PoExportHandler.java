@@ -14,7 +14,6 @@ import com.xdp.po.utils.MoneyUtils;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TaxDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TermDTO;
-import com.xdp.scm_inv.sdk.utils.DateUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -22,7 +21,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -125,47 +127,27 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         }
 
         // Loai tien te
-        String currency = header.getCurrency();
-        UnitInfo unitInfo = ObjectUtils.isEmpty(currency)
-                ? new UnitInfo()
-                : response.getUnitInfoMap().getOrDefault(currency, new UnitInfo());
-
-        data.put("currencyCode", unitInfo.getCode());
-        data.put("currencyName", unitInfo.getName());
+        UnitInfo unitInfo = safeGet(response.getUnitInfoMap(), header.getCurrency(), UnitInfo::new);
+        data.put("currencyCode", unitInfo != null ? unitInfo.getCode() : null);
+        data.put("currencyName", unitInfo != null ? unitInfo.getName() : null);
 
         // Loai mua hang
-        String purTypeKey = header.getType();
-        PurTypeDTO purTypeDTO = ObjectUtils.isEmpty(purTypeKey)
-                ? new PurTypeDTO()
-                : response.getPurTypeCodeDTOMap().getOrDefault(purTypeKey, new PurTypeDTO());
-
-        data.put("purTypeCode", purTypeDTO.getCode());
-        data.put("purTypeName", purTypeDTO.getName());
+        PurTypeDTO purTypeDTO = safeGet(response.getPurTypeCodeDTOMap(), header.getType(), PurTypeDTO::new);
+        data.put("purTypeCode", purTypeDTO != null ? purTypeDTO.getCode() : null);
+        data.put("purTypeName", purTypeDTO != null ? purTypeDTO.getName() : null);
 
         // Nhom mua hang
-        Long purGroupId = header.getPurGroupId();
-        PurGroupDTO purGroupDTO = purGroupId == null
-                ? new PurGroupDTO()
-                : response.getPurGroupDTOMap().getOrDefault(purGroupId, new PurGroupDTO());
-
-        data.put("purGroupCode", purGroupDTO.getCode());
-        data.put("purGroupName", purGroupDTO.getName());
+        PurGroupDTO purGroupDTO = safeGet(response.getPurGroupDTOMap(), header.getPurGroupId(), PurGroupDTO::new);
+        data.put("purGroupCode", purGroupDTO != null ? purGroupDTO.getCode() : null);
+        data.put("purGroupName", purGroupDTO != null ? purGroupDTO.getName() : null);
 
         // Co cau to chuc mua hang
-        Long purOrgId = header.getPurOrgId();
-        PurOrgDTO purOrgDTO = purOrgId == null
-                ? new PurOrgDTO()
-                : response.getPurOrgDTOMap().getOrDefault(purOrgId, new PurOrgDTO());
-
-        data.put("purOrgCode", purOrgDTO.getCode());
-        data.put("purOrgName", purOrgDTO.getName());
+        PurOrgDTO purOrgDTO = safeGet(response.getPurOrgDTOMap(), header.getPurOrgId(), PurOrgDTO::new);
+        data.put("purOrgCode", purOrgDTO != null ? purOrgDTO.getCode() : null);
+        data.put("purOrgName", purOrgDTO != null ? purOrgDTO.getName() : null);
 
         // Nha cung cap
-        String vendorKey = header.getSupplier();
-        VendorDTO vendorDTO = ObjectUtils.isEmpty(vendorKey)
-                ? new VendorDTO()
-                : response.getVendorDTOMap().getOrDefault(vendorKey, new VendorDTO());
-
+        VendorDTO vendorDTO = safeGet(response.getVendorDTOMap(), header.getSupplier(), VendorDTO::new);
         data.put("vendorCode", vendorDTO.getCode());
         data.put("vendorName",
                 ObjectUtils.isEmpty(vendorDTO.getNameViAlt())
@@ -177,22 +159,14 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
                         : vendorDTO.getAddress1());
 
         // Dieu khoan thanh toan
-        String paymentTerm = header.getPaymentTerm();
-        TermDTO termDTO = ObjectUtils.isEmpty(paymentTerm)
-                ? new TermDTO()
-                : response.getTermDTOMap().getOrDefault(paymentTerm, new TermDTO());
-
-        data.put("termCode", termDTO.getTermCode());
-        data.put("termName", termDTO.getTermName());
+        TermDTO termDTO = safeGet(response.getTermDTOMap(), header.getPaymentTerm(), TermDTO::new);
+        data.put("termCode", termDTO != null ? termDTO.getTermCode() : null);
+        data.put("termName", termDTO != null ? termDTO.getTermName() : null);
 
         // Dieu kien giao hang
-        String deliveryTerm = header.getDeliveryTerms();
-        DeliveryTermsDTO deliveryTermsDTO = ObjectUtils.isEmpty(deliveryTerm)
-                ? new DeliveryTermsDTO()
-                : response.getDeliveryTermsDTOMap().getOrDefault(deliveryTerm, new DeliveryTermsDTO());
-
-        data.put("deliveryTermsCode", deliveryTermsDTO.getCode());
-        data.put("deliveryTermsName", deliveryTermsDTO.getName());
+        DeliveryTermsDTO deliveryTermsDTO = safeGet(response.getDeliveryTermsDTOMap(), header.getDeliveryTerms(), DeliveryTermsDTO::new);
+        data.put("deliveryTermsCode", deliveryTermsDTO != null ? deliveryTermsDTO.getCode() : null);
+        data.put("deliveryTermsName", deliveryTermsDTO != null ? deliveryTermsDTO.getName() : null);
 
         // So hop dong
         data.put("contractNo", header.getContractNo());
@@ -241,40 +215,24 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         }
 
         // Loai tien te
-        String unitKey = transaction.getUnit();
-        UnitInfo unitInfo = ObjectUtils.isEmpty(unitKey)
-                ? new UnitInfo()
-                : response.getUnitInfoMap().getOrDefault(unitKey, new UnitInfo());
-
-        data.put("unitCode", unitInfo.getCode());
-        data.put("unitName", unitInfo.getName());
+        UnitInfo unitInfo = safeGet(response.getUnitInfoMap(), transaction.getUnit(), UnitInfo::new);
+        data.put("unitCode", unitInfo != null ? unitInfo.getCode() : null);
+        data.put("unitName", unitInfo != null ? unitInfo.getName() : null);
 
         // Thue
-        String taxTypeKey = transaction.getTaxType();
-        TaxDTO taxDTO = ObjectUtils.isEmpty(taxTypeKey)
-                ? new TaxDTO()
-                : response.getTaxDTOMap().getOrDefault(taxTypeKey, new TaxDTO());
-
+        TaxDTO taxDTO = safeGet(response.getTaxDTOMap(), transaction.getTaxType(), TaxDTO::new);
         data.put("taxCode", taxDTO.getTaxCode());
         data.put("taxType", taxDTO.getTaxType());
         data.put("taxName", taxDTO.getTaxName());
         data.put("taxRate", taxDTO.getRate());
 
         // Don vi
-        Long orgId = transaction.getOrgId();
-        Map<String, Object> org = orgId == null
-                ? new HashMap<>()
-                : response.getOrgMap().getOrDefault(orgId, new HashMap<>());
-
+        Map<String, Object> org = safeGetMap(response.getOrgMap(), transaction.getOrgId());
         data.put("orgCode", MapUtils.getString(org, "code", StringUtils.EMPTY));
         data.put("orgName", MapUtils.getString(org, "name", StringUtils.EMPTY));
 
         // Ngay nhan hang du kien
-        data.put("promiseDate",
-                ObjectUtils.isNotEmpty(transaction.getPromiseDate())
-                        ? DateUtils.formatDate(transaction.getPromiseDate(), DateUtils.PATTERN_DATE_FORMAT_DMY)
-                        : StringUtils.EMPTY
-        );
+        data.put("promiseDate", safeFormatDate(transaction.getPromiseDate()));
 
         // Don gia
         data.put("unitCost", MoneyUtils.format(transaction.getUnitCost()));
