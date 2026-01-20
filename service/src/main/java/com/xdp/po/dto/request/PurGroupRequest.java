@@ -28,5 +28,9 @@ public class PurGroupRequest {
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
     private List<Long> orgs;
 
-    private Map<String,List<String>> involves;
+    private Map<String, List<String>> involves;
+
+    @Builder.Default
+    private String permission = ApplicationConstants.Permission.READ_ONLY.name();
+
 }

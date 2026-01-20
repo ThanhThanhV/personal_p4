@@ -95,13 +95,23 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         if (ObjectUtils.isNotEmpty(headerIds)) {
             headers = prHeaderRepo.getByIds(cid, headerIds).toList();
         } else {
-            headers = prHeaderRepo.list(
-                    cid, uid,
-                    search.getKeyword(), search.getTypes(),
-                    search.getCode(), search.getName(),
-                    search.getFromRequestDate(), search.getToRequestDate(), search.getRequestStatus(),
-                    search.getCreators(), search.getStatuses(), search.getStatusWork()
-            ).toList();
+            if (search.getStatusWork() == -1) {
+                headers = prHeaderRepo.listAll(
+                        cid, uid,
+                        search.getKeyword(), search.getTypes(),
+                        search.getCode(), search.getName(),
+                        search.getFromRequestDate(), search.getToRequestDate(), search.getRequestStatus(),
+                        search.getCreators(), search.getStatuses()
+                ).map(PrHeaderDTO::toDTO).toList();
+            } else {
+                headers = prHeaderRepo.listWithTask(
+                        cid, uid,
+                        search.getKeyword(), search.getTypes(),
+                        search.getCode(), search.getName(),
+                        search.getFromRequestDate(), search.getToRequestDate(), search.getRequestStatus(),
+                        search.getCreators(), search.getStatuses(), search.getStatusWork()
+                ).toList();
+            }
 
             headerIds = headers.stream()
                     .map(PrHeaderDTO::getId)

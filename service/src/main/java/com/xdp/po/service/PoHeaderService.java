@@ -117,7 +117,6 @@ public class PoHeaderService
                 ).toList();
             }
 
-
             headerIds = headers.stream()
                     .map(PoHeaderDTO::getId)
                     .collect(Collectors.toSet());

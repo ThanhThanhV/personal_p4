@@ -7,8 +7,10 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.request.PurGroupRequest;
+import com.xdp.po.utils.ApplicationConstants;
 import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
+import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +19,6 @@ import org.hibernate.annotations.Type;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Entity
 @Data
@@ -30,6 +31,7 @@ import java.util.Set;
 @SuperBuilder
 @IdClass(Identity.class)
 public class PurGroup extends PersistableEntity<Long> {
+
     @Id
     private Long id;
 
@@ -47,6 +49,9 @@ public class PurGroup extends PersistableEntity<Long> {
     @Column(columnDefinition = "jsonb")
     private Map<String, List<String>> involves;
 
+    @Builder.Default
+    private String permission = ApplicationConstants.Permission.READ_ONLY.name();
+
     public static PurGroup of(RequestContext context, PurGroupRequest dto) {
         return PurGroup.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -59,6 +64,7 @@ public class PurGroup extends PersistableEntity<Long> {
                 .type(dto.getType())
                 .involves(dto.getInvolves())
                 .orgs(dto.getOrgs())
+                .permission(dto.getPermission())
                 .description(dto.getDescription())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
@@ -80,6 +86,7 @@ public class PurGroup extends PersistableEntity<Long> {
         this.setType(request.getType());
         this.setOrgs(request.getOrgs());
         this.setParentId(request.getParentId());
+        this.setPermission(request.getPermission());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
@@ -90,4 +97,5 @@ public class PurGroup extends PersistableEntity<Long> {
                 && code != null && !code.trim().isEmpty()
                 && type != null && !type.trim().isEmpty();
     }
+
 }
