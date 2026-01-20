@@ -86,6 +86,7 @@ public class PurGroup extends PersistableEntity<Long> {
         this.setType(request.getType());
         this.setOrgs(request.getOrgs());
         this.setParentId(request.getParentId());
+        this.setPermission(request.getPermission());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
