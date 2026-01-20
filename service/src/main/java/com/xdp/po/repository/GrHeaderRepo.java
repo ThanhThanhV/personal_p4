@@ -86,45 +86,60 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid
-              AND (
+                AND (
                     LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-               AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
-               AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
-               AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
-               AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
-               AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
-               AND ('#' IN :creators OR grh.createBy IN :creators)
-               AND (-1 IN :statuses OR grh.status IN :statuses)
-               AND (
-                        ( grh.id in (
-                              SELECT grt.headerId FROM GrTransaction grt
-                               WHERE grt.companyId = :cid
-                               AND grt.refHeaderCode in
-                              (
-                               SELECT poh.code
-                               FROM PoHeader poh
-                               WHERE poh.companyId = :cid
-                                   AND (poh.purGroupId in (SELECT i.entityId
-                                                            FROM Involve i
-                                                            WHERE i.companyId = :cid
-                                                              AND i.entity = 'PurGroup'
-                                                              AND i.involveId = :uid)
-                                     OR (poh.createBy = :uid AND poh.companyId = :cid))))
-                         )
-                         OR (grh.createBy = :uid)
-                         OR (EXISTS (
-                                  SELECT 1
-                                  FROM WorkflowActivity wa
-                                  JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                                  WHERE wa.companyId = :cid
-                                      AND wa.workflowProcessInstanceId = grh.processInstanceId
-                                      AND wt.responsibleId = :uid)
-                             )
-                        
-                     )
+                AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
+                AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
+                AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
+                AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
+                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
+                AND ('#' IN :creators OR grh.createBy IN :creators)
+                AND (-1 IN :statuses OR grh.status IN :statuses)
+                AND (
+                    (grh.id in (
+                        SELECT grt.headerId
+                        FROM GrTransaction grt
+                        WHERE grt.companyId = :cid
+                            AND grt.refHeaderCode IN (
+                                SELECT poh.code
+                                FROM PoHeader poh
+                                WHERE poh.companyId = :cid
+                                    AND (poh.purGroupId IN (
+                                        SELECT i.entityId
+                                        FROM Involve i
+                                        JOIN PurGroup pg ON pg.id = i.entityId
+                                        WHERE i.companyId = :cid
+                                            AND i.entity = 'PurGroup'
+                                            AND i.involveId = :uid
+                                            AND (
+                                                i.involveType = 'admin'
+                                                OR (
+                                                    i.involveType = 'user'
+                                                    AND (
+                                                        (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                                        OR (pg.permission = 'READ_GROUP')
+                                                    )
+                                                )
+                                            )
+                                        )
+                                        OR (poh.createBy = :uid AND poh.companyId = :cid)
+                                    )
+                                )
+                        )
+                    )
+                    OR (grh.createBy = :uid)
+                    OR (EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = grh.processInstanceId
+                            AND wt.responsibleId = :uid)
+                    )
+                )
             ORDER BY grh.createDate DESC
             """)
     Page<GrHeaderDTO> searchAll(
@@ -194,45 +209,60 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid
-              AND (
+                AND (
                     LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-               AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
-               AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
-               AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
-               AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
-               AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
-               AND ('#' IN :creators OR grh.createBy IN :creators)
-               AND (-1 IN :statuses OR grh.status IN :statuses)
-               AND (
-                        ( grh.id in (
-                              SELECT grt.headerId FROM GrTransaction grt
-                               WHERE grt.companyId = :cid
-                               AND grt.refHeaderCode in
-                              (
-                               SELECT poh.code
-                               FROM PoHeader poh
-                               WHERE poh.companyId = :cid
-                                   AND (poh.purGroupId in (SELECT i.entityId
-                                                            FROM Involve i
-                                                            WHERE i.companyId = :cid
-                                                              AND i.entity = 'PurGroup'
-                                                              AND i.involveId = :uid)
-                                     OR (poh.createBy = :uid AND poh.companyId = :cid))))
-                         )
-                         OR (grh.createBy = :uid)
-                         OR (EXISTS (
-                                  SELECT 1
-                                  FROM WorkflowActivity wa
-                                  JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                                  WHERE wa.companyId = :cid
-                                      AND wa.workflowProcessInstanceId = grh.processInstanceId
-                                      AND wt.responsibleId = :uid)
-                             )
-                        
-                     )
+                AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
+                AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
+                AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
+                AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
+                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
+                AND ('#' IN :creators OR grh.createBy IN :creators)
+                AND (-1 IN :statuses OR grh.status IN :statuses)
+                AND (
+                    (grh.id in (
+                        SELECT grt.headerId
+                        FROM GrTransaction grt
+                        WHERE grt.companyId = :cid
+                            AND grt.refHeaderCode IN (
+                                SELECT poh.code
+                                FROM PoHeader poh
+                                WHERE poh.companyId = :cid
+                                    AND (poh.purGroupId IN (
+                                        SELECT i.entityId
+                                        FROM Involve i
+                                        JOIN PurGroup pg ON pg.id = i.entityId
+                                        WHERE i.companyId = :cid
+                                            AND i.entity = 'PurGroup'
+                                            AND i.involveId = :uid
+                                            AND (
+                                                i.involveType = 'admin'
+                                                OR (
+                                                    i.involveType = 'user'
+                                                    AND (
+                                                        (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                                        OR (pg.permission = 'READ_GROUP')
+                                                    )
+                                                )
+                                            )
+                                        )
+                                        OR (poh.createBy = :uid AND poh.companyId = :cid)
+                                    )
+                                )
+                        )
+                    )
+                    OR (grh.createBy = :uid)
+                    OR (EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = grh.processInstanceId
+                            AND wt.responsibleId = :uid)
+                    )
+                )
             ORDER BY grh.createDate DESC
             """)
     Stream<GrHeaderDTO> listAll(
@@ -247,7 +277,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses
     );
-
 
     @Query("""
             SELECT NEW com.xdp.po.dto.GrHeaderDTO(
@@ -336,33 +365,48 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
-               AND (
-                        ( grh.id in (
-                              SELECT grt.headerId FROM GrTransaction grt
-                               WHERE grt.companyId = :cid
-                               AND grt.refHeaderCode in
-                              (
-                               SELECT poh.code
-                               FROM PoHeader poh
-                               WHERE poh.companyId = :cid
-                                   AND (poh.purGroupId in (SELECT i.entityId
-                                                            FROM Involve i
-                                                            WHERE i.companyId = :cid
-                                                              AND i.entity = 'PurGroup'
-                                                              AND i.involveId = :uid)
-                                     OR (poh.createBy = :uid AND poh.companyId = :cid))))
-                         )
-                         OR (grh.createBy = :uid)
-                         OR (EXISTS (
-                                  SELECT 1
-                                  FROM WorkflowActivity wa
-                                  JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                                  WHERE wa.companyId = :cid
-                                      AND wa.workflowProcessInstanceId = grh.processInstanceId
-                                      AND wt.responsibleId = :uid)
-                             )
-                        
-                     )
+                AND (
+                    (grh.id in (
+                        SELECT grt.headerId
+                        FROM GrTransaction grt
+                        WHERE grt.companyId = :cid
+                            AND grt.refHeaderCode IN (
+                                SELECT poh.code
+                                FROM PoHeader poh
+                                WHERE poh.companyId = :cid
+                                    AND (poh.purGroupId IN (
+                                        SELECT i.entityId
+                                        FROM Involve i
+                                        JOIN PurGroup pg ON pg.id = i.entityId
+                                        WHERE i.companyId = :cid
+                                            AND i.entity = 'PurGroup'
+                                            AND i.involveId = :uid
+                                            AND (
+                                                i.involveType = 'admin'
+                                                OR (
+                                                    i.involveType = 'user'
+                                                    AND (
+                                                        (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                                        OR (pg.permission = 'READ_GROUP')
+                                                    )
+                                                )
+                                            )
+                                        )
+                                        OR (poh.createBy = :uid AND poh.companyId = :cid)
+                                    )
+                                )
+                        )
+                    )
+                    OR (grh.createBy = :uid)
+                    OR (EXISTS (
+                        SELECT 1
+                        FROM WorkflowActivity wa
+                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                        WHERE wa.companyId = :cid
+                            AND wa.workflowProcessInstanceId = grh.processInstanceId
+                            AND wt.responsibleId = :uid)
+                    )
+                )
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,

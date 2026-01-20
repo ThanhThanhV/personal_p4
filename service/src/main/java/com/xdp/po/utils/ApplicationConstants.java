@@ -292,6 +292,11 @@ public class ApplicationConstants extends Constants {
         APPROVED
     }
 
+    public enum Permission {
+        READ_ONLY,
+        READ_GROUP
+    }
+
     @Getter
     public enum TemplateType {
         PR("PO_PR"), // Yeu cau mua hang

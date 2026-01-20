@@ -110,25 +110,36 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
               AND (
-                       ( EXISTS (
-                            SELECT 1
-                            FROM Involve i
-                            WHERE i.companyId = :cid
-                            AND i.entity = 'PurGroup'
-                            AND i.entityId = poh.purGroupId
-                            AND i.involveId = :uid)
-                       )
-                       OR (poh.requester = :uid)
-                       OR (poh.createBy = :uid)
-                       OR (EXISTS (
-                                    SELECT 1
-                                    FROM WorkflowActivity wa
-                                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                                    WHERE wa.companyId = :cid
-                                        AND wa.workflowProcessInstanceId = poh.processInstanceId
-                                        AND wt.responsibleId = :uid)
-                       )
-                        
+                (EXISTS (
+                    SELECT 1
+                    FROM Involve i
+                    JOIN PurGroup pg ON pg.id = i.entityId
+                    WHERE i.companyId = :cid
+                        AND i.entity = 'PurGroup'
+                        AND i.entityId = poh.purGroupId
+                        AND (
+                            i.involveType = 'admin'
+                            OR (
+                                i.involveType = 'user'
+                                AND (
+                                    (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                    OR (pg.permission = 'READ_GROUP')
+                                )
+                           )
+                        )
+                    )
+                )
+                OR (poh.requester = :uid)
+                OR (poh.createBy = :uid)
+                OR (EXISTS (
+                    SELECT 1
+                    FROM WorkflowActivity wa
+                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                    WHERE wa.companyId = :cid
+                        AND wa.workflowProcessInstanceId = poh.processInstanceId
+                        AND wt.responsibleId = :uid
+                    )
+                )
               )
             ORDER BY poh.createDate DESC
             """)
@@ -261,25 +272,36 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
               AND (
-                       ( EXISTS (
-                            SELECT 1
-                            FROM Involve i
-                            WHERE i.companyId = :cid
-                            AND i.entity = 'PurGroup'
-                            AND i.entityId = poh.purGroupId
-                            AND i.involveId = :uid)
-                       )
-                       OR (poh.requester = :uid)
-                       OR (poh.createBy = :uid)
-                       OR (EXISTS (
-                                    SELECT 1
-                                    FROM WorkflowActivity wa
-                                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                                    WHERE wa.companyId = :cid
-                                        AND wa.workflowProcessInstanceId = poh.processInstanceId
-                                        AND wt.responsibleId = :uid)
-                       )
-                        
+                (EXISTS (
+                    SELECT 1
+                    FROM Involve i
+                    JOIN PurGroup pg ON pg.id = i.entityId
+                    WHERE i.companyId = :cid
+                        AND i.entity = 'PurGroup'
+                        AND i.entityId = poh.purGroupId
+                        AND (
+                            i.involveType = 'admin'
+                            OR (
+                                i.involveType = 'user'
+                                AND (
+                                    (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                    OR (pg.permission = 'READ_GROUP')
+                                )
+                           )
+                        )
+                    )
+                )
+                OR (poh.requester = :uid)
+                OR (poh.createBy = :uid)
+                OR (EXISTS (
+                    SELECT 1
+                    FROM WorkflowActivity wa
+                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
+                    WHERE wa.companyId = :cid
+                        AND wa.workflowProcessInstanceId = poh.processInstanceId
+                        AND wt.responsibleId = :uid
+                    )
+                )
               )
             ORDER BY poh.createDate DESC
             """)
@@ -296,7 +318,6 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses
     );
-
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
@@ -394,15 +415,25 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         (EXISTS (
                             SELECT 1
                             FROM Involve i
+                            JOIN PurGroup pg ON pg.id = i.entityId
                             WHERE i.companyId = :cid
                                 AND i.entity = 'PurGroup'
                                 AND i.entityId = poh.purGroupId
-                                AND i.involveId = :uid
+                                AND (
+                                    i.involveType = 'admin'
+                                    OR (
+                                        i.involveType = 'user'
+                                        AND (
+                                            (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                            OR (pg.permission = 'READ_GROUP')
+                                        )
+                                   )
+                                )
                             )
-                       )
-                       OR (poh.requester = :uid)
-                       OR (poh.createBy = :uid)
-                       OR (EXISTS (
+                        )
+                        OR (poh.requester = :uid)
+                        OR (poh.createBy = :uid)
+                        OR (EXISTS (
                             SELECT 1
                             FROM WorkflowActivity wa
                             JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
@@ -410,7 +441,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                                 AND wa.workflowProcessInstanceId = poh.processInstanceId
                                 AND wt.responsibleId = :uid
                             )
-                       )
+                        )
                     )
             """)
     TaskCountResponse countTaskSummary(

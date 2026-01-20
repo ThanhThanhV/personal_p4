@@ -127,7 +127,6 @@ public class GrHeaderService
                 ).toList();
             }
 
-
             headerIds = headers.stream()
                     .map(GrHeaderDTO::getId)
                     .collect(Collectors.toSet());
