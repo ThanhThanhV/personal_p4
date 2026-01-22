@@ -234,6 +234,12 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         // Ngay nhan hang du kien
         data.put("promiseDate", safeFormatDate(transaction.getPromiseDate()));
 
+        // So luong da dung tai thoi diem
+        data.put("usedQtyAtTime", transaction.getUsedQtyAtTime());
+
+        // So luong con lai tai thoi diem
+        data.put("remainQtyAtTime", transaction.getRemainQtyAtTime());
+
         // Don gia
         data.put("unitCost", MoneyUtils.format(transaction.getUnitCost()));
 
