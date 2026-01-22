@@ -94,8 +94,8 @@ public class RefUsageController {
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Payload Request") @RequestBody List<RefUsagePoDTO> DTOs
     ) {
-        otherService.processSave(RequestContext.of(cid, uid), DTOs);
         try {
+            otherService.processSave(RequestContext.of(cid, uid), DTOs);
             return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
@@ -109,8 +109,8 @@ public class RefUsageController {
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Payload Request") @RequestBody List<RefUsagePoDTO> DTOs
     ) {
-        otherService.processCancel(RequestContext.of(cid, uid), DTOs);
         try {
+            otherService.processCancel(RequestContext.of(cid, uid), DTOs);
             return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
