@@ -418,7 +418,19 @@ public class PoHeaderService
 
         // 3. Validate
         ValidateUtils.validateStatus(entity.getStatus());
-        validateHasTransaction(context, id);
+
+        // Danh sach giao dich
+        List<PoTransaction> poTransactions = poTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), id).toList();
+
+        if (ObjectUtils.isEmpty(poTransactions)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_transaction);
+        }
+
+        Set<String> refHeaderCodes = poTransactions.stream()
+                .map(PoTransaction::getRefHeaderCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
         // Validate Nha cung cap
         if (ObjectUtils.isEmpty(entity.getSupplier())) {
@@ -474,6 +486,15 @@ public class PoHeaderService
             // 7. Update status PR
             int countUpdateStatus = prHeaderRepo.updateRequestStatusPartialByRefUsage(context.getCompanyId(), entity.getCode());
             log.warn("---> PoHeaderService.startRequest() ---> Count Update Status PR: {}", countUpdateStatus);
+
+            if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
+                // 8. Update Remain
+                int countUpdateRemain = poTransactionRepo.updateUsedRemainQtyAtTime(context.getCompanyId(), refHeaderCodes);
+                log.warn(
+                        "---> PoHeaderService.startRequest() ---> Update Remain Count: {}, by HeaderCodes: {}",
+                        countUpdateRemain, String.join(", ", refHeaderCodes)
+                );
+            }
 
             return fmResponse;
 

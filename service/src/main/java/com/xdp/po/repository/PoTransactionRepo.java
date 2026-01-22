@@ -6,9 +6,11 @@ import com.xdp.po.dto.projection.PoTransactionProjection;
 import com.xdp.po.model.PoTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.Optional;
@@ -768,7 +770,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-  
+                      
                         pot.description AS description,
 
                         pot.company_id AS companyId,
@@ -897,6 +899,40 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     Set<Long> getItemIdsByHeaderId(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId
+    );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query(value = """
+            UPDATE scm_po_service.po_transaction pot
+            SET
+                used_qty_at_time   = x.used,
+                remain_qty_at_time = x.remain
+            FROM (
+                SELECT
+                    pot.id AS pot_id,
+                    COALESCE(SUM(ru.quantity), 0) AS used,
+                    prt.quantity - COALESCE(SUM(ru.quantity), 0) AS remain
+                FROM scm_po_service.po_header poh
+                JOIN scm_po_service.po_transaction pot
+                    ON pot.header_id = poh.id
+                JOIN scm_po_service.pr_transaction prt
+                    ON prt.id = pot.ref_id
+                LEFT JOIN scm_po_service.ref_usage ru
+                    ON ru.source_type = 'PR' AND ru.target_type = 'PO'
+                    AND ru.source_code = pot.ref_header_code
+                    AND ru.source_trans_id = pot.ref_id
+                WHERE poh.status = 5
+                  AND poh.company_id = :cid
+                  AND pot.ref_header_code IN (:refHeaderCodes)
+                GROUP BY pot.id, prt.quantity
+            ) x
+            WHERE pot.id = x.pot_id
+            """,
+            nativeQuery = true)
+    int updateUsedRemainQtyAtTime(
+            @Param("cid") Long cid,
+            @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
 
 }
