@@ -218,7 +218,7 @@ public class RefUsagePoService {
 
         return refUsageRepo
                 .findByUsedSources(context.getCompanyId(), usedSourceKeys)
-                .filter(u -> ObjectUtils.isNotEmpty(u.getBaseQuantity()) && u.getBaseQuantity() > EPSILON)
+                .filter(u -> ObjectUtils.isNotEmpty(u.getBaseQuantity()))
                 .collect(Collectors.groupingBy(
                         u -> new SourceKey(
                                 u.getSourceType(),
