@@ -82,6 +82,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // Vi tri trong kho (Ke...)
     String location;
 
+    // Nha cung cap (PO)
+    String supplier;
+
     // So luong
     Double quantity;
 
@@ -290,9 +293,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
-    // Lay thong tin prInfo, poInfo
+    // Lay thong tin prInfo, poInfo, supplier
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
-                            Long refId, String refCode, String refHeaderCode, Long itemId,
+                            Long refId, String refCode, String refHeaderCode, String supplier, Long itemId,
                             String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String poUnit, String poTaxType, Long poOrgId, String location,
                             Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
@@ -316,6 +319,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
+        this.supplier = supplier;
         this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
