@@ -227,7 +227,7 @@ public class GrHeaderService
                 // Lay danh sach du lieu GR Nhap hang ---> Lien ket voi PO
                 Stream<GrTransactionDTO> stream1 = grTransactionRepo.getListBy(
                         context.getCompanyId(),
-                        search.getSupplier(),
+                        search.getSuppliers(),
                         grHeaderCodes,
                         poHeaderCodes,
                         search.getFromDocumentDate(),
@@ -238,7 +238,7 @@ public class GrHeaderService
                 // Lay danh sach du lieu GR Nhap hang ---> Lien ket GR Tra hang ---> lien ket voi PO
                 Stream<GrTransactionDTO> stream2 = grTransactionRepo.getRefGrList(
                         context.getCompanyId(),
-                        search.getSupplier(),
+                        search.getSuppliers(),
                         grHeaderCodes,
                         poHeaderCodes,
                         search.getFromDocumentDate(),
@@ -268,7 +268,7 @@ public class GrHeaderService
                     .peek(header -> {
                         List<GrTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
                         header.setTransactions(transactions);
-                        header.setSupplier(search.getSupplier());
+                        header.setSupplier(transactions.getFirst().getSupplier());
                     })
                     .toList();
         }
