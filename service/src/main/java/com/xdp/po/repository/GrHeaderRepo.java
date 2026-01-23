@@ -463,7 +463,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             WHERE grh.companyId = :cid
               AND (grh.id IN :ids)
               AND (-1 = :status OR grh.status = :status)
-            ORDER BY grh.createDate, grh.code DESC
+            ORDER BY grh.createDate DESC, grh.code DESC
             """)
     Stream<GrHeaderDTO> getByIds(
             @Param("cid") Long cid,
