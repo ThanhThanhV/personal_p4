@@ -270,7 +270,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 GROUP BY ru.sourceTransId
             ) r ON r.sid = pot.id
             WHERE pot.companyId = :cid
-              AND ('#' = :supplier OR poh.supplier = :supplier)
+              AND ('#' IN (:suppliers) OR poh.supplier IN (:suppliers))
               AND ('#' IN :prHeaderCodes OR prh.code IN :prHeaderCodes)
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (poh.orderDate >= COALESCE(:fromOrderDate, poh.orderDate))
@@ -280,7 +280,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             """)
     Stream<PoTransactionDTO> getListBy(
             @Param("cid") Long cid,
-            @Param("supplier") String supplier,
+            @Param("suppliers") Set<String> suppliers,
             @Param("prHeaderCodes") Set<String> prHeaderCodes,
             @Param("poHeaderCodes") Set<String> poHeaderCodes,
             @Param("fromOrderDate") Date fromOrderDate,

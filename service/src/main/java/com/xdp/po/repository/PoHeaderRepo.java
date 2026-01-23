@@ -530,7 +530,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             WHERE poh.companyId = :cid
               AND poh.id IN (:ids)
               AND (-1 = :status OR poh.status = :status)
-            ORDER BY poh.createDate, poh.code DESC
+            ORDER BY poh.createDate DESC, poh.code DESC
             """)
     Stream<PoHeaderDTO> getByIds(
             @Param("cid") Long cid,

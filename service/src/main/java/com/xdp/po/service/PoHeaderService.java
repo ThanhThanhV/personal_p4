@@ -248,7 +248,7 @@ public class PoHeaderService
 
         List<PoTransactionDTO> list = poTransactionRepo.getListBy(
                 context.getCompanyId(),
-                search.getSupplier(),
+                search.getSuppliers(),
                 prHeaderCodes,
                 poHeaderCodes,
                 search.getFromOrderDate(),
