@@ -22,6 +22,7 @@ import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
+import com.xdp.po.service.external.ExecuteWorkflowService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.KeyMapper;
@@ -60,6 +61,8 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final SupportService supportService;
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PrHeader> workflowService;
+
+    final ExecuteWorkflowService executeWorkflowService;
 
     protected PrTransactionService getPrTransactionService() {
         return StaticContextAccessor.getBean(PrTransactionService.class);
@@ -675,10 +678,14 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
         data.put("created_by", entity.getCreateBy());
 
+        Map<String, Object> workflow = executeWorkflowService.getWorkflowProcessInstanceDTO(context, entity.getProcessInstanceId());
+        String lastApproved = getLatestResponsibleId(workflow);
+        data.put("last_approved", lastApproved);
+
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
                 ApplicationConstants.Entity.pr_header.getValue(), "WF_TASK", "close",
-                data, Set.of(entity.getCreateBy())
+                data, Set.of(entity.getCreateBy(), lastApproved)
         );
 
         // Gui thong bao
@@ -687,6 +694,33 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 request,
                 Set.of(KeyMapper.web.getKey(), KeyMapper.email.getKey())
         );
+    }
+
+    @SuppressWarnings("unchecked")
+    public static String getLatestResponsibleId(Map<String, Object> data) {
+        if (data == null) return null;
+
+        Object activitiesObj = data.get("activities");
+        if (!(activitiesObj instanceof List)) return null;
+
+        List<Map<String, Object>> activities =
+                (List<Map<String, Object>>) activitiesObj;
+
+        if (activities.isEmpty()) return null;
+
+        Object tasksObj = activities.getFirst().get("tasks");
+        if (!(tasksObj instanceof List)) return null;
+
+        List<Map<String, Object>> tasks =
+                (List<Map<String, Object>>) tasksObj;
+
+        return tasks.stream()
+                .filter(t -> t.get("closeOn") instanceof Number)
+                .max(Comparator.comparing(
+                        t -> ((Number) t.get("closeOn")).longValue()
+                ))
+                .map(t -> (String) t.get("responsibleId"))
+                .orElse(null);
     }
 
 }
