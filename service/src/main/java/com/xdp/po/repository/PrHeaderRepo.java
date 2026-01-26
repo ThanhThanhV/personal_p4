@@ -398,12 +398,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     AND i.entity = 'PurGroup'
                                     AND i.involve_id = :uid
                                     AND (
-                                        i.involve_type = 'admin'
+                                        i.role = 'admin'
                                         OR (
-                                            i.involve_type = 'user'
+                                            i.role = 'member'
                                             AND (
-                                                pg.permission = 'READ_ONLY'
-                                                OR pg.permission = 'READ_GROUP'
+                                                (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                                OR (pg.permission = 'READ_GROUP')
                                             )
                                         )
                                     )
@@ -605,12 +605,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     AND i.entity = 'PurGroup'
                                     AND i.involve_id = :uid
                                     AND (
-                                        i.involve_type = 'admin'
+                                        i.role = 'admin'
                                         OR (
-                                            i.involve_type = 'user'
+                                            i.role = 'member'
                                             AND (
-                                                pg.permission = 'READ_ONLY'
-                                                OR pg.permission = 'READ_GROUP'
+                                                (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                                OR (pg.permission = 'READ_GROUP')
                                             )
                                         )
                                     )
@@ -690,12 +690,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                 AND i.entity = 'PurGroup'
                                 AND i.involve_id = :uid
                                 AND (
-                                    i.involve_type = 'admin'
+                                    i.role = 'admin'
                                     OR (
-                                        i.involve_type = 'user'
+                                        i.role = 'member'
                                         AND (
-                                            pg.permission = 'READ_ONLY'
-                                            OR pg.permission = 'READ_GROUP'
+                                            (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                            OR (pg.permission = 'READ_GROUP')
                                         )
                                     )
                                 )

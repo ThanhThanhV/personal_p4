@@ -115,11 +115,11 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                             AND i.entity = 'PurGroup'
                                             AND i.involveId = :uid
                                             AND (
-                                                i.involveType = 'admin'
+                                                i.role = 'admin'
                                                 OR (
-                                                    i.involveType = 'user'
+                                                    i.role = 'member'
                                                     AND (
-                                                        (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                                        (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
                                                         OR (pg.permission = 'READ_GROUP')
                                                     )
                                                 )
@@ -238,11 +238,11 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                             AND i.entity = 'PurGroup'
                                             AND i.involveId = :uid
                                             AND (
-                                                i.involveType = 'admin'
+                                                i.role = 'admin'
                                                 OR (
-                                                    i.involveType = 'user'
+                                                    i.role = 'member'
                                                     AND (
-                                                        (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                                        (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
                                                         OR (pg.permission = 'READ_GROUP')
                                                     )
                                                 )
@@ -382,11 +382,11 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                             AND i.entity = 'PurGroup'
                                             AND i.involveId = :uid
                                             AND (
-                                                i.involveType = 'admin'
+                                                i.role = 'admin'
                                                 OR (
-                                                    i.involveType = 'user'
+                                                    i.role = 'member'
                                                     AND (
-                                                        (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                                        (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
                                                         OR (pg.permission = 'READ_GROUP')
                                                     )
                                                 )

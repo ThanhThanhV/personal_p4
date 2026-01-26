@@ -116,13 +116,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     JOIN PurGroup pg ON pg.id = i.entityId
                     WHERE i.companyId = :cid
                         AND i.entity = 'PurGroup'
+                        AND i.involveId = :uid
                         AND i.entityId = poh.purGroupId
                         AND (
-                            i.involveType = 'admin'
+                            i.role = 'admin'
                             OR (
-                                i.involveType = 'user'
+                                i.role = 'member'
                                 AND (
-                                    (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                    (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
                                     OR (pg.permission = 'READ_GROUP')
                                 )
                            )
@@ -278,13 +279,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     JOIN PurGroup pg ON pg.id = i.entityId
                     WHERE i.companyId = :cid
                         AND i.entity = 'PurGroup'
+                        AND i.involveId = :uid
                         AND i.entityId = poh.purGroupId
                         AND (
-                            i.involveType = 'admin'
+                            i.role = 'admin'
                             OR (
-                                i.involveType = 'user'
+                                i.role = 'member'
                                 AND (
-                                    (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                    (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
                                     OR (pg.permission = 'READ_GROUP')
                                 )
                            )
@@ -418,13 +420,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                             JOIN PurGroup pg ON pg.id = i.entityId
                             WHERE i.companyId = :cid
                                 AND i.entity = 'PurGroup'
+                                AND i.involveId = :uid
                                 AND i.entityId = poh.purGroupId
                                 AND (
-                                    i.involveType = 'admin'
+                                    i.role = 'admin'
                                     OR (
-                                        i.involveType = 'user'
+                                        i.role = 'member'
                                         AND (
-                                            (pg.permission = 'READ_ONLY' AND i.involveId = :uid)
+                                            (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
                                             OR (pg.permission = 'READ_GROUP')
                                         )
                                    )
