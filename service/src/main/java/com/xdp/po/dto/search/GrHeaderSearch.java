@@ -6,6 +6,7 @@ import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.util.Date;
 import java.util.Set;
@@ -19,16 +20,19 @@ import java.util.Set;
 public class GrHeaderSearch extends BasicSearch {
 
     @Builder.Default
-    Set<String> poHeaderCodes = Set.of("#");
+    Set<String> poHeaderCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
-    Set<String> grHeaderCodes = Set.of("#");
+    Set<String> grHeaderCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
-    Set<String> ignoreTransTypes = Set.of("#");
+    Set<String> ignoreTransTypes = DEFAULT_STRING_SET;
 
     @Builder.Default
     String supplier = "#";
+
+    @Builder.Default
+    Set<String> suppliers = DEFAULT_STRING_SET;
 
     @Builder.Default
     @Temporal(TemporalType.TIMESTAMP)
@@ -48,19 +52,23 @@ public class GrHeaderSearch extends BasicSearch {
     Date toDocumentDate;
 
     public void setPoHeaderCodes(Set<String> poHeaderCodes) {
-        this.poHeaderCodes = poHeaderCodes == null ? Set.of("#") : poHeaderCodes;
+        this.poHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? DEFAULT_STRING_SET : poHeaderCodes;
     }
 
     public void setGrHeaderCodes(Set<String> grHeaderCodes) {
-        this.grHeaderCodes = grHeaderCodes == null ? Set.of("#") : grHeaderCodes;
+        this.grHeaderCodes = ObjectUtils.isEmpty(grHeaderCodes) ? DEFAULT_STRING_SET : grHeaderCodes;
     }
 
     public void setSetIgnoreTransTypes(Set<String> ignoreTransTypes) {
-        this.ignoreTransTypes = ignoreTransTypes == null ? Set.of("#") : ignoreTransTypes;
+        this.ignoreTransTypes = ObjectUtils.isEmpty(ignoreTransTypes) ? DEFAULT_STRING_SET : ignoreTransTypes;
     }
 
     public void setSupplier(String supplier) {
-        this.supplier = supplier == null ? "#" : supplier;
+        this.supplier = ObjectUtils.isEmpty(supplier) ? DEFAULT_STRING : supplier;
+    }
+
+    public void setSuppliers(Set<String> suppliers) {
+        this.suppliers = ObjectUtils.isEmpty(suppliers) ? DEFAULT_STRING_SET : suppliers;
     }
 
 }

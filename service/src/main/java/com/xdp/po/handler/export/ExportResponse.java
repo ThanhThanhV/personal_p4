@@ -6,6 +6,7 @@ import com.xdp.po.dto.DeliveryTermsDTO;
 import com.xdp.po.dto.PurGroupDTO;
 import com.xdp.po.dto.PurOrgDTO;
 import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
@@ -34,6 +35,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class ExportResponse<H extends XDPBaseDTO> {
 
     @Builder.Default
+    Map<Long, Map<String, Object>> companyMap = Collections.emptyMap();
+
+    @Builder.Default
     Map<String, Map<String, Object>> userInfoMap = Collections.emptyMap();
 
     @Builder.Default
@@ -58,6 +62,9 @@ public class ExportResponse<H extends XDPBaseDTO> {
     Map<Long, Map<String, Object>> orgMap = Collections.emptyMap();
 
     @Builder.Default
+    Map<Long, Map<String, Object>> employeeMap = Collections.emptyMap();
+
+    @Builder.Default
     Map<Long, SiteDTO> siteDTOMap = Collections.emptyMap();
 
     @Builder.Default
@@ -77,6 +84,9 @@ public class ExportResponse<H extends XDPBaseDTO> {
 
     @Builder.Default
     Map<Long, PurOrgDTO> purOrgDTOMap = Collections.emptyMap();
+
+    @Builder.Default
+    Map<String, List<InfoExchangeDTO>> infoExchangeDTOMap = Collections.emptyMap();
 
     @Builder.Default
     Set<Long> headerIds = ConcurrentHashMap.newKeySet();

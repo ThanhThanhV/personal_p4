@@ -265,7 +265,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemCode, String itemName,
                             Long siteId, Long warehouseId, Long orgId, String orgCode, Date promiseDate,
-                            String unit, Double quantity, BigDecimal unitCost,
+                            String unit, Double quantity, Double usedQtyAtTime, Double remainQtyAtTime, BigDecimal unitCost,
                             String taxType, double taxRate, BigDecimal taxAmount,
                             BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
@@ -287,6 +287,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.promiseDate = promiseDate;
         this.unit = unit;
         this.quantity = quantity;
+        this.usedQtyAtTime = usedQtyAtTime;
+        this.remainQtyAtTime = remainQtyAtTime;
         this.unitCost = unitCost;
         this.taxType = taxType;
         this.taxRate = taxRate;

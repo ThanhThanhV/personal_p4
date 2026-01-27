@@ -6,9 +6,11 @@ import com.xdp.po.dto.projection.GrTransactionProjection;
 import com.xdp.po.model.GrTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.Optional;
@@ -50,7 +52,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode, pot.refHeaderCode,
-                grt.refId, grt.refCode, grt.refHeaderCode,
+                grt.refId, grt.refCode, grt.refHeaderCode, poh.supplier,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, pot.unit, pot.taxType, pot.orgId, grt.location, grt.quantity, COALESCE(r.usedQuantity, 0),
                 grt.unitCost, grt.totalAmount, grt.description,
@@ -69,7 +71,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 GROUP BY ru.sourceTransId
             ) r ON r.sid = grt.id
             WHERE grt.companyId = :cid
-              AND ('#' = :supplier OR poh.supplier = :supplier)
+              AND ('#' IN (:suppliers) OR poh.supplier IN (:suppliers))
               AND ('#' IN :grHeaderCodes OR grh.code IN :grHeaderCodes)
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
@@ -82,7 +84,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             """)
     Stream<GrTransactionDTO> getListBy(
             @Param("cid") Long cid,
-            @Param("supplier") String supplier,
+            @Param("suppliers") Set<String> suppliers,
             @Param("grHeaderCodes") Set<String> grHeaderCodes,
             @Param("poHeaderCodes") Set<String> poHeaderCodes,
             @Param("fromDocumentDate") Date fromDocumentDate,
@@ -94,7 +96,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode, pot.refHeaderCode,
-                grt.refId, grt.refCode, grt.refHeaderCode,
+                grt.refId, grt.refCode, grt.refHeaderCode, poh.supplier,
                 grt.itemId, grt.itemCode, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, pot.unit, pot.taxType, pot.orgId, grt.location, grt.quantity, COALESCE(r.usedQuantity, 0),
                 grt.unitCost, grt.totalAmount, grt.description,
@@ -123,7 +125,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             ) r ON r.sid = grt.id
             WHERE refGrt.companyId = :cid
               AND grh.refCode IS NOT NULL
-              AND ('#' = :supplier OR poh.supplier = :supplier)
+              AND ('#' IN (:suppliers) OR poh.supplier IN (:suppliers))
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (
                   :remainingStock = FALSE OR
@@ -132,7 +134,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             """)
     Stream<GrTransactionDTO> getRefGrList(
             @Param("cid") Long cid,
-            @Param("supplier") String supplier,
+            @Param("suppliers") Set<String> suppliers,
             @Param("grHeaderCodes") Set<String> grHeaderCodes,
             @Param("poHeaderCodes") Set<String> poHeaderCodes,
             @Param("fromDocumentDate") Date fromDocumentDate,
@@ -308,7 +310,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             SELECT
                                 pot.id AS ref_id,
                                 SUM(pot.quantity) AS total_quantity
-                            FROM {h-schema}po_transaction pot
+                            FROM {h-schema}gr_transaction pot
                             WHERE EXISTS (
                                     SELECT 1
                                     FROM base_gr gr
@@ -624,5 +626,39 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 AND (grh.status = 1)
             """)
     long checkExitsByRefCode(Long cid, String refCode);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query(value = """
+            UPDATE scm_po_service.gr_transaction grt
+            SET
+                used_qty_at_time   = x.used,
+                remain_qty_at_time = x.remain
+            FROM (
+                SELECT
+                    grt.id AS grt_id,
+                    COALESCE(SUM(ru.quantity), 0) AS used,
+                    pot.quantity - COALESCE(SUM(ru.quantity), 0) AS remain
+                FROM scm_po_service.gr_header grh
+                JOIN scm_po_service.gr_transaction grt
+                    ON grt.header_id = grh.id
+                JOIN scm_po_service.po_transaction pot
+                    ON pot.id = grt.ref_id
+                LEFT JOIN scm_po_service.ref_usage ru
+                    ON ru.source_type = 'PO' AND ru.target_type = 'GR'
+                    AND ru.source_code = grt.ref_header_code
+                    AND ru.source_trans_id = grt.ref_id
+                WHERE grh.status = 5
+                  AND grh.company_id = :cid
+                  AND grt.ref_header_code IN (:refHeaderCodes)
+                GROUP BY grt.id, pot.quantity
+            ) x
+            WHERE grt.id = x.grt_id
+            """,
+            nativeQuery = true)
+    int updateUsedRemainQtyAtTime(
+            @Param("cid") Long cid,
+            @Param("refHeaderCodes") Set<String> refHeaderCodes
+    );
 
 }

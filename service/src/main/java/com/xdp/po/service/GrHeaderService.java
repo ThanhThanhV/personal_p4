@@ -127,7 +127,6 @@ public class GrHeaderService
                 ).toList();
             }
 
-
             headerIds = headers.stream()
                     .map(GrHeaderDTO::getId)
                     .collect(Collectors.toSet());
@@ -228,7 +227,7 @@ public class GrHeaderService
                 // Lay danh sach du lieu GR Nhap hang ---> Lien ket voi PO
                 Stream<GrTransactionDTO> stream1 = grTransactionRepo.getListBy(
                         context.getCompanyId(),
-                        search.getSupplier(),
+                        search.getSuppliers(),
                         grHeaderCodes,
                         poHeaderCodes,
                         search.getFromDocumentDate(),
@@ -239,7 +238,7 @@ public class GrHeaderService
                 // Lay danh sach du lieu GR Nhap hang ---> Lien ket GR Tra hang ---> lien ket voi PO
                 Stream<GrTransactionDTO> stream2 = grTransactionRepo.getRefGrList(
                         context.getCompanyId(),
-                        search.getSupplier(),
+                        search.getSuppliers(),
                         grHeaderCodes,
                         poHeaderCodes,
                         search.getFromDocumentDate(),
@@ -269,7 +268,7 @@ public class GrHeaderService
                     .peek(header -> {
                         List<GrTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
                         header.setTransactions(transactions);
-                        header.setSupplier(search.getSupplier());
+                        header.setSupplier(transactions.getFirst().getSupplier());
                     })
                     .toList();
         }
@@ -364,6 +363,20 @@ public class GrHeaderService
 
         // 3. Validate
         ValidateUtils.validateStatus(entity.getStatus());
+
+        // Danh sach giao dich
+        List<GrTransaction> grTransactions = grTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), id).toList();
+
+        if (ObjectUtils.isEmpty(grTransactions)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_blank_transaction);
+        }
+
+        Set<String> refHeaderCodes = grTransactions.stream()
+                .map(GrTransaction::getRefHeaderCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
         validateHasTransaction(context, id);
 
         // 4. Kiem tra cau hinh quy trinh
@@ -417,6 +430,15 @@ public class GrHeaderService
             // 6. Update status
             result.setStatus(ApplicationConstants.STATUS_PENDING);
             grHeaderRepo.save(result);
+
+            if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
+                // 8. Update Remain
+                int countUpdateRemain = grTransactionRepo.updateUsedRemainQtyAtTime(context.getCompanyId(), refHeaderCodes);
+                log.warn(
+                        "---> GrHeaderService.startRequest() ---> Update Remain Count: {}, by HeaderCodes: {}",
+                        countUpdateRemain, String.join(", ", refHeaderCodes)
+                );
+            }
 
             return fmResponse;
 

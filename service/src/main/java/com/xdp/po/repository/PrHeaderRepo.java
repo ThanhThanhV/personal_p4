@@ -383,24 +383,31 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                             OR EXISTS (
                                 SELECT 1
                                 FROM scm_po_service.workflow_activity wa
-                                JOIN scm_po_service.workflow_task wt
-                                  ON wt.workflow_activity_id = wa.id
+                                JOIN scm_po_service.workflow_task wt ON wt.workflow_activity_id = wa.id
                                 WHERE wa.company_id = :cid
-                                  AND wa.workflow_process_instance_id = prh.process_instance_id
-                                  AND wt.responsible_id = :uid
+                                    AND wa.workflow_process_instance_id = prh.process_instance_id
+                                    AND wt.responsible_id = :uid
                             )
 
                             OR EXISTS (
-                                SELECT 1
-                                FROM scm_po_service.involve iv
-                                JOIN scm_po_service.pur_group pg
-                                  ON pg.id = iv.entity_id
-                                JOIN scm_po_service.pur_org po
-                                  ON po.id = ANY (pg.orgs)
-                                WHERE iv.company_id = :cid 
-                                  AND iv.involve_id = :uid
-                                  AND iv.entity = 'PurGroup'
-                                  AND prh.org_id = ANY (po.orgs)
+                                 SELECT 1
+                                 FROM scm_po_service.involve i
+                                 JOIN scm_po_service.pur_group pg ON pg.id = i.entity_id
+                                 JOIN scm_po_service.pur_org po ON po.id = ANY (pg.orgs)
+                                 WHERE i.company_id = :cid
+                                    AND i.entity = 'PurGroup'
+                                    AND i.involve_id = :uid
+                                    AND (
+                                        i.role = 'admin'
+                                        OR (
+                                            i.role = 'member'
+                                            AND (
+                                                (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                                OR (pg.permission = 'READ_GROUP')
+                                            )
+                                        )
+                                    )
+                                    AND prh.org_id = ANY (po.orgs)
                             )
                       )
                     ORDER BY prh.create_date DESC
@@ -508,7 +515,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               )
             ORDER BY prh.createDate DESC
             """)
-    Stream<PrHeaderDTO> list(
+    Stream<PrHeaderDTO> listWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -521,6 +528,111 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork
+    );
+
+    @Query(
+            value = """
+                    SELECT
+                        prh.id                    AS id,
+                        prh.code                  AS code,
+                        prh.name                  AS name,
+                        prh.type                  AS type,
+                        prh.trans_code            AS transCode,
+                        prh.trans_type            AS transType,
+                        prh.currency              AS currency,
+                        prh.exchange_rate         AS exchangeRate,
+                        prh.exchange_type         AS exchangeType,
+                        prh.refer_type            AS referType,
+                        prh.refer_no              AS referNo,
+                        prh.contract_no           AS contractNo,
+                        prh.exchange_effect_date  AS exchangeEffectDate,
+                        prh.total_amount          AS totalAmount,
+                        prh.base_amount           AS baseAmount,
+                        prh.request_date          AS requestDate,
+                        prh.requester             AS requester,
+                        prh.org_id                AS orgId,
+                        prh.emp_id                AS empId,
+                        prh.promise_date          AS promiseDate,
+                        prh.due_date              AS dueDate,
+                        prh.close_date            AS closeDate,
+                        prh.payment_term          AS paymentTerm,
+                        prh.payment_term_day      AS paymentTermDay,
+                        prh.request_status        AS requestStatus,
+                        prh.description           AS description,
+                        prh.responsible_id        AS responsibleId,
+                        prh.process_instance_id   AS processInstanceId,
+                        prh.state                 AS state,
+                        prh.company_id            AS companyId,
+                        prh.create_date           AS createDate,
+                        prh.create_by             AS createBy,
+                        prh.modified_date         AS modifiedDate,
+                        prh.update_by             AS updateBy,
+                        prh.version               AS version,
+                        prh.status                AS status
+                    FROM scm_po_service.pr_header prh
+                    WHERE prh.company_id = :cid
+                      AND (
+                            LOWER(COALESCE(prh.code, '') || COALESCE(prh.name, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND ('#' IN (:types) OR prh.type IN (:types))
+                      AND (:code = '#' OR prh.code LIKE %:code%)
+                      AND (:name = '#' OR prh.name LIKE %:name%)
+                      AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
+                      AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
+                      AND ('#' = :requestStatus OR prh.request_status = :requestStatus)
+                      AND ('#' IN (:creators) OR prh.create_by IN (:creators))
+                      AND (-1 IN (:statuses) OR prh.status IN (:statuses))
+                      AND (
+                            prh.create_by = :uid
+
+                            OR EXISTS (
+                                SELECT 1
+                                FROM scm_po_service.workflow_activity wa
+                                JOIN scm_po_service.workflow_task wt ON wt.workflow_activity_id = wa.id
+                                WHERE wa.company_id = :cid
+                                    AND wa.workflow_process_instance_id = prh.process_instance_id
+                                    AND wt.responsible_id = :uid
+                            )
+
+                            OR EXISTS (
+                                 SELECT 1
+                                 FROM scm_po_service.involve i
+                                 JOIN scm_po_service.pur_group pg ON pg.id = i.entity_id
+                                 JOIN scm_po_service.pur_org po ON po.id = ANY (pg.orgs)
+                                 WHERE i.company_id = :cid
+                                    AND i.entity = 'PurGroup'
+                                    AND i.involve_id = :uid
+                                    AND (
+                                        i.role = 'admin'
+                                        OR (
+                                            i.role = 'member'
+                                            AND (
+                                                (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                                OR (pg.permission = 'READ_GROUP')
+                                            )
+                                        )
+                                    )
+                                    AND prh.org_id = ANY (po.orgs)
+                            )
+                      )
+                    ORDER BY prh.create_date DESC
+                    """,
+            nativeQuery = true
+    )
+    Stream<PrHeaderProjection> listAll(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("fromRequestDate") Date fromRequestDate,
+            @Param("toRequestDate") Date toRequestDate,
+            @Param("requestStatus") String requestStatus,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses
     );
 
     @Query(value = """
@@ -559,28 +671,35 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
                 FROM scm_po_service.pr_header prh
                 WHERE prh.company_id = :cid
-                  AND (
+                    AND (
                         prh.create_by = :uid
                         OR EXISTS (
                             SELECT 1
                             FROM scm_po_service.workflow_activity wa
-                            JOIN scm_po_service.workflow_task wt
-                              ON wt.workflow_activity_id = wa.id
+                            JOIN scm_po_service.workflow_task wt ON wt.workflow_activity_id = wa.id
                             WHERE wa.company_id = :cid
-                              AND wa.workflow_process_instance_id = prh.process_instance_id
-                              AND wt.responsible_id = :uid
+                                AND wa.workflow_process_instance_id = prh.process_instance_id
+                                AND wt.responsible_id = :uid
                         )
                         OR EXISTS (
-                            SELECT 1
-                            FROM scm_po_service.involve iv
-                            JOIN scm_po_service.pur_group pg
-                              ON pg.id = iv.entity_id
-                            JOIN scm_po_service.pur_org po
-                              ON po.id = ANY (pg.orgs)
-                            WHERE iv.company_id = :cid 
-                              AND iv.involve_id = :uid
-                              AND iv.entity = 'PurGroup'
-                              AND prh.org_id = ANY (po.orgs)
+                             SELECT 1
+                             FROM scm_po_service.involve i
+                             JOIN scm_po_service.pur_group pg ON pg.id = i.entity_id
+                             JOIN scm_po_service.pur_org po ON po.id = ANY (pg.orgs)
+                             WHERE i.company_id = :cid
+                                AND i.entity = 'PurGroup'
+                                AND i.involve_id = :uid
+                                AND (
+                                    i.role = 'admin'
+                                    OR (
+                                        i.role = 'member'
+                                        AND (
+                                            (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                            OR (pg.permission = 'READ_GROUP')
+                                        )
+                                    )
+                                )
+                                AND prh.org_id = ANY (po.orgs)
                         )
                   )
             """, nativeQuery = true)

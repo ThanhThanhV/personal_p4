@@ -7,6 +7,7 @@ import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.service.external.ExecuteMdService;
+import com.xdp.po.service.external.ExecuteWorkflowService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.po.utils.MapUtils;
@@ -29,6 +30,7 @@ import org.springframework.beans.factory.annotation.Value;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.Supplier;
 
 @Slf4j
 public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends BaseTransactionDTO> implements ExportHandler {
@@ -43,6 +45,9 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
     @Autowired
     protected ExecuteMdService executeMdService;
+
+    @Autowired
+    protected ExecuteWorkflowService executeWorkflowService;
 
     @Autowired
     protected AttachmentShareApi attachmentShareApi;
@@ -85,6 +90,9 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             // Bind Business Header
             bindInfoBusinessHeader(context, fillHeader, header, response);
 
+            // Bind Business Workflow
+            bindInfoBusinessWorkflow(context, fillHeader, getProcessInstanceId(header));
+
             int count = 1;
             for (T transaction : getTransactions(header)) {
                 Map<String, Object> fillTransaction = new HashMap<>();
@@ -101,7 +109,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             }
             fillHeader.put("transactions", fillTransactions);
 
-            // log.info("---> Data Export Header: {}, Payload: {}", header.getCode(), JsonObject.mapFrom(fillHeader));
+            log.info("---> Data Export Header: {}, Payload: {}", header.getCode(), JsonObject.mapFrom(fillHeader));
 
             // Clone File
             AttachmentActionResponse attachmentActionResponse = cloneAttachment(context, attachmentResponse, header.getId());
@@ -319,6 +327,14 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
                 throw new BusinessException(e.getMessage());
             }
 
+            // Lay du lieu cong ty
+            try {
+                Map<Long, Map<String, Object>> companyInfo = referenceLoader.userService.getCompanies(context.getCompanyId(), Set.of(context.getCompanyId()));
+                response.setCompanyMap(companyInfo);
+            } catch (Exception e) {
+                throw new BusinessException(e.getMessage());
+            }
+
             return response;
         } catch (CompletionException e) {
             throw new BusinessException("---> Failed to load reference data: ", e.getCause());
@@ -332,6 +348,8 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     protected abstract Long getHeaderId(H header);
 
     protected abstract Long getSiteId(H header);
+
+    protected abstract Long getProcessInstanceId(H header);
 
     protected abstract List<H> getHeaders(RequestContext context, Set<Long> ids);
 
@@ -355,6 +373,139 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     }
 
     protected abstract void bindInfoBusinessHeader(RequestContext context, Map<String, Object> data, H header, ExportResponse<H> response);
+
+    @SuppressWarnings("unchecked")
+    protected void bindInfoBusinessWorkflow(
+            RequestContext context,
+            Map<String, Object> data,
+            Long processInstanceId
+    ) {
+        if (ObjectUtils.isEmpty(processInstanceId)) {
+            return;
+        }
+
+        // Call workflow service
+        Map<String, Object> workflow = executeWorkflowService.getWorkflowProcessInstanceDTO(context, processInstanceId);
+
+        if (ObjectUtils.isEmpty(workflow)) {
+            return;
+        }
+
+        List<Map<String, Object>> workflowInfos = new ArrayList<>();
+
+        // process_key
+        String processKey = MapUtils.getString(workflow, "processKey");
+
+        // business_code
+        Map<String, Object> wfData = (Map<String, Object>) workflow.get("data");
+        String businessCode = extractBusinessCode(wfData);
+
+        // Collect responsibleIds
+        Set<String> responsibleIds = new HashSet<>();
+
+        List<Map<String, Object>> activities = (List<Map<String, Object>>) workflow.get("activities");
+
+        if (ObjectUtils.isEmpty(activities)) {
+            return;
+        }
+
+        for (Map<String, Object> activity : activities) {
+            List<Map<String, Object>> tasks = (List<Map<String, Object>>) activity.get("tasks");
+
+            if (ObjectUtils.isEmpty(tasks)) {
+                continue;
+            }
+
+            for (Map<String, Object> task : tasks) {
+                String responsibleId = MapUtils.getString(task, "responsibleId");
+                if (StringUtils.isNotBlank(responsibleId)) {
+                    responsibleIds.add(responsibleId);
+                }
+            }
+        }
+
+        // Call user service
+        Map<String, Map<String, Object>> userMap = Map.of();
+        if (!responsibleIds.isEmpty()) {
+            try {
+                userMap = referenceLoader.userService.getUserInfo(context.getCompanyId(), responsibleIds);
+            } catch (Exception ignore) {
+
+            }
+        }
+
+        // Map activities -> tasks
+        for (Map<String, Object> activity : activities) {
+            // build stateCode -> stateName map
+            Map<String, String> stateMap = new HashMap<>();
+            List<Map<String, Object>> states =
+                    (List<Map<String, Object>>) activity.get("states");
+
+            if (ObjectUtils.isNotEmpty(states)) {
+                for (Map<String, Object> state : states) {
+                    String code = MapUtils.getString(state, "code");
+                    String name = MapUtils.getString(state, "name");
+                    if (code != null) {
+                        stateMap.put(code, name);
+                    }
+                }
+            }
+
+            List<Map<String, Object>> tasks = (List<Map<String, Object>>) activity.get("tasks");
+
+            if (ObjectUtils.isEmpty(tasks)) {
+                continue;
+            }
+
+            for (Map<String, Object> task : tasks) {
+                Map<String, Object> wfInfo = new HashMap<>();
+
+                wfInfo.put("businessCode", businessCode);
+                wfInfo.put("processKey", processKey);
+                wfInfo.put("taskName", MapUtils.getString(task, "name"));
+
+                // close_on: number -> Date
+                Object closeOnObj = task.get("closeOn");
+                if (closeOnObj instanceof Number) {
+                    wfInfo.put("closeOn", DateUtils.formatDate(new Date(((Number) closeOnObj).longValue()), DateUtils.PATTERN_DATE_FORMAT_DMY));
+                } else {
+                    wfInfo.put("closeOn", null);
+                }
+
+                // state_name
+                String stateCode = MapUtils.getString(task, "state");
+                wfInfo.put("stateName", stateMap.get(stateCode));
+
+                // responsible
+                String responsibleId = MapUtils.getString(task, "responsibleId");
+                wfInfo.put("responsibleId", responsibleId);
+
+                Map<String, Object> user = responsibleId != null ? userMap.get(responsibleId) : null;
+
+                wfInfo.put("responsibleName", user != null ? MapUtils.getString(user, "fullName") : null);
+
+                workflowInfos.add(wfInfo);
+            }
+        }
+        data.put("workflowInfos", workflowInfos);
+    }
+
+    @SuppressWarnings("unchecked")
+    private String extractBusinessCode(Map<String, Object> data) {
+        if (data == null) return null;
+
+        Map<String, Object> po = (Map<String, Object>) data.get("po_header");
+        if (po != null && po.get("code") != null) {
+            return po.get("code").toString();
+        }
+
+        Map<String, Object> pr = (Map<String, Object>) data.get("pr_header");
+        if (pr != null && pr.get("code") != null) {
+            return pr.get("code").toString();
+        }
+
+        return data.get("code") != null ? data.get("code").toString() : null;
+    }
 
     protected void bindInfoTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response) {
         // Lay du lieu hang hoa
@@ -387,5 +538,30 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             IdCollector idCollector,
             ExportResponse<H> response
     );
+
+    protected Map<String, Object> safeGetMap(Map<Long, Map<String, Object>> source, Long id) {
+        return id == null ? Collections.emptyMap() : source.getOrDefault(id, Collections.emptyMap());
+    }
+
+    protected <K, V> V safeGet(
+            Map<K, V> map,
+            K key,
+            Supplier<V> defaultSupplier
+    ) {
+        if (map == null || key == null) {
+            return defaultSupplier.get();
+        }
+        return map.getOrDefault(key, defaultSupplier.get());
+    }
+
+    protected String safeFormatDate(Date date, String pattern) {
+        return date == null
+                ? StringUtils.EMPTY
+                : DateUtils.formatDate(date, pattern);
+    }
+
+    protected String safeFormatDate(Date date) {
+        return safeFormatDate(date, DateUtils.PATTERN_DATE_FORMAT_DMY);
+    }
 
 }

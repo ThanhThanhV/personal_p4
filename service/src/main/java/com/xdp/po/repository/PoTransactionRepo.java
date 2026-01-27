@@ -6,9 +6,11 @@ import com.xdp.po.dto.projection.PoTransactionProjection;
 import com.xdp.po.model.PoTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.Optional;
@@ -268,7 +270,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 GROUP BY ru.sourceTransId
             ) r ON r.sid = pot.id
             WHERE pot.companyId = :cid
-              AND ('#' = :supplier OR poh.supplier = :supplier)
+              AND ('#' IN (:suppliers) OR poh.supplier IN (:suppliers))
               AND ('#' IN :prHeaderCodes OR prh.code IN :prHeaderCodes)
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (poh.orderDate >= COALESCE(:fromOrderDate, poh.orderDate))
@@ -278,7 +280,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             """)
     Stream<PoTransactionDTO> getListBy(
             @Param("cid") Long cid,
-            @Param("supplier") String supplier,
+            @Param("suppliers") Set<String> suppliers,
             @Param("prHeaderCodes") Set<String> prHeaderCodes,
             @Param("poHeaderCodes") Set<String> poHeaderCodes,
             @Param("fromOrderDate") Date fromOrderDate,
@@ -290,8 +292,10 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
-                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId,
+                pot.orgId, pot.orgCode, pot.promiseDate,
+                pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
+                pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
@@ -472,8 +476,10 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
-                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId,
+                pot.orgId, pot.orgCode, pot.promiseDate,
+                pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
+                pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
@@ -768,7 +774,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-  
+                      
                         pot.description AS description,
 
                         pot.company_id AS companyId,
@@ -824,8 +830,10 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
-                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId,
+                pot.orgId, pot.orgCode, pot.promiseDate,
+                pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
+                pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
@@ -845,8 +853,10 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
-                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId,
+                pot.orgId, pot.orgCode, pot.promiseDate,
+                pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
+                pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
@@ -870,8 +880,10 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
-                pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId,
+                pot.orgId, pot.orgCode, pot.promiseDate,
+                pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
+                pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
@@ -897,6 +909,40 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     Set<Long> getItemIdsByHeaderId(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId
+    );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query(value = """
+            UPDATE scm_po_service.po_transaction pot
+            SET
+                used_qty_at_time   = x.used,
+                remain_qty_at_time = x.remain
+            FROM (
+                SELECT
+                    pot.id AS pot_id,
+                    COALESCE(SUM(ru.quantity), 0) AS used,
+                    prt.quantity - COALESCE(SUM(ru.quantity), 0) AS remain
+                FROM scm_po_service.po_header poh
+                JOIN scm_po_service.po_transaction pot
+                    ON pot.header_id = poh.id
+                JOIN scm_po_service.pr_transaction prt
+                    ON prt.id = pot.ref_id
+                LEFT JOIN scm_po_service.ref_usage ru
+                    ON ru.source_type = 'PR' AND ru.target_type = 'PO'
+                    AND ru.source_code = pot.ref_header_code
+                    AND ru.source_trans_id = pot.ref_id
+                WHERE poh.status = 5
+                  AND poh.company_id = :cid
+                  AND pot.ref_header_code IN (:refHeaderCodes)
+                GROUP BY pot.id, prt.quantity
+            ) x
+            WHERE pot.id = x.pot_id
+            """,
+            nativeQuery = true)
+    int updateUsedRemainQtyAtTime(
+            @Param("cid") Long cid,
+            @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
 
 }
