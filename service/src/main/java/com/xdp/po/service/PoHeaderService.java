@@ -215,7 +215,7 @@ public class PoHeaderService
 
         List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
         Set<Long> filterItemIds = itemDTOs.stream()
-                .filter(o -> ApplicationConstants.ItemType.ITEM.getValue().equalsIgnoreCase(o.getItemType()))
+                .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType()))
                 .map(XDPBaseDTO::getId)
                 .collect(Collectors.toSet());
 
