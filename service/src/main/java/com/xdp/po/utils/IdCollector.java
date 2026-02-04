@@ -151,4 +151,51 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
                 && dates.isEmpty();
     }
 
+    @Override
+    public String toString() {
+        return """
+                IdCollector {
+                    recordIds=%s
+                    locationIds=%s
+                    itemIds=%s
+                    warehouseIds=%s
+                    siteIds=%s
+                    refCodes=%s
+                    transCodes=%s
+                    purTypeCodes=%s
+                    purTypeIds=%s
+                    purGroupIds=%s
+                    purOrgIds=%s
+                    orgIds=%s
+                    empIds=%s
+                    supplierCodes=%s
+                    taxCodes=%s
+                    termCodes=%s
+                    deliveryTermCodes=%s
+                    userIds=%s
+                    exchangeDTOs(size)=%d
+                }
+                """.formatted(
+                recordIds,
+                locationIds,
+                itemIds,
+                warehouseIds,
+                siteIds,
+                refCodes,
+                transCodes,
+                purTypeCodes,
+                purTypeIds,
+                purGroupIds,
+                purOrgIds,
+                orgIds,
+                empIds,
+                supplierCodes,
+                taxCodes,
+                termCodes,
+                deliveryTermCodes,
+                userIds,
+                exchangeDTOs.size()
+        );
+    }
+
 }

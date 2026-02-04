@@ -239,6 +239,10 @@ public abstract class AbstractExportHandler<
         // Gom thong tin Id de tim kiem
         IdCollector idCollector = collectAllIds(headers);
 
+        log.info("========== ID COLLECTOR RESULT ==========");
+        log.info(idCollector.toString());
+        log.info("=========================================");
+
         // Query song song du lieu
         ExportResponse<H> response = loadReferences(context, idCollector);
 

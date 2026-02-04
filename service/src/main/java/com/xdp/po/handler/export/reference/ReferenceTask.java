@@ -27,14 +27,26 @@ public class ReferenceTask<T> {
         this.future = future;
     }
 
+    public CompletableFuture<T> future() {
+        return future;
+    }
+
     public T join() {
         try {
             T result = future.join();
 
-            // NON_EMPTY check
+            // VALIDATION
             if (expectation == ApplicationConstants.ReferenceExpectation.NON_EMPTY) {
-                if (isEmpty(result)) {
-                    throw new BusinessException("1997", "---> Missing required reference data: " + name);
+                boolean invalid =
+                        result == null ||
+                                (result instanceof Map && ((Map<?, ?>) result).isEmpty()) ||
+                                (result instanceof Collection && ((Collection<?>) result).isEmpty());
+
+                if (invalid && type == ApplicationConstants.ReferenceType.CRITICAL) {
+                    throw new BusinessException(
+                            "1997",
+                            "---> Missing CRITICAL reference: " + name
+                    );
                 }
             }
 
@@ -49,17 +61,6 @@ public class ReferenceTask<T> {
             }
             return null;
         }
-    }
-
-    private boolean isEmpty(Object result) {
-        if (result == null) return true;
-        if (result instanceof Map) return ((Map<?, ?>) result).isEmpty();
-        if (result instanceof Collection) return ((Collection<?>) result).isEmpty();
-        return false;
-    }
-
-    public CompletableFuture<T> future() {
-        return future;
     }
 
 }
