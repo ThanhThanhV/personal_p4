@@ -450,20 +450,23 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     );
 
     @Query("""
-            SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
-                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
-                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
-                grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status
-            )
-            FROM GrHeader grh
-            JOIN GrTransaction grt ON grt.headerId = grh.id
-            WHERE grh.companyId = :cid
-              AND (grh.id IN :ids)
-              AND (-1 = :status OR grh.status = :status)
-            ORDER BY grh.createDate DESC, grh.code DESC
+                SELECT NEW com.xdp.po.dto.GrHeaderDTO(
+                    grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
+                    grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
+                    grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
+                    grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                    grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
+                    grh.updateBy, grh.version, grh.status
+                )
+                FROM GrHeader grh
+                WHERE grh.companyId = :cid
+                  AND grh.id IN :ids
+                  AND (-1 = :status OR grh.status = :status)
+                  AND EXISTS (
+                      SELECT 1 FROM GrTransaction grt
+                      WHERE grt.headerId = grh.id
+                  )
+                ORDER BY grh.createDate DESC, grh.code DESC
             """)
     Stream<GrHeaderDTO> getByIds(
             @Param("cid") Long cid,
