@@ -249,62 +249,45 @@ public abstract class AbstractExportHandler<
     }
 
     private IdCollector collectAllIds(List<H> headers) {
-        // Moi header chay 1 task, tra ve 1 IdCollector local
-        List<CompletableFuture<IdCollector>> tasks = headers.stream()
-                .map(header -> CompletableFuture.supplyAsync(() -> {
-
-                    IdCollector local = new IdCollector();
-
-                    // HEADER LEVEL
-                    if (ObjectUtils.isNotEmpty(getSiteId(header))) {
-                        local.addSiteId(getSiteId(header));
-                    }
-                    if (ObjectUtils.isNotEmpty(header.getCreateBy())) {
-                        local.addUserId(header.getCreateBy());
-                    }
-                    if (ObjectUtils.isNotEmpty(header.getUpdateBy())) {
-                        local.addUserId(header.getUpdateBy());
-                    }
-
-                    // custom header collector (override)
-                    collectAllId(local, header);
-
-                    // TRANSACTION LEVEL
-                    List<T> transactions = getTransactions(header);
-                    if (ObjectUtils.isNotEmpty(transactions)) {
-                        for (T transaction : transactions) {
-
-                            if (ObjectUtils.isNotEmpty(transaction.getItemId())) {
-                                local.addItemId(transaction.getItemId());
-                            }
-                            if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
-                                local.addWarehouseId(transaction.getWarehouseId());
-                            }
-                            if (ObjectUtils.isNotEmpty(transaction.getSiteId())) {
-                                local.addSiteId(transaction.getSiteId());
-                            }
-                            if (ObjectUtils.isNotEmpty(transaction.getRefCode())) {
-                                local.addRefCode(transaction.getRefCode());
-                            }
-
-                            // custom transaction collector (override)
-                            collectAllId(local, transaction);
-                        }
-                    }
-
-                    return local;
-
-                }, referenceLoader.IO_POOL))
-                .toList();
-
-        // Cho tat ca task xong
-        CompletableFuture.allOf(
-                tasks.toArray(new CompletableFuture[0])
-        ).join();
-
-        // Merge ve 1 collector
         IdCollector result = new IdCollector();
-        tasks.forEach(task -> result.merge(task.join()));
+
+        for (H header : headers) {
+
+            // HEADER
+            if (ObjectUtils.isNotEmpty(getSiteId(header))) {
+                result.addSiteId(getSiteId(header));
+            }
+            if (ObjectUtils.isNotEmpty(header.getCreateBy())) {
+                result.addUserId(header.getCreateBy());
+            }
+            if (ObjectUtils.isNotEmpty(header.getUpdateBy())) {
+                result.addUserId(header.getUpdateBy());
+            }
+
+            collectAllId(result, header);
+
+            // TRANSACTION
+            List<T> transactions = getTransactions(header);
+            if (ObjectUtils.isNotEmpty(transactions)) {
+                for (T transaction : transactions) {
+
+                    if (ObjectUtils.isNotEmpty(transaction.getItemId())) {
+                        result.addItemId(transaction.getItemId());
+                    }
+                    if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
+                        result.addWarehouseId(transaction.getWarehouseId());
+                    }
+                    if (ObjectUtils.isNotEmpty(transaction.getSiteId())) {
+                        result.addSiteId(transaction.getSiteId());
+                    }
+                    if (ObjectUtils.isNotEmpty(transaction.getRefCode())) {
+                        result.addRefCode(transaction.getRefCode());
+                    }
+
+                    collectAllId(result, transaction);
+                }
+            }
+        }
 
         return result;
     }
