@@ -6,13 +6,31 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @Configuration
 @Slf4j
 public class ThreadPoolConfig {
 
     @Bean(name = "ioPool", destroyMethod = "shutdown")
+    public ExecutorService ioPool() {
+        int core = Runtime.getRuntime().availableProcessors();
+        int max = core * 2;
+
+        return new ThreadPoolExecutor(
+                core,
+                max,
+                30L, TimeUnit.SECONDS,
+                new SynchronousQueue<>(),
+                r -> {
+                    Thread t = new Thread(r);
+                    t.setName("io-pool-" + t.getId());
+                    return t;
+                },
+                new ThreadPoolExecutor.AbortPolicy()
+        );
+    }
+
+    /*@Bean(name = "ioPool", destroyMethod = "shutdown")
     public ExecutorService ioPool() {
         int coreSize = Math.max(4, Runtime.getRuntime().availableProcessors() / 2);
         int maxSize = Math.max(8, Runtime.getRuntime().availableProcessors());
@@ -37,7 +55,7 @@ public class ThreadPoolConfig {
 
         log.info("Created IO thread pool: core={}, max={}", coreSize, maxSize);
         return executor;
-    }
+    }*/
 
     @Bean(name = "cpuPool", destroyMethod = "shutdown")
     public ExecutorService cpuPool() {

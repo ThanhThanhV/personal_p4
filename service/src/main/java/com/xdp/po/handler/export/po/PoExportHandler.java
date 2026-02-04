@@ -5,6 +5,7 @@ import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.po.dto.*;
 import com.xdp.po.handler.export.AbstractExportHandler;
 import com.xdp.po.handler.export.ExportResponse;
+import com.xdp.po.handler.export.reference.ReferenceTask;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -25,7 +26,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -257,34 +257,59 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     }
 
     @Override
-    protected List<CompletableFuture<?>> loadAdditionalReferences(RequestContext context, IdCollector idCollector, ExportResponse<PoHeaderDTO> response) {
-        // Nhom mua hang
-        CompletableFuture<Map<Long, PurGroupDTO>> purGroupF = referenceLoader.loadPurGroupMap(context, idCollector);
-        // Co cau to chuc mua hang
-        CompletableFuture<Map<Long, PurOrgDTO>> purOrgF = referenceLoader.loadPurOrgMap(context, idCollector);
-        // Nha cung cap
-        CompletableFuture<Map<String, VendorDTO>> vendorF = referenceLoader.loadVendorMap(context, idCollector);
-        // Thue
-        CompletableFuture<Map<String, TaxDTO>> taxF = referenceLoader.loadTaxMap(context, idCollector);
-        // Ky han thanh toan
-        CompletableFuture<Map<String, TermDTO>> termF = referenceLoader.loadTermMap(context, idCollector);
-        // Diu kien thanh toan
-        CompletableFuture<Map<String, DeliveryTermsDTO>> deliveryTermsF = referenceLoader.loadDeliveryTermsMap(context, idCollector);
-        // Don vi
-        CompletableFuture<Map<Long, Map<String, Object>>> orgF = referenceLoader.loadOrgInfoMap(context, idCollector);
-
-        // Sau khi allOf.join() thi join du lieu tim duoc vao response
-        purGroupF.thenAccept(response::setPurGroupDTOMap);
-        purOrgF.thenAccept(response::setPurOrgDTOMap);
-        vendorF.thenAccept(response::setVendorDTOMap);
-        taxF.thenAccept(response::setTaxDTOMap);
-        termF.thenAccept(response::setTermDTOMap);
-        deliveryTermsF.thenAccept(response::setDeliveryTermsDTOMap);
-        orgF.thenAccept(response::setOrgMap);
-
+    protected List<ReferenceTask<?>> loadAdditionalReferences(
+            RequestContext context,
+            IdCollector idCollector,
+            ExportResponse<PoHeaderDTO> response
+    ) {
         return List.of(
-                purGroupF, purOrgF, vendorF,
-                taxF, termF, deliveryTermsF, orgF
+                new ReferenceTask<>(
+                        "PUR_GROUP",
+                        ApplicationConstants.ReferenceType.OPTIONAL,
+                        ApplicationConstants.ReferenceExpectation.NON_EMPTY,
+                        bind(referenceLoader.loadPurGroupMap(context, idCollector), response::setPurGroupDTOMap)
+                ),
+
+                new ReferenceTask<>(
+                        "PUR_ORG",
+                        ApplicationConstants.ReferenceType.OPTIONAL,
+                        ApplicationConstants.ReferenceExpectation.NON_EMPTY,
+                        bind(referenceLoader.loadPurOrgMap(context, idCollector), response::setPurOrgDTOMap)
+                ),
+
+                new ReferenceTask<>("VENDOR",
+                        ApplicationConstants.ReferenceType.OPTIONAL,
+                        ApplicationConstants.ReferenceExpectation.ANY,
+                        bind(referenceLoader.loadVendorMap(context, idCollector), response::setVendorDTOMap)
+                ),
+
+                new ReferenceTask<>(
+                        "TAX",
+                        ApplicationConstants.ReferenceType.OPTIONAL,
+                        ApplicationConstants.ReferenceExpectation.ANY,
+                        bind(referenceLoader.loadTaxMap(context, idCollector), response::setTaxDTOMap)
+                ),
+
+                new ReferenceTask<>(
+                        "TERM",
+                        ApplicationConstants.ReferenceType.OPTIONAL,
+                        ApplicationConstants.ReferenceExpectation.ANY,
+                        bind(referenceLoader.loadTermMap(context, idCollector), response::setTermDTOMap)
+                ),
+
+                new ReferenceTask<>(
+                        "DELIVERY_TERM",
+                        ApplicationConstants.ReferenceType.OPTIONAL,
+                        ApplicationConstants.ReferenceExpectation.ANY,
+                        bind(referenceLoader.loadDeliveryTermsMap(context, idCollector), response::setDeliveryTermsDTOMap)
+                ),
+
+                new ReferenceTask<>(
+                        "ORG",
+                        ApplicationConstants.ReferenceType.OPTIONAL,
+                        ApplicationConstants.ReferenceExpectation.ANY,
+                        bind(referenceLoader.loadOrgInfoMap(context, idCollector), response::setOrgMap)
+                )
         );
     }
 

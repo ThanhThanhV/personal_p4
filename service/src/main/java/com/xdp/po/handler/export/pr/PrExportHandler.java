@@ -7,6 +7,7 @@ import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.handler.export.AbstractExportHandler;
 import com.xdp.po.handler.export.ExportResponse;
+import com.xdp.po.handler.export.reference.ReferenceTask;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -21,7 +22,6 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -179,20 +179,32 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
     }
 
     @Override
-    protected List<CompletableFuture<?>> loadAdditionalReferences(RequestContext context, IdCollector idCollector, ExportResponse<PrHeaderDTO> response) {
-        // Thong tin quy doi
-        CompletableFuture<Map<String, List<InfoExchangeDTO>>> infoExchangeF = referenceLoader.loadInfoExchangeMap(context, idCollector);
-        // Don vi
-        CompletableFuture<Map<Long, Map<String, Object>>> orgF = referenceLoader.loadOrgInfoMap(context, idCollector);
-        // Nhan vien
-        CompletableFuture<Map<Long, Map<String, Object>>> employeeF = referenceLoader.loadEmployeeMap(context, idCollector);
+    protected List<ReferenceTask<?>> loadAdditionalReferences(
+            RequestContext context,
+            IdCollector idCollector,
+            ExportResponse<PrHeaderDTO> response
+    ) {
+        return List.of(
+                new ReferenceTask<>(
+                        "INFO_EXCHANGE",
+                        ApplicationConstants.ReferenceType.OPTIONAL,
+                        ApplicationConstants.ReferenceExpectation.ANY,
+                        bind(referenceLoader.loadInfoExchangeMap(context, idCollector), response::setInfoExchangeDTOMap)
+                ),
 
-        // Sau khi allOf.join() thi join du lieu tim duoc vao response
-        infoExchangeF.thenAccept(response::setInfoExchangeDTOMap);
-        orgF.thenAccept(response::setOrgMap);
-        employeeF.thenAccept(response::setEmployeeMap);
+                new ReferenceTask<>(
+                        "ORG",
+                        ApplicationConstants.ReferenceType.OPTIONAL,
+                        ApplicationConstants.ReferenceExpectation.ANY,
+                        bind(referenceLoader.loadOrgInfoMap(context, idCollector), response::setOrgMap)
+                ),
 
-        return List.of(infoExchangeF, orgF, employeeF);
+                new ReferenceTask<>("EMPLOYEE",
+                        ApplicationConstants.ReferenceType.OPTIONAL,
+                        ApplicationConstants.ReferenceExpectation.ANY,
+                        bind(referenceLoader.loadEmployeeMap(context, idCollector), response::setEmployeeMap)
+                )
+        );
     }
 
 }
