@@ -154,7 +154,7 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
         data.put("unitName", unitInfo != null ? unitInfo.getName() : null);
 
         // Ngay nhan hang du kien
-        data.put("promiseDate", safeFormatDate(header.getPromiseDate()));
+        data.put("promiseDate", safeFormatDate(transaction.getPromiseDate()));
 
         // Ton kho
         String key = StringUtils.buildMultiKey(transaction.getSiteId(), transaction.getWarehouseId(), transaction.getItemId());
