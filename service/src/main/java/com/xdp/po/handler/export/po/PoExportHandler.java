@@ -8,6 +8,7 @@ import com.xdp.po.handler.export.ExportResponse;
 import com.xdp.po.handler.export.reference.ReferenceTask;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
+import com.xdp.po.service.PurGroupService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.po.utils.MapUtils;
@@ -36,6 +37,8 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     final PoHeaderRepo poHeaderRepo;
 
     final PoTransactionRepo poTransactionRepo;
+
+    final PurGroupService purGroupService;
 
     @Override
     public ApplicationConstants.BusinessType getType() {
@@ -262,13 +265,18 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
             IdCollector idCollector,
             ExportResponse<PoHeaderDTO> response
     ) {
+        Map<Long, PurGroupDTO> purGroupDTOMap = purGroupService.getMapByIds(context, idCollector.getPurGroupIds());
+        response.setPurGroupDTOMap(purGroupDTOMap);
+
+        log.info("---> XXXXXXXXXXXXX: {}", purGroupDTOMap.size());
+
         return List.of(
-                new ReferenceTask<>(
+                /*new ReferenceTask<>(
                         "PUR_GROUP",
                         ApplicationConstants.ReferenceType.OPTIONAL,
                         ApplicationConstants.ReferenceExpectation.NON_EMPTY,
                         bind(referenceLoader.loadPurGroupMap(context, idCollector), response::setPurGroupDTOMap)
-                ),
+                ),*/
 
                 new ReferenceTask<>(
                         "PUR_ORG",
