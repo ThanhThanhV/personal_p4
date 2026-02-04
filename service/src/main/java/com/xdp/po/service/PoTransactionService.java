@@ -78,10 +78,10 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         );
 
         String itemType = ObjectUtils.isNotEmpty(search.getItemType()) ? search.getItemType().toLowerCase() : search.getItemType();
-        if (Objects.equals(ApplicationConstants.ItemType.ITEM.getValue(), itemType)) {
+        if (Objects.equals(ApplicationConstants.ItemType.item.getValue(), itemType)) {
             List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
             Set<Long> filterItemIds = itemDTOs.stream()
-                    .filter(o -> ApplicationConstants.ItemType.ITEM.getValue().equalsIgnoreCase(o.getItemType()))
+                    .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType()))
                     .map(XDPBaseDTO::getId)
                     .collect(Collectors.toSet());
             search.setItemIds(ObjectUtils.isEmpty(filterItemIds) ? defaultValue : filterItemIds);
@@ -538,11 +538,11 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         List<PoTransactionDTO> list = super.getListByBase(context, siteRequest);
 
         String itemType = ObjectUtils.isNotEmpty(siteRequest.getItemType()) ? siteRequest.getItemType().toLowerCase() : siteRequest.getItemType();
-        if (Objects.equals(ApplicationConstants.ItemType.ITEM.getValue(), itemType)) {
+        if (Objects.equals(ApplicationConstants.ItemType.item.getValue(), itemType)) {
             Set<Long> itemIds = list.stream().map(PoTransactionDTO::getItemId).collect(Collectors.toSet());
             List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
             Set<Long> filterItemIds = itemDTOs.stream()
-                    .filter(o -> ApplicationConstants.ItemType.ITEM.getValue().equalsIgnoreCase(o.getItemType()))
+                    .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType()))
                     .map(XDPBaseDTO::getId)
                     .collect(Collectors.toSet());
             list = list.stream().filter(o -> filterItemIds.contains(o.getItemId())).toList();

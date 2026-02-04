@@ -682,10 +682,13 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         String lastApproved = getLatestResponsibleId(workflow);
         data.put("last_approved", lastApproved);
 
+        Set<String> involves = Stream.of(entity.getCreateBy(), lastApproved)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
-                ApplicationConstants.Entity.pr_header.getValue(), "WF_TASK", "close",
-                data, Set.of(entity.getCreateBy(), lastApproved)
+                ApplicationConstants.Entity.pr_header.getValue(), "WF_TASK", "close", data, involves
         );
 
         // Gui thong bao

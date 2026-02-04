@@ -171,9 +171,13 @@ public class ApplicationConstants extends Constants {
 
     @Getter
     public enum ItemType {
-        ASSET("asset"),   // Tài sản
-        SERVICE("service"), // Dịch vụ
-        ITEM("item");     // Hàng hóa, vật tư
+        item("item"), // Hang hoa
+        asset("asset"), // Tai san
+        service("service"), // Dich vu / Chi phi
+        raw_material("raw_material"), // Nguyen vat lieu
+        semi_finished("semi_finished"), // Ban thanh pham
+        finished_goods("finished_goods"), // Thanh pham
+        tools_equipment("tools_equipment"); // Cong cu, dung cu
 
         private final String value;
 
@@ -185,14 +189,14 @@ public class ApplicationConstants extends Constants {
             if (value == null) {
                 return false;
             }
-            return ASSET.value.equalsIgnoreCase(value) || SERVICE.value.equalsIgnoreCase(value);
+            return asset.value.equalsIgnoreCase(value) || service.value.equalsIgnoreCase(value);
         }
 
         public static boolean isItem(String value) {
             if (value == null) {
                 return false;
             }
-            return ITEM.value.equalsIgnoreCase(value);
+            return item.value.equalsIgnoreCase(value);
         }
     }
 
@@ -440,10 +444,10 @@ public class ApplicationConstants extends Constants {
         data_call_not_found("0002", "common.data.call.not_found", "common.data.call.not_found"),
         data_error_when_query("0003", "common.data.error.when_query", "common.data.error.when_query"),
         data_error_when_call_service("0004", "common.data.error.call_service", "common.data.error.call_service"),
-        data_save_error("0005", "common.data.save.error", "common.data.save.error"),
-        data_save_error_when_save("0006", "common.data.error.when_save", "common.data.error.when_save"),
-        data_save_error_when_delete("0007", "common.data.error.when_delete", "common.data.error.when_delete"),
-        data_refresh_table_view("0008", "common.data.error.refresh.table_view", "common.data.error.refresh.table_view"),
+        data_error_when_save("0005", "common.data.error.when_save", "common.data.error.when_save"),
+        data_error_when_delete("0006", "common.data.error.when_delete", "common.data.error.when_delete"),
+        data_error_refresh_table_view("0007", "common.data.error.refresh.table_view", "common.data.error.refresh.table_view"),
+        data_save_error("0008", "common.data.save.error", "common.data.save.error"),
         data_approved("0009", "common.data.approved", "common.data.approved"),
         data_has_closed("0010", "common.data.has_closed", "common.data.has_closed"),
         data_has_closed_period("0011", "common.data.has_closed.period", "common.data.has_closed.period"),
@@ -505,14 +509,15 @@ public class ApplicationConstants extends Constants {
         not_found_application("1212", "common.validate.not_found.application", "common.validate.not_found.application"),
         not_found_config_generate_code("1213", "common.validate.not_found.config.generate_code", "common.validate.not_found.config.generate_code"),
         not_found_data_save("1214", "common.validate.not_found.data.save", "common.validate.not_found.data.save"),
-        not_found_data_delete("1215", "common.validate.not_found.data.delete", "common.validate.not_found.data.delete"),
-        not_found_data_parent("1216", "common.validate.not_found.data.parent", "common.validate.not_found.data.parent"),
-        not_found_template("1217", "common.validate.not_found.template", "common.validate.not_found.template"),
-        not_found_file("1218", "common.validate.not_found.file", "common.validate.not_found.file"),
-        not_found_file_clone("1218", "common.validate.not_found.file_clone", "common.validate.not_found.file_clone"),
-        not_found_file_fill("1219", "common.validate.not_found.file_fill", "common.validate.not_found.file_fill"),
-        not_found_file_format("1220", "common.validate.not_found.file_format", "common.validate.not_found.file_format"),
-        not_found_conversion_field_fm("1221", "common.validate.not_found.conversion_field.fm", "common.validate.not_found.conversion_field.fm"),
+        not_found_data_save_with("1215", "common.validate.not_found.data.save_with", "common.validate.not_found.data.save_with"),
+        not_found_data_delete("1216", "common.validate.not_found.data.delete", "common.validate.not_found.data.delete"),
+        not_found_data_parent("1217", "common.validate.not_found.data.parent", "common.validate.not_found.data.parent"),
+        not_found_template("1218", "common.validate.not_found.template", "common.validate.not_found.template"),
+        not_found_file("1219", "common.validate.not_found.file", "common.validate.not_found.file"),
+        not_found_file_clone("1220", "common.validate.not_found.file_clone", "common.validate.not_found.file_clone"),
+        not_found_file_fill("1221", "common.validate.not_found.file_fill", "common.validate.not_found.file_fill"),
+        not_found_file_format("1222", "common.validate.not_found.file_format", "common.validate.not_found.file_format"),
+        not_found_conversion_field_fm("1223", "common.validate.not_found.conversion_field.fm", "common.validate.not_found.conversion_field.fm"),
         // Not Support
         not_support_status("1301", "common.validate.not_support.status", "common.validate.not_support.status"),
         not_support_state("1302", "common.validate.not_support.state", "common.validate.not_support.state"),
