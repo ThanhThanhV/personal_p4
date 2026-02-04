@@ -252,7 +252,6 @@ public abstract class AbstractExportHandler<
         IdCollector result = new IdCollector();
 
         for (H header : headers) {
-
             // HEADER
             if (ObjectUtils.isNotEmpty(getSiteId(header))) {
                 result.addSiteId(getSiteId(header));
