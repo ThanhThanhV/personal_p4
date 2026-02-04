@@ -20,7 +20,6 @@ import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import com.xdp.storage.share.dto.*;
 import com.xdp.storage.share.external.AttachmentShareApi;
 import com.xdp.storage.share.external.AttachmentShareV2Api;
-import io.vertx.core.json.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -70,9 +69,10 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
                 .build();
 
         List<Map<String, Object>> infos = new ArrayList<>();
+        List<Map<String, Object>> raws = new ArrayList<>();
 
         // Lay du lieu File
-        AttachmentResponse attachmentResponse = getAttachment(context, exportType);
+        AttachmentResponse attachmentResponse = !request.isRaw() ? getAttachment(context, exportType) : new AttachmentResponse();
 
         // Lay du lieu Headers
         List<H> headers = getHeaders(context, request.getIds());
@@ -109,17 +109,26 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
             }
             fillHeader.put("transactions", fillTransactions);
 
-            log.info("---> Data Export Header: {}, Payload: {}", header.getCode(), JsonObject.mapFrom(fillHeader));
+            // log.info("---> Data Export Header: {}, Payload: {}", header.getCode(), JsonObject.mapFrom(fillHeader));
 
-            // Clone File
-            AttachmentActionResponse attachmentActionResponse = cloneAttachment(context, attachmentResponse, header.getId());
+            if (request.isRaw()) {
+                raws.add(fillHeader);
+            } else {
+                // Clone File
+                AttachmentActionResponse attachmentActionResponse = cloneAttachment(context, attachmentResponse, header.getId());
 
-            // Xu ly Fill du lieu
-            Map<String, Object> actionResult = actionFillAttachment(context, header.getId(), fillHeader, request.isToPdf(), attachmentActionResponse);
-            infos.add(actionResult);
+                // Xu ly Fill du lieu
+                Map<String, Object> actionResult = actionFillAttachment(context, header.getId(), fillHeader, request.isToPdf(), attachmentActionResponse);
+                infos.add(actionResult);
+            }
         });
 
-        result.setInfos(infos);
+        if (ObjectUtils.isNotEmpty(infos)) {
+            result.setInfos(infos);
+        }
+        if (ObjectUtils.isNotEmpty(raws)) {
+            result.setRaws(raws);
+        }
         return result;
     }
 
