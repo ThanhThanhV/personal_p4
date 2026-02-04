@@ -57,16 +57,6 @@ public class ReferenceTask<T> {
         }
     }
 
-    public void validateOptional() {
-        if (expectation == ApplicationConstants.ReferenceExpectation.NON_EMPTY
-                && isEmpty(future.join())) {
-            log.warn(
-                    "[REFERENCE][OPTIONAL][EMPTY] {} returned empty",
-                    name
-            );
-        }
-    }
-
     private boolean isEmpty(Object data) {
         if (data == null) return true;
         if (data instanceof Map<?, ?> m) return m.isEmpty();

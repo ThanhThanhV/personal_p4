@@ -347,22 +347,11 @@ public abstract class AbstractExportHandler<
                         .toArray(CompletableFuture[]::new)
         ).join();
 
-        // validate CORE
+        // validate base
         baseTasks.forEach(ReferenceTask::join);
 
         // ADDITIONAL
-        List<ReferenceTask<?>> additionalTasks = loadAdditionalReferences(context, idCollector, response);
-
-        if (!additionalTasks.isEmpty()) {
-            CompletableFuture.allOf(
-                    additionalTasks.stream()
-                            .map(ReferenceTask::future)
-                            .toArray(CompletableFuture[]::new)
-            ).join();
-
-            // OPTIONAL
-            additionalTasks.forEach(ReferenceTask::validateOptional);
-        }
+        loadAdditionalReferences(context, idCollector, response);
 
         // ===== USER / COMPANY =====
         loadUserAndCompany(context, idCollector, response);
@@ -579,7 +568,7 @@ public abstract class AbstractExportHandler<
 
     protected abstract void bindInfoBusinessTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response);
 
-    protected abstract List<ReferenceTask<?>> loadAdditionalReferences(
+    protected abstract void loadAdditionalReferences(
             RequestContext context,
             IdCollector idCollector,
             ExportResponse<H> response

@@ -7,9 +7,10 @@ import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.handler.export.AbstractExportHandler;
 import com.xdp.po.handler.export.ExportResponse;
-import com.xdp.po.handler.export.reference.ReferenceTask;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
+import com.xdp.po.service.external.ExecuteCrmMdService;
+import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.po.utils.MapUtils;
@@ -30,8 +31,10 @@ import java.util.stream.Collectors;
 public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransactionDTO> {
 
     final PrHeaderRepo prHeaderRepo;
-
     final PrTransactionRepo prTransactionRepo;
+
+    final ExecuteCrmMdService executeCrmMdService;
+    final ExecuteErpMdService executeErpMdService;
 
     @Override
     public ApplicationConstants.BusinessType getType() {
@@ -179,32 +182,19 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
     }
 
     @Override
-    protected List<ReferenceTask<?>> loadAdditionalReferences(
+    protected void loadAdditionalReferences(
             RequestContext context,
             IdCollector idCollector,
             ExportResponse<PrHeaderDTO> response
     ) {
-        return List.of(
-                new ReferenceTask<>(
-                        "INFO_EXCHANGE",
-                        ApplicationConstants.ReferenceType.OPTIONAL,
-                        ApplicationConstants.ReferenceExpectation.ANY,
-                        bind(referenceLoader.loadInfoExchangeMap(context, idCollector), response::setInfoExchangeDTOMap)
-                ),
+        // INFO_EXCHANGE
+        response.setInfoExchangeDTOMap(referenceLoader.getInfoExchangeMap(context, idCollector));
 
-                new ReferenceTask<>(
-                        "ORG",
-                        ApplicationConstants.ReferenceType.OPTIONAL,
-                        ApplicationConstants.ReferenceExpectation.ANY,
-                        bind(referenceLoader.loadOrgInfoMap(context, idCollector), response::setOrgMap)
-                ),
+        // ORG
+        response.setOrgMap(referenceLoader.getOrgInfoMap(context, idCollector));
 
-                new ReferenceTask<>("EMPLOYEE",
-                        ApplicationConstants.ReferenceType.OPTIONAL,
-                        ApplicationConstants.ReferenceExpectation.ANY,
-                        bind(referenceLoader.loadEmployeeMap(context, idCollector), response::setEmployeeMap)
-                )
-        );
+        // EMPLOYEE
+        response.setEmployeeMap(referenceLoader.getEmployeeMap(context, idCollector));
     }
-
+    
 }

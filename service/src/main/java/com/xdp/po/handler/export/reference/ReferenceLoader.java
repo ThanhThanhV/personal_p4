@@ -252,6 +252,62 @@ public class ReferenceLoader {
         });
     }
 
+    public Map<String, List<InfoExchangeDTO>> getInfoExchangeMap(
+            RequestContext context,
+            IdCollector idCollector
+    ) {
+        List<InfoExchangeDTO> infos =
+                sharedItemWarehouseAPI.getInfoExchanges(
+                        context,
+                        idCollector.getExchangeDTOs()
+                );
+
+        if (ObjectUtils.isEmpty(infos)) {
+            return Map.of();
+        }
+
+        return infos.stream()
+                .collect(Collectors.groupingBy(item ->
+                        StringUtils.buildMultiKey(
+                                item.getSiteId(),
+                                item.getWarehouseId(),
+                                item.getItemId()
+                        )
+                ));
+    }
+
+    public Map<Long, Map<String, Object>> getOrgInfoMap(
+            RequestContext context,
+            IdCollector idCollector
+    ) {
+        try {
+            return orgSharedService.getOrgInfos(
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    new HashSet<>(idCollector.getOrgIds())
+            );
+        } catch (Exception e) {
+            log.error("[EXPORT][ORG] load failed, ids={}", idCollector.getOrgIds(), e);
+            return Map.of();
+        }
+    }
+
+    public Map<Long, Map<String, Object>> getEmployeeMap(
+            RequestContext context,
+            IdCollector idCollector
+    ) {
+        try {
+            return employeeSharedService.getEmpInfos(
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    new HashSet<>(idCollector.getEmpIds())
+            );
+        } catch (Exception e) {
+            log.error("[EXPORT][EMPLOYEE] load failed, ids={}", idCollector.getEmpIds(), e);
+            return Map.of();
+        }
+    }
+
     /**
      * CRITICAL reference – fail fast
      */
