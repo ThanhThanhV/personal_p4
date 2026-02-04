@@ -398,6 +398,16 @@ public class ApplicationConstants extends Constants {
         }
     }
 
+    public enum ReferenceType {
+        CRITICAL,
+        OPTIONAL
+    }
+
+    public enum ReferenceExpectation {
+        ANY,          // Co hoac khong deu OK
+        NON_EMPTY     // Phai co DATA
+    }
+
     @Getter
     public enum MODULE_ID {
         GL(1L),

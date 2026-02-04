@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
-import com.xdp.md.sdk.dto.UnitInfo;
-import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.po.handler.export.reference.ReferenceLoader;
+import com.xdp.po.handler.export.reference.ReferenceTask;
 import com.xdp.po.service.external.ExecuteMdService;
 import com.xdp.po.service.external.ExecuteWorkflowService;
 import com.xdp.po.utils.ApplicationConstants;
@@ -28,11 +28,14 @@ import org.springframework.beans.factory.annotation.Value;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 @Slf4j
-public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends BaseTransactionDTO> implements ExportHandler {
+public abstract class AbstractExportHandler<
+        H extends XDPBaseDTO,
+        T extends BaseTransactionDTO
+        > implements ExportHandler {
 
     @Value("${spring.application.name:scm-po-service}")
     protected String application;
@@ -40,7 +43,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     protected final ObjectMapper mapper = new ObjectMapper();
 
     @Autowired
-    protected ExportReferenceLoader referenceLoader;
+    protected ReferenceLoader referenceLoader;
 
     @Autowired
     protected ExecuteMdService executeMdService;
@@ -246,46 +249,64 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     }
 
     private IdCollector collectAllIds(List<H> headers) {
-        IdCollector idCollector = new IdCollector();
+        // Moi header chay 1 task, tra ve 1 IdCollector local
+        List<CompletableFuture<IdCollector>> tasks = headers.stream()
+                .map(header -> CompletableFuture.supplyAsync(() -> {
 
-        List<CompletableFuture<Void>> tasks = headers.stream()
-                .map(header -> CompletableFuture.runAsync(() -> {
+                    IdCollector local = new IdCollector();
+
+                    // HEADER LEVEL
                     if (ObjectUtils.isNotEmpty(getSiteId(header))) {
-                        idCollector.addSiteId(getSiteId(header));
+                        local.addSiteId(getSiteId(header));
                     }
                     if (ObjectUtils.isNotEmpty(header.getCreateBy())) {
-                        idCollector.addUserId(header.getCreateBy());
+                        local.addUserId(header.getCreateBy());
                     }
                     if (ObjectUtils.isNotEmpty(header.getUpdateBy())) {
-                        idCollector.addUserId(header.getUpdateBy());
+                        local.addUserId(header.getUpdateBy());
                     }
 
-                    collectAllId(idCollector, header);
+                    // custom header collector (override)
+                    collectAllId(local, header);
 
-                    for (T transaction : getTransactions(header)) {
-                        if (ObjectUtils.isNotEmpty(transaction.getItemId())) {
-                            idCollector.addItemId(transaction.getItemId());
-                        }
-                        if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
-                            idCollector.addWarehouseId(transaction.getWarehouseId());
-                        }
-                        if (ObjectUtils.isNotEmpty(transaction.getSiteId())) {
-                            idCollector.addSiteId(transaction.getSiteId());
-                        }
-                        if (ObjectUtils.isNotEmpty(transaction.getRefCode())) {
-                            idCollector.addRefCode(transaction.getRefCode());
-                        }
+                    // TRANSACTION LEVEL
+                    List<T> transactions = getTransactions(header);
+                    if (ObjectUtils.isNotEmpty(transactions)) {
+                        for (T transaction : transactions) {
 
-                        collectAllId(idCollector, transaction);
+                            if (ObjectUtils.isNotEmpty(transaction.getItemId())) {
+                                local.addItemId(transaction.getItemId());
+                            }
+                            if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
+                                local.addWarehouseId(transaction.getWarehouseId());
+                            }
+                            if (ObjectUtils.isNotEmpty(transaction.getSiteId())) {
+                                local.addSiteId(transaction.getSiteId());
+                            }
+                            if (ObjectUtils.isNotEmpty(transaction.getRefCode())) {
+                                local.addRefCode(transaction.getRefCode());
+                            }
+
+                            // custom transaction collector (override)
+                            collectAllId(local, transaction);
+                        }
                     }
-                }, referenceLoader.CPU_POOL))
+
+                    return local;
+
+                }, referenceLoader.IO_POOL))
                 .toList();
 
+        // Cho tat ca task xong
         CompletableFuture.allOf(
                 tasks.toArray(new CompletableFuture[0])
         ).join();
 
-        return idCollector;
+        // Merge ve 1 collector
+        IdCollector result = new IdCollector();
+        tasks.forEach(task -> result.merge(task.join()));
+
+        return result;
     }
 
     // Lay du lieu dung chung trong DB song song
@@ -295,58 +316,74 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
     ) {
         ExportResponse<H> response = new ExportResponse<>();
 
+        List<ReferenceTask<?>> tasks = new ArrayList<>();
+
+        tasks.add(new ReferenceTask<>(
+                "UNIT",
+                ApplicationConstants.ReferenceType.CRITICAL,
+                ApplicationConstants.ReferenceExpectation.NON_EMPTY,
+                bind(referenceLoader.loadUnitInfoMap(context), response::setUnitInfoMap)
+        ));
+
+        tasks.add(new ReferenceTask<>(
+                "ITEM",
+                ApplicationConstants.ReferenceType.CRITICAL,
+                ApplicationConstants.ReferenceExpectation.NON_EMPTY,
+                bind(referenceLoader.loadItemMap(context, idCollector), response::setItemDTOMap)
+        ));
+
+        tasks.add(new ReferenceTask<>(
+                "WAREHOUSE",
+                ApplicationConstants.ReferenceType.CRITICAL,
+                ApplicationConstants.ReferenceExpectation.NON_EMPTY,
+                bind(referenceLoader.loadWarehouseMap(context, idCollector), response::setWarehouseDTOMap)
+        ));
+
+        tasks.add(new ReferenceTask<>(
+                "SITE",
+                ApplicationConstants.ReferenceType.CRITICAL,
+                ApplicationConstants.ReferenceExpectation.NON_EMPTY,
+                bind(referenceLoader.loadSiteMap(context, idCollector), response::setSiteDTOMap)
+        ));
+
+        tasks.add(new ReferenceTask<>(
+                "PUR_TYPE",
+                ApplicationConstants.ReferenceType.OPTIONAL,
+                ApplicationConstants.ReferenceExpectation.ANY,
+                bind(referenceLoader.loadPurTypeMap(context, idCollector), response::setPurTypeCodeDTOMap)
+        ));
+
+        tasks.addAll(loadAdditionalReferences(context, idCollector, response));
+
+        CompletableFuture.allOf(
+                tasks.stream()
+                        .map(ReferenceTask::future)
+                        .toArray(CompletableFuture[]::new)
+        ).join();
+
+        // validate + throw neu CRITICAL fail
+        tasks.forEach(ReferenceTask::join);
+
+        // ===== USER / COMPANY =====
+        loadUserAndCompany(context, idCollector, response);
+
+        return response;
+    }
+
+    private void loadUserAndCompany(
+            RequestContext context,
+            IdCollector idCollector,
+            ExportResponse<H> response
+    ) {
         try {
-            // Lay danh sanh Don vi tinh
-            CompletableFuture<Map<String, UnitInfo>> unitInfoF = referenceLoader.loadUnitInfoMap(context);
-
-            // Lay danh sach du lieu Item
-            CompletableFuture<Map<Long, ItemDTO>> itemF = referenceLoader.loadItemMap(context, idCollector);
-
-            // Lay du lieu Warehouse
-            CompletableFuture<Map<Long, WarehouseDTO>> warehouseF = referenceLoader.loadWarehouseMap(context, idCollector);
-
-            // Lay du lieu Site
-            CompletableFuture<Map<Long, SiteDTO>> siteF = referenceLoader.loadSiteMap(context, idCollector);
-
-            // Lay du lieu Loai mua hang
-            CompletableFuture<Map<String, PurTypeDTO>> purTypeF = referenceLoader.loadPurTypeMap(context, idCollector);
-
-            // Gom tat ca future
-            List<CompletableFuture<?>> futures = new ArrayList<>(
-                    List.of(unitInfoF, itemF, warehouseF, siteF, purTypeF)
+            response.setUserInfoMap(
+                    referenceLoader.userService.getUserInfo(context.getCompanyId(), idCollector.getUserIds())
             );
-
-            // Cho class con bo sung
-            futures.addAll(loadAdditionalReferences(context, idCollector, response));
-
-            CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-
-            // Result
-            response.setUnitInfoMap(unitInfoF.join());
-            response.setItemDTOMap(itemF.join());
-            response.setWarehouseDTOMap(warehouseF.join());
-            response.setSiteDTOMap(siteF.join());
-            response.setPurTypeCodeDTOMap(purTypeF.join());
-
-            // Lay du lieu nguoi dung
-            try {
-                Map<String, Map<String, Object>> userInfo = referenceLoader.userService.getUserInfo(context.getCompanyId(), idCollector.getUserIds());
-                response.setUserInfoMap(userInfo);
-            } catch (Exception e) {
-                throw new BusinessException(e.getMessage());
-            }
-
-            // Lay du lieu cong ty
-            try {
-                Map<Long, Map<String, Object>> companyInfo = referenceLoader.userService.getCompanies(context.getCompanyId(), Set.of(context.getCompanyId()));
-                response.setCompanyMap(companyInfo);
-            } catch (Exception e) {
-                throw new BusinessException(e.getMessage());
-            }
-
-            return response;
-        } catch (CompletionException e) {
-            throw new BusinessException("---> Failed to load reference data: ", e.getCause());
+            response.setCompanyMap(
+                    referenceLoader.userService.getCompanies(context.getCompanyId(), Set.of(context.getCompanyId()))
+            );
+        } catch (Exception e) {
+            throw new BusinessException("1997", "---> Failed to load USER / COMPANY info", e);
         }
     }
 
@@ -542,7 +579,7 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
     protected abstract void bindInfoBusinessTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response);
 
-    protected abstract List<CompletableFuture<?>> loadAdditionalReferences(
+    protected abstract List<ReferenceTask<?>> loadAdditionalReferences(
             RequestContext context,
             IdCollector idCollector,
             ExportResponse<H> response
@@ -571,6 +608,16 @@ public abstract class AbstractExportHandler<H extends XDPBaseDTO, T extends Base
 
     protected String safeFormatDate(Date date) {
         return safeFormatDate(date, DateUtils.PATTERN_DATE_FORMAT_DMY);
+    }
+
+    protected <Z> CompletableFuture<Z> bind(
+            CompletableFuture<Z> future,
+            Consumer<Z> binder
+    ) {
+        return future.thenApply(data -> {
+            binder.accept(data);
+            return data;
+        });
     }
 
 }
