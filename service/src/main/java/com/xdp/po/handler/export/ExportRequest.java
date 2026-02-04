@@ -22,6 +22,8 @@ public class ExportRequest {
 
     boolean toPdf;
 
+    boolean raw;
+
     Set<Long> ids;
 
 }

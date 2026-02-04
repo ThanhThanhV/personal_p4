@@ -22,4 +22,6 @@ public class ExportResult {
 
     List<Map<String, Object>> infos;
 
+    List<Map<String, Object>> raws;
+
 }
