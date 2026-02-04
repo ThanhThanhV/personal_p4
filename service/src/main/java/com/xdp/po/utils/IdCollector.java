@@ -6,38 +6,37 @@ import lombok.Getter;
 import lombok.experimental.FieldDefaults;
 import org.apache.commons.lang3.ObjectUtils;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 @Getter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
 
-    final Set<String> purTypeCodes = ConcurrentHashMap.newKeySet();
+    final Set<String> purTypeCodes = new HashSet<>();
+    final Set<Long> purTypeIds = new HashSet<>();
+    final Set<Long> purGroupIds = new HashSet<>();
+    final Set<Long> purOrgIds = new HashSet<>();
 
-    final Set<Long> purTypeIds = ConcurrentHashMap.newKeySet();
+    // ORG / HR
+    final Set<Long> orgIds = new HashSet<>();
+    final Set<Long> empIds = new HashSet<>();
 
-    final Set<Long> purGroupIds = ConcurrentHashMap.newKeySet();
+    // PARTNER
+    final Set<String> supplierCodes = new HashSet<>();
 
-    final Set<Long> purOrgIds = ConcurrentHashMap.newKeySet();
+    // FINANCE
+    final Set<String> taxCodes = new HashSet<>();
+    final Set<String> termCodes = new HashSet<>();
+    final Set<String> deliveryTermCodes = new HashSet<>();
 
-    final Set<Long> orgIds = ConcurrentHashMap.newKeySet();
+    // USER
+    final Set<String> userIds = new HashSet<>();
 
-    final Set<Long> empIds = ConcurrentHashMap.newKeySet();
-
-    final Set<String> supplierCodes = ConcurrentHashMap.newKeySet();
-
-    final Set<String> taxCodes = ConcurrentHashMap.newKeySet();
-
-    final Set<String> termCodes = ConcurrentHashMap.newKeySet();
-
-    final Set<String> deliveryTermCodes = ConcurrentHashMap.newKeySet();
-
-    final Set<String> userIds = ConcurrentHashMap.newKeySet();
-
-    final List<InfoExchangeDTO> exchangeDTOs = new CopyOnWriteArrayList<>();
+    // INFO EXCHANGE
+    final List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
 
     public void addPurTypeCode(String code) {
         if (ObjectUtils.isNotEmpty(code)) purTypeCodes.add(code);
@@ -85,6 +84,71 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
 
     public void addInfoExchange(InfoExchangeDTO dto) {
         if (ObjectUtils.isNotEmpty(dto)) exchangeDTOs.add(dto);
+    }
+
+    public void merge(IdCollector other) {
+        if (other == null) return;
+
+        // ===== CORE IDS =====
+        this.recordIds.addAll(other.recordIds);
+        this.locationIds.addAll(other.locationIds);
+        this.itemIds.addAll(other.itemIds);
+        this.warehouseIds.addAll(other.warehouseIds);
+        this.siteIds.addAll(other.siteIds);
+
+        // ===== CODE =====
+        this.refCodes.addAll(other.refCodes);
+        this.transCodes.addAll(other.transCodes);
+
+        // ===== DATE =====
+        this.dates.addAll(other.dates);
+
+        // ===== PURCHASE =====
+        this.purTypeCodes.addAll(other.purTypeCodes);
+        this.purTypeIds.addAll(other.purTypeIds);
+        this.purGroupIds.addAll(other.purGroupIds);
+        this.purOrgIds.addAll(other.purOrgIds);
+
+        // ===== ORG / HR =====
+        this.orgIds.addAll(other.orgIds);
+        this.empIds.addAll(other.empIds);
+
+        // ===== PARTNER =====
+        this.supplierCodes.addAll(other.supplierCodes);
+
+        // ===== FINANCE =====
+        this.taxCodes.addAll(other.taxCodes);
+        this.termCodes.addAll(other.termCodes);
+        this.deliveryTermCodes.addAll(other.deliveryTermCodes);
+
+        // ===== USER =====
+        this.userIds.addAll(other.userIds);
+
+        // ===== INFO EXCHANGE =====
+        this.exchangeDTOs.addAll(other.exchangeDTOs);
+    }
+
+    public boolean isEmpty() {
+        return purTypeCodes.isEmpty()
+                && purTypeIds.isEmpty()
+                && purGroupIds.isEmpty()
+                && purOrgIds.isEmpty()
+                && orgIds.isEmpty()
+                && empIds.isEmpty()
+                && supplierCodes.isEmpty()
+                && taxCodes.isEmpty()
+                && termCodes.isEmpty()
+                && deliveryTermCodes.isEmpty()
+                && userIds.isEmpty()
+                && exchangeDTOs.isEmpty()
+                && recordIds.isEmpty()
+                && locationIds.isEmpty()
+                && itemIds.isEmpty()
+                && warehouseIds.isEmpty()
+                && siteIds.isEmpty()
+                && refCodes.isEmpty()
+                && transCodes.isEmpty()
+                && dates.isEmpty();
     }
 
 }
