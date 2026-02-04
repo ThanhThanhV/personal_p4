@@ -128,13 +128,40 @@ public class PurGroupService {
             return Map.of();
         }
 
+        log.info("[PUR_GROUP] load by cid: {}, ids: {}", context.getCompanyId(), ids);
+
         try (Stream<PurGroupDTO> stream = repo.getByIds(context.getCompanyId(), ids)) {
-            return stream
-                    .collect(Collectors.toMap(
-                            PurGroupDTO::getId,
-                            Function.identity(),
-                            (u1, u2) -> u1
-                    ));
+
+            Map<Long, PurGroupDTO> result = stream.collect(Collectors.toMap(
+                    PurGroupDTO::getId,
+                    Function.identity(),
+                    (u1, u2) -> u1
+            ));
+
+            // LOG KET QUA
+            if (result.isEmpty()) {
+                log.warn("[PUR_GROUP] NOT FOUND any record for ids: {}", ids);
+            } else {
+                log.info(
+                        "[PUR_GROUP] loaded {} record(s), ids={}",
+                        result.size(),
+                        result.keySet()
+                );
+
+                // DEBUG chi tiet (bat khi can)
+                if (log.isDebugEnabled()) {
+                    result.values().forEach(dto ->
+                            log.debug(
+                                    "[PUR_GROUP] dto -> id={}, code={}, name={}",
+                                    dto.getId(),
+                                    dto.getCode(),
+                                    dto.getName()
+                            )
+                    );
+                }
+            }
+
+            return result;
         }
     }
 

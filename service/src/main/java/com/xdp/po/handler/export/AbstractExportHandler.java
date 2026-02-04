@@ -239,6 +239,10 @@ public abstract class AbstractExportHandler<
         // Gom thong tin Id de tim kiem
         IdCollector idCollector = collectAllIds(headers);
 
+        // log.info("========== ID COLLECTOR RESULT ==========");
+        // log.info(idCollector.toString());
+        // log.info("=========================================");
+
         // Query song song du lieu
         ExportResponse<H> response = loadReferences(context, idCollector);
 
@@ -298,53 +302,56 @@ public abstract class AbstractExportHandler<
     ) {
         ExportResponse<H> response = new ExportResponse<>();
 
-        List<ReferenceTask<?>> tasks = new ArrayList<>();
+        // Base Task
+        List<ReferenceTask<?>> baseTasks = new ArrayList<>();
 
-        tasks.add(new ReferenceTask<>(
+        baseTasks.add(new ReferenceTask<>(
                 "UNIT",
                 ApplicationConstants.ReferenceType.CRITICAL,
                 ApplicationConstants.ReferenceExpectation.NON_EMPTY,
                 bind(referenceLoader.loadUnitInfoMap(context), response::setUnitInfoMap)
         ));
 
-        tasks.add(new ReferenceTask<>(
+        baseTasks.add(new ReferenceTask<>(
                 "ITEM",
                 ApplicationConstants.ReferenceType.CRITICAL,
                 ApplicationConstants.ReferenceExpectation.NON_EMPTY,
                 bind(referenceLoader.loadItemMap(context, idCollector), response::setItemDTOMap)
         ));
 
-        tasks.add(new ReferenceTask<>(
+        baseTasks.add(new ReferenceTask<>(
                 "WAREHOUSE",
                 ApplicationConstants.ReferenceType.CRITICAL,
                 ApplicationConstants.ReferenceExpectation.NON_EMPTY,
                 bind(referenceLoader.loadWarehouseMap(context, idCollector), response::setWarehouseDTOMap)
         ));
 
-        tasks.add(new ReferenceTask<>(
+        baseTasks.add(new ReferenceTask<>(
                 "SITE",
                 ApplicationConstants.ReferenceType.CRITICAL,
                 ApplicationConstants.ReferenceExpectation.NON_EMPTY,
                 bind(referenceLoader.loadSiteMap(context, idCollector), response::setSiteDTOMap)
         ));
 
-        tasks.add(new ReferenceTask<>(
+        baseTasks.add(new ReferenceTask<>(
                 "PUR_TYPE",
                 ApplicationConstants.ReferenceType.OPTIONAL,
                 ApplicationConstants.ReferenceExpectation.ANY,
                 bind(referenceLoader.loadPurTypeMap(context, idCollector), response::setPurTypeCodeDTOMap)
         ));
 
-        tasks.addAll(loadAdditionalReferences(context, idCollector, response));
-
+        // Run Base
         CompletableFuture.allOf(
-                tasks.stream()
+                baseTasks.stream()
                         .map(ReferenceTask::future)
                         .toArray(CompletableFuture[]::new)
         ).join();
 
-        // validate + throw neu CRITICAL fail
-        tasks.forEach(ReferenceTask::join);
+        // validate base
+        baseTasks.forEach(ReferenceTask::join);
+
+        // ADDITIONAL
+        loadAdditionalReferences(context, idCollector, response);
 
         // ===== USER / COMPANY =====
         loadUserAndCompany(context, idCollector, response);
@@ -561,7 +568,7 @@ public abstract class AbstractExportHandler<
 
     protected abstract void bindInfoBusinessTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response);
 
-    protected abstract List<ReferenceTask<?>> loadAdditionalReferences(
+    protected abstract void loadAdditionalReferences(
             RequestContext context,
             IdCollector idCollector,
             ExportResponse<H> response

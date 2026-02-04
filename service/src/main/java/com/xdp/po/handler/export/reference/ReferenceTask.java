@@ -2,18 +2,25 @@ package com.xdp.po.handler.export.reference;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.utils.ApplicationConstants;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
+@Slf4j
+@Getter
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ReferenceTask<T> {
 
-    private final String name;
-    private final ApplicationConstants.ReferenceType type;
-    private final ApplicationConstants.ReferenceExpectation expectation;
-    private final CompletableFuture<T> future;
+    String name;
+    ApplicationConstants.ReferenceType type;
+    ApplicationConstants.ReferenceExpectation expectation;
+    CompletableFuture<T> future;
 
     public ReferenceTask(
             String name,
@@ -27,39 +34,34 @@ public class ReferenceTask<T> {
         this.future = future;
     }
 
+    public CompletableFuture<T> future() {
+        return future;
+    }
+
     public T join() {
         try {
             T result = future.join();
 
-            // NON_EMPTY check
-            if (expectation == ApplicationConstants.ReferenceExpectation.NON_EMPTY) {
-                if (isEmpty(result)) {
-                    throw new BusinessException("1997", "---> Missing required reference data: " + name);
-                }
+            if (type == ApplicationConstants.ReferenceType.CRITICAL
+                    && expectation == ApplicationConstants.ReferenceExpectation.NON_EMPTY
+                    && isEmpty(result)) {
+                throw new BusinessException("1997", "---> Missing CRITICAL reference: " + name);
             }
 
             return result;
         } catch (CompletionException e) {
             if (type == ApplicationConstants.ReferenceType.CRITICAL) {
-                throw new BusinessException(
-                        "1997",
-                        "---> Failed to load CRITICAL reference: " + name,
-                        e.getCause()
-                );
+                throw new BusinessException("1997", "---> Failed to load CRITICAL reference: " + name, e.getCause());
             }
             return null;
         }
     }
 
-    private boolean isEmpty(Object result) {
-        if (result == null) return true;
-        if (result instanceof Map) return ((Map<?, ?>) result).isEmpty();
-        if (result instanceof Collection) return ((Collection<?>) result).isEmpty();
+    private boolean isEmpty(Object data) {
+        if (data == null) return true;
+        if (data instanceof Map<?, ?> m) return m.isEmpty();
+        if (data instanceof Collection<?> c) return c.isEmpty();
         return false;
-    }
-
-    public CompletableFuture<T> future() {
-        return future;
     }
 
 }

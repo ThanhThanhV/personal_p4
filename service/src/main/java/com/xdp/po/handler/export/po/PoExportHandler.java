@@ -2,12 +2,17 @@ package com.xdp.po.handler.export.po;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.UnitInfo;
+import com.xdp.md.sdk.shared.OrgSharedService;
 import com.xdp.po.dto.*;
 import com.xdp.po.handler.export.AbstractExportHandler;
 import com.xdp.po.handler.export.ExportResponse;
-import com.xdp.po.handler.export.reference.ReferenceTask;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
+import com.xdp.po.service.DeliveryTermsService;
+import com.xdp.po.service.PurGroupService;
+import com.xdp.po.service.PurOrgService;
+import com.xdp.po.service.external.ExecuteCrmMdService;
+import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.po.utils.MapUtils;
@@ -36,6 +41,14 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     final PoHeaderRepo poHeaderRepo;
 
     final PoTransactionRepo poTransactionRepo;
+
+    final PurGroupService purGroupService;
+    final PurOrgService purOrgService;
+    final DeliveryTermsService deliveryTermsService;
+
+    final ExecuteCrmMdService executeCrmMdService;
+    final ExecuteErpMdService executeErpMdService;
+    final OrgSharedService orgSharedService;
 
     @Override
     public ApplicationConstants.BusinessType getType() {
@@ -257,60 +270,31 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     }
 
     @Override
-    protected List<ReferenceTask<?>> loadAdditionalReferences(
+    protected void loadAdditionalReferences(
             RequestContext context,
             IdCollector idCollector,
             ExportResponse<PoHeaderDTO> response
     ) {
-        return List.of(
-                new ReferenceTask<>(
-                        "PUR_GROUP",
-                        ApplicationConstants.ReferenceType.OPTIONAL,
-                        ApplicationConstants.ReferenceExpectation.NON_EMPTY,
-                        bind(referenceLoader.loadPurGroupMap(context, idCollector), response::setPurGroupDTOMap)
-                ),
+        // PUR GROUP
+        response.setPurGroupDTOMap(purGroupService.getMapByIds(context, idCollector.getPurGroupIds()));
 
-                new ReferenceTask<>(
-                        "PUR_ORG",
-                        ApplicationConstants.ReferenceType.OPTIONAL,
-                        ApplicationConstants.ReferenceExpectation.NON_EMPTY,
-                        bind(referenceLoader.loadPurOrgMap(context, idCollector), response::setPurOrgDTOMap)
-                ),
+        // PUR ORG
+        response.setPurOrgDTOMap(purOrgService.getMapByIds(context, idCollector.getPurOrgIds()));
 
-                new ReferenceTask<>("VENDOR",
-                        ApplicationConstants.ReferenceType.OPTIONAL,
-                        ApplicationConstants.ReferenceExpectation.ANY,
-                        bind(referenceLoader.loadVendorMap(context, idCollector), response::setVendorDTOMap)
-                ),
+        // VENDOR
+        response.setVendorDTOMap(executeCrmMdService.getVendorByMap(context, idCollector.getSupplierCodes()));
 
-                new ReferenceTask<>(
-                        "TAX",
-                        ApplicationConstants.ReferenceType.OPTIONAL,
-                        ApplicationConstants.ReferenceExpectation.ANY,
-                        bind(referenceLoader.loadTaxMap(context, idCollector), response::setTaxDTOMap)
-                ),
+        // TAX
+        response.setTaxDTOMap(executeErpMdService.getTaxByMap(context, idCollector.getTaxCodes()));
 
-                new ReferenceTask<>(
-                        "TERM",
-                        ApplicationConstants.ReferenceType.OPTIONAL,
-                        ApplicationConstants.ReferenceExpectation.ANY,
-                        bind(referenceLoader.loadTermMap(context, idCollector), response::setTermDTOMap)
-                ),
+        // TERM
+        response.setTermDTOMap(executeErpMdService.getTermByMap(context, idCollector.getTermCodes()));
 
-                new ReferenceTask<>(
-                        "DELIVERY_TERM",
-                        ApplicationConstants.ReferenceType.OPTIONAL,
-                        ApplicationConstants.ReferenceExpectation.ANY,
-                        bind(referenceLoader.loadDeliveryTermsMap(context, idCollector), response::setDeliveryTermsDTOMap)
-                ),
+        // DELIVERY TERM
+        response.setDeliveryTermsDTOMap(deliveryTermsService.getMapByCodes(context, idCollector.getDeliveryTermCodes()));
 
-                new ReferenceTask<>(
-                        "ORG",
-                        ApplicationConstants.ReferenceType.OPTIONAL,
-                        ApplicationConstants.ReferenceExpectation.ANY,
-                        bind(referenceLoader.loadOrgInfoMap(context, idCollector), response::setOrgMap)
-                )
-        );
+        // ORG
+        response.setOrgMap(referenceLoader.getOrgInfoMap(context, idCollector));
     }
 
 }
