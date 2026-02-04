@@ -290,7 +290,7 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         // TERM
         response.setTermDTOMap(executeErpMdService.getTermByMap(context, idCollector.getTermCodes()));
 
-        // ELIVERY TERM
+        // DELIVERY TERM
         response.setDeliveryTermsDTOMap(deliveryTermsService.getMapByCodes(context, idCollector.getDeliveryTermCodes()));
 
         // ORG
