@@ -59,6 +59,10 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 15)
     String transType;
 
+    // Loai kien truc: Tap trung/Phi tap trung
+    @Column(length = 30)
+    String architectureType;
+
     // Nha cung cap (Lay tu MD Category Nha cung cap)
     @Column(nullable = false)
     String supplier;
@@ -189,6 +193,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .type(dto.getType())
                 .transCode(dto.getTransCode())
                 .transType(dto.getTransType())
+                .architectureType(dto.getArchitectureType())
                 .supplier(dto.getSupplier())
                 .contractNo(dto.getContractNo())
                 .address(dto.getAddress())
@@ -232,6 +237,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .type(entity.getType())
                 .transCode(entity.getTransCode())
                 .transType(entity.getTransType())
+                .architectureType(entity.getArchitectureType())
                 .supplier(entity.getSupplier())
                 .contractNo(entity.getContractNo())
                 .address(entity.getAddress())
@@ -272,6 +278,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setType(dto.getType());
         this.setTransCode(dto.getTransCode());
         this.setTransType(dto.getTransType());
+        this.setArchitectureType(dto.getArchitectureType());
         this.setSupplier(dto.getSupplier());
         this.setContractNo(dto.getContractNo());
         this.setAddress(dto.getAddress());

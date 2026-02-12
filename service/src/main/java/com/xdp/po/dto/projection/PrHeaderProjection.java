@@ -17,6 +17,8 @@ public interface PrHeaderProjection extends BaseInfo {
 
     String getTransType();
 
+    String getArchitectureType();
+
     String getCurrency();
 
     Double getExchangeRate();
