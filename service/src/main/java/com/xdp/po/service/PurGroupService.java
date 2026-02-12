@@ -1,8 +1,12 @@
 package com.xdp.po.service;
 
+import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapUtils;
+import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.cache.PurGroupCacheService;
 import com.xdp.po.dto.PurGroupDTO;
 import com.xdp.po.dto.request.PurGroupRequest;
@@ -11,6 +15,7 @@ import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.model.EntityMapping;
 import com.xdp.po.model.Involve;
 import com.xdp.po.model.PurGroup;
+import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurGroupRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
@@ -67,6 +72,7 @@ public class PurGroupService {
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
         entityMappingsService.createBatch(context, EntityMapping.of(context, request));
         involveService.saveAll(Involve.of(context, PurGroup.class.getSimpleName(), purGroup.getId(), request.getInvolves()));
+        sendMd(context, purGroup, ApplicationConstants.CMD_CREATE);
         return purGroup;
     }
 
@@ -79,6 +85,7 @@ public class PurGroupService {
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
         entityMappingsService.updateBatch(context, request);
         involveService.updateInvolves(context, request);
+        sendMd(context, purGroup, ApplicationConstants.CMD_UPDATE);
         return updatedPurGroup;
     }
 
@@ -194,16 +201,41 @@ public class PurGroupService {
         if (!created.isEmpty()) {
             List<BasePurGroup> basePurGroups = created.stream().map(BasePurGroup::of).collect(Collectors.toList());
             cacheService.putMultipleToCache(requestContext.getCompanyId(), basePurGroups);
+            created.forEach(purGroup -> {
+                sendMd(requestContext, purGroup, ApplicationConstants.CMD_CREATE);
+            });
         }
         if (!updated.isEmpty()) {
             List<BasePurGroup> basePurGroups = updated.stream().map(BasePurGroup::of).collect(Collectors.toList());
             cacheService.putMultipleToCache(requestContext.getCompanyId(), basePurGroups);
+            updated.forEach(purGroup -> {
+                sendMd(requestContext, purGroup, ApplicationConstants.CMD_UPDATE);
+            });
         }
 
         result.put("created", created.size());
         result.put("updated", updated.size());
         result.put("errors", errors);
         return result;
+    }
+
+    private void sendMd(RequestContext context, PurGroup purGroup, String action) {
+        try {
+            EventRequest<Map<String, Object>> eventRequest = new EventRequest<>();
+            Map<String, Object> payload = new HashMap<>();
+            Map<String, Object> itemInfo = MapUtils.toMap(purGroup);
+            payload.put("pur_group", itemInfo);
+            payload.put("action", action);
+            payload.put("entity", "pur_group");
+            payload.put("uid", purGroup.getCreateBy() != null ? purGroup.getCreateBy() : "system");
+            eventRequest.setPayload(payload);
+            eventRequest.setCompanyId(context.getCompanyId());
+            eventRequest.setEvent("sync-entity");
+            StaticContextAccessor.getBean(EventPublish.class).publish("md-service", context.getCompanyId(), eventRequest);
+            log.info("--------> eventRequest: {}", eventRequest);
+        } catch (Exception ignored) {
+            log.error("Error sending MD event for sale org: {}", purGroup.getId(), ignored);
+        }
     }
 
 }
