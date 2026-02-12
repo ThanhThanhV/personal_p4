@@ -55,6 +55,10 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 15)
     String transType;
 
+    // Loai kien truc: Tap trung/Phi tap trung
+    @Column(length = 30)
+    String architectureType;
+
     @Column(nullable = false, length = 15)
     String currency;
 
@@ -142,6 +146,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .type(entity.getType())
                 .transCode(entity.getTransCode())
                 .transType(entity.getTransType())
+                .architectureType(entity.getArchitectureType())
                 .currency(entity.getCurrency())
                 .exchangeRate(entity.getExchangeRate())
                 .exchangeEffectDate(entity.getExchangeEffectDate())
@@ -180,6 +185,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .type(dto.getType())
                 .transCode(dto.getTransCode())
                 .transType(dto.getTransType())
+                .architectureType(dto.getArchitectureType())
                 .currency(dto.getCurrency())
                 .exchangeRate(dto.getExchangeRate())
                 .exchangeEffectDate(dto.getExchangeEffectDate())
@@ -220,6 +226,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setType(dto.getType());
         this.setTransCode(dto.getTransCode());
         this.setTransType(dto.getTransType());
+        this.setArchitectureType(dto.getArchitectureType());
         this.setCurrency(dto.getCurrency());
         this.setExchangeRate(dto.getExchangeRate());
         this.setExchangeEffectDate(dto.getExchangeEffectDate());

@@ -1,7 +1,6 @@
 package com.xdp.scm_po.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Column;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
@@ -27,12 +26,13 @@ public class PoHeaderDTO extends XDPBaseDTO {
     String type;
 
     // Loai giao dich lay tu MD transactionType lay truong Code
-    @Column(length = 15)
     String transCode;
 
     // Loai giao dich lay tu MD transactionType lay truong Type
-    @Column(length = 15)
     String transType;
+
+    // Loai kien truc: Tap trung/Phi tap trung
+    String architectureType;
 
     // Nha cung cap (Lay tu MD Category Nha cung cap)
     String supplier;

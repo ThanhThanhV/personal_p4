@@ -408,6 +408,11 @@ public class ApplicationConstants extends Constants {
         NON_EMPTY     // Phai co DATA
     }
 
+    public enum ArchitectureType {
+        CENTRALIZED,
+        DECENTRALIZED
+    }
+
     @Getter
     public enum MODULE_ID {
         GL(1L),
