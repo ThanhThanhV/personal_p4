@@ -1,13 +1,11 @@
 package com.xdp.po.dto.request;
 
+import com.xdp.po.dto.ToleranceConfigDTO;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Setter
 @Getter
@@ -15,7 +13,7 @@ import java.util.Set;
 @NoArgsConstructor
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class RefUsageRequest<H extends BaseTransactionDTO, Z extends BaseTransactionDTO> {
+public class RefUsageRequest<SRC extends BaseTransactionDTO, TAR extends BaseTransactionDTO> {
 
     @Builder.Default
     boolean showError = false;
@@ -33,7 +31,7 @@ public class RefUsageRequest<H extends BaseTransactionDTO, Z extends BaseTransac
 
     // Danh sach giao dich Nguon
     @Builder.Default
-    List<H> sourceTransactions = new ArrayList<>();
+    List<SRC> sourceTransactions = new ArrayList<>();
 
     // Loai Dich
     String targetType;
@@ -46,6 +44,9 @@ public class RefUsageRequest<H extends BaseTransactionDTO, Z extends BaseTransac
 
     // Danh sach giao dich Dich
     @Builder.Default
-    List<Z> targetTransactions = new ArrayList<>();
+    List<TAR> targetTransactions = new ArrayList<>();
+
+    @Builder.Default
+    Map<String, ToleranceConfigDTO> toleranceConfigByHeader = new HashMap<>();
 
 }

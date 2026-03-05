@@ -4,16 +4,17 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RefUsageDTO;
+import com.xdp.po.dto.ToleranceConfigDTO;
 import com.xdp.po.dto.request.RefUsageRequest;
 import com.xdp.po.repository.RefUsageRepo;
 import com.xdp.po.repository.custom.RefUsageCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -24,6 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Connection;
 import java.util.*;
 import java.util.function.Function;
@@ -36,7 +39,7 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
-public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransactionDTO> {
+public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTransactionDTO> {
 
     static final double EPSILON = 1e-6;
 
@@ -47,7 +50,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
 
     final DataSource dataSource;
 
-    public Map<String, RefUsageDTO> getDataByMap(RequestContext context, RefUsageRequest<H, Z> request) {
+    public Map<String, RefUsageDTO> getDataByMap(RequestContext context, RefUsageRequest<SRC, TAR> request) {
         return refUsageRepo
                 .getListBy(context.getCompanyId(), request.getSourceType(), request.getSourceTransIds(), request.getTargetType())
                 .collect(Collectors.toMap(
@@ -57,22 +60,22 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
     }
 
     @Transactional(readOnly = true)
-    public Map<Long, List<InfoMessageDTO>> processCheck(RequestContext context, RefUsageRequest<H, Z> request) {
+    public Map<Long, List<InfoMessageDTO>> processCheck(RequestContext context, RefUsageRequest<SRC, TAR> request) {
         return processInternal(context, request, true, +1);
     }
 
     @Transactional
-    public Map<Long, List<InfoMessageDTO>> processSave(RequestContext context, RefUsageRequest<H, Z> request) {
+    public Map<Long, List<InfoMessageDTO>> processSave(RequestContext context, RefUsageRequest<SRC, TAR> request) {
         return processInternal(context, request, false, +1);
     }
 
     @Transactional
-    public Map<Long, List<InfoMessageDTO>> processCancel(RequestContext context, RefUsageRequest<H, Z> request) {
+    public Map<Long, List<InfoMessageDTO>> processCancel(RequestContext context, RefUsageRequest<SRC, TAR> request) {
         return processInternal(context, request, false, -1);
     }
 
     private Map<Long, List<InfoMessageDTO>> processInternal(RequestContext context,
-                                                            RefUsageRequest<H, Z> request,
+                                                            RefUsageRequest<SRC, TAR> request,
                                                             boolean isCheckOnly,
                                                             int sign // +1 = tang, -1 = giam
     ) {
@@ -82,16 +85,16 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
 
         // Build map Nguon/Dich
-        Map<String, H> sourceMap = mapBy(request.getSourceTransactions(), H::getId, request.getSourceType());
-        Map<String, Z> targetMap = mapBy(request.getTargetTransactions(), Z::getHeaderCode, Z::getId, request.getTargetType());
+        Map<String, SRC> sourceMap = mapBy(request.getSourceTransactions(), SRC::getId, request.getSourceType());
+        Map<String, TAR> targetMap = mapBy(request.getTargetTransactions(), TAR::getHeaderCode, TAR::getId, request.getTargetType());
 
         // Load Item
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
-        Map<Long, ItemDTO> itemDTOByMap  = itemClient.getMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
 
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
-                .map(Z::getRefId).filter(Objects::nonNull).collect(Collectors.toSet());
+                .map(TAR::getRefId).filter(Objects::nonNull).collect(Collectors.toSet());
 
         if (ObjectUtils.isEmpty(refIds)) {
             log.warn("---> RefUsageService.processInternal() ---> Not Found RefIDs");
@@ -111,9 +114,9 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                     usedQuantityByMap.merge(key2, record.getQuantity(), Double::sum);
                 });
 
-        for (Map.Entry<String, Z> entry : targetMap.entrySet()) {
+        for (Map.Entry<String, TAR> entry : targetMap.entrySet()) {
             String targetKey = entry.getKey();
-            Z target = entry.getValue();
+            TAR target = entry.getValue();
 
             Long refId = target.getRefId();
             if (ObjectUtils.isEmpty(refId)) {
@@ -121,7 +124,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
             }
 
             String sourceKey = StringUtils.buildMultiKey(request.getSourceType(), refId);
-            H source = sourceMap.get(sourceKey);
+            SRC source = sourceMap.get(sourceKey);
 
             long checkId = Optional.ofNullable(target.getCheckId()).orElse(target.getId());
 
@@ -184,9 +187,21 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 if (isCheckOnly && (usedQuantity - source.getQuantity() == 0)) {
                     continue;
                 }
+
                 // Validate so luong vuot qua hay khong ?
-                if (usedQuantity - source.getQuantity() > EPSILON || usedQuantity < -EPSILON) {
+                /*if (usedQuantity - source.getQuantity() > EPSILON || usedQuantity < -EPSILON) {
                     handleInfoMessages(showError, infoMessages, checkId, "quantity", ValidationCode.ref_usage_validate_check_value_quantity);
+                }*/
+
+                // Validate so luong vuot qua hay khong ?
+                ToleranceConfigDTO tolerance = request.getToleranceConfigByHeader().get(target.getRefHeaderCode());
+                double quantityAllowed = calculateQuantityAllowed(source, tolerance);
+
+                if (usedQuantity > quantityAllowed + EPSILON || usedQuantity < -EPSILON) {
+                    handleInfoMessages(
+                            showError, infoMessages, checkId, "quantity",
+                            ValidationCode.ref_usage_validate_check_value_quantity
+                    );
                 }
             }
 
@@ -216,7 +231,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         return infoMessages;
     }
 
-    private void validate(RefUsageRequest<H, Z> request) {
+    private void validate(RefUsageRequest<SRC, TAR> request) {
         if (ObjectUtils.isEmpty(request) ||
                 request.getSourceTransactions().isEmpty() ||
                 request.getTargetTransactions().isEmpty()) {
@@ -230,16 +245,52 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
         }
     }
 
-    private Set<Long> collectItemIds(List<H> source, List<Z> target) {
+    private double calculateQuantityAllowed(SRC source, ToleranceConfigDTO config) {
+        BigDecimal sourceQty = Optional.ofNullable(source.getQuantity())
+                .map(BigDecimal::valueOf)
+                .orElse(BigDecimal.ZERO);
+
+        if (ObjectUtils.isEmpty(config)) {
+            return sourceQty.doubleValue(); // default limited
+        }
+
+        ApplicationConstants.ToleranceType type = ApplicationConstants.ToleranceType.getValue(config.getToleranceType());
+
+        if (ObjectUtils.isEmpty(type)) {
+            return sourceQty.doubleValue(); // default limited
+        }
+
+        return switch (type) {
+            case unlimited -> Double.MAX_VALUE;
+            case limited, missing_delivery -> sourceQty.doubleValue();
+
+            case over_delivery -> {
+                BigDecimal percent = Optional.ofNullable(config.getToleranceRate())
+                        .orElse(BigDecimal.ZERO);
+
+                BigDecimal multiplier = BigDecimal.ONE.add(
+                        percent.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
+                );
+
+                BigDecimal result = sourceQty.multiply(multiplier);
+
+                yield result.doubleValue();
+            }
+
+            default -> sourceQty.doubleValue();
+        };
+    }
+
+    private Set<Long> collectItemIds(List<SRC> source, List<TAR> target) {
         return Stream.concat(
-                        source.stream().map(H::getItemId),
-                        target.stream().map(Z::getItemId)
+                        source.stream().map(SRC::getItemId),
+                        target.stream().map(TAR::getItemId)
                 )
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
     }
 
-    private RefUsageDTO create(RequestContext ctx, RefUsageRequest<H, Z> req, H source, Z target, String baseUnit) {
+    private RefUsageDTO create(RequestContext ctx, RefUsageRequest<SRC, TAR> req, SRC source, TAR target, String baseUnit) {
         return RefUsageDTO.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .sourceType(req.getSourceType())
