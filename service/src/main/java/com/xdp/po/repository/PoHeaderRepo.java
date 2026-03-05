@@ -198,9 +198,9 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                                 (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
                             WHEN 'over_delivery' THEN
                                 (
-                                    COALESCE(r.usedQuantity,0) + COALESCE(g.draftQuantity,0)
+                                    ROUND(COALESCE(r.usedQuantity, 0) + COALESCE(g.draftQuantity, 0), 6)
                                     <
-                                    pot.quantity * (1 + COALESCE(poh.toleranceRate,0) / 100)
+                                    ROUND(pot.quantity * (1 + COALESCE(poh.toleranceRate, 0) / 100), 6)
                                 )
                             ELSE
                                 (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
