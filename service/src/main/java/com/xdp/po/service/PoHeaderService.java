@@ -22,6 +22,7 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
+import com.xdp.po.utils.ApplicationConstants.ToleranceType;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -736,7 +737,8 @@ public class PoHeaderService
         }
 
         // Validate loai dung sai
-        ApplicationConstants.ToleranceType.fromValue(dto.getToleranceType());
+        ToleranceType toleranceType = ToleranceType.fromValue(dto.getToleranceType());
+        toleranceType.validatePercent(dto.getToleranceRate());
     }
 
     public String generateCode(RequestContext context, PoHeaderDTO dto) {
