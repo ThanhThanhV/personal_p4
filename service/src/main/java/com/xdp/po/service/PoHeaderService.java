@@ -22,6 +22,7 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
+import com.xdp.po.utils.ApplicationConstants.ToleranceType;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -734,6 +735,10 @@ public class PoHeaderService
         if (ObjectUtils.isEmpty(dto.getPurGroupId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_pur_group);
         }
+
+        // Validate loai dung sai
+        ToleranceType toleranceType = ToleranceType.fromValue(dto.getToleranceType());
+        toleranceType.validatePercent(dto.getToleranceRate());
     }
 
     public String generateCode(RequestContext context, PoHeaderDTO dto) {
