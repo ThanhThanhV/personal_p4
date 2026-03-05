@@ -7,6 +7,8 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
+
 @Setter
 @Getter
 @SuperBuilder
@@ -36,6 +38,10 @@ public class RefUsageWithSummaryDTO {
 
     Double remainQuantity;
 
+    String toleranceType;
+
+    BigDecimal toleranceRate;
+
     Integer status;
 
     public RefUsageWithSummaryDTO(
@@ -52,6 +58,25 @@ public class RefUsageWithSummaryDTO {
         this.targetUnit = targetUnit;
         this.remainQuantity = remainQuantity;
         this.status = status;
+    }
+
+    public RefUsageWithSummaryDTO(
+            String sourceType, String sourceCode, Long sourceTransId, Double sourceQuantity, String sourceUnit,
+            String targetType, Double targetQuantity, String targetUnit, Double remainQuantity, Integer status,
+            String toleranceType, BigDecimal toleranceRate
+    ) {
+        this.sourceType = sourceType;
+        this.sourceCode = sourceCode;
+        this.sourceTransId = sourceTransId;
+        this.sourceQuantity = sourceQuantity;
+        this.sourceUnit = sourceUnit;
+        this.targetType = targetType;
+        this.targetQuantity = targetQuantity;
+        this.targetUnit = targetUnit;
+        this.remainQuantity = remainQuantity;
+        this.status = status;
+        this.toleranceType = toleranceType;
+        this.toleranceRate = toleranceRate;
     }
 
 }
