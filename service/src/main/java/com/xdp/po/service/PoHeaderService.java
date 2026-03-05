@@ -734,6 +734,9 @@ public class PoHeaderService
         if (ObjectUtils.isEmpty(dto.getPurGroupId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_pur_group);
         }
+
+        // Validate loai dung sai
+        ApplicationConstants.ToleranceType.fromValue(dto.getToleranceType());
     }
 
     public String generateCode(RequestContext context, PoHeaderDTO dto) {

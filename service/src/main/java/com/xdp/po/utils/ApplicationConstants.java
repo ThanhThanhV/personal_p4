@@ -1,10 +1,12 @@
 package com.xdp.po.utils;
 
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.BusinessState;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.MessageContext;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Arrays;
@@ -398,6 +400,32 @@ public class ApplicationConstants extends Constants {
         }
     }
 
+    @Getter
+    public enum ToleranceType {
+        OVER_DELIVERY("OVER_DELIVERY"), // Cho vuot %
+        MISSING_DELIVERY("MISSING_DELIVERY"), // Cho thieu %
+        LIMITED("LIMITED"), // Khong cho vuot
+        UNLIMITED("UNLIMITED"); // Khong gioi han
+
+        private final String value;
+
+        ToleranceType(String value) {
+            this.value = value;
+        }
+
+        public static ToleranceType fromValue(String value) {
+            if (ObjectUtils.isEmpty(value)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_tolerance_type);
+            }
+            for (ToleranceType toleranceType : ToleranceType.values()) {
+                if (toleranceType.getValue().equalsIgnoreCase(value)) {
+                    return toleranceType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Tolerance Type cho giá trị: " + value);
+        }
+    }
+
     public enum ReferenceType {
         CRITICAL,
         OPTIONAL
@@ -509,6 +537,7 @@ public class ApplicationConstants extends Constants {
         not_blank_start_date("1121", "common.validate.not_blank.start_date", "common.validate.not_blank.start_date"),
         not_blank_end_date("1122", "common.validate.not_blank.end_date", "common.validate.not_blank.end_date"),
         not_blank_deadline("1123", "common.validate.not_blank.deadline", "common.validate.not_blank.deadline"),
+        not_blank_tolerance_type("1124", "common.validate.not_blank.tolerance_type", "common.validate.not_blank.tolerance_type"),
         // Not Found
         not_found_type("1201", "common.validate.not_found.type", "common.validate.not_found.type"),
         not_found_type_category("1202", "common.validate.not_found.type.category", "common.validate.not_found.type.category"),

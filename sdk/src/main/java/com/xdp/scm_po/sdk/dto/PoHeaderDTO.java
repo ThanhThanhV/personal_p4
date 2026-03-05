@@ -108,6 +108,12 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Dieu khoan giao hang (Lay tu Category Dieu kien giao hang)
     String deliveryTerms;
 
+    // Chenh lech
+    String toleranceType;
+
+    // Chenh lech cho phep (Neu co) voi ty le
+    BigDecimal toleranceRate;
+
     // Tong gia tri da nhap hang
     BigDecimal totalGoodsReceiptValue;
 
