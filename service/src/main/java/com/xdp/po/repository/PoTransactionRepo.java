@@ -22,48 +22,66 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query(
             value = """
-                        SELECT NEW com.xdp.po.dto.PoTransactionDTO(
-                            pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                            pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
-                            pot.promiseDate, pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
-                            pot.totalAmountAfterTax, pot.totalAmount, pot.description,
-                            pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                            pot.updateBy, pot.version, pot.status,
-                            NEW com.xdp.po.dto.RemainingInfoDTO(
-                                pot.quantity,
-                                COALESCE(g.draftQuantity, 0),
-                                COALESCE(r.usedQuantity, 0)
+                    SELECT NEW com.xdp.po.dto.PoTransactionDTO(
+                        pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
+                        pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                        pot.promiseDate, pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                        pot.totalAmountAfterTax, pot.totalAmount, pot.description,
+                        pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                        pot.updateBy, pot.version, pot.status,
+                        NEW com.xdp.po.dto.RemainingInfoDTO(
+                            pot.quantity,
+                            COALESCE(g.draftQuantity, 0),
+                            COALESCE(r.usedQuantity, 0)
+                        )
+                    )
+                    FROM PoTransaction pot
+                    JOIN PoHeader poh ON pot.headerId = poh.id
+                    LEFT JOIN (
+                        SELECT grt.refId AS pid,
+                               SUM(grt.quantity) AS draftQuantity
+                        FROM GrTransaction grt
+                        JOIN GrHeader grh ON grh.id = grt.headerId
+                        WHERE grt.companyId = :cid AND grh.status = 5
+                        GROUP BY grt.refId
+                    ) g ON g.pid = pot.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS pid,
+                               SUM(ru.quantity) AS usedQuantity
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                        GROUP BY ru.sourceTransId
+                    ) r ON r.pid = pot.id
+                    WHERE pot.companyId = :cid
+                      AND pot.headerId = :headerId
+                      AND (-1L IN (:itemIds) OR pot.itemId IN :itemIds)
+                      AND (:siteId = -1L OR pot.siteId = :siteId)
+                      AND (:warehouseId = -1L OR pot.warehouseId = :warehouseId)
+                      AND (:status = -1 OR pot.status = :status)
+                      AND (
+                            :remainingStock = FALSE
+                            OR
+                            (
+                                CASE poh.toleranceType
+                                    WHEN 'unlimited' THEN TRUE
+                                    WHEN 'limited' THEN
+                                        (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                                    WHEN 'missing_delivery' THEN
+                                        (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                                    WHEN 'over_delivery' THEN
+                                        (
+                                            COALESCE(r.usedQuantity,0) + COALESCE(g.draftQuantity,0)
+                                            <
+                                            pot.quantity * (1 + COALESCE(poh.toleranceRate,0) / 100)
+                                        )
+                                    ELSE
+                                        (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                                END
                             )
                         )
-                        FROM PoTransaction pot
-                        JOIN PoHeader poh ON pot.headerId = poh.id
-                        LEFT JOIN (
-                            SELECT grt.refId AS pid,
-                                   SUM(grt.quantity) AS draftQuantity
-                            FROM GrTransaction grt
-                            JOIN GrHeader grh ON grh.id = grt.headerId
-                            WHERE grt.companyId = :cid AND grh.status = 5
-                            GROUP BY grt.refId
-                        ) g ON g.pid = pot.id
-                        LEFT JOIN (
-                            SELECT ru.sourceTransId AS pid,
-                                   SUM(ru.quantity) AS usedQuantity
-                            FROM RefUsage ru
-                            WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
-                            GROUP BY ru.sourceTransId
-                        ) r ON r.pid = pot.id
-                        WHERE pot.companyId = :cid
-                          AND pot.headerId = :headerId
-                          AND (-1L IN (:itemIds) OR pot.itemId IN :itemIds)
-                          AND (:siteId = -1L OR pot.siteId = :siteId)
-                          AND (:warehouseId = -1L OR pot.warehouseId = :warehouseId)
-                          AND (:status = -1 OR pot.status = :status)
-                          AND (
-                              :remainingStock = FALSE OR
-                              (pot.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
-                          )
-                        ORDER BY pot.id
-                    """)
+                    ORDER BY pot.id
+                    """
+    )
     Page<PoTransactionDTO> search(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,

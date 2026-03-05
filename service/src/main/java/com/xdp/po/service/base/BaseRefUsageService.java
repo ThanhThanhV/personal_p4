@@ -2,7 +2,10 @@ package com.xdp.po.service.base;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.ToleranceConfigDTO;
 import com.xdp.po.dto.request.RefUsageRequest;
+import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
@@ -16,6 +19,9 @@ import java.util.stream.Collectors;
 
 @Slf4j
 public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTransactionDTO> {
+
+    @Autowired
+    PoHeaderRepo poHeaderRepo;
 
     @Autowired
     RefUsageService<SRC, TAR> refUsageService;
@@ -64,6 +70,10 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
         List<SRC> sourceTransactions = loadSourceTransactions(context, refIds);
         request.setSourceTransactions(sourceTransactions);
 
+        // Load tolerance config
+        Map<String, ToleranceConfigDTO> toleranceMap = loadToleranceConfig(context, sourceTransactions);
+        request.setToleranceConfigByHeader(toleranceMap);
+
         // Execute action
         Map<Long, List<InfoMessageDTO>> messages = switch (actionType) {
             case CHECK -> refUsageService.processCheck(context, request);
@@ -94,11 +104,54 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
         request.setSourceTransactions(sourceTransactions);
         request.setTargetTransactions(targetTransactions);
 
+        // Load tolerance config
+        Map<String, ToleranceConfigDTO> toleranceMap = loadToleranceConfig(context, sourceTransactions);
+        request.setToleranceConfigByHeader(toleranceMap);
+
         // Execute action
         return switch (actionType) {
             case CHECK -> refUsageService.processCheck(context, request);
             case SAVE -> refUsageService.processSave(context, request);
             case CANCEL -> refUsageService.processCancel(context, request);
+        };
+    }
+
+    protected Map<String, ToleranceConfigDTO> loadToleranceConfig(
+            RequestContext context,
+            List<SRC> sourceTransactions
+    ) {
+        if (ObjectUtils.isEmpty(sourceTransactions)) {
+            return Collections.emptyMap();
+        }
+
+        Set<String> headerCodes = sourceTransactions.stream()
+                .map(BaseTransactionDTO::getHeaderCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (headerCodes.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        String sourceType = getSourceType();
+        ApplicationConstants.BusinessType businessType = ApplicationConstants.BusinessType.fromValue(sourceType);
+
+        return switch (businessType) {
+            case PR -> Collections.emptyMap(); // No tolerance config for PR
+            case PO -> poHeaderRepo.getByCodes(context.getCompanyId(), headerCodes)
+                    .collect(Collectors.toMap(
+                            PoHeaderDTO::getCode,
+                            h -> new ToleranceConfigDTO(
+                                    h.getCode(),
+                                    h.getToleranceType(),
+                                    h.getToleranceRate()
+                            )
+                    ));
+            case GR -> Collections.emptyMap(); // No tolerance config for GR
+            default -> {
+                log.warn("---> Tolerance config not supported for sourceType: {}", sourceType);
+                yield Collections.emptyMap();
+            }
         };
     }
 

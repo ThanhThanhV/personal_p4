@@ -110,7 +110,9 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 SUM(ru.quantity),
                 ru.unit,
                 CAST(pot.quantity - SUM(ru.quantity) AS double),
-                poh.status
+                poh.status,
+                poh.toleranceType,
+                poh.toleranceRate
             )
             FROM RefUsage ru
             JOIN GrHeader grh ON grh.code = ru.targetCode
@@ -129,7 +131,9 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 pot.unit,
                 ru.targetType,
                 ru.unit,
-                poh.status
+                poh.status,
+                poh.toleranceType,
+                poh.toleranceRate
             """)
     Stream<RefUsageWithSummaryDTO> getRefUsageSummaryWithPO(
             @Param("cid") Long cid,

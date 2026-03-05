@@ -414,6 +414,15 @@ public class ApplicationConstants extends Constants {
             this.value = value;
         }
 
+        public static ToleranceType getValue(String value) {
+            for (ToleranceType toleranceType : ToleranceType.values()) {
+                if (toleranceType.value.equalsIgnoreCase(value)) {
+                    return toleranceType;
+                }
+            }
+            return null;
+        }
+
         public static ToleranceType fromValue(String value) {
             if (ObjectUtils.isEmpty(value)) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_tolerance_type);
