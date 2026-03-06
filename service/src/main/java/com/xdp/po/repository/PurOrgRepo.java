@@ -80,6 +80,27 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
 
     @Query(
             value = """
+                    SELECT
+                        po.id                   AS id,
+                        po.parent_id            AS parentId,
+                        po.code                 AS code,
+                        po.name                 AS name,
+                        po.description          AS description,
+                        po.type                 AS type,
+                        po.status               AS status,
+                        po.orgs                 AS orgs
+                    FROM {h-schema}pur_org po
+                    WHERE po.company_id = :cid
+                       AND (-1 = :status OR po.status = :status)
+                    """,
+            nativeQuery = true)
+    Stream<PurOrgResponse> getList(
+            @Param("cid") Long cid,
+            @Param("status") Integer status
+    );
+
+    @Query(
+            value = """
                     WITH pg_scope AS (
                         SELECT DISTINCT
                                pg.id        AS pur_group_id,
