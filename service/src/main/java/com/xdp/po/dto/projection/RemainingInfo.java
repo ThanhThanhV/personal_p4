@@ -9,5 +9,6 @@ public interface RemainingInfo {
     Double getOtherDraftQuantity();
     Double getOtherUsedQuantity();
     Double getRemainingQuantity();
+    Double getMaxAllowedQuantity();
 
 }
