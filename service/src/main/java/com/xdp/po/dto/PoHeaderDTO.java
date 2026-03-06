@@ -122,6 +122,12 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Dieu khoan giao hang (Lay tu Category Dieu kien giao hang)
     String deliveryTerms;
 
+    // Chenh lech
+    String toleranceType;
+
+    // Chenh lech cho phep (Neu co) voi ty le
+    BigDecimal toleranceRate;
+
     // Tong gia tri da nhap hang
     BigDecimal totalGoodsReceiptValue;
 
@@ -158,7 +164,8 @@ public class PoHeaderDTO extends XDPBaseDTO {
             String architectureType, String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
             String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
             Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, Date closeDate,
-            String paymentTerm, String deliveryTerms, BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
+            String paymentTerm, String deliveryTerms, String toleranceType, BigDecimal toleranceRate,
+            BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
             String requester, String orderStatus, String description, String responsibleId, Long processInstanceId, String state,
             Long companyId, Date createDate, String createBy, Date modifiedDate, String updateBy, Long version, Integer status
     ) {
@@ -185,6 +192,8 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.closeDate = closeDate;
         this.paymentTerm = paymentTerm;
         this.deliveryTerms = deliveryTerms;
+        this.toleranceType = toleranceType;
+        this.toleranceRate = toleranceRate;
         this.totalGoodsReceiptValue = totalGoodsReceiptValue;
         this.totalAmount = totalAmount;
         this.baseAmount = baseAmount;

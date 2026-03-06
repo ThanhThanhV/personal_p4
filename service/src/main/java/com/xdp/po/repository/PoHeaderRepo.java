@@ -27,7 +27,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
-                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
@@ -89,7 +90,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
-                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
@@ -185,9 +187,26 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     OR :keyword = '#'
                   )
               AND (
-                  :remainingStock = FALSE OR
-                  (pot.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
-              )
+                    :remainingStock = FALSE
+                    OR
+                    (
+                        CASE poh.toleranceType
+                            WHEN 'unlimited' THEN TRUE
+                            WHEN 'limited' THEN
+                                (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                            WHEN 'missing_delivery' THEN
+                                (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                            WHEN 'over_delivery' THEN
+                                (
+                                    ROUND(COALESCE(r.usedQuantity, 0) + COALESCE(g.draftQuantity, 0), 6)
+                                    <
+                                    ROUND(pot.quantity * (1 + COALESCE(poh.toleranceRate, 0) / 100), 6)
+                                )
+                            ELSE
+                                (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                        END
+                    )
+                  )
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
@@ -199,8 +218,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         AND i.entity = 'PurGroup'
                         AND i.entityId = poh.purGroupId
                         AND i.involveId = :uid
-                    )
-              )
+                  ))
+
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
@@ -252,7 +271,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
-                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
@@ -327,7 +347,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
-                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
@@ -475,7 +496,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
-                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
@@ -524,7 +546,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
-                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
@@ -547,7 +570,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
-                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
@@ -567,7 +591,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
-                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
@@ -587,7 +612,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
-                poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
                 poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status

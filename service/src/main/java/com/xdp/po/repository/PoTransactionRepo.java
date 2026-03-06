@@ -22,48 +22,74 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query(
             value = """
-                        SELECT NEW com.xdp.po.dto.PoTransactionDTO(
-                            pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                            pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
-                            pot.promiseDate, pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
-                            pot.totalAmountAfterTax, pot.totalAmount, pot.description,
-                            pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                            pot.updateBy, pot.version, pot.status,
-                            NEW com.xdp.po.dto.RemainingInfoDTO(
-                                pot.quantity,
-                                COALESCE(g.draftQuantity, 0),
-                                COALESCE(r.usedQuantity, 0)
+                    SELECT NEW com.xdp.po.dto.PoTransactionDTO(
+                        pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
+                        pot.itemId, pot.itemCode, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
+                        pot.promiseDate, pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                        pot.totalAmountAfterTax, pot.totalAmount, pot.description,
+                        pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                        pot.updateBy, pot.version, pot.status,
+                        NEW com.xdp.po.dto.RemainingInfoDTO(
+                             pot.quantity,
+                             COALESCE(g.draftQuantity, 0),
+                             COALESCE(r.usedQuantity, 0),
+                             CASE poh.toleranceType
+                                 WHEN 'unlimited' THEN NULL
+                                 WHEN 'over_delivery' THEN
+                                     (pot.quantity * (1 + COALESCE(poh.toleranceRate, 0) / 100.0))
+                                 WHEN 'limited' THEN pot.quantity
+                                 WHEN 'missing_delivery' THEN pot.quantity
+                                 ELSE pot.quantity
+                             END
+                        )
+                    )
+                    FROM PoTransaction pot
+                    JOIN PoHeader poh ON pot.headerId = poh.id
+                    LEFT JOIN (
+                        SELECT grt.refId AS pid,
+                               SUM(grt.quantity) AS draftQuantity
+                        FROM GrTransaction grt
+                        JOIN GrHeader grh ON grh.id = grt.headerId
+                        WHERE grt.companyId = :cid AND grh.status = 5
+                        GROUP BY grt.refId
+                    ) g ON g.pid = pot.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS pid,
+                               SUM(ru.quantity) AS usedQuantity
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                        GROUP BY ru.sourceTransId
+                    ) r ON r.pid = pot.id
+                    WHERE pot.companyId = :cid
+                      AND pot.headerId = :headerId
+                      AND (-1L IN (:itemIds) OR pot.itemId IN :itemIds)
+                      AND (:siteId = -1L OR pot.siteId = :siteId)
+                      AND (:warehouseId = -1L OR pot.warehouseId = :warehouseId)
+                      AND (:status = -1 OR pot.status = :status)
+                      AND (
+                            :remainingStock = FALSE
+                            OR
+                            (
+                                CASE poh.toleranceType
+                                    WHEN 'unlimited' THEN TRUE
+                                    WHEN 'limited' THEN
+                                        (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                                    WHEN 'missing_delivery' THEN
+                                        (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                                    WHEN 'over_delivery' THEN
+                                        (
+                                            ROUND(COALESCE(r.usedQuantity, 0) + COALESCE(g.draftQuantity, 0), 6)
+                                            <
+                                            ROUND(pot.quantity * (1 + COALESCE(poh.toleranceRate, 0) / 100), 6)
+                                        )
+                                    ELSE
+                                        (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                                END
                             )
                         )
-                        FROM PoTransaction pot
-                        JOIN PoHeader poh ON pot.headerId = poh.id
-                        LEFT JOIN (
-                            SELECT grt.refId AS pid,
-                                   SUM(grt.quantity) AS draftQuantity
-                            FROM GrTransaction grt
-                            JOIN GrHeader grh ON grh.id = grt.headerId
-                            WHERE grt.companyId = :cid AND grh.status = 5
-                            GROUP BY grt.refId
-                        ) g ON g.pid = pot.id
-                        LEFT JOIN (
-                            SELECT ru.sourceTransId AS pid,
-                                   SUM(ru.quantity) AS usedQuantity
-                            FROM RefUsage ru
-                            WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
-                            GROUP BY ru.sourceTransId
-                        ) r ON r.pid = pot.id
-                        WHERE pot.companyId = :cid
-                          AND pot.headerId = :headerId
-                          AND (-1L IN (:itemIds) OR pot.itemId IN :itemIds)
-                          AND (:siteId = -1L OR pot.siteId = :siteId)
-                          AND (:warehouseId = -1L OR pot.warehouseId = :warehouseId)
-                          AND (:status = -1 OR pot.status = :status)
-                          AND (
-                              :remainingStock = FALSE OR
-                              (pot.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
-                          )
-                        ORDER BY pot.id
-                    """)
+                    ORDER BY pot.id
+                    """
+    )
     Page<PoTransactionDTO> search(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
@@ -519,7 +545,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query(
             value = """
-                    WITH 
+                    WITH\s
                     /* === 1) Lấy danh sách PO liên quan === */
                     base_po AS (
                         SELECT id
@@ -529,46 +555,33 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND (pot.header_id IN :headerIds)
                           AND (pot.status = 1)
                     ),
-
+                                        
                     /* === 2) Tổng quantity của PO === */
                     po_total AS (
-                        SELECT 
+                        SELECT\s
                             pot.id AS ref_id,
                             SUM(pot.quantity) AS total_quantity
                         FROM {h-schema}po_transaction pot
                         WHERE pot.id IN (SELECT id FROM base_po)
                         GROUP BY pot.id
                     ),
-
+                                        
                     /* === 3) Tổng draft GR status=5 theo ref PO === */
                     draft_total AS (
-                        SELECT 
+                        SELECT\s
                             grt.ref_id AS ref_id,
                             SUM(grt.quantity) AS total_draft
                         FROM {h-schema}gr_transaction grt
-                        JOIN {h-schema}gr_header grh 
+                        JOIN {h-schema}gr_header grh\s
                             ON grh.id = grt.header_id
                         WHERE grh.status = 5
                           AND grt.ref_id IN (SELECT id FROM base_po)
                         GROUP BY grt.ref_id
                     ),
-
-                    /* === 4) Draft thuộc GR khác === */
-                    draft_other AS (
-                        SELECT 
-                            grt.ref_id AS ref_id,
-                            SUM(grt.quantity) AS other_draft
-                        FROM {h-schema}gr_transaction grt
-                        JOIN {h-schema}gr_header grh 
-                            ON grh.id = grt.header_id
-                        WHERE grh.status = 5
-                          AND grt.ref_id IN (SELECT id FROM base_po)
-                        GROUP BY grt.ref_id
-                    ),
-
-                    /* === 5) Tổng usage PO → GR === */
+                                        
+                    /* === 4) Tổng usage PO → GR */
                     used_total AS (
-                        SELECT 
+                        SELECT\s
                             ru.source_trans_id AS ref_id,
                             SUM(ru.quantity) AS total_used
                         FROM {h-schema}ref_usage ru
@@ -576,52 +589,40 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND ru.target_type = 'GR'
                           AND ru.source_trans_id IN (SELECT id FROM base_po)
                         GROUP BY ru.source_trans_id
-                    ),
-
-                    /* === 6) Usage thuộc GR khác === */
-                    used_other AS (
-                        SELECT 
-                            ru.source_trans_id AS ref_id,
-                            SUM(ru.quantity) AS other_used
-                        FROM {h-schema}ref_usage ru
-                        WHERE ru.source_type = 'PO'
-                          AND ru.target_type = 'GR'
-                          AND ru.source_trans_id IN (SELECT id FROM base_po)
-                        GROUP BY ru.source_trans_id
                     )
-
-                    SELECT 
+                                        
+                    SELECT\s
                         pot.id AS id,
                         pot.code AS code,
                         pot.header_id AS headerId,
                         pot.header_code AS headerCode,
-                              
+                                        
                         pot.ref_id AS refId,
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
-                              
+                                        
                         pot.item_id AS itemId,
                         pot.item_code AS itemCode,
                         pot.item_name AS itemName,
-                              
+                                        
                         pot.site_id AS siteId,
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
                         pot.promise_date AS promiseDate,
-
+                                        
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
-
+                                        
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-
+                                        
                         pot.description AS description,
-
+                                        
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
                         pot.create_by AS createBy,
@@ -629,38 +630,68 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.update_by AS updateBy,
                         pot.version AS version,
                         pot.status AS status,
-
+                                        
                         /* Remaining Info */
-                        COALESCE(p_t.total_quantity, 0) AS totalQuantity,
-                        COALESCE(d_t.total_draft, 0) AS draftQuantity,
-                        COALESCE(u_t.total_used, 0) AS usedQuantity,
-
-                        GREATEST(COALESCE(d_o.other_draft, 0), 0) AS otherDraftQuantity,
-                        GREATEST(COALESCE(u_o.other_used, 0), 0) AS otherUsedQuantity,
-
-                        /* remaining = PO - (totalDraft + totalUsed) */
-                        COALESCE(p_t.total_quantity, 0)
-                        - COALESCE(d_t.total_draft, 0)
-                        - COALESCE(u_t.total_used, 0)
-                            AS remainingQuantity
-
+                        COALESCE(p_t.total_quantity,0) AS totalQuantity,
+                        COALESCE(d_t.total_draft,0) AS draftQuantity,
+                        COALESCE(u_t.total_used,0) AS usedQuantity,
+                        
+                        ROUND(
+                            (
+                                CASE poh.tolerance_type
+                                    WHEN 'unlimited' THEN 999999999999
+                                    WHEN 'over_delivery' THEN
+                                        pot.quantity * (1 + COALESCE(poh.tolerance_rate, 0) / 100.0)
+                                    WHEN 'missing_delivery' THEN
+                                        pot.quantity
+                                    WHEN 'limited' THEN
+                                        pot.quantity
+                                    ELSE
+                                        pot.quantity
+                                END
+                            )::numeric,
+                            6
+                        ) AS maxAllowedQuantity
+                        
                     FROM {h-schema}po_transaction pot
+                    JOIN {h-schema}po_header poh ON poh.id = pot.header_id
+                                        
                     LEFT JOIN po_total p_t ON p_t.ref_id = pot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = pot.id
-                    LEFT JOIN draft_other d_o ON d_o.ref_id = pot.id
                     LEFT JOIN used_total u_t ON u_t.ref_id = pot.id
-                    LEFT JOIN used_other u_o ON u_o.ref_id = pot.id
-
+                                        
                     WHERE pot.company_id = :cid
                       AND (-1 = :siteId OR pot.site_id = :siteId)
                       AND (pot.header_id IN :headerIds)
                       AND (pot.status = 1)
                       AND (
-                            :remainingStock = FALSE OR
-                            (COALESCE(p_t.total_quantity, 0)
-                            - COALESCE(d_t.total_draft, 0)
-                            - COALESCE(u_t.total_used, 0)) > 0
-                      )
+                            :remainingStock = FALSE
+                            OR
+                            CASE poh.tolerance_type
+                                /* Không giới hạn */
+                                WHEN 'unlimited' THEN TRUE
+                                /* Không cho vượt */
+                                WHEN 'limited' THEN
+                                    ROUND((COALESCE(d_t.total_draft, 0) + COALESCE(u_t.total_used, 0))::numeric, 6)
+                                    <
+                                    ROUND(pot.quantity::numeric, 6)
+                                /* Cho vượt % */
+                                WHEN 'over_delivery' THEN
+                                    ROUND((COALESCE(d_t.total_draft,0) + COALESCE(u_t.total_used, 0))::numeric, 6)
+                                    <
+                                    ROUND((pot.quantity * (1 + COALESCE(poh.tolerance_rate, 0) / 100.0))::numeric, 6)
+                                /* Cho thiếu % */
+                                WHEN 'missing_delivery' THEN
+                                    ROUND(COALESCE(u_t.total_used, 0)::numeric, 6)
+                                    <
+                                    ROUND(pot.quantity::numeric, 6)
+                                ELSE
+                                    ROUND((COALESCE(d_t.total_draft, 0) + COALESCE(u_t.total_used, 0))::numeric, 6)
+                                    <
+                                    ROUND(pot.quantity::numeric, 6)
+                            END
+                        )
+                                        
                     ORDER BY pot.id
                     """,
             nativeQuery = true

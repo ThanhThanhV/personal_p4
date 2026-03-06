@@ -156,6 +156,14 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Dieu khoan giao hang (Lay tu Category Dieu kien giao hang)
     String deliveryTerms;
 
+    // Chenh lech
+    @Column(name = "tolerance_type", length = 30, nullable = false)
+    String toleranceType;
+
+    // Chenh lech cho phep (Neu co) voi ty le
+    @Column(name = "tolerance_rate", precision = 10, scale = 4)
+    BigDecimal toleranceRate;
+
     // Tong gia tri da nhap hang
     BigDecimal totalGoodsReceiptValue;
 
@@ -210,6 +218,8 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .closeDate(dto.getCloseDate())
                 .paymentTerm(dto.getPaymentTerm())
                 .deliveryTerms(dto.getDeliveryTerms())
+                .toleranceType(dto.getToleranceType())
+                .toleranceRate(dto.getToleranceRate())
                 .totalGoodsReceiptValue(dto.getTotalGoodsReceiptValue())
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount())
@@ -254,6 +264,8 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .closeDate(entity.getCloseDate())
                 .paymentTerm(entity.getPaymentTerm())
                 .deliveryTerms(entity.getDeliveryTerms())
+                .toleranceType(entity.getToleranceType())
+                .toleranceRate(entity.getToleranceRate())
                 .totalGoodsReceiptValue(entity.getTotalGoodsReceiptValue())
                 .totalAmount(entity.getTotalAmount())
                 .baseAmount(entity.getBaseAmount())
@@ -294,6 +306,8 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setLatestGoodsReceiptDate(dto.getLatestGoodsReceiptDate());
         // this.setCloseDate(dto.getCloseDate());
         this.setPaymentTerm(dto.getPaymentTerm());
+        this.setToleranceType(dto.getToleranceType());
+        this.setToleranceRate(dto.getToleranceRate());
         this.setDeliveryTerms(dto.getDeliveryTerms());
         // this.setTotalGoodsReceiptValue(dto.getTotalGoodsReceiptValue());
         // this.setTotalAmount(dto.getTotalAmount());

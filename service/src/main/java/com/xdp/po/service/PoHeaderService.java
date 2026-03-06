@@ -22,7 +22,6 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
-import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -124,31 +123,6 @@ public class PoHeaderService
             headerIds = headers.stream()
                     .map(PoHeaderDTO::getId)
                     .collect(Collectors.toSet());
-
-            try {
-                // Thong tin User
-                Set<String> userIds = headers.stream()
-                        .flatMap(h -> Stream.of(h.getCreateBy(), h.getUpdateBy()))
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toSet());
-
-                Map<String, Map<String, Object>> userInfoMap =
-                        userService.getUserInfo(context.getCompanyId(), userIds);
-
-                headers.forEach(header -> {
-                    Map<String, Object> createUser = userInfoMap.get(header.getCreateBy());
-                    header.setCreateByName(
-                            MapUtils.getString(createUser, "fullName", header.getCreateBy())
-                    );
-
-                    Map<String, Object> updateUser = userInfoMap.get(header.getUpdateBy());
-                    header.setUpdateByName(
-                            MapUtils.getString(updateUser, "fullName", header.getUpdateBy())
-                    );
-                });
-            } catch (Exception e) {
-                log.error("---> PoHeaderService.export() ---> Get User Info Failed: {}", e.getMessage(), e);
-            }
         }
 
         if (ObjectUtils.isEmpty(headerIds)) {

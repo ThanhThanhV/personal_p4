@@ -1,12 +1,15 @@
 package com.xdp.po.utils;
 
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.BusinessState;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.MessageContext;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -398,6 +401,62 @@ public class ApplicationConstants extends Constants {
         }
     }
 
+    @Getter
+    public enum ToleranceType {
+        over_delivery("over_delivery"),   // Cho vượt %
+        missing_delivery("missing_delivery"), // Cho thiếu %
+        limited("limited"),               // Không cho vượt
+        unlimited("unlimited");           // Không giới hạn
+
+        private final String value;
+
+        ToleranceType(String value) {
+            this.value = value;
+        }
+
+        public static ToleranceType getValue(String value) {
+            for (ToleranceType toleranceType : ToleranceType.values()) {
+                if (toleranceType.value.equalsIgnoreCase(value)) {
+                    return toleranceType;
+                }
+            }
+            return null;
+        }
+
+        public static ToleranceType fromValue(String value) {
+            if (ObjectUtils.isEmpty(value)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_tolerance_type);
+            }
+            for (ToleranceType toleranceType : ToleranceType.values()) {
+                if (toleranceType.value.equalsIgnoreCase(value)) {
+                    return toleranceType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Tolerance Type cho giá trị: " + value);
+        }
+
+        /**
+         * Validate tolerance percent
+         */
+        public void validatePercent(BigDecimal percent) {
+            switch (this) {
+                case over_delivery:
+                case missing_delivery:
+                    if (percent == null) {
+                        throw new BusinessException(ApplicationConstants.ValidationCode.not_blank_tolerance_rate);
+                    }
+                    if (percent.compareTo(BigDecimal.ZERO) < 0) {
+                        throw new BusinessException(ApplicationConstants.ValidationCode.invalid_field_percent_tolerance);
+                    }
+                    break;
+
+                case limited:
+                case unlimited:
+                    break;
+            }
+        }
+    }
+
     public enum ReferenceType {
         CRITICAL,
         OPTIONAL
@@ -509,6 +568,8 @@ public class ApplicationConstants extends Constants {
         not_blank_start_date("1121", "common.validate.not_blank.start_date", "common.validate.not_blank.start_date"),
         not_blank_end_date("1122", "common.validate.not_blank.end_date", "common.validate.not_blank.end_date"),
         not_blank_deadline("1123", "common.validate.not_blank.deadline", "common.validate.not_blank.deadline"),
+        not_blank_tolerance_type("1124", "common.validate.not_blank.tolerance_type", "common.validate.not_blank.tolerance_type"),
+        not_blank_tolerance_rate("1125", "common.validate.not_blank.tolerance_rate", "common.validate.not_blank.tolerance_rate"),
         // Not Found
         not_found_type("1201", "common.validate.not_found.type", "common.validate.not_found.type"),
         not_found_type_category("1202", "common.validate.not_found.type.category", "common.validate.not_found.type.category"),
@@ -547,6 +608,8 @@ public class ApplicationConstants extends Constants {
         request_in_workflow_or_finish("1703", "common.validate.request.workflow_or_finish", "common.validate.request.workflow_or_finish"),
         // Format
         format_field_code("1800", "common.validate.format.field_code", "common.validate.format.field_code"),
+        // Invalid
+        invalid_field_percent_tolerance("1900", "common.validate.invalid.field.percent.tolerance", "common.validate.invalid.field.percent.tolerance"),
         // Workflow
         workflow_config_not_found("2101", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
         workflow_config_not_blank_code("2102", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
