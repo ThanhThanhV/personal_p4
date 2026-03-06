@@ -114,6 +114,11 @@ public class PurOrgService {
     }
 
     @Transactional(readOnly = true)
+    public List<PurOrgResponse> getList(RequestContext context, Integer status) {
+        return repo.getList(context.getCompanyId(), status).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<PurOrgResponse> getListByUser(RequestContext context) {
         return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
     }

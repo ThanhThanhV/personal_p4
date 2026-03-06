@@ -70,6 +70,18 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
             Pageable pageable
     );
 
+    @Query("""
+            SELECT pg
+            FROM PurGroup pg
+            WHERE pg.companyId = :cid
+              AND (-1 = :status OR pg.status = :status)
+            ORDER BY pg.createDate DESC
+            """)
+    Stream<PurGroup> getList(
+            @Param("cid") Long cid,
+            @Param("status") Integer status
+    );
+
     @Query(
             value = """
                     SELECT pg.*
