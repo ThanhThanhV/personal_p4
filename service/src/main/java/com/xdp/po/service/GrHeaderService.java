@@ -681,6 +681,9 @@ public class GrHeaderService
     }
 
     private void validateRequired(GrHeaderDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+            throw new BusinessException(ValidationCode.gr_header_not_blank_site_id);
+        }
         if (ObjectUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ValidationCode.gr_header_not_blank_type);
         }
