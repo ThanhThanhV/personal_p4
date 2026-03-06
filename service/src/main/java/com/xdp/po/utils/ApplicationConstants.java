@@ -624,6 +624,7 @@ public class ApplicationConstants extends Constants {
         gr_header_not_blank_currency("7104", "gr_header.validate.not_blank.currency", "gr_header.validate.not_blank.currency"),
         gr_header_not_blank_period("7105", "gr_header.validate.not_blank.period", "gr_header.validate.not_blank.period"),
         gr_header_not_blank_ref_code("7106", "gr_header.validate.not_blank.ref_code", "gr_header.validate.not_blank.ref_code"),
+        gr_header_not_blank_site_id("7107", "gr_header.validate.not_blank.site_id", "gr_header.validate.not_blank.site_id"),
         gr_header_not_change_code("7200", "gr_header.validate.not_change.code", "gr_header.validate.not_change.code"),
         gr_header_not_change_ref_code("7201", "gr_header.validate.not_change.ref_code", "gr_header.validate.not_change.ref_code"),
         gr_header_not_change_trans_code("7202", "gr_header.validate.not_change.trans_code", "gr_header.validate.not_change.trans_code"),
