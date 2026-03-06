@@ -146,6 +146,10 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     String state;
 
+    String createByName;
+
+    String updateByName;
+
     @Builder.Default
     List<PoTransactionDTO> transactions = new ArrayList<>();
 
