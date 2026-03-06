@@ -154,15 +154,30 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     }
 
     private static RemainingInfoDTO buildRemainingInfoRef(PoTransactionProjection z) {
-        Double total = MapUtils.safe(z.getTotalQuantity());
-        Double used = MapUtils.safe(z.getUsedQuantity());
-        Double remaining = total - used;
+        double total = MapUtils.safe(z.getTotalQuantity());
+        double used = MapUtils.safe(z.getUsedQuantity());
+        Double maxAllowedRaw = z.getMaxAllowedQuantity();
+
+        double remaining;
+
+        // Neu khong co maxAllowed thi dung logic cu
+        if (maxAllowedRaw == null || maxAllowedRaw == 0d) {
+            remaining = total - used;
+        } else {
+            remaining = maxAllowedRaw - used;
+        }
+
+        // Tranh so am
+        if (remaining < 0) {
+            remaining = 0d;
+        }
 
         return RemainingInfoDTO.builder()
                 .totalQuantity(total)
                 .usedQuantity(used)
                 .remainingQuantity(remaining)
                 .otherRemainQuantity(remaining)
+                .maxAllowedQuantity(MapUtils.safe(maxAllowedRaw))
                 .build();
     }
 
