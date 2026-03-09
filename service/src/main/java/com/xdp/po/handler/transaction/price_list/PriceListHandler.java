@@ -1,0 +1,111 @@
+package com.xdp.po.handler.transaction.price_list;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.po.dto.PriceListHeaderDTO;
+import com.xdp.po.dto.PriceListTransactionDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
+import com.xdp.po.handler.transaction.BaseTransactionHandler;
+import com.xdp.po.handler.transaction.BusinessHandler;
+import com.xdp.po.repository.PriceListTransactionRepo;
+import com.xdp.po.repository.custom.PriceListHeaderCustomRepo;
+import com.xdp.po.repository.custom.PriceListTransactionCustomRepo;
+import com.xdp.po.utils.ApplicationConstants.BusinessType;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.utils.IdCollector;
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.datasource.DataSourceUtils;
+import org.springframework.stereotype.Component;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Component
+@FieldDefaults(level = AccessLevel.PROTECTED)
+public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO, PriceListTransactionDTO> {
+
+    @Autowired
+    PriceListHeaderCustomRepo priceListHeaderCustomRepo;
+
+    @Autowired
+    PriceListTransactionRepo priceListTransactionRepo;
+
+    @Autowired
+    PriceListTransactionCustomRepo priceListTransactionCustomRepo;
+
+    protected PriceListBusiness getBusiness() {
+        return StaticContextAccessor.getBean(PriceListBusiness.class);
+    }
+
+    @Override
+    protected BusinessHandler<PriceListHeaderDTO, PriceListTransactionDTO> getBusinessHandler() {
+        return getBusiness();
+    }
+
+    @Override
+    public List<String> getTypes() {
+        return List.of(BusinessType.QUOTATION.getValue());
+    }
+
+    @Override
+    protected void enrichReferences(
+            RequestContext context,
+            boolean showError,
+            PriceListHeaderDTO headerDTO,
+            IdCollector idCollector,
+            RefTransactionResponse<PriceListTransactionDTO> refResponse,
+            List<PriceListTransactionDTO> records,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        if (ObjectUtils.isEmpty(records)) {
+            return;
+        }
+
+        // Lay du lieu cu de cap nhap
+        Map<Long, PriceListTransactionDTO> transactionDTOByMap = priceListTransactionRepo.getPriceListTransactionDTOsBy(
+                        context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds()
+                )
+                .collect(Collectors.toMap(PriceListTransactionDTO::getId, transaction -> transaction));
+        refResponse.setTransactionDTOMap(transactionDTOByMap);
+    }
+
+    @Override
+    protected void persistAll(RequestContext context, PriceListHeaderDTO quotationDTO, RefTransactionResponse<PriceListTransactionDTO> response, Set<Long> deleteIds) {
+        List<PriceListTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
+
+        DataSource dataSource = null;
+        Connection connection = null;
+        try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
+            connection.setAutoCommit(false);
+
+            if (ObjectUtils.isNotEmpty(deleteIds)) {
+                priceListTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
+            }
+
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                priceListTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
+            }
+
+            connection.commit();
+        } catch (Exception e) {
+            log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
+            throw new BusinessException("1997", e.getMessage());
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
+    }
+
+}

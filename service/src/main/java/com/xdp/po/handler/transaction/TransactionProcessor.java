@@ -44,6 +44,7 @@ public class TransactionProcessor {
         long startTime = System.currentTimeMillis();
 
         // 4, Goi xu ly transaction
+        request.setType(type);
         Map<Long, List<InfoMessageDTO>> result = handler.processSave(context, header, request);
 
         // 5, Log thoi gian xu ly

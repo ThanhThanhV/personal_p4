@@ -1,0 +1,115 @@
+package com.xdp.po.service;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.po.dto.PriceListHeaderDTO;
+import com.xdp.po.dto.PriceListTransactionDTO;
+import com.xdp.po.dto.search.PriceListTransactionSearch;
+import com.xdp.po.handler.transaction.TransactionProcessor;
+import com.xdp.po.model.PriceListTransaction;
+import com.xdp.po.repository.PriceListTransactionRepo;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
+import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Stream;
+
+import static com.xdp.po.utils.ApplicationConstants.BusinessType;
+import static com.xdp.po.utils.ApplicationConstants.STATUS_NEW;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = lombok.AccessLevel.PRIVATE)
+public class PriceListTransactionService {
+
+    final PriceListTransactionRepo priceListTransactionRepo;
+
+    final PriceListHeaderService priceListHeaderService;
+
+    final TransactionProcessor transactionProcessor;
+
+    public InfoResponse processSave(
+            RequestContext context, Long headerId,
+            TransactionRequest<PriceListTransactionDTO> request
+    ) {
+        PriceListHeaderDTO headerDTO = priceListHeaderService.getById(context, headerId);
+
+        // Chi xoa duoc khi PO Header o trang thai MOI
+        if (!Objects.equals(headerDTO.getStatus(), STATUS_NEW)) {
+            return InfoResponse.builder().error(false).build();
+        }
+
+        // Xu ly luu du lieu
+        Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.PRICE_LIST.getValue(), headerDTO, request);
+
+        InfoResponse response = InfoResponse.builder().build();
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            response.setError(true);
+            response.setInfoMessages(infoMessages);
+        }
+
+        return response;
+    }
+
+    @Transactional(readOnly = true)
+    public PriceListTransaction findById(RequestContext context, Long id) {
+        return priceListTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PriceListTransaction.class, id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PriceListTransactionDTO> findByHeaderId(RequestContext context, Long headerId) {
+        List<PriceListTransactionDTO> list = priceListTransactionRepo.getByHeaderId(context.getCompanyId(), headerId).toList();
+        if (ObjectUtils.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+
+        return list;
+    }
+
+    @Transactional(readOnly = true)
+    public Stream<PriceListTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
+        return priceListTransactionRepo.getByHeaderId(context.getCompanyId(), headerId);
+    }
+
+    @Transactional(readOnly = true)
+    public Stream<PriceListTransactionDTO> findByHeaderIds(RequestContext context, Set<Long> headerIds) {
+        return priceListTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds);
+    }
+
+    @Transactional(readOnly = true)
+    public Stream<PriceListTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
+        return priceListTransactionRepo.getByIds(context.getCompanyId(), ids);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PriceListTransactionDTO> search(RequestContext context, PriceListTransactionSearch search, Pageable pageable) {
+        Page<PriceListTransactionDTO> page = priceListTransactionRepo.search(
+                context.getCompanyId(),
+                search.getHeaderId(),
+                search.getItemId(),
+                search.getSiteId(),
+                search.getStatus(),
+                pageable
+        );
+        List<PriceListTransactionDTO> list = page.stream().toList();
+
+        if (ObjectUtils.isEmpty(list)) {
+            return new PageImpl<>(list, pageable, 0);
+        }
+
+        return new PageImpl<>(list, pageable, page.getTotalElements());
+    }
+
+}

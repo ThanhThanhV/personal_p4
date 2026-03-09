@@ -49,7 +49,7 @@ public class PrHeaderCustomRepo extends BaseHeaderCustomRepo<PrHeaderDTO> {
     @Override
     public StringBuilder getUpdateSql() {
         String sql = """
-                UPDATE {db_schema}.inv_header SET\s
+                UPDATE {db_schema}.pr_header SET\s
                 update_by = ?, modified_date = ?, version = ?, status = ? \s
                 name = ?, type = ?, currency = ?, exchange_rate = ?, exchange_effect_date = ?, \s
                 total_amount = ?, base_amount = ?, request_date = ?, refer_type = ?, refer_no = ?, \s

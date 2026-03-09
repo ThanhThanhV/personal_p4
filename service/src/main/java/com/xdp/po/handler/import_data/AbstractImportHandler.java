@@ -14,10 +14,12 @@ import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
+import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
@@ -54,6 +56,9 @@ public abstract class AbstractImportHandler<
 
     @Autowired
     protected SharedWarehouseAPI sharedWarehouseAPI;
+
+    @Autowired
+    protected SharedSiteAPI sharedSiteAPI;
 
     @Autowired
     protected ExecuteErpMdService executeErpMdService;
@@ -324,8 +329,22 @@ public abstract class AbstractImportHandler<
                     })
                             : CompletableFuture.completedFuture(Map.of());
 
+            // Lay du lieu Site
+            CompletableFuture<Map<Long, SiteDTO>> siteF =
+                    ObjectUtils.isNotEmpty(idCollector.getSiteIds())
+                            ? CompletableFuture.supplyAsync(
+                            () -> sharedSiteAPI.getByIds(context, idCollector.getSiteIds())
+                                    .stream()
+                                    .collect(Collectors.toMap(SiteDTO::getId, Function.identity())),
+                            IO_POOL
+                    ).exceptionally(e -> {
+                        log.error("---> Error fetching Site: ", e);
+                        return Map.of();
+                    })
+                            : CompletableFuture.completedFuture(Map.of());
+
             // Cho tat ca
-            CompletableFuture.allOf(unitInfoF, checkPeriodF, itemF, warehouseF).join();
+            CompletableFuture.allOf(unitInfoF, checkPeriodF, itemF, warehouseF, siteF).join();
 
             // Result
             response.setUnitInfo(unitInfoF.join());
