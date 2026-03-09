@@ -10,17 +10,14 @@ import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
 public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> implements BusinessHandler<H, Z> {
-
-    // private static final int MIN_BATCH = 200;
-    // private static final int MAX_BATCH = 5000;
 
     @Override
     public void processBusiness(
@@ -30,54 +27,25 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
             RefTransactionResponse<Z> refResponse,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        List<Z> records = request.getTransactions();
-        boolean showError = request.isShowError();
-
-        processBatch(context, header, records, refResponse, showError, infoMessages);
-
-        /*int total = records.size();
-        int cpu = Runtime.getRuntime().availableProcessors();
-        int loadFactor = refResponse.getInvTransactionDTOMap().size() > 10000 ? 2 : 4;
-
-        int dynamicBatchSize = Math.max(MIN_BATCH,
-                Math.min(MAX_BATCH, Math.max(1, total / (cpu * loadFactor))));
-
-        log.info("---> Dynamic batch size: {} (total={}, cpu={}, loadFactor={})",
-                dynamicBatchSize, total, cpu, loadFactor);
-
-        List<List<H>> batches = partition(records, dynamicBatchSize);
-
-        List<CompletableFuture<Void>> futures = batches.stream()
-                .map(batch -> CompletableFuture.runAsync(
-                        () -> processBatch(context, header, batch, refResponse, showError, infoMessages),
-                        BaseTransactionHandler.CPU_POOL))
-                .toList();
-
-        // Wait all, handle timeout rieng le
-        futures.forEach(f -> {
-            try {
-                f.get(60, TimeUnit.SECONDS);
-            } catch (TimeoutException e) {
-                log.error("---> Timeout in batch processing: {}", e.getMessage());
-            } catch (Exception e) {
-                log.error("---> Exception in batch: {}", e.getMessage());
-            }
-        });*/
+        processBatch(context, header, request, refResponse, infoMessages);
     }
 
     private void processBatch(
             RequestContext context,
             H header,
-            List<Z> batch,
+            TransactionRequest<Z> request,
             RefTransactionResponse<Z> refResponse,
-            boolean showError,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        log.info("Thread={} processing batch of size={}", Thread.currentThread().getName(), batch.size());
+        List<Z> records = request.getTransactions();
+        String type = request.getType();
+        boolean showError = request.isShowError();
 
-        for (Z record : batch) {
+        log.info("Thread={} processing batch of size={}", Thread.currentThread().getName(), records.size());
+
+        for (Z record : records) {
             try {
-                validateCommon(record, showError, refResponse, infoMessages);
+                validateCommon(record, showError, type, refResponse, infoMessages);
                 processRecord(context, header, record, refResponse, showError, infoMessages);
             } catch (BusinessException e) {
                 throw new BusinessException(e.getMessage());
@@ -98,6 +66,7 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
     protected void validateCommon(
             Z record,
             boolean showError,
+            String type,
             RefTransactionResponse<Z> refResponse,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
@@ -112,6 +81,12 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
                     ApplicationConstants.ValidationCode.pr_transaction_not_found_item_id
             );
         }
+
+        // Ignore
+        if (Objects.equals(type, ApplicationConstants.BusinessType.PRICE_LIST.getValue())) {
+            return;
+        }
+
         if (ObjectUtils.isEmpty(record.getUnit())) {
             handleInfoMessages(
                     showError, infoMessages, checkId, "unit",
@@ -124,13 +99,6 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
                     ApplicationConstants.ValidationCode.pr_transaction_not_blank_quantity
             );
         }
-    }
-
-    private List<List<H>> partition(List<H> list, int size) {
-        List<List<H>> parts = new ArrayList<>();
-        for (int i = 0; i < list.size(); i += size)
-            parts.add(list.subList(i, Math.min(i + size, list.size())));
-        return parts;
     }
 
 }
