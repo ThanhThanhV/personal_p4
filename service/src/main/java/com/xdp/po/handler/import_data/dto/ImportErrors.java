@@ -34,10 +34,10 @@ public class ImportErrors {
                 .add(buildMessage(field, code, args));
     }
 
-    public void addTransaction(Long transactionId, String field, ApplicationConstants.ValidationCode code) {
+    public void addTransaction(Long transactionId, String field, ApplicationConstants.ValidationCode code, Object... args) {
         transactions
                 .computeIfAbsent(transactionId, k -> new ArrayList<>())
-                .add(buildMessage(field, code));
+                .add(buildMessage(field, code, args));
     }
 
     private InfoMessageDTO buildMessage(String field, ApplicationConstants.ValidationCode code, Object... args) {

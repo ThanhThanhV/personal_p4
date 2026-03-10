@@ -14,7 +14,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Setter
 @Getter
@@ -28,7 +27,7 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     UnitInfo unitInfo;
 
     @Builder.Default
-    Map<Long, List<InfoMessageDTO>> infoMessages = new ConcurrentHashMap<>();
+    Map<Long, List<InfoMessageDTO>> infoMessages = Collections.emptyMap();
 
     @Builder.Default
     Map<Long, ItemDTO> itemDTOMap = Collections.emptyMap();
@@ -41,42 +40,45 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
 
     // Du lieu map cua Ky ngan sach
     @Builder.Default
-    Map<String, PeriodDTO> periodDTOMap = new ConcurrentHashMap<>();
+    Map<String, PeriodDTO> periodDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<String, CheckPeriodDTO> checkPeriodDTOMap = new ConcurrentHashMap<>();
+    Map<String, CheckPeriodDTO> checkPeriodDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<String, VendorDTO> vendorDTOMap = new ConcurrentHashMap<>();
+    Map<String, VendorDTO> vendorDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<String, PrHeaderDTO> prHeaderDTOMap = new ConcurrentHashMap<>();
+    Map<String, PrHeaderDTO> prHeaderDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<Long, PrTransactionDTO> prTransactionDTOMap = new ConcurrentHashMap<>();
+    Map<Long, PrTransactionDTO> prTransactionDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<String, PoHeaderDTO> poHeaderDTOMap = new ConcurrentHashMap<>();
+    Map<String, PoHeaderDTO> poHeaderDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<Long, PoTransactionDTO> poTransactionDTOMap = new ConcurrentHashMap<>();
+    Map<Long, PoTransactionDTO> poTransactionDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<String, List<PriceListHeaderDTO>> priceListDTOGroupMap = new ConcurrentHashMap<>();
+    Map<String, List<PriceListHeaderDTO>> priceListDTOGroupMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<Long, H> transactionDTOMap = new ConcurrentHashMap<>();
+    Map<Long, H> transactionDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<Long, H> processTransactionDTOMap = new ConcurrentHashMap<>();
+    Map<Long, H> processTransactionDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Set<Long> headerIds = ConcurrentHashMap.newKeySet();
+    Set<Long> headerIds = Collections.emptySet();
 
     @Builder.Default
-    Set<Long> deleteIds = ConcurrentHashMap.newKeySet();
+    Set<String> exitsItemCode = Collections.emptySet();
 
     @Builder.Default
-    Set<Long> deleteTransactionIds = ConcurrentHashMap.newKeySet();
+    Set<Long> deleteIds = Collections.emptySet();
+
+    @Builder.Default
+    Set<Long> deleteTransactionIds = Collections.emptySet();
 
 }

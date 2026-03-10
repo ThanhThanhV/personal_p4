@@ -59,11 +59,11 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
 
     private void validate(
             PriceListTransactionDTO record,
-            RefTransactionResponse<PriceListTransactionDTO> refResponse,
+            RefTransactionResponse<PriceListTransactionDTO> response,
             boolean showError,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemId(), new ItemDTO());
+        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(record.getItemId(), new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ValidationCode.quotation_detail_not_found_item_id);
@@ -71,12 +71,23 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
             record.setItemCode(itemDTO.getCode());
+            response.getExitsItemCode().add(itemDTO.getCode());
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
             record.setItemName(itemDTO.getName());
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getUnit())) {
             record.setUnitBase(itemDTO.getUnit());
+        }
+
+        // Kiem tra ma hang ton tai trong giao dich khac chua?
+        if (ObjectUtils.isNotEmpty(response.getExitsItemCode())
+                && response.getExitsItemCode().contains(itemDTO.getCode())) {
+            handleInfoMessages(
+                    showError, infoMessages, record.getCheckId(), "item",
+                    ValidationCode.price_list_transaction_exists_data_item, itemDTO.getCode()
+            );
+            return;
         }
 
         // Don vi tinh
@@ -115,7 +126,7 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
             );
             return;
         } else {
-            SiteDTO siteDTO = refResponse.getSiteDTOMap().get(record.getSiteId());
+            SiteDTO siteDTO = response.getSiteDTOMap().get(record.getSiteId());
             if (ObjectUtils.isEmpty(siteDTO)) {
                 handleInfoMessages(
                         showError, infoMessages, record.getCheckId(), "site",
@@ -131,7 +142,7 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
                     ValidationCode.price_list_transaction_not_blank_warehouse
             );
         } else {
-            WarehouseDTO warehouseDTO = refResponse.getWarehouseDTOMap().get(record.getWarehouseId());
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(record.getWarehouseId());
             if (ObjectUtils.isEmpty(warehouseDTO)) {
                 handleInfoMessages(
                         showError, infoMessages, record.getCheckId(), "warehouse",

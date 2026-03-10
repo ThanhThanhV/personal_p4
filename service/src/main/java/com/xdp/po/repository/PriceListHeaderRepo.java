@@ -22,6 +22,8 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
 
     Optional<PriceListHeader> findByCompanyIdAndId(Long cid, Long id);
 
+    boolean existsByCompanyIdAndCode(Long cid, String code);
+
     @Query("SELECT plh.code FROM PriceListHeader plh WHERE plh.companyId = :cid AND plh.code IN :codes")
     List<String> getCode(@Param("cid") Long cid, @Param("codes") Set<String> codes);
 
@@ -32,14 +34,11 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 SELECT COUNT(plh)
                 FROM PriceListHeader plh
                 WHERE plh.companyId = :cid
-                  AND (
-                        (:supplier IS NULL AND plh.supplier IS NULL)
-                        OR plh.supplier = :supplier
-                      )
+                  AND plh.status = 1
+                  AND COALESCE(plh.supplier, '') = COALESCE(:supplier, '')
                   AND (:id IS NULL OR plh.id <> :id)
                   AND plh.fromEffectiveDate <= :toDate
-                  AND plh.toEffectiveDate >= :fromDate
-                  AND plh.status = 1
+                  AND COALESCE(plh.toEffectiveDate, :toDate) >= :fromDate
             """)
     long countOverlap(
             @Param("cid") Long cid,

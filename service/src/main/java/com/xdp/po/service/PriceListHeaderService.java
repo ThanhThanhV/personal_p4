@@ -132,7 +132,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     @Transactional
     public PriceListHeader create(RequestContext context, PriceListHeaderDTO dto) {
         validate(context, dto);
-        dto.setCode(generateCode(context, dto));
+        dto.setCode(generateCode(context));
         PriceListHeader entity = PriceListHeader.of(context, dto);
         return priceListHeaderRepo.save(entity);
     }
@@ -190,7 +190,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     }
 
     private void validate(RequestContext context, PriceListHeaderDTO dto) {
-        validateRequired(context, dto);
+        validateRequired(context, dto, true);
     }
 
     private void validate(RequestContext context, PriceListHeaderDTO dto, PriceListHeader entity) {
@@ -201,20 +201,22 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
                 throw new BusinessException(ValidationCode.price_list_header_change_code);
             }
         }
-        validateRequired(context, dto);
+        validateRequired(context, dto, false);
     }
 
-    private void validateRequired(RequestContext context, PriceListHeaderDTO dto) {
+    private void validateRequired(RequestContext context, PriceListHeaderDTO dto, boolean isCreate) {
         if (ObjectUtils.isEmpty(dto.getFromEffectiveDate())) {
             throw new BusinessException(ValidationCode.price_list_header_not_blank_from_effective_date);
         }
 
-        if (ObjectUtils.isEmpty(dto.getToEffectiveDate())) {
-            throw new BusinessException(ValidationCode.price_list_header_not_blank_to_effective_date);
+        if (ObjectUtils.isNotEmpty(dto.getToEffectiveDate())
+                && dto.getFromEffectiveDate().after(dto.getToEffectiveDate())) {
+            throw new BusinessException(ValidationCode.price_list_header_invalid_equals_effective_date);
         }
 
-        if (dto.getFromEffectiveDate().after(dto.getToEffectiveDate())) {
-            throw new BusinessException(ValidationCode.price_list_header_invalid_equals_effective_date);
+        // Validate duplicate code
+        if (isCreate) {
+            validateDuplicateCode(context, dto);
         }
 
         // Validate ghi de
@@ -222,6 +224,20 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
 
         // Validate nha cung cap
         validateVendor(context, dto);
+    }
+
+    private void validateDuplicateCode(RequestContext context, PriceListHeaderDTO dto) {
+        boolean exists = priceListHeaderRepo.existsByCompanyIdAndCode(
+                context.getCompanyId(),
+                dto.getCode()
+        );
+
+        if (exists) {
+            throw new BusinessException(
+                    ValidationCode.price_list_header_exists_code,
+                    dto.getCode()
+            );
+        }
     }
 
     private void validateOverlap(RequestContext context, PriceListHeader entity) {
@@ -248,6 +264,8 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
                                  Date toEffectiveDate,
                                  Long id
     ) {
+        toEffectiveDate = toEffectiveDate == null ? new Date(Long.MAX_VALUE) : toEffectiveDate;
+
         long count = priceListHeaderRepo.countOverlap(
                 context.getCompanyId(),
                 supplier,
@@ -271,8 +289,8 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         }
     }
 
-    public String generateCode(RequestContext context, PriceListHeaderDTO dto) {
-        return supportService.generateCode(context, EntityType.pr_header);
+    public String generateCode(RequestContext context) {
+        return supportService.generateCode(context, EntityType.price_list_header);
     }
 
 }
