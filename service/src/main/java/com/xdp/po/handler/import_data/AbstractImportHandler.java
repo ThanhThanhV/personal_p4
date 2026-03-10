@@ -351,6 +351,7 @@ public abstract class AbstractImportHandler<
             response.setCheckPeriodDTOMap(checkPeriodF.join());
             response.setItemDTOMap(itemF.join());
             response.setWarehouseDTOMap(warehouseF.join());
+            response.setSiteDTOMap(siteF.join());
 
             return response;
         } catch (CompletionException e) {
