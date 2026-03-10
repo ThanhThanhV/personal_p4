@@ -12,9 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Stream;
 
 @Repository
@@ -976,4 +974,6 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
     Stream<PoTransaction> findByCompanyIdAndRefCodeIn(Long cid, Set<String> refCodes);
+
+    List<PoTransaction> findByHeaderIdInAndCompanyId(Collection<Long> headerIds, Long companyId);
 }
