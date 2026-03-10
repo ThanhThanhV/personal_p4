@@ -356,5 +356,5 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             @Param("ids") Set<Long> ids,
             @Param("ignoreIds") Set<Long> ignoreIds
     );*/
-
+    List<PrTransaction> findByHeaderCodeIn(List<String> headerCodes);
 }

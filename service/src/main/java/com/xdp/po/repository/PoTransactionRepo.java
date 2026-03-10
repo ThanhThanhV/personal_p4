@@ -975,5 +975,5 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("cid") Long cid,
             @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
-
+    Stream<PoTransaction> findByCompanyIdAndRefCodeIn(Long cid, Set<String> refCodes);
 }
