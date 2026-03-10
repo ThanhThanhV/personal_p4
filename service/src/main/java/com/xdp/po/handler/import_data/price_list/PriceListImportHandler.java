@@ -184,7 +184,6 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
             transaction.setItemCode(itemDTO.getCode());
-            response.getExitsItemCode().add(itemDTO.getCode());
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
             transaction.setItemName(itemDTO.getName());
@@ -202,6 +201,10 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
                     itemDTO.getCode()
             );
             return;
+        }
+
+        if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
+            response.getExitsItemCode().add(itemDTO.getCode());
         }
 
         // Don vi tinh

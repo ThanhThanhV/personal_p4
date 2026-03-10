@@ -55,7 +55,7 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
 
     @Override
     public List<String> getTypes() {
-        return List.of(BusinessType.QUOTATION.getValue());
+        return List.of(BusinessType.PRICE_LIST.getValue());
     }
 
     @Override

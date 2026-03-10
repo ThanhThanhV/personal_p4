@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Stream;
 
+import static com.xdp.lib.utils.Constants.STATE_ACTIVE;
 import static com.xdp.po.utils.ApplicationConstants.BusinessType;
 import static com.xdp.po.utils.ApplicationConstants.STATUS_NEW;
 
@@ -45,8 +46,8 @@ public class PriceListTransactionService {
     ) {
         PriceListHeaderDTO headerDTO = priceListHeaderService.getById(context, headerId);
 
-        // Chi xoa duoc khi PO Header o trang thai MOI
-        if (!Objects.equals(headerDTO.getStatus(), STATUS_NEW)) {
+        // Chi xoa duoc khi Price List Header o trang thai Khoi tai
+        if (!Objects.equals(headerDTO.getStatus(), STATE_ACTIVE)) {
             return InfoResponse.builder().error(false).build();
         }
 

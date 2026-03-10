@@ -5,11 +5,12 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.response.RefTransactionResponse;
+import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
+import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
+import com.xdp.scm_inv.sdk.client.SiteClient;
+import com.xdp.scm_inv.sdk.client.WarehouseClient;
+import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import jakarta.annotation.PreDestroy;
@@ -24,12 +25,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
     @Autowired
     protected ItemClient itemClient;
+
+    @Autowired
+    protected SharedWarehouseAPI sharedWarehouseAPI;
+
+    @Autowired
+    protected SharedSiteAPI sharedSiteAPI;
 
     @Autowired
     @Qualifier("ioPool")
@@ -135,7 +144,35 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
             CompletableFuture<Map<Long, ItemDTO>> itemF =
                     CompletableFuture.supplyAsync(() -> itemClient.getMapByID(context, idCollector.getItemIds()), IO_POOL);
 
-            CompletableFuture.allOf(itemF)
+            // Lay du lieu Item Warehouse
+            CompletableFuture<Map<Long, WarehouseDTO>> warehouseF =
+                    ObjectUtils.isNotEmpty(idCollector.getSiteIds())
+                            ? CompletableFuture.supplyAsync(
+                            () -> sharedWarehouseAPI.getBySiteIds(context, idCollector.getSiteIds())
+                                    .stream()
+                                    .collect(Collectors.toMap(WarehouseDTO::getId, Function.identity())),
+                            IO_POOL
+                    ).exceptionally(e -> {
+                        log.error("---> Error fetching Warehouse: ", e);
+                        return Map.of();
+                    })
+                            : CompletableFuture.completedFuture(Map.of());
+
+            // Lay du lieu Site
+            CompletableFuture<Map<Long, SiteDTO>> siteF =
+                    ObjectUtils.isNotEmpty(idCollector.getSiteIds())
+                            ? CompletableFuture.supplyAsync(
+                            () -> sharedSiteAPI.getByIds(context, idCollector.getSiteIds())
+                                    .stream()
+                                    .collect(Collectors.toMap(SiteDTO::getId, Function.identity())),
+                            IO_POOL
+                    ).exceptionally(e -> {
+                        log.error("---> Error fetching Site: ", e);
+                        return Map.of();
+                    })
+                            : CompletableFuture.completedFuture(Map.of());
+
+            CompletableFuture.allOf(itemF, siteF, warehouseF)
                     .orTimeout(30, TimeUnit.SECONDS)
                     .exceptionally(e -> {
                         log.error("---> Timeout loading reference data: {}", e.getMessage());
@@ -145,6 +182,8 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
             RefTransactionResponse<Z> response = new RefTransactionResponse<>();
             response.setItemDTOMap(itemF.join());
+            response.setWarehouseDTOMap(warehouseF.join());
+            response.setSiteDTOMap(siteF.join());
             response.setDeleteIds(deleteIds);
 
             return response;
