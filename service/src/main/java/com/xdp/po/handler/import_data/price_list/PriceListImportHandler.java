@@ -162,7 +162,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
                         checkId,
                         "supplier",
                         ValidationCode.price_list_header_invalid_overlaps_effective_date_supplier,
-                        header.getCode(),
+                        existing.getCode(),
                         header.getSupplier()
                 );
             }
