@@ -96,4 +96,5 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
             @Param("status") Integer status
     );
 
+    List<PurType> findByCodeInAndCompanyId(List<String> code, Long companyId);
 }
