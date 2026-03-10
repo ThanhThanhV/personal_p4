@@ -84,7 +84,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
-                .status(ApplicationConstants.STATUS_NEW)
+                .status(ApplicationConstants.STATE_ACTIVE)
                 .build();
     }
 

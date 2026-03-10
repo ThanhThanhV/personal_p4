@@ -128,6 +128,22 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
         }
     }
 
+    @PutMapping("/change-status/{id}/{status}")
+    @Operation(summary = "Change Status of Price List Header by ID")
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> changeStatus(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
+            @Parameter(description = "Path Variable Status") @PathVariable("status") Integer status
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.changeStatus(RequestContext.of(cid, uid), id, status));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/by-ids")
     @Operation(summary = "Get Price List Headers by IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)

@@ -92,11 +92,8 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
             errors.addHeader(checkId, "fromEffectiveDate", ValidationCode.price_list_header_not_blank_from_effective_date);
         }
 
-        if (ObjectUtils.isEmpty(header.getToEffectiveDate())) {
-            errors.addHeader(checkId, "toEffectiveDate", ValidationCode.price_list_header_not_blank_to_effective_date);
-        }
-
-        if (header.getFromEffectiveDate().after(header.getToEffectiveDate())) {
+        if (ObjectUtils.isNotEmpty(header.getToEffectiveDate())
+                && header.getFromEffectiveDate().after(header.getToEffectiveDate())) {
             errors.addHeader(checkId, "fromEffectiveDate", ValidationCode.price_list_header_not_blank_to_effective_date);
         }
 
@@ -138,18 +135,29 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
     ) {
         Long checkId = header.getCheckId();
 
-        List<PriceListHeaderDTO> existingHeaderDTOs = response.getPriceListDTOGroupMap()
-                .getOrDefault(header.getSupplier(), new ArrayList<>());
+        List<PriceListHeaderDTO> existingHeaderDTOs =
+                response.getPriceListDTOGroupMap()
+                        .getOrDefault(header.getSupplier(), Collections.emptyList());
 
-        for (PriceListHeaderDTO existingHeaderDTO : existingHeaderDTOs) {
-            boolean sameSupplier =
-                    Objects.equals(header.getSupplier(), existingHeaderDTO.getSupplier());
+        Date fromDate = header.getFromEffectiveDate();
+        Date toDate = header.getToEffectiveDate();
 
-            boolean overlapDate =
-                    !(header.getToEffectiveDate().before(existingHeaderDTO.getFromEffectiveDate())
-                            || header.getFromEffectiveDate().after(existingHeaderDTO.getToEffectiveDate()));
+        if (ObjectUtils.isEmpty(toDate)) {
+            toDate = new Date(Long.MAX_VALUE);
+        }
 
-            if (sameSupplier && overlapDate) {
+        for (PriceListHeaderDTO existing : existingHeaderDTOs) {
+            Date existingFrom = existing.getFromEffectiveDate();
+            Date existingTo = existing.getToEffectiveDate();
+
+            if (ObjectUtils.isEmpty(existingTo)) {
+                existingTo = new Date(Long.MAX_VALUE);
+            }
+
+            boolean overlap =
+                    !(toDate.before(existingFrom) || fromDate.after(existingTo));
+
+            if (overlap) {
                 errors.addHeader(
                         checkId,
                         "supplier",
@@ -176,12 +184,24 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
             transaction.setItemCode(itemDTO.getCode());
+            response.getExitsItemCode().add(itemDTO.getCode());
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
             transaction.setItemName(itemDTO.getName());
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getUnit())) {
             transaction.setUnitBase(itemDTO.getUnit());
+        }
+
+        // Kiem tra ma hang ton tai trong giao dich khac chua?
+        if (ObjectUtils.isNotEmpty(response.getExitsItemCode())
+                && response.getExitsItemCode().contains(itemDTO.getCode())) {
+            errors.addTransaction(
+                    checkId, "item",
+                    ValidationCode.price_list_transaction_exists_data_item,
+                    itemDTO.getCode()
+            );
+            return;
         }
 
         // Don vi tinh

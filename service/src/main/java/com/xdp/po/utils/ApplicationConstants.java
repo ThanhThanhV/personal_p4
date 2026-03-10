@@ -699,9 +699,10 @@ public class ApplicationConstants extends Constants {
         price_list_header_not_blank_from_effective_date("31201", "price_list_header.validate.not_blank.from_effective_date", "price_list_header.validate.not_blank.from_effective_date"),
         price_list_header_not_blank_to_effective_date("31201", "price_list_header.validate.not_blank.to_effective_date", "price_list_header.validate.not_blank.to_effective_date"),
         price_list_header_change_code("31300", "price_list_header.validate.not_change.code", "price_list_header.validate.not_change.code"),
-        price_list_header_invalid_equals_effective_date("31400", "price_list_header.validate.invalid.equals.effective_date", "price_list_header.validate.invalid.equals.effective_date"),
-        price_list_header_invalid_overlaps_effective_date("31401", "price_list_header.validate.invalid.overlaps.effective_date", "price_list_header.validate.invalid.overlaps.effective_date"),
-        price_list_header_invalid_overlaps_effective_date_supplier("31402", "price_list_header.validate.invalid.overlaps.effective_date.supplier", "price_list_header.validate.invalid.overlaps.effective_date.supplier"),
+        price_list_header_exists_code("31400", "price_list_header.validate.exists.code", "price_list_header.validate.exists.code"),
+        price_list_header_invalid_equals_effective_date("31500", "price_list_header.validate.invalid.equals.effective_date", "price_list_header.validate.invalid.equals.effective_date"),
+        price_list_header_invalid_overlaps_effective_date("31501", "price_list_header.validate.invalid.overlaps.effective_date", "price_list_header.validate.invalid.overlaps.effective_date"),
+        price_list_header_invalid_overlaps_effective_date_supplier("31502", "price_list_header.validate.invalid.overlaps.effective_date.supplier", "price_list_header.validate.invalid.overlaps.effective_date.supplier"),
         // Price List Transaction
         price_list_transaction_not_found("32000", "price_list_transaction.validate.not_found", "price_list_transaction.validate.not_found"),
         price_list_transaction_not_found_item("32001", "price_list_transaction.validate.not_found.item", "price_list_transaction.validate.not_found.item"),
@@ -712,6 +713,7 @@ public class ApplicationConstants extends Constants {
         price_list_transaction_not_blank_site("32102", "price_list_transaction.validate.not_blank.site", "price_list_transaction.validate.not_blank.site"),
         price_list_transaction_not_blank_unit("32103", "price_list_transaction.validate.not_blank.unit", "price_list_transaction.validate.not_blank.unit"),
         price_list_transaction_not_blank_unit_cost("32104", "price_list_transaction.validate.not_blank.unit_cost", "price_list_transaction.validate.not_blank.unit_cost"),
+        price_list_transaction_exists_data_item("32200", "price_list_transaction.validate.exists_data.item", "price_list_transaction.validate.exists_data.item"),
         // Category
         category_not_found("40000", "category.validate.not_found", "category.validate.not_found"),
         category_not_blank_code("41000", "category.validate.not_blank.code", "category.validate.not_blank.code"),
