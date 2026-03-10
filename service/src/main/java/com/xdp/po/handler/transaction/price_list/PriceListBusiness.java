@@ -71,7 +71,6 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
             record.setItemCode(itemDTO.getCode());
-            response.getExitsItemCode().add(itemDTO.getCode());
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
             record.setItemName(itemDTO.getName());
@@ -88,6 +87,9 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
                     ValidationCode.price_list_transaction_exists_data_item, itemDTO.getCode()
             );
             return;
+        }
+        if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
+            response.getExitsItemCode().add(itemDTO.getCode());
         }
 
         // Don vi tinh
