@@ -10,10 +10,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @Setter
 @Getter
@@ -27,58 +24,58 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     UnitInfo unitInfo;
 
     @Builder.Default
-    Map<Long, List<InfoMessageDTO>> infoMessages = Collections.emptyMap();
+    Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
 
     @Builder.Default
-    Map<Long, ItemDTO> itemDTOMap = Collections.emptyMap();
+    Map<Long, ItemDTO> itemDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, WarehouseDTO> warehouseDTOMap = Collections.emptyMap();
+    Map<Long, WarehouseDTO> warehouseDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, SiteDTO> siteDTOMap = Collections.emptyMap();
+    Map<Long, SiteDTO> siteDTOMap = new HashMap<>();
 
     // Du lieu map cua Ky ngan sach
     @Builder.Default
-    Map<String, PeriodDTO> periodDTOMap = Collections.emptyMap();
+    Map<String, PeriodDTO> periodDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<String, CheckPeriodDTO> checkPeriodDTOMap = Collections.emptyMap();
+    Map<String, CheckPeriodDTO> checkPeriodDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<String, VendorDTO> vendorDTOMap = Collections.emptyMap();
+    Map<String, VendorDTO> vendorDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<String, PrHeaderDTO> prHeaderDTOMap = Collections.emptyMap();
+    Map<String, PrHeaderDTO> prHeaderDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, PrTransactionDTO> prTransactionDTOMap = Collections.emptyMap();
+    Map<Long, PrTransactionDTO> prTransactionDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<String, PoHeaderDTO> poHeaderDTOMap = Collections.emptyMap();
+    Map<String, PoHeaderDTO> poHeaderDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, PoTransactionDTO> poTransactionDTOMap = Collections.emptyMap();
+    Map<Long, PoTransactionDTO> poTransactionDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<String, List<PriceListHeaderDTO>> priceListDTOGroupMap = Collections.emptyMap();
+    Map<String, List<PriceListHeaderDTO>> priceListDTOGroupMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, H> transactionDTOMap = Collections.emptyMap();
+    Map<Long, H> transactionDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, H> processTransactionDTOMap = Collections.emptyMap();
+    Map<Long, H> processTransactionDTOMap = new HashMap<>();
 
     @Builder.Default
-    Set<Long> headerIds = Collections.emptySet();
+    Set<Long> headerIds = new HashSet<>();
 
     @Builder.Default
-    Set<String> exitsItemCode = Collections.emptySet();
+    Set<String> exitsItemCode = new HashSet<>();
 
     @Builder.Default
-    Set<Long> deleteIds = Collections.emptySet();
+    Set<Long> deleteIds = new HashSet<>();
 
     @Builder.Default
-    Set<Long> deleteTransactionIds = Collections.emptySet();
+    Set<Long> deleteTransactionIds = new HashSet<>();
 
 }
