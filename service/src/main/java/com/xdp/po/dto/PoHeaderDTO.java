@@ -3,6 +3,7 @@ package com.xdp.po.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
+import jakarta.persistence.Column;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
@@ -38,6 +39,9 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     // Loai kien truc: Tap trung/Phi tap trung
     String architectureType;
+
+    // Bang gia
+    String priceListCode;
 
     // Nha cung cap (Lay tu MD Category Nha cung cap)
     String supplier;
@@ -160,8 +164,8 @@ public class PoHeaderDTO extends XDPBaseDTO {
     List<PoTransactionDTO> transactions = new ArrayList<>();
 
     public PoHeaderDTO(
-            Long id, String code, String name, String type, String transCode, String transType,
-            String architectureType, String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
+            Long id, String code, String name, String type, String transCode, String transType, String architectureType,
+            String priceListCode, String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
             String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
             Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, Date closeDate,
             String paymentTerm, String deliveryTerms, String toleranceType, BigDecimal toleranceRate,
@@ -176,6 +180,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.transCode = transCode;
         this.transType = transType;
         this.architectureType = architectureType;
+        this.priceListCode = priceListCode;
         this.supplier = supplier;
         this.contractNo = contractNo;
         this.address = address;

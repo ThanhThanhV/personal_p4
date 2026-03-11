@@ -70,12 +70,13 @@ public class PriceListTransactionService {
 
     @Transactional(readOnly = true)
     public List<PriceListTransactionDTO> findByHeaderId(RequestContext context, Long headerId) {
-        List<PriceListTransactionDTO> list = priceListTransactionRepo.getByHeaderId(context.getCompanyId(), headerId).toList();
-        if (ObjectUtils.isEmpty(list)) {
-            return Collections.emptyList();
+        try (Stream<PriceListTransactionDTO> stream =
+                     priceListTransactionRepo.getByHeaderId(context.getCompanyId(), headerId)) {
+            return stream.toList();
+        } catch (Exception ex) {
+            log.error("---> Error find PriceListTransaction by headerId {}", headerId, ex);
+            return List.of();
         }
-
-        return list;
     }
 
     @Transactional(readOnly = true)
