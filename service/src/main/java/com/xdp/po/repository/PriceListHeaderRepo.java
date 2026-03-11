@@ -31,24 +31,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
     Stream<PriceListHeader> getPriceListHeaderByCodes(@Param("cid") Long cid, @Param("codes") Set<String> codes);
 
     @Query("""
-                SELECT COUNT(plh)
-                FROM PriceListHeader plh
-                WHERE plh.companyId = :cid
-                  AND plh.status = 1
-                  AND COALESCE(plh.supplier, '') = COALESCE(:supplier, '')
-                  AND (:id IS NULL OR plh.id <> :id)
-                  AND plh.fromEffectiveDate <= :toDate
-                  AND COALESCE(plh.toEffectiveDate, :toDate) >= :fromDate
-            """)
-    long countOverlap(
-            @Param("cid") Long cid,
-            @Param("supplier") String supplier,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("id") Long id
-    );
-
-    @Query("""
             SELECT NEW com.xdp.po.dto.PriceListHeaderDTO(
                 plh.id, plh.code, plh.name, plh.type, plh.supplier,
                 plh.fromEffectiveDate, plh.toEffectiveDate, plh.description,

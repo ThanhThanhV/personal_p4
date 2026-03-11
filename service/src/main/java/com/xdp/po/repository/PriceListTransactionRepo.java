@@ -65,6 +65,20 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
             """)
     Stream<PriceListTransactionDTO> getByHeaderId(@Param("cid") Long cid, @Param("headerId") Long headerId);
 
+    @Query("""
+            SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
+                plt.id, plt.headerId, plt.headerCode, plt.siteId, plt.warehouseId,
+                plt.itemId, plt.itemCode, plt.itemName, plt.unit, plt.unitBase, plt.unitCost, plt.description,
+                plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
+                plt.updateBy, plt.version, plt.status
+            )
+            FROM PriceListTransaction plt
+            JOIN PriceListHeader plh ON plh.id = plt.headerId
+            WHERE plt.companyId = :cid
+              AND (plt.headerCode = :headerCode)
+            """)
+    Stream<PriceListTransactionDTO> getByHeaderCode(@Param("cid") Long cid, @Param("headerCode") String headerCode);
+
     @Query(
             value = """
                     SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(

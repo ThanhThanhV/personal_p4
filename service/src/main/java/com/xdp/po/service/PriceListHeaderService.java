@@ -16,6 +16,7 @@ import com.xdp.po.repository.PriceListHeaderRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -37,6 +38,9 @@ import static com.xdp.po.utils.ApplicationConstants.*;
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PriceListHeaderService implements IBaseHeaderService<PriceListHeaderDTO, PriceListHeaderSearch> {
+
+    static final Date MAX_DATE =
+            java.sql.Timestamp.valueOf("9999-12-31 23:59:59");
 
     final PriceListHeaderRepo priceListHeaderRepo;
 
@@ -184,6 +188,19 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         return priceListHeaderRepo.getByIds(context.getCompanyId(), ids);
     }
 
+    @Transactional(readOnly = true)
+    public List<PriceListHeaderDTO> getBySupplier(RequestContext context, String supplier) {
+        return Stream.ofNullable(supplier)
+                .filter(s -> !s.isBlank())
+                .flatMap(s -> priceListHeaderRepo
+                        .getBySupplierCodes(
+                                context.getCompanyId(),
+                                Collections.singleton(s),
+                                ApplicationConstants.STATE_ACTIVE
+                        ))
+                .toList();
+    }
+
     @Transactional
     public ImportResult importData(RequestContext context, ImportRequest<PriceListHeaderDTO> request) {
         return getImportHandlerFactory().importData(context, request);
@@ -260,22 +277,30 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
 
     private void validateOverlap(RequestContext context,
                                  String supplier,
-                                 Date fromEffectiveDate,
-                                 Date toEffectiveDate,
-                                 Long id
-    ) {
-        toEffectiveDate = toEffectiveDate == null ? new Date(Long.MAX_VALUE) : toEffectiveDate;
+                                 Date fromDate,
+                                 Date toDate,
+                                 Long id) {
+        List<PriceListHeaderDTO> list = priceListHeaderRepo
+                .getBySupplierCodes(context.getCompanyId(), Set.of(supplier), ApplicationConstants.STATE_ACTIVE)
+                .toList();
 
-        long count = priceListHeaderRepo.countOverlap(
-                context.getCompanyId(),
-                supplier,
-                fromEffectiveDate,
-                toEffectiveDate,
-                id
-        );
+        Date maxDate = new Date(Long.MAX_VALUE);
 
-        if (count > 0) {
-            throw new BusinessException(ValidationCode.price_list_header_invalid_overlaps_effective_date);
+        Date newToDate = toDate == null ? maxDate : toDate;
+
+        boolean overlap = list.stream()
+                .filter(plh -> ObjectUtils.isEmpty(id) || !plh.getId().equals(id))
+                .anyMatch(plh -> {
+                    Date existingFrom = plh.getFromEffectiveDate();
+                    Date existingTo = plh.getToEffectiveDate() == null ? maxDate : plh.getToEffectiveDate();
+
+                    return !fromDate.after(existingTo) && !newToDate.before(existingFrom);
+                });
+
+        if (overlap) {
+            throw new BusinessException(
+                    ValidationCode.price_list_header_invalid_overlaps_effective_date
+            );
         }
     }
 
