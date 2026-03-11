@@ -86,7 +86,7 @@ public class PriceListTransactionController {
             @Parameter(description = "Path Variable Header ID") @PathVariable(value = "headerId") Long headerId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getByHeaderId(RequestContext.of(cid, uid), headerId).toList());
+            return ResponseUtils.handlerSuccess(service.findByHeaderId(RequestContext.of(cid, uid), headerId));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
