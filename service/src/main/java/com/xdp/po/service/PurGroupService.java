@@ -120,6 +120,11 @@ public class PurGroupService {
     }
 
     @Transactional(readOnly = true)
+    public List<PurGroup> getList(RequestContext context, Integer status) {
+        return repo.getList(context.getCompanyId(), status).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<PurGroup> getListByUser(RequestContext context) {
         return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
     }

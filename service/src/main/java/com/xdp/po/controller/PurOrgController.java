@@ -129,6 +129,21 @@ public class PurOrgController {
         }
     }
 
+    @GetMapping("/get-list")
+    @Operation(summary = "Get List")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getList(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Param Status") @RequestParam(name = "status", defaultValue = "-1") Integer status
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(purOrgService.getList(RequestContext.of(cid, uid), status));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/get-list/by-user")
     @Operation(summary = "Get List By User")
     @ActionMapping(action = ApplicationPermission.VIEW)

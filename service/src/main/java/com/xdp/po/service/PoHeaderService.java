@@ -22,12 +22,14 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.ApplicationConstants.ToleranceType;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
+import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -67,6 +69,8 @@ public class PoHeaderService
     final WorkflowConfigService workflowConfigService;
     final WorkflowService<PoHeader> workflowService;
     final ItemPriceBankService itemPriceBankService;
+
+    final UserService userService;
 
     final ItemClient itemClient;
 
@@ -125,6 +129,31 @@ public class PoHeaderService
 
         if (ObjectUtils.isEmpty(headerIds)) {
             return headers;
+        }
+
+        try {
+            // Thong tin User
+            Set<String> userIds = headers.stream()
+                    .flatMap(h -> Stream.of(h.getCreateBy(), h.getUpdateBy()))
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+
+            Map<String, Map<String, Object>> userInfoMap =
+                    userService.getUserInfo(context.getCompanyId(), userIds);
+
+            headers.forEach(header -> {
+                Map<String, Object> createUser = userInfoMap.get(header.getCreateBy());
+                header.setCreateByName(
+                        MapUtils.getString(createUser, "fullName", header.getCreateBy())
+                );
+
+                Map<String, Object> updateUser = userInfoMap.get(header.getUpdateBy());
+                header.setUpdateByName(
+                        MapUtils.getString(updateUser, "fullName", header.getUpdateBy())
+                );
+            });
+        } catch (Exception e) {
+            log.error("---> PoHeaderService.export() ---> Get User Info Failed: {}", e.getMessage(), e);
         }
 
         // Lay du lieu va convert
