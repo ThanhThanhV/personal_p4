@@ -61,6 +61,7 @@ public class PoHeaderService
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
     final PrTransactionRepo prTransactionRepo;
+    final PriceListHeaderRepo priceListHeaderRepo;
     final RefUsageRepo refUsageRepo;
 
     final LogSyncDataService logSyncDataService;
@@ -319,7 +320,7 @@ public class PoHeaderService
 
     @Transactional
     public PoHeader create(RequestContext context, PoHeaderDTO dto) {
-        validate(dto);
+        validate(context, dto);
         dto.setCode(generateCode(context, dto));
         PoHeader entity = PoHeader.create(context, dto);
 
@@ -332,7 +333,7 @@ public class PoHeaderService
     @Transactional
     public PoHeader update(RequestContext context, Long id, PoHeaderDTO dto) {
         PoHeader entity = findById(context, id);
-        validate(dto, entity);
+        validate(context, dto, entity);
         entity.update(context, dto);
 
         // Kiem tra chan ky
@@ -715,12 +716,14 @@ public class PoHeaderService
         return result;
     }
 
-    private void validate(PoHeaderDTO dto) {
+    private void validate(RequestContext context, PoHeaderDTO dto) {
         validateRequired(dto);
+        validatePriceList(context, dto);
     }
 
-    private void validate(PoHeaderDTO dto, PoHeader entity) {
+    private void validate(RequestContext context, PoHeaderDTO dto, PoHeader entity) {
         validateRequired(dto);
+        validatePriceList(context, dto);
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
@@ -762,6 +765,23 @@ public class PoHeaderService
         }
         if (ObjectUtils.isEmpty(dto.getPurGroupId())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_pur_group);
+        }
+    }
+
+    private void validatePriceList(RequestContext context, PoHeaderDTO dto) {
+        String priceListCode = dto.getPriceListCode();
+        if (ObjectUtils.isNotEmpty(priceListCode)) {
+            boolean exists = priceListHeaderRepo.existsByCompanyIdAndCode(
+                    context.getCompanyId(),
+                    priceListCode
+            );
+
+            if (!exists) {
+                throw new BusinessException(
+                        ApplicationConstants.ValidationCode.price_list_header_not_found,
+                        priceListCode
+                );
+            }
         }
     }
 
