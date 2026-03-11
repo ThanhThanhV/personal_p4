@@ -83,10 +83,25 @@ public class PriceListTransactionController {
     public ResponseEntity<?> getByHeaderId(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable PrHeaderID") @PathVariable(value = "headerId") Long headerId
+            @Parameter(description = "Path Variable Header ID") @PathVariable(value = "headerId") Long headerId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.findByHeaderId(RequestContext.of(cid, uid), headerId));
+            return ResponseUtils.handlerSuccess(service.getByHeaderId(RequestContext.of(cid, uid), headerId).toList());
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/header/by-code/{headerCode}")
+    @Operation(summary = "Get transactions by Header Code")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByHeaderId(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable Header Code") @PathVariable(value = "headerCode") String headerCode
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getByHeaderCode(RequestContext.of(cid, uid), headerCode));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

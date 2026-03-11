@@ -159,6 +159,21 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
         }
     }
 
+    @GetMapping("/by-supplier/{supplier}")
+    @Operation(summary = "Get Price List Headers by IDs")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getBySupplier(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable Supplier") @PathVariable("supplier") String supplier
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getBySupplier(RequestContext.of(cid, uid), supplier));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/import-data")
     @Operation(summary = "Import Price List Headers from file")
     @ActionMapping(action = Permission.CREATE)

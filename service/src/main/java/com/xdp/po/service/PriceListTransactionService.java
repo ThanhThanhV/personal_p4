@@ -26,7 +26,6 @@ import java.util.stream.Stream;
 
 import static com.xdp.lib.utils.Constants.STATE_ACTIVE;
 import static com.xdp.po.utils.ApplicationConstants.BusinessType;
-import static com.xdp.po.utils.ApplicationConstants.STATUS_NEW;
 
 @Slf4j
 @Service
@@ -92,6 +91,14 @@ public class PriceListTransactionService {
     @Transactional(readOnly = true)
     public Stream<PriceListTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
         return priceListTransactionRepo.getByIds(context.getCompanyId(), ids);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PriceListTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
+        try (Stream<PriceListTransactionDTO> stream =
+                     priceListTransactionRepo.getByHeaderCode(context.getCompanyId(), headerCode)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
