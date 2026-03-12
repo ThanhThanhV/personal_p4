@@ -644,4 +644,15 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("closeDate") Date closeDate
     );
     List<PoHeader> findByCompanyId(@Param("companyId") Long companyId);
+
+    @Query("""
+            SELECT poh
+            FROM PoHeader poh
+            WHERE poh.companyId = :cid
+              AND poh.id IN :ids
+            """)
+    List<PoHeader> findAllByCompanyIdAndIds(
+            @Param("cid") Long cid,
+            @Param("ids") Set<Long> ids
+    );
 }

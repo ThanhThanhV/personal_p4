@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -531,4 +532,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             """)
     Optional<GrHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
 
+    List<GrHeader> findByCompanyIdAndTransactionAndRefCodeIn(Long cid, String transaction, List<String> refCodes);
+    List<GrHeader> findByCompanyIdAndTransaction(Long cid, String transaction);
 }
