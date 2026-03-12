@@ -976,4 +976,5 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     Stream<PoTransaction> findByCompanyIdAndRefCodeIn(Long cid, Set<String> refCodes);
 
     List<PoTransaction> findByHeaderIdInAndCompanyId(Collection<Long> headerIds, Long companyId);
+    List<PoTransaction> findByHeaderCodeInAndCompanyId(Collection<String> headerCodes, Long companyId);
 }
