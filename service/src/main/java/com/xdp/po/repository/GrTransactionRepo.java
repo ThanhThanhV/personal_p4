@@ -663,5 +663,5 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
     );
 
     List<GrTransaction> findByHeaderIdIn(Set<Long> headerIds);
-
+    List<GrTransaction> findByCompanyIdAndRefHeaderCodeIn(Long companyId, Set<String> refHeaderCodes);
 }
