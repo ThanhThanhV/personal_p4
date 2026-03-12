@@ -522,7 +522,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     Stream<PoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
-    Stream<PoTransaction> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
+    List<PoTransaction> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
 
     Stream<PoTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
 

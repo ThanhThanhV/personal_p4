@@ -291,7 +291,7 @@ public class PurchaseRequisitionReportService {
         }
     }
 
-    private String mapStatus(Integer status) {
+    public String mapStatus(Integer status) {
         if (status == null) return null;
         switch (status) {
             case 1:
