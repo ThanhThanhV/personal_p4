@@ -45,8 +45,8 @@ public class ReportController {
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> HistoryOrderReport(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody ReportSearch request
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+//            @Parameter(description = "Payload Request") @RequestBody ReportSearch request
     ) {
         try {
             return ResponseUtils.handlerSuccess(historyPurchaseOrderService.getHistoryOrder(RequestContext.of(cid, uid)));
@@ -75,8 +75,8 @@ public class ReportController {
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> PurchaseOrderReport(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody ReportSearch request
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+//            @Parameter(description = "Payload Request") @RequestBody ReportSearch request
     ) {
         try {
             return ResponseUtils.handlerSuccess(executePurchaseReportService.getReport(RequestContext.of(cid, uid)));
