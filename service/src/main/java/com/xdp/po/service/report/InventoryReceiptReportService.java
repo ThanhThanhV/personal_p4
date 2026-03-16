@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -33,13 +32,13 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class InventoryReceiptReportService {
 
-    private final GrHeaderRepo grHeaderRepository;
-    private final GrTransactionRepo grTransactionRepository;
-    private final PoTransactionRepo poTransactionRepository;
-    private final PoHeaderRepo poHeaderRepository;
-    private final ExecuteCrmMdService executeCrmMdService;
-    private final MasterDataService masterDataService;
-    private final PurchaseRequisitionReportService purchaseRequisitionReportService;
+    final GrHeaderRepo grHeaderRepository;
+    final GrTransactionRepo grTransactionRepository;
+    final PoTransactionRepo poTransactionRepository;
+    final PoHeaderRepo poHeaderRepository;
+    final ExecuteCrmMdService executeCrmMdService;
+    final MasterDataService masterDataService;
+    final PurchaseRequisitionReportService purchaseRequisitionReportService;
 
     public List<InventoryReceiptReportResponse> report(RequestContext context, ReportSearch request) {
         Long companyId = context.getCompanyId();
@@ -65,7 +64,9 @@ public class InventoryReceiptReportService {
 
         // 3. Lấy chi tiết giao dịch
         List<GrTransaction> grTransactions = grTransactionRepository.findByHeaderIdIn(grHeaderIds);
-        List<GrTransaction> giTransactions = grTransactionRepository.findByHeaderIdIn(giHeaderIds);
+        List<GrTransaction> giTransactions = giHeaderIds.isEmpty()
+                ? Collections.emptyList()
+                : grTransactionRepository.findByHeaderIdIn(giHeaderIds);
 
         // 4. Gom nhóm dữ liệu trả: map (refGrCode -> (itemId -> list GrTransaction))
         Map<String, Map<Long, List<GrTransaction>>> traMap = new HashMap<>();
@@ -103,50 +104,39 @@ public class InventoryReceiptReportService {
         // 5c. Unit (dùng cho cả đơn vị tính và loại tiền)
         Map<String, String> unitNameMap = purchaseRequisitionReportService.fetchUnits(companyId);
 
-        // 5d. PO tham chiếu: lấy PoTransaction theo code (refCode trong GrTransaction)
+        // 5d. PO transaction: dùng groupingBy để giữ tất cả bản ghi kể cả duplicate code
+        //     (tương đương INNER JOIN trong SQL — mỗi po_transaction match tạo ra 1 dòng kết quả)
         Set<String> poTransCodes = grTransactions.stream()
                 .map(GrTransaction::getRefCode)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Map<String, PoTransaction> poTransMap = new HashMap<>();
+        Map<String, List<PoTransaction>> poTransMultiMap = new HashMap<>();
         if (!poTransCodes.isEmpty()) {
             try {
                 List<PoTransaction> poTransactions = poTransactionRepository.findByCompanyIdAndCodeIn(companyId, poTransCodes);
-                poTransMap = poTransactions.stream().collect(Collectors.toMap(
-                        PoTransaction::getCode,
-                        Function.identity(),
-                        (existing, replacement) -> {
-                            log.warn("Phát hiện trùng lặp PoTransaction code: {}, headerId1: {}, headerId2: {}, chọn bản ghi có ID lớn hơn",
-                                    existing.getCode(), existing.getHeaderId(), replacement.getHeaderId());
-                            // Đảm bảo ID không null trước khi so sánh (thường là không null)
-                            Long existingId = existing.getId();
-                            Long replacementId = replacement.getId();
-                            if (existingId == null && replacementId == null) return existing;
-                            if (existingId == null) return replacement;
-                            if (replacementId == null) return existing;
-                            return existingId.compareTo(replacementId) > 0 ? existing : replacement;
-                        }
-                ));
+                poTransMultiMap = poTransactions.stream()
+                        .collect(Collectors.groupingBy(PoTransaction::getCode));
             } catch (Exception e) {
                 log.error("Không thể lấy thông tin PO transaction", e);
             }
         }
 
-        // Lấy PoHeader từ các headerId của PoTransaction
-        Set<Long> poHeaderIds = poTransMap.values().stream()
+        // 5e. PoHeader: lấy tất cả headerId từ tất cả po_transactions (bao gồm duplicate)
+        Set<Long> poHeaderIds = poTransMultiMap.values().stream()
+                .flatMap(List::stream)
                 .map(PoTransaction::getHeaderId)
                 .collect(Collectors.toSet());
         Map<Long, PoHeader> poHeaderMap = fetchPoHeaders(poHeaderIds);
 
-        // 5e. Vendor (nhà cung cấp) - lấy tất cả vendor codes từ poHeader
+        // 5f. Vendor
         Set<String> supplierCodes = poHeaderMap.values().stream()
                 .map(PoHeader::getSupplier)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         Map<String, VendorDTO> vendorMap = executeCrmMdService.getVendorByMap(context, supplierCodes);
 
-        // 5f. Transaction type
+        // 5g. Transaction type
         Map<String, TransactionTypeDto> transTypeMap = masterDataService.fetchTransactionTypeList(context);
         if (transTypeMap == null) transTypeMap = Collections.emptyMap();
 
@@ -165,52 +155,60 @@ public class InventoryReceiptReportService {
                     .toList();
 
             for (GrTransaction grt : currentGrTrans) {
-                // Xác định nhà cung cấp theo từng dòng dựa trên refCode
-                String vendorCode = null;
-                PoTransaction poTrans = poTransMap.get(grt.getRefCode());
-                if (poTrans != null) {
-                    PoHeader poHeader = poHeaderMap.get(poTrans.getHeaderId());
-                    if (poHeader != null) {
-                        vendorCode = poHeader.getSupplier();
-                    }
-                }
-                String vendorName = Optional.ofNullable(vendorMap.get(vendorCode))
-                        .map(VendorDTO::getNameViPri)
-                        .orElse(null);
 
-                // Xác định mã PO tham chiếu cho dòng này
-                String poCode = Optional.ofNullable(poTransMap.get(grt.getRefCode()))
-                        .map(PoTransaction::getHeaderId)
-                        .map(poHeaderMap::get)
-                        .map(PoHeader::getCode)
-                        .orElse(null);
+                // Lấy danh sách po_transactions match với ref_code của dòng này
+                // Giống INNER JOIN trong SQL: nếu không có match thì bỏ dòng này
+                List<PoTransaction> poTransList = poTransMultiMap.getOrDefault(grt.getRefCode(), Collections.emptyList());
+                if (poTransList.isEmpty()) {
+                    // Không có PO match → bỏ qua (tương đương INNER JOIN trong SQL nhap_kho CTE)
+                    continue;
+                }
 
                 // Lấy danh sách phiếu trả cho item này trong phiếu nhập này
-                List<GrTransaction> traList = traMap.getOrDefault(grHeader.getCode(), Collections.emptyMap())
+                List<GrTransaction> traList = traMap
+                        .getOrDefault(grHeader.getCode(), Collections.emptyMap())
                         .getOrDefault(grt.getItemId(), Collections.emptyList());
-                List<String> donTraList = donTraMap.getOrDefault(grHeader.getCode(), Collections.emptyMap())
+                List<String> donTraList = donTraMap
+                        .getOrDefault(grHeader.getCode(), Collections.emptyMap())
                         .getOrDefault(grt.getItemId(), Collections.emptyList());
 
-                if (traList.isEmpty()) {
-                    // Không có phiếu trả
-                    InventoryReceiptReportResponse dto = buildDto(grHeader, grt,
-                            null, null, null, null,
-                            vendorName, currencyName, trangThaiText, loaiGiaoDich, poCode,
-                            itemMap, warehouseMap, unitNameMap);
-                    result.add(dto);
-                } else {
-                    // Có phiếu trả: mỗi phiếu trả tạo một dòng riêng
-                    for (int i = 0; i < traList.size(); i++) {
-                        GrTransaction tra = traList.get(i);
-                        String maDonTra = (i < donTraList.size()) ? donTraList.get(i) : null;
-                        InventoryReceiptReportResponse dto = buildDto(grHeader, grt,
-                                tra.getUnitCost(),
-                                tra.getQuantity() != null ? BigDecimal.valueOf(tra.getQuantity()) : null,
-                                tra.getTotalAmount(),
-                                maDonTra,
+                // Mỗi po_transaction match → tạo 1 nhóm dòng (giống INNER JOIN nhân bản row)
+                for (PoTransaction poTrans : poTransList) {
+                    PoHeader poHeader = poHeaderMap.get(poTrans.getHeaderId());
+                    if (poHeader == null) {
+                        // po_header không tồn tại → bỏ qua (tương đương INNER JOIN po_header trong SQL)
+                        continue;
+                    }
+
+                    String vendorCode = poHeader.getSupplier();
+                    String vendorName = Optional.ofNullable(vendorMap.get(vendorCode))
+                            .map(VendorDTO::getNameViPri)
+                            .orElse(null);
+                    String poCode = poHeader.getCode();
+
+                    if (traList.isEmpty()) {
+                        // Không có phiếu trả → 1 dòng
+                        InventoryReceiptReportResponse dto = buildDto(
+                                grHeader, grt,
+                                null, null, null, null,
                                 vendorName, currencyName, trangThaiText, loaiGiaoDich, poCode,
                                 itemMap, warehouseMap, unitNameMap);
                         result.add(dto);
+                    } else {
+                        // Có phiếu trả → mỗi phiếu trả tạo 1 dòng (giống LEFT JOIN tra_ncc trong SQL)
+                        for (int i = 0; i < traList.size(); i++) {
+                            GrTransaction tra = traList.get(i);
+                            String maDonTra = (i < donTraList.size()) ? donTraList.get(i) : null;
+                            InventoryReceiptReportResponse dto = buildDto(
+                                    grHeader, grt,
+                                    tra.getUnitCost(),
+                                    tra.getQuantity() != null ? BigDecimal.valueOf(tra.getQuantity()) : null,
+                                    tra.getTotalAmount(),
+                                    maDonTra,
+                                    vendorName, currencyName, trangThaiText, loaiGiaoDich, poCode,
+                                    itemMap, warehouseMap, unitNameMap);
+                            result.add(dto);
+                        }
                     }
                 }
             }
@@ -280,7 +278,7 @@ public class InventoryReceiptReportService {
         if (ids.isEmpty()) return Collections.emptyMap();
         try {
             List<PoHeader> list = poHeaderRepository.findByIdIn(ids);
-            return list.stream().collect(Collectors.toMap(PoHeader::getId, Function.identity()));
+            return list.stream().collect(Collectors.toMap(PoHeader::getId, java.util.function.Function.identity()));
         } catch (Exception e) {
             log.error("Không thể lấy thông tin PO header", e);
             return Collections.emptyMap();
