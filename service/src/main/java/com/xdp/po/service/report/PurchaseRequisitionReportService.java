@@ -64,10 +64,9 @@ public class PurchaseRequisitionReportService {
                 .collect(Collectors.groupingBy(PrTransaction::getHeaderCode));
 
         // 3. Gom các ID cần tra cứu
-        Set<String> empIds = headers.stream()
+        Set<Long> empIds = headers.stream()
                 .map(PrHeader::getEmpId)
                 .filter(Objects::nonNull)
-                .map(String::valueOf)
                 .collect(Collectors.toSet());
 
         Set<Long> orgIds = headers.stream()
@@ -96,8 +95,7 @@ public class PurchaseRequisitionReportService {
                 .collect(Collectors.toSet());
 
         // 4. Gọi service tuần tự (không dùng multi-thread)
-        Map<String, Map<String, Object>> empMap =
-                fetchEmployees(context.getCompanyId(), empIds);
+        Map<Long, Map<String, Object>> empMap = fetchEmployees(context.getCompanyId(), context.getRequester(), empIds);
 
         Map<Long, OrgDTO> orgMap =
                 fetchOrgs(context.getCompanyId(), context.getRequester(), orgIds);
@@ -143,19 +141,14 @@ public class PurchaseRequisitionReportService {
         return result;
     }
 
-    public Map<String, Map<String, Object>> fetchEmployees(Long companyId, Set<String> empIds) {
-        Map<String, Map<String, Object>> result = new HashMap<>();
-        for (String empId : empIds) {
-            try {
-                Map<String, Object> emp = employeeClient.getEmployeeInfo(companyId, empId);
-                if (emp != null) {
-                    result.put(empId, emp);
-                }
-            } catch (Exception e) {
-                log.warn("Không thể lấy thông tin employee với ID: {}", empId, e);
-            }
+    public Map<Long, Map<String, Object>> fetchEmployees(Long companyId, String uid, Set<Long> empIds) {
+        if (empIds.isEmpty()) return Collections.emptyMap();
+        try {
+            return employeeClient.getEmpInfos(companyId, uid, empIds);
+        } catch (Exception e) {
+            log.error("Không thể lấy thông tin nhân viên", e);
+            return Collections.emptyMap();
         }
-        return result;
     }
 
     public Map<Long, OrgDTO> fetchOrgs(Long companyId, String uid, Set<Long> orgIds) {
@@ -229,7 +222,7 @@ public class PurchaseRequisitionReportService {
     }
 
     public PurchaseRequisitionReportResponse mapToDTO(PrHeader header, PrTransaction trans,
-                                                      Map<String, Map<String, Object>> empMap,
+                                                      Map<Long, Map<String, Object>> empMap,
                                                       Map<Long, OrgDTO> orgMap,
                                                       Map<Long, ItemDTO> itemMap,
                                                       Map<String, String> unitNameMap,
@@ -240,9 +233,9 @@ public class PurchaseRequisitionReportService {
 
         dto.setRequestDate(header.getRequestDate());
 
-        Map<String, Object> emp = empMap.get(String.valueOf(header.getEmpId()));
-        dto.setRequester(emp != null ? (String) emp.get("full_name") : null);
-
+        Map<String, Object> emp = empMap.get(header.getEmpId());
+        dto.setRequester(emp != null ? (String) emp.get("fullName") : null);
+        System.out.println("Emp map: " + empMap);
         OrgDTO org = orgMap.get(header.getOrgId());
         dto.setRequestOrg(org != null ? org.getName() : null);
 
