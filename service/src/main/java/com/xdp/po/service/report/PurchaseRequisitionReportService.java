@@ -45,10 +45,10 @@ public class PurchaseRequisitionReportService {
     private final UnitSharedService unitSharedService;
     private final SharedWarehouseAPI warehouseClient;
 
-    public List<PurchaseRequisitionReportResponse> getPRDetails(RequestContext context, ReportSearch search) {
+    public List<PurchaseRequisitionReportResponse> getPRDetails(RequestContext context) {
         // 1. Lấy danh sách PR headers
         List<PrHeader> headers = prHeaderRepository.findByCompanyAndDateRange(
-                context.getCompanyId(), search.getFromDate(), search.getToDate());
+                context.getCompanyId());
         if (headers.isEmpty()) {
             return Collections.emptyList();
         }

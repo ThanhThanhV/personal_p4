@@ -30,11 +30,11 @@ public class ReportController {
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> PurchaseRequisitionReport(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody ReportSearch request
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+//            @Parameter(description = "Payload Request") @RequestBody ReportSearch request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(prReportService.getPRDetails(RequestContext.of(cid, uid), request));
+            return ResponseUtils.handlerSuccess(prReportService.getPRDetails(RequestContext.of(cid, uid)));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

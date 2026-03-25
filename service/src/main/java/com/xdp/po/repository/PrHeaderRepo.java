@@ -807,8 +807,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     )
     void updateTotalAmount(@Param("cid") Long cid, @Param("headerIds") Set<Long> headerIds);
 
-    @Query("SELECT ph FROM PrHeader ph WHERE ph.companyId = :companyId AND ph.requestDate BETWEEN :fromDate AND :toDate")
-    List<PrHeader> findByCompanyAndDateRange(@Param("companyId") Long companyId,
-                                             @Param("fromDate") Date fromDate,
-                                             @Param("toDate") Date toDate);
+    @Query("SELECT ph FROM PrHeader ph WHERE ph.companyId = :companyId")
+    List<PrHeader> findByCompanyAndDateRange(@Param("companyId") Long companyId);
+//                                             @Param("fromDate") Date fromDate,
+//                                             @Param("toDate") Date toDate);
 }
