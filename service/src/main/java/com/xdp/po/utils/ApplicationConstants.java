@@ -54,6 +54,18 @@ public class ApplicationConstants extends Constants {
         }
     }
 
+    @Getter
+    public enum Application {
+        MD_SERVICE("md-service"),
+        FM_SERVICE("fm-service");
+
+        private final String value;
+
+        Application(String value) {
+            this.value = value;
+        }
+    }
+
     public enum Mapping {
         PUR_ORG, PUR_GROUP, EMPLOYEE, ORG
     }
@@ -212,6 +224,18 @@ public class ApplicationConstants extends Constants {
             this.value = value;
         }
 
+    }
+
+    @Getter
+    public enum BusinessIntegrationField {
+        ITEM_GROUP_SCM("itemGroupScm"),
+        COMMITMENT_ITEM("commitmentItemCode");
+
+        private final String value;
+
+        BusinessIntegrationField(String value) {
+            this.value = value;
+        }
     }
 
     @Getter

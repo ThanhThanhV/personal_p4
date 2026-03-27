@@ -1,6 +1,8 @@
 package com.xdp.po.integration.fm;
 
 import com.xdp.fm.sdk.api.SharedFmSupportAPI;
+import com.xdp.fm.sdk.api.SharedIntegrationConfigAPI;
+import com.xdp.fm.sdk.dto.IntegrationConfigDTO;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.payload.response.CarryoverOrCloseResponse;
 import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
@@ -31,6 +33,9 @@ public class FmHandlerRegistry {
 
     @Autowired
     SharedFmSupportAPI fmSupportAPI;
+
+    @Autowired
+    SharedIntegrationConfigAPI sharedIntegrationConfigAPI;
 
     final Map<String, FmHandler<?, ?>> handlerMap = new HashMap<>();
 
@@ -79,6 +84,14 @@ public class FmHandlerRegistry {
 
     public FMResponse changeStatusData(RequestContext context, String type, Long headerId, Integer status) {
         return execWithFMCheck(context, () -> getHandler(type).changeStatusData(context, headerId, status));
+    }
+
+    public Map<String, Object> getConfigMappingData(RequestContext context, IntegrationConfigDTO dto) {
+        if (isBlockedByFM(context)) {
+            return Map.of();
+        }
+        Map<String, Object> result = sharedIntegrationConfigAPI.getConfigMappingData(context, dto);
+        return ObjectUtils.isNotEmpty(result) ? result : Map.of();
     }
 
     private <T> FMResponse execWithFMCheck(RequestContext context, Supplier<T> supplier) {
