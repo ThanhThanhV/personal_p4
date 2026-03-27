@@ -1,10 +1,15 @@
 package com.xdp.po.service.support;
 
+import com.xdp.fm.sdk.dto.IntegrationConfigDTO;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.MdServiceShare;
 import com.xdp.po.integration.MasterDataService;
+import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.ApplicationConstants.Application;
+import com.xdp.po.utils.ApplicationConstants.BusinessIntegrationField;
 import com.xdp.po.utils.MapUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -29,6 +34,21 @@ public class SupportService {
 
     final MdServiceShare mdServiceShare;
     final MasterDataService masterDataService;
+
+    protected FmHandlerRegistry getFmHandlerRegistry() {
+        return StaticContextAccessor.getBean(FmHandlerRegistry.class);
+    }
+
+    public Map<String, Object> getItemGroupWithCI(RequestContext context) {
+        IntegrationConfigDTO dto = IntegrationConfigDTO.builder()
+                .application(this.application)
+                .sourceModule(Application.MD_SERVICE.getValue())
+                .sourceBusinessObject(BusinessIntegrationField.ITEM_GROUP_SCM.getValue())
+                .targetModule(Application.FM_SERVICE.getValue())
+                .targetBusinessObject(BusinessIntegrationField.COMMITMENT_ITEM.getValue())
+                .build();
+        return getFmHandlerRegistry().getConfigMappingData(context, dto);
+    }
 
     public void checkIsOpenPeriod(RequestContext context, ApplicationConstants.MODULE_ID moduleId, Date checkDate) {
         masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.ALL.name(), checkDate, true);

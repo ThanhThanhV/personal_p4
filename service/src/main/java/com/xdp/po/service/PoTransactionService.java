@@ -390,6 +390,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 dto.setItemCode(itemDTO.getCode());
                 dto.setItemName(itemDTO.getName());
                 dto.setItemType(itemDTO.getItemType());
+                dto.setGoodsGroupCode(itemDTO.getGoodsGroupCode());
                 if (ObjectUtils.isEmpty(dto.getUnitBase())) {
                     dto.setUnitBase(itemDTO.getUnit());
                 }

@@ -1,5 +1,6 @@
 package com.xdp.po.repository.custom;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
@@ -8,6 +9,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Service;
 
@@ -35,13 +37,13 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(28, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(29, "?") + ")";
         sql.append("INSERT INTO {db_schema}.gr_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
         sql.append("item_id, item_code, item_name, site_id, warehouse_id, org_id, unit, \n");
         sql.append("quantity, used_qty_at_time, remain_qty_at_time, location, \n");
-        sql.append("unit_cost, total_amount, description) \n");
+        sql.append("unit_cost, total_amount, description, data) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -53,7 +55,8 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
                 UPDATE {db_schema}.gr_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, \s
-                unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, location = ?, unit_cost = ?, total_amount = ?, description = ? \s
+                unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, location = ?, \s
+                unit_cost = ?, total_amount = ?, description = ?, data = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -136,6 +139,15 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(26, dto.getUnitCost());
         preparedStatement.setObject(27, dto.getTotalAmount());
         preparedStatement.setObject(28, dto.getDescription());
+        if (ObjectUtils.isNotEmpty(dto.getData())) {
+            try {
+                preparedStatement.setString(29, new ObjectMapper().writeValueAsString(dto.getData()));
+            } catch (Exception e) {
+                preparedStatement.setNull(29, Types.VARCHAR);
+            }
+        } else {
+            preparedStatement.setNull(29, Types.VARCHAR);
+        }
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, GrTransactionDTO dto) throws SQLException {
@@ -157,8 +169,17 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(16, dto.getUnitCost());
         preparedStatement.setObject(17, dto.getTotalAmount());
         preparedStatement.setObject(18, dto.getDescription());
-        preparedStatement.setObject(19, context.getCompanyId());
-        preparedStatement.setObject(20, dto.getId());
+        if (ObjectUtils.isNotEmpty(dto.getData())) {
+            try {
+                preparedStatement.setString(19, new ObjectMapper().writeValueAsString(dto.getData()));
+            } catch (Exception e) {
+                preparedStatement.setNull(19, Types.VARCHAR);
+            }
+        } else {
+            preparedStatement.setNull(19, Types.VARCHAR);
+        }
+        preparedStatement.setObject(20, context.getCompanyId());
+        preparedStatement.setObject(21, dto.getId());
     }
 
 }

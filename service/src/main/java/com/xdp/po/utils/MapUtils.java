@@ -3,14 +3,33 @@ package com.xdp.po.utils;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.utils.Constants;
+import org.apache.commons.lang3.ObjectUtils;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Matcher;
 
 public class MapUtils extends com.xdp.lib.utils.MapUtils {
+
+    public static Map<String, Object> mergeData(Map<String, Object> existingData, Map<String, Object> newData) {
+        if (ObjectUtils.isEmpty(newData)) {
+            return existingData;
+        }
+
+        if (ObjectUtils.isEmpty(existingData)) {
+            existingData = new HashMap<>();
+        }
+
+        for (Map.Entry<String, Object> entry : newData.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            Object oldValue = existingData.get(key);
+            if (!Objects.equals(oldValue, value)) {
+                existingData.put(key, value);
+            }
+        }
+
+        return existingData;
+    }
 
     public static Double safe(Double d) {
         return d == null ? 0D : d;
@@ -58,7 +77,8 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     public static Map<String, Object> convertStringToMap(String str) {
         ObjectMapper objectMapper = new ObjectMapper();
         try {
-            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {});
+            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {
+            });
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -66,6 +86,7 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     }
 
     public static Map<String, Object> toMap(Object obj) {
-        return new ObjectMapper().convertValue(obj, new TypeReference<Map<String, Object>>() {});
+        return new ObjectMapper().convertValue(obj, new TypeReference<Map<String, Object>>() {
+        });
     }
 }

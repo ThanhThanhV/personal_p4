@@ -19,6 +19,7 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Setter
@@ -62,6 +63,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     String itemType;
 
+    String goodsGroupCode;
+
     Long orgId;
 
     String orgCode;
@@ -97,6 +100,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     @Builder.Default
     String state = ApplicationConstants.BusinessStatus.OPEN.getValue();
+
+    Map<String, Object> data;
 
     RemainingInfoDTO remainingInfo;
 
@@ -193,7 +198,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
                             Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
                             String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
-                            BigDecimal baseAmount, Date promiseDate, String description, String state,
+                            BigDecimal baseAmount, Date promiseDate, String description, String state, Map<String, Object> data,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -217,6 +222,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.promiseDate = promiseDate;
         this.description = description;
         this.state = state;
+        this.data = data;
 
         // Info Autit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -278,6 +284,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .quantity(dto.getQuantity())
                 .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(context.getRequestTime()))
                 .description(dto.getDescription())
+                .data(dto.getData())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
                 .status(Constants.ENTITY_ACTIVE)
@@ -299,6 +306,9 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.setQuantity(dto.getQuantity());
         this.setPromiseDate(dto.getPromiseDate());
         this.setDescription(dto.getDescription());
+
+        // Cap nhap Data
+        this.data = MapUtils.mergeData(this.data, dto.getData());
 
         // Audit
         this.setModifiedDate(context.getRequestTime());

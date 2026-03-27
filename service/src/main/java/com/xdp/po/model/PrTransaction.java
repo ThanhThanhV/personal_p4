@@ -1,6 +1,7 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
@@ -14,6 +15,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.Map;
 import java.util.Optional;
 
 @Entity
@@ -88,6 +90,10 @@ public class PrTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
+    @Column(columnDefinition = "text")
+    @Convert(converter = HashMapConverter.class)
+    Map<String, Object> data;
+
     public BigDecimal getBaseAmount(Double rate) {
         if (baseAmount == null || rate == null || rate <= 0) {
             return BigDecimal.ZERO;
@@ -115,6 +121,7 @@ public class PrTransaction extends PersistableEntity<Long> {
         this.setQuantity(dto.getQuantity());
         this.setPromiseDate(dto.getPromiseDate());
         this.setDescription(dto.getDescription());
+        this.setData(dto.getData());
 
         // Audit
         this.setModifiedDate(context.getRequestTime());
@@ -150,6 +157,7 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .quantity(dto.getQuantity())
                 .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(context.getRequestTime()))
                 .description(dto.getDescription())
+                .data(dto.getData())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
                 .status(Constants.ENTITY_ACTIVE)
@@ -180,6 +188,7 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .quantity(transaction.getQuantity())
                 .promiseDate(context.getRequestTime())
                 .description(transaction.getDescription())
+                .data(transaction.getData())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
                 .status(Constants.ENTITY_ACTIVE)

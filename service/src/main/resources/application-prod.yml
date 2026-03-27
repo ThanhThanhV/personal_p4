@@ -1,5 +1,20 @@
 APP_NAME: scm-po-service
 DB_SCHEMA: scm_po_service
+DB_HOST: 10.86.0.75
+DB_URL: jdbc:postgresql://10.86.0.75:5432/business?stringtype=unspecified
+DB_USERNAME: xdp_root
+DB_PASSWORD: --------
+KAFKA_URL: 10.86.0.70:9092
+REDIS_CONFIG: '{"singleServerConfig":{"tcpNoDelay":true,"idleConnectionTimeout":10000,"connectTimeout":10000,"timeout":3000,"retryAttempts":3,"retryInterval":1500,"password":null,"subscriptionsPerConnection":100,"clientName":hcm-payroll-service,"address":${REDIS_URL},"subscriptionConnectionMinimumIdleSize":1,"subscriptionConnectionPoolSize":50,"connectionMinimumIdleSize":10,"connectionPoolSize":64,"database":2,"dnsMonitoringInterval":5000},"threads":2,"nettyThreads":2}'
+REDIS_HOST: 10.86.0.70
+REDIS_PORT: 6379
+REDIS_URL: redis://10.86.0.70:6379
+API_KEY: --------
+ANSI_STATUS: never
+#ROUTE_CONTEXT: http://api.gateway.svc.cluster.local:8082/xdp
+ROUTE_CONTEXT: https://api.pvcollege.edu.vn/xdp
+DATE_FORMAT: yyyy-MM-dd'T'HH:mm:ssZ
+TZ: Asia/Ho_Chi_Minh
 
 server:
   port: 8091
@@ -12,6 +27,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  data:
+    elasticsearch:
+      repositories:
+        enabled: false
+  elasticsearch.uris: ${ES_URI:localhost}:9200
   main:
     allow-bean-definition-overriding: true
     banner-mode: off
@@ -34,6 +54,7 @@ spring:
       ddl-auto: update
     properties:
       hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: ${DB_SCHEMA}
   datasource:
     driver-class-name: org.postgresql.Driver
