@@ -18,7 +18,7 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -61,6 +61,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     String itemName;
 
     String itemType;
+
+    String goodsGroupCode;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site) || Tai san se khong can nha may
     Long siteId;
@@ -127,6 +129,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
     @Builder.Default
     String state = ApplicationConstants.BusinessStatus.OPEN.getValue();
+
+    Map<String, Object> data;
 
     RemainingInfoDTO remainingInfo;
 
@@ -378,6 +382,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .totalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax())
                 .totalAmount(amountTransactionDTO.getTotalAmount())
                 .description(dto.getDescription())
+                .data(dto.getData())
                 .companyId(context.getCompanyId())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
@@ -416,6 +421,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
         this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
+
+        // Cap nhap Data
+        this.data = MapUtils.mergeData(this.data, dto.getData());
 
         // Audit
         this.setModifiedDate(context.getRequestTime());

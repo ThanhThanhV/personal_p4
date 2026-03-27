@@ -2,6 +2,7 @@ package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -15,6 +16,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.Map;
 import java.util.Optional;
 
 @Entity
@@ -134,6 +136,10 @@ public class PoTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
+    @Column(columnDefinition = "text")
+    @Convert(converter = HashMapConverter.class)
+    Map<String, Object> data;
+
     public static PoTransaction clone(RequestContext context, PoHeader header, PoTransaction transaction) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(transaction.getUnitCost())
@@ -166,6 +172,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .totalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax())
                 .totalAmount(amountTransactionDTO.getTotalAmount())
                 .description(transaction.getDescription())
+                .data(transaction.getData())
                 .companyId(context.getCompanyId())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
@@ -207,6 +214,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .totalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax())
                 .totalAmount(amountTransactionDTO.getTotalAmount())
                 .description(dto.getDescription())
+                .data(dto.getData())
                 .companyId(context.getCompanyId())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
@@ -239,6 +247,7 @@ public class PoTransaction extends PersistableEntity<Long> {
         this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
         this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
+        this.setData(dto.getData());
 
         // Audit
         this.setModifiedDate(context.getRequestTime());

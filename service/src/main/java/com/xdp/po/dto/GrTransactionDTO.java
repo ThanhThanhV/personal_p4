@@ -15,6 +15,7 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Setter
@@ -65,6 +66,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     String itemType;
 
+    String goodsGroupCode;
+
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     Long siteId;
 
@@ -104,6 +107,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     BigDecimal totalAmount;
 
     String description;
+
+    Map<String, Object> data;
 
     String key;
 
@@ -365,6 +370,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .unitCost(dto.getUnitCost())
                 .totalAmount(dto.getTotalAmount())
                 .description(dto.getDescription())
+                .data(dto.getData())
                 .companyId(context.getCompanyId())
                 .createDate(context.getRequestTime())
                 .modifiedDate(context.getRequestTime())
@@ -391,6 +397,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setUnitCost(dto.getUnitCost());
         this.setTotalAmount(dto.getTotalAmount());
         this.setDescription(dto.getDescription());
+
+        // Cap nhap Data
+        this.data = MapUtils.mergeData(this.data, dto.getData());
 
         // Audit
         this.setModifiedDate(context.getRequestTime());
