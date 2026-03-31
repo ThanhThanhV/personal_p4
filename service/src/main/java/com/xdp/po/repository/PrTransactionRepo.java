@@ -40,6 +40,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     WHEN (prt.quantity - prUsageSum.totalQty) > 0 THEN 'partial'
                     ELSE 'open'
                 END,
+                prt.data,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
@@ -86,6 +87,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     WHEN (prt.quantity - prUsageSum.totalQty) > 0 THEN 'partial'
                     ELSE 'open'
                 END,
+                prt.data,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
             )
