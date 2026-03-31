@@ -24,7 +24,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
-                poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
@@ -86,7 +86,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
-                poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
@@ -249,7 +249,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
-                poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
@@ -324,7 +324,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
-                poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
@@ -472,7 +472,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
-                poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
@@ -525,7 +525,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
-                poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
@@ -548,7 +548,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
-                poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
@@ -568,7 +568,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
-                poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
@@ -588,7 +588,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
-                poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.totalGoodsReceiptValue, poh.totalAmount, poh.baseAmount, poh.requester,
