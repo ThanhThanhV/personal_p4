@@ -28,22 +28,22 @@ public class ImportErrors {
         return !headers.isEmpty() || !transactions.isEmpty();
     }
 
-    public void addHeader(Long headerId, String field, ApplicationConstants.ValidationCode code) {
+    public void addHeader(Long headerId, String field, ApplicationConstants.ValidationCode code, Object... args) {
         headers
                 .computeIfAbsent(headerId, k -> new ArrayList<>())
-                .add(buildMessage(field, code));
+                .add(buildMessage(field, code, args));
     }
 
-    public void addTransaction(Long transactionId, String field, ApplicationConstants.ValidationCode code) {
+    public void addTransaction(Long transactionId, String field, ApplicationConstants.ValidationCode code, Object... args) {
         transactions
                 .computeIfAbsent(transactionId, k -> new ArrayList<>())
-                .add(buildMessage(field, code));
+                .add(buildMessage(field, code, args));
     }
 
-    private InfoMessageDTO buildMessage(String field, ApplicationConstants.ValidationCode code) {
+    private InfoMessageDTO buildMessage(String field, ApplicationConstants.ValidationCode code, Object... args) {
         return InfoMessageDTO.builder()
                 .field(field)
-                .message(MessageContext.getMessage(code.getMsg()))
+                .message(MessageContext.getMessage(code.getMsg(), args))
                 .build();
     }
 

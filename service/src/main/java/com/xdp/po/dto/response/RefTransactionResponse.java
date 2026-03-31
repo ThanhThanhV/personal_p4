@@ -1,14 +1,8 @@
 package com.xdp.po.dto.response;
 
 import com.xdp.md.sdk.dto.UnitInfo;
-import com.xdp.po.dto.PoHeaderDTO;
-import com.xdp.po.dto.PoTransactionDTO;
-import com.xdp.po.dto.PrHeaderDTO;
-import com.xdp.po.dto.PrTransactionDTO;
-import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.po.dto.*;
+import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
 import com.xdp.scm_inv.sdk.dto.erp.PeriodDTO;
@@ -16,11 +10,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.*;
 
 @Setter
 @Getter
@@ -34,49 +24,58 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     UnitInfo unitInfo;
 
     @Builder.Default
-    Map<Long, List<InfoMessageDTO>> infoMessages = new ConcurrentHashMap<>();
+    Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
 
     @Builder.Default
-    Map<Long, ItemDTO> itemDTOMap = Collections.emptyMap();
+    Map<Long, ItemDTO> itemDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, WarehouseDTO> warehouseDTOMap = Collections.emptyMap();
+    Map<Long, WarehouseDTO> warehouseDTOMap = new HashMap<>();
+
+    @Builder.Default
+    Map<Long, SiteDTO> siteDTOMap = new HashMap<>();
 
     // Du lieu map cua Ky ngan sach
     @Builder.Default
-    Map<String, PeriodDTO> periodDTOMap = new ConcurrentHashMap<>();
+    Map<String, PeriodDTO> periodDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<String, CheckPeriodDTO> checkPeriodDTOMap = new ConcurrentHashMap<>();
+    Map<String, CheckPeriodDTO> checkPeriodDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<String, VendorDTO> vendorDTOMap = new ConcurrentHashMap<>();
+    Map<String, VendorDTO> vendorDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<String, PrHeaderDTO> prHeaderDTOMap = new ConcurrentHashMap<>();
+    Map<String, PrHeaderDTO> prHeaderDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, PrTransactionDTO> prTransactionDTOMap = new ConcurrentHashMap<>();
+    Map<Long, PrTransactionDTO> prTransactionDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<String, PoHeaderDTO> poHeaderDTOMap = new ConcurrentHashMap<>();
+    Map<String, PoHeaderDTO> poHeaderDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, PoTransactionDTO> poTransactionDTOMap = new ConcurrentHashMap<>();
+    Map<Long, PoTransactionDTO> poTransactionDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, H> transactionDTOMap = new ConcurrentHashMap<>();
+    Map<String, List<PriceListHeaderDTO>> priceListDTOGroupMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, H> processTransactionDTOMap = new ConcurrentHashMap<>();
+    Map<Long, H> transactionDTOMap = new HashMap<>();
 
     @Builder.Default
-    Set<Long> headerIds = ConcurrentHashMap.newKeySet();
+    Map<Long, H> processTransactionDTOMap = new HashMap<>();
 
     @Builder.Default
-    Set<Long> deleteIds = ConcurrentHashMap.newKeySet();
+    Set<Long> headerIds = new HashSet<>();
 
     @Builder.Default
-    Set<Long> deleteTransactionIds = ConcurrentHashMap.newKeySet();
+    Set<String> exitsItemCode = new HashSet<>();
+
+    @Builder.Default
+    Set<Long> deleteIds = new HashSet<>();
+
+    @Builder.Default
+    Set<Long> deleteTransactionIds = new HashSet<>();
 
 }

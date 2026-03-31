@@ -1,6 +1,7 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -12,6 +13,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Optional;
 
 @Entity
@@ -110,6 +112,10 @@ public class GrTransaction extends PersistableEntity<Long> {
 
     @Column(columnDefinition = "text")
     String description;
+
+    @Column(columnDefinition = "text")
+    @Convert(converter = HashMapConverter.class)
+    Map<String, Object> data;
 
     public static GrTransaction create(RequestContext context, GrHeader grHeader, GrTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();

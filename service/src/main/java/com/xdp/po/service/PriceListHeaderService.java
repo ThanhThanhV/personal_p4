@@ -1,0 +1,321 @@
+package com.xdp.po.service;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.po.dto.PriceListHeaderDTO;
+import com.xdp.po.dto.PriceListTransactionDTO;
+import com.xdp.po.dto.projection.TaskCountResponse;
+import com.xdp.po.dto.search.PriceListHeaderSearch;
+import com.xdp.po.handler.import_data.ImportHandlerFactory;
+import com.xdp.po.handler.import_data.dto.ImportRequest;
+import com.xdp.po.handler.import_data.dto.ImportResult;
+import com.xdp.po.model.PriceListHeader;
+import com.xdp.po.repository.PriceListHeaderRepo;
+import com.xdp.po.service.base.IBaseHeaderService;
+import com.xdp.po.service.external.ExecuteCrmMdService;
+import com.xdp.po.service.support.SupportService;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static com.xdp.po.utils.ApplicationConstants.*;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = lombok.AccessLevel.PRIVATE)
+public class PriceListHeaderService implements IBaseHeaderService<PriceListHeaderDTO, PriceListHeaderSearch> {
+
+    static final Date MAX_DATE =
+            java.sql.Timestamp.valueOf("9999-12-31 23:59:59");
+
+    final PriceListHeaderRepo priceListHeaderRepo;
+
+    final SupportService supportService;
+
+    final ExecuteCrmMdService executeCrmMdService;
+
+    private PriceListTransactionService getPriceListTransactionService() {
+        return StaticContextAccessor.getBean(PriceListTransactionService.class);
+    }
+
+    private ImportHandlerFactory<PriceListHeaderDTO> getImportHandlerFactory() {
+        return StaticContextAccessor.getBean(ImportHandlerFactory.class);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PriceListHeaderDTO> search(RequestContext context, PriceListHeaderSearch search, Pageable pageable) {
+        return priceListHeaderRepo.search(
+                context.getCompanyId(),
+                search.getKeyword(),
+                search.getSuppliers(),
+                search.getFromEffectiveDate(),
+                search.getToEffectiveDate(),
+                search.getStatuses(),
+                pageable
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PriceListHeaderDTO> getList(RequestContext context, PriceListHeaderSearch search) {
+        return priceListHeaderRepo.list(
+                        context.getCompanyId(), search.getKeyword(), search.getSuppliers(),
+                        search.getFromEffectiveDate(), search.getToEffectiveDate(), search.getStatuses()
+                )
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PriceListHeaderDTO> export(RequestContext context, PriceListHeaderSearch search) {
+        final Long cid = context.getCompanyId();
+
+        List<PriceListHeaderDTO> headers;
+        Set<Long> headerIds = search.getIds();
+
+        if (ObjectUtils.isNotEmpty(headerIds)) {
+            headers = priceListHeaderRepo.getByIds(cid, headerIds).toList();
+        } else {
+            headers = getList(context, search);
+            headerIds = headers.stream()
+                    .map(PriceListHeaderDTO::getId)
+                    .collect(Collectors.toSet());
+        }
+
+        if (ObjectUtils.isEmpty(headerIds)) {
+            return headers;
+        }
+
+        // Lay du lieu va convert
+        List<PriceListTransactionDTO> transactionDTOs = getPriceListTransactionService().findByHeaderIds(context, headerIds).toList();
+
+        // Lay transaction theo headerId
+        Map<Long, List<PriceListTransactionDTO>> transactionByHeaderId = transactionDTOs
+                .stream()
+                .collect(Collectors.groupingBy(PriceListTransactionDTO::getHeaderId));
+
+        // Gan transaction vao header
+        headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+
+        return headers;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PriceListHeaderDTO getById(RequestContext context, Long id) {
+        return priceListHeaderRepo.getById(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PriceListHeaderDTO.class, id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PriceListHeaderDTO getByCode(RequestContext context, String code) {
+        return priceListHeaderRepo.getByCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(PriceListHeaderDTO.class, code));
+    }
+
+    @Override
+    public TaskCountResponse countTask(RequestContext context) {
+        return null;
+    }
+
+    @Transactional
+    public PriceListHeader create(RequestContext context, PriceListHeaderDTO dto) {
+        validate(context, dto);
+        dto.setCode(generateCode(context));
+        PriceListHeader entity = PriceListHeader.of(context, dto);
+        return priceListHeaderRepo.save(entity);
+    }
+
+    @Transactional
+    public PriceListHeader update(RequestContext context, Long id, PriceListHeaderDTO dto) {
+        PriceListHeader entity = findById(context, id);
+        validate(context, dto, entity);
+        entity.update(context, dto);
+        return priceListHeaderRepo.save(entity);
+    }
+
+    @Transactional
+    public PriceListHeader disable(RequestContext context, Long id) {
+        return changeStatus(context, id, ENTITY_INACTIVE);
+    }
+
+    @Transactional
+    public PriceListHeader enable(RequestContext context, Long id) {
+        return changeStatus(context, id, ENTITY_ACTIVE);
+    }
+
+    @Transactional
+    public PriceListHeader changeStatus(RequestContext context, Long id, Integer status) {
+        PriceListHeader entity = findById(context, id);
+        if (status == 1) {
+            // Validate ghi de
+            validateOverlap(context, entity);
+        }
+
+        entity.changeStatus(context, status);
+        return priceListHeaderRepo.save(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public PriceListHeader findById(RequestContext context, Long id) {
+        return priceListHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PriceListHeader.class, id));
+    }
+
+    @Transactional(readOnly = true)
+    public PriceListHeader findByCode(RequestContext context, String code) {
+        return priceListHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), code)
+                .orElseThrow(() -> new EntityNotFoundException(PriceListHeader.class, code));
+    }
+
+    @Transactional(readOnly = true)
+    public Stream<PriceListHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+        return priceListHeaderRepo.getByIds(context.getCompanyId(), ids);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PriceListHeaderDTO> getBySupplier(RequestContext context, String supplier) {
+        return Stream.ofNullable(supplier)
+                .filter(s -> !s.isBlank())
+                .flatMap(s -> priceListHeaderRepo
+                        .getBySupplierCodes(
+                                context.getCompanyId(),
+                                Collections.singleton(s),
+                                ApplicationConstants.STATE_ACTIVE
+                        ))
+                .toList();
+    }
+
+    @Transactional
+    public ImportResult importData(RequestContext context, ImportRequest<PriceListHeaderDTO> request) {
+        return getImportHandlerFactory().importData(context, request);
+    }
+
+    private void validate(RequestContext context, PriceListHeaderDTO dto) {
+        validateRequired(context, dto, true);
+    }
+
+    private void validate(RequestContext context, PriceListHeaderDTO dto, PriceListHeader entity) {
+        if (ObjectUtils.isNotEmpty(entity)) {
+            dto.setId(entity.getId());
+
+            if (!Objects.equals(dto.getCode(), entity.getCode())) {
+                throw new BusinessException(ValidationCode.price_list_header_change_code);
+            }
+        }
+        validateRequired(context, dto, false);
+    }
+
+    private void validateRequired(RequestContext context, PriceListHeaderDTO dto, boolean isCreate) {
+        if (ObjectUtils.isEmpty(dto.getFromEffectiveDate())) {
+            throw new BusinessException(ValidationCode.price_list_header_not_blank_from_effective_date);
+        }
+
+        if (ObjectUtils.isNotEmpty(dto.getToEffectiveDate())
+                && dto.getFromEffectiveDate().after(dto.getToEffectiveDate())) {
+            throw new BusinessException(ValidationCode.price_list_header_invalid_equals_effective_date);
+        }
+
+        // Validate duplicate code
+        if (isCreate) {
+            validateDuplicateCode(context, dto);
+        }
+
+        // Validate ghi de
+        validateOverlap(context, dto);
+
+        // Validate nha cung cap
+        validateVendor(context, dto);
+    }
+
+    private void validateDuplicateCode(RequestContext context, PriceListHeaderDTO dto) {
+        boolean exists = priceListHeaderRepo.existsByCompanyIdAndCode(
+                context.getCompanyId(),
+                dto.getCode()
+        );
+
+        if (exists) {
+            throw new BusinessException(
+                    ValidationCode.price_list_header_exists_code,
+                    dto.getCode()
+            );
+        }
+    }
+
+    private void validateOverlap(RequestContext context, PriceListHeader entity) {
+        validateOverlap(
+                context, entity.getSupplier(),
+                entity.getFromEffectiveDate(),
+                entity.getToEffectiveDate(),
+                entity.getId()
+        );
+    }
+
+    private void validateOverlap(RequestContext context, PriceListHeaderDTO dto) {
+        validateOverlap(
+                context, dto.getSupplier(),
+                dto.getFromEffectiveDate(),
+                dto.getToEffectiveDate(),
+                dto.getId()
+        );
+    }
+
+    private void validateOverlap(RequestContext context,
+                                 String supplier,
+                                 Date fromDate,
+                                 Date toDate,
+                                 Long id) {
+        List<PriceListHeaderDTO> list = priceListHeaderRepo
+                .getBySupplierCodes(context.getCompanyId(), Set.of(supplier), ApplicationConstants.STATE_ACTIVE)
+                .toList();
+
+        Date maxDate = new Date(Long.MAX_VALUE);
+
+        Date newToDate = toDate == null ? maxDate : toDate;
+
+        boolean overlap = list.stream()
+                .filter(plh -> ObjectUtils.isEmpty(id) || !plh.getId().equals(id))
+                .anyMatch(plh -> {
+                    Date existingFrom = plh.getFromEffectiveDate();
+                    Date existingTo = plh.getToEffectiveDate() == null ? maxDate : plh.getToEffectiveDate();
+
+                    return !fromDate.after(existingTo) && !newToDate.before(existingFrom);
+                });
+
+        if (overlap) {
+            throw new BusinessException(
+                    ValidationCode.price_list_header_invalid_overlaps_effective_date
+            );
+        }
+    }
+
+    private void validateVendor(RequestContext context, PriceListHeaderDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getSupplier())) {
+            return;
+        }
+        Map<String, VendorDTO> vendorDTOMap = executeCrmMdService.getVendorByMap(context, Set.of(dto.getSupplier()));
+        if (ObjectUtils.isEmpty(vendorDTOMap.get(dto.getSupplier()))) {
+            throw new BusinessException(ValidationCode.price_list_header_not_found_supplier);
+        }
+    }
+
+    public String generateCode(RequestContext context) {
+        return supportService.generateCode(context, EntityType.price_list_header);
+    }
+
+}

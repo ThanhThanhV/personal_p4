@@ -104,7 +104,7 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
         PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
         List<PrTransactionDTO> transactionDTOs = prTransactionService.getByHeaderId(context, headerId).toList();
         IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
-        return fmShareAPI.checkData(context.getCompanyId(), context.getRequester(), request);
+        return fmShareAPI.checkData(context, request);
     }
 
     @Override
@@ -113,24 +113,24 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
         headerDTO.setStatus(status);
         List<PrTransactionDTO> transactionDTOs = prTransactionService.getByHeaderId(context, headerId).toList();
         IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
-        return fmShareAPI.create(context.getCompanyId(), context.getRequester(), request);
+        return fmShareAPI.create(context, request);
     }
 
     @Override
     public IntegratedTransactionResponse cancelData(RequestContext context, Long headerId) {
         PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
-        return fmShareAPI.cancelBy(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
+        return fmShareAPI.cancelBy(context, getApplication(), headerDTO.getCode());
     }
 
     @Override
     public void deleteData(RequestContext context, Long headerId) {
         PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
-        fmShareAPI.deleteBy(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode());
+        fmShareAPI.deleteBy(context, getApplication(), headerDTO.getCode());
     }
 
     @Override
     public boolean checkClose(RequestContext context, String headerCode) {
-        IntegratedTransactionResponse response = fmShareAPI.getBy(context.getCompanyId(), context.getRequester(), getApplication(), headerCode);
+        IntegratedTransactionResponse response = fmShareAPI.getBy(context, getApplication(), headerCode);
         BudgetSpendingDTO dto = response.getBudgetSpendingDTO();
         return ApplicationConstants.BusinessStatus.CLOSE.getValue().equalsIgnoreCase(dto.getCompletedStatus());
     }
@@ -139,7 +139,7 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
     public CarryoverOrCloseResponse closeData(RequestContext context, String headerCode) {
         boolean isClosed = checkClose(context, headerCode);
         if (!isClosed) {
-            return fmShareAPI.closeWithCompletedStatus(context.getCompanyId(), context.getRequester(), getApplication(), headerCode);
+            return fmShareAPI.closeWithCompletedStatus(context, getApplication(), headerCode);
         }
         return null;
     }
@@ -147,7 +147,7 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
     @Override
     public IntegratedTransactionResponse changeStatusData(RequestContext context, Long headerId, Integer status) {
         PrHeaderDTO headerDTO = prHeaderService.getById(context, headerId);
-        return fmShareAPI.changeStatusBy(context.getCompanyId(), context.getRequester(), getApplication(), headerDTO.getCode(), status);
+        return fmShareAPI.changeStatusBy(context, getApplication(), headerDTO.getCode(), status);
     }
 
 }
