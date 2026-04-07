@@ -1,15 +1,14 @@
 package com.xdp.po.repository.custom;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.DbSanitizer;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.sql.*;
@@ -85,74 +84,71 @@ public class PrTransactionCustomRepo extends AbstractSqlProvider {
         );
     }
 
-    private void insertPrePared(PreparedStatement preparedStatement, RequestContext context, PrTransactionDTO dto) throws SQLException {
+    private void insertPrePared(PreparedStatement ps, RequestContext context, PrTransactionDTO dto) throws SQLException {
         Timestamp createdAt = new Timestamp(System.currentTimeMillis());
         Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
 
-        preparedStatement.setObject(1, context.getCompanyId());
-        preparedStatement.setObject(2, context.getRequester());
-        preparedStatement.setObject(3, createdAt, Types.TIMESTAMP);
-        preparedStatement.setObject(4, updatedAt, Types.TIMESTAMP);
-        preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(ApplicationConstants.STATE_ACTIVE));
-        preparedStatement.setObject(6, context.getRequester());
-        preparedStatement.setObject(7, 0);
-        preparedStatement.setObject(8, dto.getId());
-        preparedStatement.setObject(9, dto.getCode());
-        preparedStatement.setObject(10, dto.getHeaderId());
-        preparedStatement.setObject(11, dto.getHeaderCode());
-        preparedStatement.setObject(12, dto.getItemId());
-        preparedStatement.setObject(13, dto.getItemCode());
-        preparedStatement.setObject(14, dto.getItemName());
-        preparedStatement.setObject(15, dto.getSiteId());
-        preparedStatement.setObject(16, dto.getWarehouseId());
-        preparedStatement.setObject(17, dto.getUnit());
-        preparedStatement.setObject(18, dto.getUnitBase());
-        preparedStatement.setObject(19, dto.getUnitCost());
-        preparedStatement.setObject(20, dto.getQuantity());
-        preparedStatement.setObject(21, dto.getTotalAmount());
-        preparedStatement.setObject(22, dto.getBaseAmount());
-        preparedStatement.setObject(23, dto.getPromiseDate(), Types.TIMESTAMP);
-        preparedStatement.setObject(24, dto.getDescription());
-        if (ObjectUtils.isNotEmpty(dto.getData())) {
-            try {
-                preparedStatement.setString(25, new ObjectMapper().writeValueAsString(dto.getData()));
-            } catch (Exception e) {
-                preparedStatement.setNull(25, Types.VARCHAR);
-            }
-        } else {
-            preparedStatement.setNull(25, Types.VARCHAR);
-        }
+        logIfInvalid(dto);
+
+        ps.setObject(1, context.getCompanyId());
+        ps.setObject(2, context.getRequester());
+        ps.setObject(3, createdAt, Types.TIMESTAMP);
+        ps.setObject(4, updatedAt, Types.TIMESTAMP);
+        ps.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(ApplicationConstants.STATE_ACTIVE));
+        ps.setObject(6, context.getRequester());
+        ps.setObject(7, 0);
+        ps.setObject(8, dto.getId());
+        ps.setObject(9, DbSanitizer.clean(dto.getCode()));
+        ps.setObject(10, dto.getHeaderId());
+        ps.setObject(11, DbSanitizer.clean(dto.getHeaderCode()));
+        ps.setObject(12, dto.getItemId());
+        ps.setObject(13, DbSanitizer.clean(dto.getItemCode()));
+        ps.setObject(14, DbSanitizer.clean(dto.getItemName()));
+        ps.setObject(15, dto.getSiteId());
+        ps.setObject(16, dto.getWarehouseId());
+        ps.setObject(17, DbSanitizer.clean(dto.getUnit()));
+        ps.setObject(18, DbSanitizer.clean(dto.getUnitBase()));
+        ps.setObject(19, dto.getUnitCost());
+        ps.setObject(20, dto.getQuantity());
+        ps.setObject(21, dto.getTotalAmount());
+        ps.setObject(22, dto.getBaseAmount());
+        ps.setObject(23, dto.getPromiseDate(), Types.TIMESTAMP);
+        ps.setObject(24, DbSanitizer.clean(dto.getDescription()));
+        ps.setString(25, DbSanitizer.toSafeJson(dto.getData()));
     }
 
-    private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, PrTransactionDTO dto) throws SQLException {
-        preparedStatement.setObject(1, context.getRequester());
-        preparedStatement.setObject(2, new Date(), Types.TIMESTAMP);
-        preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
-        preparedStatement.setObject(4, dto.getStatus());
-        preparedStatement.setObject(5, dto.getItemId());
-        preparedStatement.setObject(6, dto.getItemCode());
-        preparedStatement.setObject(7, dto.getItemName());
-        preparedStatement.setObject(8, dto.getSiteId());
-        preparedStatement.setObject(9, dto.getWarehouseId());
-        preparedStatement.setObject(10, dto.getUnit());
-        preparedStatement.setObject(11, dto.getUnitBase());
-        preparedStatement.setObject(12, dto.getUnitCost());
-        preparedStatement.setObject(13, dto.getQuantity());
-        preparedStatement.setObject(14, dto.getTotalAmount());
-        preparedStatement.setObject(15, dto.getBaseAmount());
-        preparedStatement.setObject(16, dto.getPromiseDate(), Types.TIMESTAMP);
-        preparedStatement.setObject(17, dto.getDescription());
-        if (ObjectUtils.isNotEmpty(dto.getData())) {
-            try {
-                preparedStatement.setString(18, new ObjectMapper().writeValueAsString(dto.getData()));
-            } catch (Exception e) {
-                preparedStatement.setNull(18, Types.VARCHAR);
-            }
-        } else {
-            preparedStatement.setNull(18, Types.VARCHAR);
+    private void updatePrePared(PreparedStatement ps, RequestContext context, PrTransactionDTO dto) throws SQLException {
+        logIfInvalid(dto);
+
+        ps.setObject(1, context.getRequester());
+        ps.setObject(2, new Date(), Types.TIMESTAMP);
+        ps.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
+        ps.setObject(4, dto.getStatus());
+        ps.setObject(5, dto.getItemId());
+        ps.setObject(6, DbSanitizer.clean(dto.getItemCode()));
+        ps.setObject(7, DbSanitizer.clean(dto.getItemName()));
+        ps.setObject(8, dto.getSiteId());
+        ps.setObject(9, dto.getWarehouseId());
+        ps.setObject(10, DbSanitizer.clean(dto.getUnit()));
+        ps.setObject(11, DbSanitizer.clean(dto.getUnitBase()));
+        ps.setObject(12, dto.getUnitCost());
+        ps.setObject(13, dto.getQuantity());
+        ps.setObject(14, dto.getTotalAmount());
+        ps.setObject(15, dto.getBaseAmount());
+        ps.setObject(16, dto.getPromiseDate(), Types.TIMESTAMP);
+        ps.setObject(17, DbSanitizer.clean(dto.getDescription()));
+        ps.setString(18, DbSanitizer.toSafeJson(dto.getData()));
+        ps.setObject(19, context.getCompanyId());
+        ps.setObject(20, dto.getId());
+    }
+
+    private void logIfInvalid(PrTransactionDTO dto) {
+        if (DbSanitizer.hasNullByte(dto.getItemName())) {
+            log.error("---> NULL BYTE in itemName, id={}", dto.getId());
         }
-        preparedStatement.setObject(19, context.getCompanyId());
-        preparedStatement.setObject(20, dto.getId());
+        if (DbSanitizer.hasNullByte(dto.getDescription())) {
+            log.error("---> NULL BYTE in description, id={}", dto.getId());
+        }
     }
 
 }

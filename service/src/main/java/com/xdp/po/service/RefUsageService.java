@@ -87,7 +87,7 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
 
         // Load Item
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
-        Map<Long, ItemDTO> itemDTOByMap  = itemClient.getMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
 
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
@@ -140,9 +140,9 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                     .map(t -> t.equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue()))
                     .orElse(false);
 
-            String baseUnit = null;
-            Double baseQty = 0.0;
-            Double usedSourceUnit = 0.0;
+            String baseUnit;
+            double baseQty;
+            double usedSourceUnit;
 
             // Xu ly khi la loai hang hoa
             if (!isAsset) {
@@ -159,14 +159,15 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                 }
 
                 baseUnit = itemDTO.getUnit();
-                baseQty = exchange.get(itemDTO.getUnit());
-                usedSourceUnit = exchange.get(source.getUnit());
+                baseQty = Optional.ofNullable(exchange.get(itemDTO.getUnit())).orElse(0.0);
+                usedSourceUnit = Optional.ofNullable(exchange.get(source.getUnit())).orElse(0.0);
             }
             // Xu ly khi la loai tai san
             else {
+                double targetQuantity = Optional.ofNullable(target.getQuantity()).orElse(0.0);
                 baseUnit = source.getUnit();
-                baseQty = target.getQuantity();
-                usedSourceUnit = target.getQuantity();
+                baseQty = targetQuantity;
+                usedSourceUnit = targetQuantity;
             }
 
             // Lay du lieu hoac tao moi
