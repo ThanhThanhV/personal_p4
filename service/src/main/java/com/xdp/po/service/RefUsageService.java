@@ -140,9 +140,9 @@ public class RefUsageService<H extends BaseTransactionDTO, Z extends BaseTransac
                     .map(t -> t.equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue()))
                     .orElse(false);
 
-            String baseUnit = null;
-            Double baseQty = 0.0;
-            Double usedSourceUnit = 0.0;
+            String baseUnit;
+            double baseQty;
+            double usedSourceUnit;
 
             // Xu ly khi la loai hang hoa
             if (!isAsset) {
