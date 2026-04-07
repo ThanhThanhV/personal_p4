@@ -162,14 +162,15 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                 }
 
                 baseUnit = itemDTO.getUnit();
-                baseQty = exchange.get(itemDTO.getUnit());
-                usedSourceUnit = exchange.get(source.getUnit());
+                baseQty = Optional.ofNullable(exchange.get(itemDTO.getUnit())).orElse(0.0);
+                usedSourceUnit = Optional.ofNullable(exchange.get(source.getUnit())).orElse(0.0);
             }
             // Xu ly khi la loai tai san
             else {
+                double targetQuantity = Optional.ofNullable(target.getQuantity()).orElse(0.0);
                 baseUnit = source.getUnit();
-                baseQty = target.getQuantity();
-                usedSourceUnit = target.getQuantity();
+                baseQty = targetQuantity;
+                usedSourceUnit = targetQuantity;
             }
 
             // Lay du lieu hoac tao moi
