@@ -3,6 +3,7 @@ package com.xdp.po.repository.custom;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.RefUsageDTO;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.DbSanitizer;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -13,8 +14,8 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.sql.*;
-import java.util.*;
 import java.util.Date;
+import java.util.*;
 import java.util.stream.Stream;
 
 @Service
@@ -130,44 +131,44 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
         );
     }
 
-    private void insertPrePared(PreparedStatement preparedStatement, RequestContext context, RefUsageDTO dto) throws SQLException {
-        preparedStatement.setObject(1, context.getCompanyId());
-        preparedStatement.setObject(2, context.getRequester());
-        preparedStatement.setObject(3, new Date(), Types.TIMESTAMP);
-        preparedStatement.setObject(4, new Date(), Types.TIMESTAMP);
-        preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(ApplicationConstants.STATE_ACTIVE));
-        preparedStatement.setObject(6, context.getRequester());
-        preparedStatement.setObject(7, 0);
-        preparedStatement.setObject(8, dto.getId());
-        preparedStatement.setObject(9, dto.getSourceType());
-        preparedStatement.setObject(10, dto.getSourceCode());
-        preparedStatement.setObject(11, dto.getSourceTransId());
-        preparedStatement.setObject(12, dto.getTargetType());
-        preparedStatement.setObject(13, dto.getTargetCode());
-        preparedStatement.setObject(14, dto.getTargetTransId());
-        preparedStatement.setObject(15, dto.getQuantity());
-        preparedStatement.setObject(16, dto.getUnit());
-        preparedStatement.setObject(17, dto.getBaseQuantity());
-        preparedStatement.setObject(18, dto.getBaseUnit());
+    private void insertPrePared(PreparedStatement ps, RequestContext context, RefUsageDTO dto) throws SQLException {
+        ps.setObject(1, context.getCompanyId());
+        ps.setObject(2, context.getRequester());
+        ps.setObject(3, new Date(), Types.TIMESTAMP);
+        ps.setObject(4, new Date(), Types.TIMESTAMP);
+        ps.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(ApplicationConstants.STATE_ACTIVE));
+        ps.setObject(6, context.getRequester());
+        ps.setObject(7, 0);
+        ps.setObject(8, dto.getId());
+        ps.setObject(9, DbSanitizer.clean(dto.getSourceType()));
+        ps.setObject(10, DbSanitizer.clean(dto.getSourceCode()));
+        ps.setObject(11, dto.getSourceTransId());
+        ps.setObject(12, DbSanitizer.clean(dto.getTargetType()));
+        ps.setObject(13, DbSanitizer.clean(dto.getTargetCode()));
+        ps.setObject(14, dto.getTargetTransId());
+        ps.setObject(15, dto.getQuantity());
+        ps.setObject(16, DbSanitizer.clean(dto.getUnit()));
+        ps.setObject(17, dto.getBaseQuantity());
+        ps.setObject(18, DbSanitizer.clean(dto.getBaseUnit()));
     }
 
-    private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, RefUsageDTO dto) throws SQLException {
-        preparedStatement.setObject(1, context.getRequester());
-        preparedStatement.setObject(2, new Date(), Types.TIMESTAMP);
-        preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
-        preparedStatement.setObject(4, dto.getStatus());
-        preparedStatement.setObject(5, dto.getSourceType());
-        preparedStatement.setObject(6, dto.getSourceCode());
-        preparedStatement.setObject(7, dto.getSourceTransId());
-        preparedStatement.setObject(8, dto.getTargetType());
-        preparedStatement.setObject(9, dto.getTargetCode());
-        preparedStatement.setObject(10, dto.getTargetTransId());
-        preparedStatement.setObject(11, dto.getQuantity());
-        preparedStatement.setObject(12, dto.getUnit());
-        preparedStatement.setObject(13, dto.getBaseQuantity());
-        preparedStatement.setObject(14, dto.getBaseUnit());
-        preparedStatement.setObject(15, context.getCompanyId());
-        preparedStatement.setObject(16, dto.getId());
+    private void updatePrePared(PreparedStatement ps, RequestContext context, RefUsageDTO dto) throws SQLException {
+        ps.setObject(1, context.getRequester());
+        ps.setObject(2, new Date(), Types.TIMESTAMP);
+        ps.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
+        ps.setObject(4, dto.getStatus());
+        ps.setObject(5, DbSanitizer.clean(dto.getSourceType()));
+        ps.setObject(6, DbSanitizer.clean(dto.getSourceCode()));
+        ps.setObject(7, dto.getSourceTransId());
+        ps.setObject(8, DbSanitizer.clean(dto.getTargetType()));
+        ps.setObject(9, DbSanitizer.clean(dto.getTargetCode()));
+        ps.setObject(10, dto.getTargetTransId());
+        ps.setObject(11, dto.getQuantity());
+        ps.setObject(12, DbSanitizer.clean(dto.getUnit()));
+        ps.setObject(13, dto.getBaseQuantity());
+        ps.setObject(14, DbSanitizer.clean(dto.getBaseUnit()));
+        ps.setObject(15, context.getCompanyId());
+        ps.setObject(16, dto.getId());
     }
 
     private RefUsageDTO mapRefUsageDTO(ResultSet rs) throws SQLException {
