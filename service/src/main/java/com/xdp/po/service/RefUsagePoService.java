@@ -465,7 +465,7 @@ public class RefUsagePoService {
 
             Map<String, Double> exchange = UnitConverter.convertAll(item, gr.getUnit(), gr.getQuantity());
             String baseUnit = item.getUnit();
-            double baseQty = exchange.get(baseUnit);
+            double baseQty = exchange.getOrDefault(baseUnit, 0d);
 
             SourceKey key = new SourceKey(BusinessType.GR.getValue(), gr.getHeaderCode(), gr.getId());
 

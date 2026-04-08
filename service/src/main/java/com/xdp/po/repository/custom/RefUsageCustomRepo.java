@@ -3,7 +3,7 @@ package com.xdp.po.repository.custom;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.RefUsageDTO;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.DbSanitizer;
+import com.xdp.scm_inv.sdk.utils.DbSanitizer;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -132,6 +132,16 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
     }
 
     private void insertPrePared(PreparedStatement ps, RequestContext context, RefUsageDTO dto) throws SQLException {
+        // Debug xem loi o truong nao khong
+        DbSanitizer.cleanFields(dto, true,
+                "sourceType",
+                "sourceCode",
+                "targetType",
+                "targetCode",
+                "unit",
+                "baseUnit"
+        );
+
         ps.setObject(1, context.getCompanyId());
         ps.setObject(2, context.getRequester());
         ps.setObject(3, new Date(), Types.TIMESTAMP);
