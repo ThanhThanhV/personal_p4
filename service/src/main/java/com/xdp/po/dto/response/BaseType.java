@@ -13,9 +13,11 @@ import java.io.Serializable;
 @AllArgsConstructor
 @Builder
 public class BaseType implements Serializable {
+
     private Long id;
     private String code;
     private String name;
+    private String type;
     private String description;
     private Integer status;
 
@@ -24,8 +26,10 @@ public class BaseType implements Serializable {
                 .id(type.getId())
                 .code(type.getCode())
                 .name(type.getName())
+                .type(type.getType())
                 .description(type.getDescription())
                 .status(type.getStatus())
                 .build();
     }
+
 }

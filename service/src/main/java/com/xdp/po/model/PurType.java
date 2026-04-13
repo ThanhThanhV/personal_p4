@@ -1,17 +1,16 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.lib.dto.RequestContext;
-import com.xdp.po.dto.request.TypeRequest;
+import com.xdp.po.dto.PurTypeDTO;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.SuperBuilder;
-
 
 @Entity
 @Data
@@ -19,36 +18,51 @@ import lombok.experimental.SuperBuilder;
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @Table(indexes = {
-        @Index(name = "po_type_idx", columnList = "companyId"),
+        @Index(name = "po_type_idx", columnList = "companyId, type, code"),
 })
 @SuperBuilder
 @IdClass(Identity.class)
 public class PurType extends PersistableEntity<Long> {
-    @Id
-    private Long id;
-    private String code;
-    private String name;
-    private String description;
-    //thời gian chờ
-    private Long duration;
-    //loại giao dịch lấy từ MD
-    private String transType;
-    private String itemType;
 
-    public static PurType of(RequestContext context, TypeRequest dto) {
+    @Id
+    Long id;
+
+    @Column(length = 30, nullable = false)
+    String code;
+
+    // Loai mua hang: Tap trung/Phi tap trung (Centralized/Decentralized)
+    @Column(length = 30, nullable = false)
+    String type;
+
+    @Column(nullable = false)
+    String name;
+
+    @Column(columnDefinition = "TEXT")
+    String description;
+
+    // Thoi gian cho
+    Long duration;
+
+    // Loai giao dich lay tu MD
+    String transType;
+
+    String itemType;
+
+    public static PurType of(RequestContext context, PurTypeDTO dto) {
         return PurType.builder()
                 .id(SnowflakeId.getInstance().nextId())
-                .companyId(context.getCompanyId())
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
                 .code(dto.getCode())
                 .name(dto.getName())
+                .type(dto.getType())
                 .transType(dto.getTransType())
                 .duration(dto.getDuration())
                 .description(dto.getDescription())
                 .itemType(dto.getItemType())
+                .companyId(context.getCompanyId())
                 .createDate(context.getRequestTime())
+                .createBy(context.getRequester())
                 .modifiedDate(context.getRequestTime())
+                .updateBy(context.getRequester())
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
@@ -59,20 +73,22 @@ public class PurType extends PersistableEntity<Long> {
         this.setUpdateBy(context.getRequester());
     }
 
-    public void updateFrom(RequestContext context, TypeRequest request) {
-        this.setName(request.getName());
-        this.setDescription(request.getDescription());
-        this.setCode(request.getCode());
-        this.setItemType(request.getItemType());
-        this.setTransType(request.getTransType());
-        this.setDuration(request.getDuration());
+    public void update(RequestContext context, PurTypeDTO dto) {
+        this.setName(dto.getName());
+        this.setType(dto.getType());
+        this.setDescription(dto.getDescription());
+        this.setCode(dto.getCode());
+        this.setItemType(dto.getItemType());
+        this.setTransType(dto.getTransType());
+        this.setDuration(dto.getDuration());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
-        this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
+        this.setStatus(dto.getStatus() == null ? Constants.ENTITY_INACTIVE : dto.getStatus());
     }
 
     public boolean isValid() {
         return getStatus() != null && getStatus() == Constants.ENTITY_ACTIVE
                 && code != null && !code.trim().isEmpty();
     }
+
 }

@@ -37,35 +37,38 @@ public class PurTypeService {
     private PurTypeCacheService cacheService;
 
     @Transactional(readOnly = true)
-    public void checkExists(RequestContext context, TypeRequest request) {
-        repo.findByCompanyIdAndCode(context.getCompanyId(), request.getCode()).ifPresent(type -> {
+    public void checkExists(RequestContext context, PurTypeDTO dto) {
+        repo.findByCompanyIdAndCode(context.getCompanyId(), dto.getCode()).ifPresent(type -> {
             throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_exists_code);
         });
     }
 
-    private void valid(TypeRequest request) {
-        if (StringUtils.isEmpty(request.getCode())) {
+    private void validate(PurTypeDTO dto) {
+        if (StringUtils.isEmpty(dto.getCode())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_not_blank_code);
         }
-        if (StringUtils.isEmpty(request.getName())) {
+        if (StringUtils.isEmpty(dto.getName())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_not_blank_name);
+        }
+        if (StringUtils.isEmpty(dto.getType())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_not_blank_type);
         }
     }
 
     @Transactional
-    public PurType create(RequestContext context, TypeRequest request) {
-        valid(request);
-        checkExists(context, request);
-        PurType type = repo.save(PurType.of(context, request));
+    public PurType create(RequestContext context, PurTypeDTO dto) {
+        validate(dto);
+        checkExists(context, dto);
+        PurType type = repo.save(PurType.of(context, dto));
         cacheService.putToCache(context.getCompanyId(), BaseType.of(type));
         return type;
     }
 
     @Transactional
-    public PurType update(RequestContext context, Long id, TypeRequest request) throws Exception {
+    public PurType update(RequestContext context, Long id, PurTypeDTO dto) throws Exception {
         PurType type = findById(context, id);
-        valid(request);
-        type.updateFrom(context, request);
+        validate(dto);
+        type.update(context, dto);
         PurType updatedType = repo.save(type);
         cacheService.putToCache(context.getCompanyId(), BaseType.of(updatedType));
         return updatedType;
@@ -169,30 +172,30 @@ public class PurTypeService {
     }
 
     @Transactional
-    public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, List<TypeRequest> typeRequests) throws Exception {
+    public Map<String, Object> importList(RequestContext requestContext, boolean forceUpdate, List<PurTypeDTO> DTOs) throws Exception {
         Map<String, Object> result = new HashMap<>();
         List<PurType> created = new ArrayList<>();
         List<PurType> updated = new ArrayList<>();
         List<String> errors = new ArrayList<>();
 
-        for (TypeRequest request : typeRequests) {
+        for (PurTypeDTO dto : DTOs) {
             try {
                 if (forceUpdate) {
                     // Try to find existing by code
-                    Optional<PurType> existing = repo.findByCompanyIdAndCode(requestContext.getCompanyId(), request.getCode());
+                    Optional<PurType> existing = repo.findByCompanyIdAndCode(requestContext.getCompanyId(), dto.getCode());
                     if (existing.isPresent()) {
                         PurType type = existing.get();
-                        type.updateFrom(requestContext, request);
+                        type.update(requestContext, dto);
                         updated.add(repo.save(type));
                     } else {
-                        created.add(repo.save(PurType.of(requestContext, request)));
+                        created.add(repo.save(PurType.of(requestContext, dto)));
                     }
                 } else {
-                    created.add(repo.save(PurType.of(requestContext, request)));
+                    created.add(repo.save(PurType.of(requestContext, dto)));
                 }
             } catch (Exception e) {
-                log.error("Error importing type: {}", request.getCode(), e);
-                errors.add("Error importing " + request.getCode() + ": " + e.getMessage());
+                log.error("---> Error importing type: {}", dto.getCode(), e);
+                errors.add("---> Error importing " + dto.getCode() + ": " + e.getMessage());
             }
         }
 
@@ -211,4 +214,5 @@ public class PurTypeService {
         result.put("errors", errors);
         return result;
     }
+
 }

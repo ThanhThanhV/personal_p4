@@ -748,6 +748,7 @@ public class ApplicationConstants extends Constants {
         pur_type_not_found("50000", "pur_type.validate.not_found", "pur_type.validate.not_found"),
         pur_type_not_blank_code("51000", "pur_type.validate.not_blank.code", "pur_type.validate.not_blank.code"),
         pur_type_not_blank_name("51001", "pur_type.validate.not_blank.name", "pur_type.validate.not_blank.name"),
+        pur_type_not_blank_type("51002", "pur_type.validate.not_blank.type", "pur_type.validate.not_blank.type"),
         pur_type_exists_code("52000", "pur_type.validate.exists.code", "pur_type.validate.exists.code"),
         // Pur Group
         pur_group_not_found("60000", "pur_group.validate.not_found", "pur_group.validate.not_found"),
