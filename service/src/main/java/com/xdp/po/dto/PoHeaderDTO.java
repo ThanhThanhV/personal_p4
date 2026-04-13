@@ -37,8 +37,8 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Loai giao dich lay tu MD transactionType lay truong Type
     String transType;
 
-    // Loai kien truc: Tap trung/Phi tap trung
-    String architectureType;
+    // Loai mua hang: Tap trung/Phi tap trung (Centralized/Decentralized)
+    String purchaseType;
 
     // Bang gia
     String priceListCode;
@@ -158,7 +158,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     List<PoTransactionDTO> transactions = new ArrayList<>();
 
     public PoHeaderDTO(
-            Long id, String code, String name, String type, String transCode, String transType, String architectureType,
+            Long id, String code, String name, String type, String transCode, String transType, String purchaseType,
             String priceListCode, String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
             String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
             Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, Date closeDate,
@@ -172,7 +172,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.type = type;
         this.transCode = transCode;
         this.transType = transType;
-        this.architectureType = architectureType;
+        this.purchaseType = purchaseType;
         this.priceListCode = priceListCode;
         this.supplier = supplier;
         this.contractNo = contractNo;
