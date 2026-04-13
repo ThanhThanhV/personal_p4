@@ -437,9 +437,25 @@ public class ApplicationConstants extends Constants {
         NON_EMPTY     // Phai co DATA
     }
 
-    public enum ArchitectureType {
-        CENTRALIZED,
-        DECENTRALIZED
+    @Getter
+    public enum PurchaseType {
+        centralized("centralized"),
+        decentralized("decentralized");
+
+        private final String value;
+
+        PurchaseType(String value) {
+            this.value = value;
+        }
+
+        public static PurchaseType fromValue(String value) {
+            for (PurchaseType purchaseType : PurchaseType.values()) {
+                if (purchaseType.getValue().equalsIgnoreCase(value)) {
+                    return purchaseType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Purchase Type cho giá trị: " + value);
+        }
     }
 
     @Getter
@@ -746,6 +762,7 @@ public class ApplicationConstants extends Constants {
         category_exists_code("42000", "category.validate.exists.code", "category.validate.exists.code"),
         // Pur Type
         pur_type_not_found("50000", "pur_type.validate.not_found", "pur_type.validate.not_found"),
+        pur_type_not_found_type("50001", "pur_type.validate.not_found.type", "pur_type.validate.not_found.type"),
         pur_type_not_blank_code("51000", "pur_type.validate.not_blank.code", "pur_type.validate.not_blank.code"),
         pur_type_not_blank_name("51001", "pur_type.validate.not_blank.name", "pur_type.validate.not_blank.name"),
         pur_type_not_blank_type("51002", "pur_type.validate.not_blank.type", "pur_type.validate.not_blank.type"),

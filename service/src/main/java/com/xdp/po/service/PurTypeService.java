@@ -53,6 +53,9 @@ public class PurTypeService {
         if (StringUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_not_blank_type);
         }
+        if (Stream.of(ApplicationConstants.PurchaseType.values()).noneMatch(t -> t.getValue().equals(dto.getType()))) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_not_found_type);
+        }
     }
 
     @Transactional
