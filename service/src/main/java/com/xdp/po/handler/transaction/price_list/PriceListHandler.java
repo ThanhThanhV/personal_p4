@@ -3,6 +3,7 @@ package com.xdp.po.handler.transaction.price_list;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.po.dto.PriceListCheckDTO;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
@@ -14,6 +15,7 @@ import com.xdp.po.repository.custom.PriceListTransactionCustomRepo;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -72,8 +74,17 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
             return;
         }
 
+        Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap = priceListTransactionRepo
+                .findCheckData(
+                        context.getCompanyId(), Set.of(headerDTO.getSupplier()), idCollector.getItemIds(),
+                        headerDTO.getFromEffectiveDate(), headerDTO.getToEffectiveDate()
+                )
+                .collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
+        refResponse.setPriceListCheckByGroupMap(priceListCheckByGroupMap);
+
         // Lay du lieu cu de cap nhap
-        Map<Long, PriceListTransactionDTO> transactionDTOByMap = priceListTransactionRepo.getPriceListTransactionDTOsBy(
+        Map<Long, PriceListTransactionDTO> transactionDTOByMap = priceListTransactionRepo
+                .getPriceListTransactionDTOsBy(
                         context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds()
                 )
                 .collect(Collectors.toMap(PriceListTransactionDTO::getId, transaction -> transaction));

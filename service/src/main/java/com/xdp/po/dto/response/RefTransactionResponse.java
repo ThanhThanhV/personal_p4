@@ -61,6 +61,9 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     Map<String, List<PriceListHeaderDTO>> priceListDTOGroupMap = new HashMap<>();
 
     @Builder.Default
+    Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap = new HashMap<>();
+
+    @Builder.Default
     Map<Long, H> transactionDTOMap = new HashMap<>();
 
     @Builder.Default
@@ -69,8 +72,8 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     @Builder.Default
     Set<Long> headerIds = new HashSet<>();
 
-    @Builder.Default
-    Set<String> exitsItemCode = new HashSet<>();
+    // @Builder.Default
+    // Set<String> exitsItemCode = new HashSet<>();
 
     @Builder.Default
     Set<Long> deleteIds = new HashSet<>();

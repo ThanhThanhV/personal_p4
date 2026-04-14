@@ -2,12 +2,14 @@ package com.xdp.po.handler.transaction.price_list;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.PriceListCheckDTO;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.AbstractBusinessHandler;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.scm_inv.sdk.dto.*;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +49,9 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
         // Validate
         validate(record, refResponse, showError, infoMessages);
 
+        // Validate Overlap
+        validateOverlap(headerDTO, record, refResponse, showError, infoMessages);
+
         PriceListTransactionDTO transactionDTO = refResponse.getTransactionDTOMap().get(record.getId());
         if (ObjectUtils.isEmpty(transactionDTO)) {
             transactionDTO = PriceListTransactionDTO.create(context, headerDTO, record);
@@ -80,7 +85,7 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
         }
 
         // Kiem tra ma hang ton tai trong giao dich khac chua?
-        if (ObjectUtils.isNotEmpty(response.getExitsItemCode())
+        /*if (ObjectUtils.isNotEmpty(response.getExitsItemCode())
                 && response.getExitsItemCode().contains(itemDTO.getCode())) {
             handleInfoMessages(
                     showError, infoMessages, record.getCheckId(), "item",
@@ -90,7 +95,7 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
             response.getExitsItemCode().add(itemDTO.getCode());
-        }
+        }*/
 
         // Don vi tinh
         Set<String> units = new HashSet<>();
@@ -151,6 +156,23 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
                         ValidationCode.price_list_transaction_not_found_warehouse
                 );
             }
+        }
+    }
+
+    private void validateOverlap(
+            PriceListHeaderDTO headerDTO,
+            PriceListTransactionDTO record,
+            RefTransactionResponse<PriceListTransactionDTO> response,
+            boolean showError,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        String key = StringUtils.buildMultiKey(headerDTO.getSupplier(), record.getItemCode());
+        List<PriceListCheckDTO> priceListChecks = response.getPriceListCheckByGroupMap().getOrDefault(key, List.of());
+        if (ObjectUtils.isEmpty(priceListChecks)) {
+            handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
+                    ValidationCode.price_list_transaction_exists_data_item_supplier,
+                    record.getItemCode(), headerDTO.getSupplier()
+            );
         }
     }
 

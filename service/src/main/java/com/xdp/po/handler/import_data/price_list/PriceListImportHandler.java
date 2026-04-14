@@ -2,12 +2,14 @@ package com.xdp.po.handler.import_data.price_list;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.po.dto.PriceListCheckDTO;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.import_data.AbstractImportHandler;
 import com.xdp.po.handler.import_data.dto.ImportErrors;
 import com.xdp.po.repository.PriceListHeaderRepo;
+import com.xdp.po.repository.PriceListTransactionRepo;
 import com.xdp.po.repository.custom.PriceListHeaderCustomRepo;
 import com.xdp.po.repository.custom.PriceListTransactionCustomRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
@@ -19,6 +21,7 @@ import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +44,9 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
 
     @Autowired
     private PriceListHeaderCustomRepo priceListHeaderCustomRepo;
+
+    @Autowired
+    private PriceListTransactionRepo priceListTransactionRepo;
 
     @Autowired
     private PriceListTransactionCustomRepo priceListTransactionCustomRepo;
@@ -194,7 +200,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
         }
 
         // Kiem tra ma hang ton tai trong giao dich khac chua?
-        if (ObjectUtils.isNotEmpty(response.getExitsItemCode())
+        /*if (ObjectUtils.isNotEmpty(response.getExitsItemCode())
                 && response.getExitsItemCode().contains(itemDTO.getCode())) {
             errors.addTransaction(
                     checkId, "item",
@@ -206,7 +212,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
 
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
             response.getExitsItemCode().add(itemDTO.getCode());
-        }
+        }*/
 
         // Don vi tinh
         Set<String> units = new HashSet<>();
@@ -242,21 +248,45 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
 
         if (ObjectUtils.isEmpty(transaction.getWarehouseId())) {
             errors.addTransaction(checkId, "warehouse", ValidationCode.price_list_transaction_not_blank_warehouse);
+            return;
         } else {
             WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseId());
             if (ObjectUtils.isEmpty(warehouseDTO)) {
                 errors.addTransaction(checkId, "warehouse", ValidationCode.price_list_transaction_not_found_warehouse);
+                return;
             }
+        }
+
+        // Check trung lap trong giao dich
+        validateTransactionOverlap(header, transaction, response, errors);
+    }
+
+    private void validateTransactionOverlap(
+            PriceListHeaderDTO header,
+            PriceListTransactionDTO transaction,
+            RefTransactionResponse<PriceListTransactionDTO> response,
+            ImportErrors errors
+    ) {
+        String key = StringUtils.buildMultiKey(header.getSupplier(), transaction.getItemCode());
+        List<PriceListCheckDTO> priceListChecks = response.getPriceListCheckByGroupMap().getOrDefault(key, List.of());
+        if (ObjectUtils.isNotEmpty(priceListChecks)) {
+            errors.addTransaction(
+                    transaction.getCheckId(), "item",
+                    ValidationCode.price_list_transaction_exists_data_item_supplier,
+                    transaction.getItemCode(), header.getSupplier()
+            );
         }
     }
 
     @Override
     protected void buildExtraHeader(RequestContext context, PriceListHeaderDTO header, RefTransactionResponse<PriceListTransactionDTO> response) {
-
+        header.setStatus(ApplicationConstants.ENTITY_ACTIVE);
     }
 
     @Override
     protected void buildExtraTransaction(RequestContext context, PriceListHeaderDTO header, PriceListTransactionDTO transaction) {
+        transaction.setStatus(ApplicationConstants.ENTITY_ACTIVE);
+
         BigDecimal unitCost = Optional.ofNullable(transaction.getUnitCost())
                 .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
@@ -323,11 +353,48 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
                                 idCollector.getSupplierCodes(),
                                 ApplicationConstants.STATE_ACTIVE
                         )
+                        .map(PriceListHeaderDTO::toDTO)
                         .collect(Collectors.groupingBy(PriceListHeaderDTO::getSupplier));
 
         response.setPriceListDTOGroupMap(
                 ObjectUtils.isNotEmpty(priceListDTOGroupMap) ? priceListDTOGroupMap : Map.of()
         );
+
+        Date minDateFrom = null;
+        Date maxDateTo = null;
+        Date maxValue = new Date(Long.MAX_VALUE);
+        Set<String> suppliers = new HashSet<>();
+
+        for (PriceListHeaderDTO header : headers) {
+            // min dateFrom
+            Date from = header.getFromEffectiveDate();
+            if (from != null) {
+                if (minDateFrom == null || from.before(minDateFrom)) {
+                    minDateFrom = from;
+                }
+            }
+
+            // max dateTo (null -> MAX)
+            Date to = header.getToEffectiveDate();
+            Date effectiveTo = (to != null) ? to : maxValue;
+
+            if (maxDateTo == null || effectiveTo.after(maxDateTo)) {
+                maxDateTo = effectiveTo;
+            }
+
+            if (ObjectUtils.isNotEmpty(header.getSupplier())) {
+                suppliers.add(header.getSupplier());
+            }
+        }
+
+        // Du lieu kiem tra trung lap ma hang + nha cung cap
+        Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap = priceListTransactionRepo
+                .findCheckData(
+                        context.getCompanyId(), suppliers, idCollector.getItemIds(),
+                        minDateFrom, maxDateTo
+                )
+                .collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
+        response.setPriceListCheckByGroupMap(priceListCheckByGroupMap);
     }
 
 }
