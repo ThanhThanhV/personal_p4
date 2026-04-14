@@ -21,22 +21,22 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
 
     Optional<PurType> findByCompanyIdAndCode(Long cid, String code);
 
-    @Query("select c.code from PurType c where c.companyId= :companyId and c.code in :codes")
-    List<String> getCode(@Param("companyId") Long companyId, @Param("codes") Set<String> codes);
+    @Query("SELECT c.code FROM PurType c WHERE c.companyId = :cid AND c.code IN :codes")
+    List<String> getCode(@Param("cid") Long cid, @Param("codes") Set<String> codes);
 
-    @Query("select c from PurType c where c.companyId= :companyId and c.code in :codes")
-    Stream<PurType> getTypeByCodes(@Param("companyId") Long companyId, @Param("codes") Set<String> codes);
+    @Query("SELECT c FROM PurType c WHERE c.companyId = :cid AND c.code IN :codes")
+    Stream<PurType> getTypeByCodes(@Param("cid") Long cid, @Param("codes") Set<String> codes);
 
     Optional<PurType> findByCompanyIdAndId(Long cid, Long id);
 
-    @Query("select new com.xdp.po.dto.response.BaseType(c.id, c.code, c.name, c.description, c.status) " +
-            " from PurType c where c.companyId = :cid and c.id in :ids ")
+    @Query("SELECT NEW com.xdp.po.dto.response.BaseType(c.id, c.code, c.name, c.type, c.description, c.status) " +
+            " FROM PurType c WHERE c.companyId = :cid AND c.id IN :ids ")
     Stream<BaseType> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("""
             SELECT pt
             FROM PurType pt
-            WHERE pt.companyId = :companyId
+            WHERE pt.companyId = :cid
               AND (
                    LOWER(CONCAT(
                        COALESCE(pt.code, ''),
@@ -48,7 +48,7 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
             ORDER BY pt.createDate DESC
             """)
     Page<PurType> search(
-            @Param("companyId") Long companyId,
+            @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("status") Integer status,
             Pageable pageable
@@ -56,7 +56,7 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PurTypeDTO(
-                    pt.id, pt.code, pt.name, pt.duration, pt.transType, pt.itemType, pt.description,
+                    pt.id, pt.code, pt.name, pt.type, pt.duration, pt.transType, pt.itemType, pt.description,
                     pt.companyId, pt.createDate, pt.createBy, pt.modifiedDate,
                     pt.updateBy, pt.version, pt.status
                 )
@@ -71,7 +71,7 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PurTypeDTO(
-                    pt.id, pt.code, pt.name, pt.duration, pt.transType, pt.itemType, pt.description,
+                    pt.id, pt.code, pt.name, pt.type, pt.duration, pt.transType, pt.itemType, pt.description,
                     pt.companyId, pt.createDate, pt.createBy, pt.modifiedDate,
                     pt.updateBy, pt.version, pt.status
                 )

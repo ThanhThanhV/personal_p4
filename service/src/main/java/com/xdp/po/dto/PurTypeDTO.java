@@ -22,6 +22,9 @@ public class PurTypeDTO extends XDPBaseDTO {
 
     String name;
 
+    // Loai mua hang: Tap trung/Phi tap trung (Centralized/Decentralized)
+    String type;
+
     // Thoi gian cho
     Long duration;
 
@@ -33,7 +36,7 @@ public class PurTypeDTO extends XDPBaseDTO {
     String description;
 
     public PurTypeDTO(
-            Long id, String code, String name, Long duration,
+            Long id, String code, String name, String type, Long duration,
             String transType, String itemType, String description,
             Long companyId, Date createDate, String createBy, Date modifiedDate,
             String updateBy, Long version, Integer status
@@ -41,6 +44,7 @@ public class PurTypeDTO extends XDPBaseDTO {
         this.id = id;
         this.code = code;
         this.name = name;
+        this.type = type;
         this.duration = duration;
         this.transType = transType;
         this.itemType = itemType;

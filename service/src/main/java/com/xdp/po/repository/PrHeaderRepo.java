@@ -48,7 +48,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                prh.architectureType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -57,6 +57,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
+            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             INNER JOIN PrTransaction prt ON prt.headerId = prh.id
             LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
             LEFT JOIN PoTransaction pot ON pot.refId = prt.id
@@ -82,7 +83,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                prh.architectureType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -91,6 +92,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
+            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             WHERE prh.companyId = :cid
               AND prh.id = (:id)
             """)
@@ -102,7 +104,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                prh.architectureType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -111,6 +113,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
+            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             WHERE prh.companyId = :cid
               AND prh.code = (:code)
             """)
@@ -122,7 +125,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                prh.architectureType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -131,6 +134,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
+            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             WHERE prh.companyId = :cid
               AND prh.id IN (:ids)
             """)
@@ -142,7 +146,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                prh.architectureType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -151,6 +155,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
+            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             WHERE prh.companyId = :cid
               AND prh.code IN (:codes)
             """)
@@ -168,7 +173,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.type                  AS type,
                         prh.trans_code            AS transCode,
                         prh.trans_type            AS transType,
-                        prh.architecture_type     AS architectureType,
+                        pt.type                   AS purchaseType,
                         prh.currency              AS currency,
                         prh.exchange_rate         AS exchangeRate,
                         prh.exchange_type         AS exchangeType,
@@ -199,7 +204,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.update_by             AS updateBy,
                         prh.version               AS version,
                         prh.status                AS status
-                    FROM scm_po_service.pr_header prh
+                    FROM {h-schema}pr_header prh
+                    LEFT JOIN {h-schema}pur_type pt ON pt.code = prh.type AND pt.company_id = prh.company_id
                     WHERE prh.company_id = :cid
                       AND (
                         LOWER(
@@ -216,17 +222,17 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                             :remainingStock = FALSE
                             OR EXISTS (
                                 SELECT 1
-                                FROM scm_po_service.pr_transaction prt
+                                FROM {h-schema}pr_transaction prt
                                 LEFT JOIN (
                                     SELECT pot.ref_id, SUM(pot.quantity) draft_quantity
-                                    FROM scm_po_service.po_transaction pot
-                                    JOIN scm_po_service.po_header poh ON poh.id = pot.header_id
+                                    FROM {h-schema}po_transaction pot
+                                    JOIN {h-schema}po_header poh ON poh.id = pot.header_id
                                     WHERE pot.company_id = :cid AND poh.status = 5
                                     GROUP BY pot.ref_id
                                 ) g ON g.ref_id = prt.id
                                 LEFT JOIN (
                                     SELECT ru.source_trans_id, SUM(ru.quantity) used_quantity
-                                    FROM scm_po_service.ref_usage ru
+                                    FROM {h-schema}ref_usage ru
                                     WHERE ru.source_type = 'PR' AND ru.target_type = 'PO'
                                     GROUP BY ru.source_trans_id
                                 ) r ON r.source_trans_id = prt.id
@@ -236,10 +242,10 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                       )
                       AND (EXISTS (
                                 SELECT 1
-                                FROM scm_po_service.involve iv
-                                JOIN scm_po_service.pur_group pg
+                                FROM {h-schema}involve iv
+                                JOIN {h-schema}pur_group pg
                                   ON pg.id = iv.entity_id
-                                JOIN scm_po_service.pur_org po
+                                JOIN {h-schema}pur_org po
                                   ON po.id = ANY (pg.orgs)
                                 WHERE iv.company_id = :cid
                                   AND po.id = :purOrgId
@@ -266,7 +272,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                prh.architectureType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -275,6 +281,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
+            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             WHERE prh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
@@ -334,7 +341,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.type                  AS type,
                         prh.trans_code            AS transCode,
                         prh.trans_type            AS transType,
-                        prh.architecture_type     AS architectureType,
+                        pt.type                   AS purchaseType,
                         prh.currency              AS currency,
                         prh.exchange_rate         AS exchangeRate,
                         prh.exchange_type         AS exchangeType,
@@ -365,7 +372,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.update_by             AS updateBy,
                         prh.version               AS version,
                         prh.status                AS status
-                    FROM scm_po_service.pr_header prh
+                    FROM {h-schema}pr_header prh
+                    LEFT JOIN {h-schema}pur_type pt ON pt.code = prh.type AND pt.company_id = prh.company_id
                     WHERE prh.company_id = :cid
                       AND (
                             LOWER(COALESCE(prh.code, '') || COALESCE(prh.name, ''))
@@ -385,8 +393,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
                             OR EXISTS (
                                 SELECT 1
-                                FROM scm_po_service.workflow_activity wa
-                                JOIN scm_po_service.workflow_task wt ON wt.workflow_activity_id = wa.id
+                                FROM {h-schema}workflow_activity wa
+                                JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
                                 WHERE wa.company_id = :cid
                                     AND wa.workflow_process_instance_id = prh.process_instance_id
                                     AND wt.responsible_id = :uid
@@ -394,9 +402,9 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
                             OR EXISTS (
                                  SELECT 1
-                                 FROM scm_po_service.involve i
-                                 JOIN scm_po_service.pur_group pg ON pg.id = i.entity_id
-                                 JOIN scm_po_service.pur_org po ON po.id = ANY (pg.orgs)
+                                 FROM {h-schema}involve i
+                                 JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                                 JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
                                  WHERE i.company_id = :cid
                                     AND i.entity = 'PurGroup'
                                     AND i.involve_id = :uid
@@ -434,16 +442,16 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query(value = """
             SELECT DISTINCT prh.*
-            FROM scm_po_service.pr_header prh
-            JOIN scm_po_service.pr_transaction prt
+            FROM {h-schema}pr_header prh
+            JOIN {h-schema}pr_transaction prt
                    ON prt.header_id = prh.id
             LEFT JOIN (
                 SELECT ru.source_trans_id AS sid, SUM(ru.quantity) AS total_qty
-                FROM scm_po_service.ref_usage ru
+                FROM {h-schema}ref_usage ru
                 WHERE ru.source_type = 'PR'
                 GROUP BY ru.source_trans_id
             ) prUsageSum ON prUsageSum.sid = prt.id
-            JOIN scm_po_service.pur_org po ON po.id = :purOrgId
+            JOIN {h-schema}pur_org po ON po.id = :purOrgId
             WHERE prh.company_id = :cid
               AND prh.status = 1
               AND (
@@ -474,7 +482,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                prh.architectureType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -483,6 +491,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
+            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             WHERE prh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
@@ -542,7 +551,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.type                  AS type,
                         prh.trans_code            AS transCode,
                         prh.trans_type            AS transType,
-                        prh.architecture_type     AS architectureType,
+                        pt.type                   AS purchaseType,
                         prh.currency              AS currency,
                         prh.exchange_rate         AS exchangeRate,
                         prh.exchange_type         AS exchangeType,
@@ -573,7 +582,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.update_by             AS updateBy,
                         prh.version               AS version,
                         prh.status                AS status
-                    FROM scm_po_service.pr_header prh
+                    FROM {h-schema}pr_header prh
+                    LEFT JOIN {h-schema}pur_type pt ON pt.code = prh.type AND pt.company_id = prh.company_id
                     WHERE prh.company_id = :cid
                       AND (
                             LOWER(COALESCE(prh.code, '') || COALESCE(prh.name, ''))
@@ -593,8 +603,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
                             OR EXISTS (
                                 SELECT 1
-                                FROM scm_po_service.workflow_activity wa
-                                JOIN scm_po_service.workflow_task wt ON wt.workflow_activity_id = wa.id
+                                FROM {h-schema}workflow_activity wa
+                                JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
                                 WHERE wa.company_id = :cid
                                     AND wa.workflow_process_instance_id = prh.process_instance_id
                                     AND wt.responsible_id = :uid
@@ -602,9 +612,9 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
                             OR EXISTS (
                                  SELECT 1
-                                 FROM scm_po_service.involve i
-                                 JOIN scm_po_service.pur_group pg ON pg.id = i.entity_id
-                                 JOIN scm_po_service.pur_org po ON po.id = ANY (pg.orgs)
+                                 FROM {h-schema}involve i
+                                 JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                                 JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
                                  WHERE i.company_id = :cid
                                     AND i.entity = 'PurGroup'
                                     AND i.involve_id = :uid
@@ -646,8 +656,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
-                            FROM scm_po_service.workflow_activity wa
-                            JOIN scm_po_service.workflow_task wt
+                            FROM {h-schema}workflow_activity wa
+                            JOIN {h-schema}workflow_task wt
                               ON wt.workflow_activity_id = wa.id
                             WHERE wa.company_id = :cid
                               AND wa.workflow_process_instance_id = prh.process_instance_id
@@ -659,8 +669,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     SUM(
                         CASE WHEN EXISTS (
                             SELECT 1
-                            FROM scm_po_service.workflow_activity wa
-                            JOIN scm_po_service.workflow_task wt
+                            FROM {h-schema}workflow_activity wa
+                            JOIN {h-schema}workflow_task wt
                               ON wt.workflow_activity_id = wa.id
                             WHERE wa.company_id = :cid
                               AND wa.workflow_process_instance_id = prh.process_instance_id
@@ -673,23 +683,23 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         CASE WHEN prh.create_by = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
 
-                FROM scm_po_service.pr_header prh
+                FROM {h-schema}pr_header prh
                 WHERE prh.company_id = :cid
                     AND (
                         prh.create_by = :uid
                         OR EXISTS (
                             SELECT 1
-                            FROM scm_po_service.workflow_activity wa
-                            JOIN scm_po_service.workflow_task wt ON wt.workflow_activity_id = wa.id
+                            FROM {h-schema}workflow_activity wa
+                            JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
                             WHERE wa.company_id = :cid
                                 AND wa.workflow_process_instance_id = prh.process_instance_id
                                 AND wt.responsible_id = :uid
                         )
                         OR EXISTS (
                              SELECT 1
-                             FROM scm_po_service.involve i
-                             JOIN scm_po_service.pur_group pg ON pg.id = i.entity_id
-                             JOIN scm_po_service.pur_org po ON po.id = ANY (pg.orgs)
+                             FROM {h-schema}involve i
+                             JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                             JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
                              WHERE i.company_id = :cid
                                 AND i.entity = 'PurGroup'
                                 AND i.involve_id = :uid

@@ -24,7 +24,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, pt.type,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
@@ -35,6 +35,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
+            LEFT JOIN PurType pt ON pt.code = poh.type AND pt.companyId = poh.companyId
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -87,7 +88,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, pt.type,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
@@ -98,6 +99,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
+            LEFT JOIN PurType pt ON pt.code = poh.type AND pt.companyId = poh.companyId
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -268,7 +270,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, pt.type,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
@@ -279,6 +281,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
+            LEFT JOIN PurType pt ON pt.code = poh.type AND pt.companyId = poh.companyId
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -344,7 +347,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, pt.type,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
@@ -355,6 +358,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
+            LEFT JOIN PurType pt ON pt.code = poh.type AND pt.companyId = poh.companyId
             WHERE poh.companyId = :cid
               AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -493,7 +497,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, pt.type,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
@@ -504,6 +508,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
+            LEFT JOIN PurType pt ON pt.code = poh.type AND pt.companyId = poh.companyId
             WHERE poh.companyId = :cid
                 AND (
                     LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
@@ -547,7 +552,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, pt.type,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
@@ -558,6 +563,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
+            LEFT JOIN PurType pt ON pt.code = poh.type AND pt.companyId = poh.companyId
             WHERE poh.companyId = :cid
               AND poh.id IN (:ids)
               AND (-1 = :status OR poh.status = :status)
@@ -571,7 +577,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, pt.type,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
@@ -582,6 +588,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
+            LEFT JOIN PurType pt ON pt.code = poh.type AND pt.companyId = poh.companyId
             WHERE poh.companyId = :cid
               AND poh.id = (:id)
             """)
@@ -592,7 +599,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, pt.type,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
@@ -603,6 +610,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
+            LEFT JOIN PurType pt ON pt.code = poh.type AND pt.companyId = poh.companyId
             WHERE poh.companyId = :cid
               AND poh.code = (:code)
             """)
@@ -613,7 +621,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
-                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, poh.architectureType,
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, pt.type,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
                 poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
@@ -624,6 +632,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
+            LEFT JOIN PurType pt ON pt.code = poh.type AND pt.companyId = poh.companyId
             WHERE poh.companyId = :cid
               AND poh.code IN (:codes)
             """)

@@ -128,7 +128,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         }
 
         IdCollector idCollector = new IdCollector();
-        records.parallelStream().forEach(record -> {
+        records.forEach(record -> {
             idCollector.addRecordId(record.getId());
             idCollector.addItemId(record.getItemId());
             idCollector.addWarehouseId(record.getWarehouseId());

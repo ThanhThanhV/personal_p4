@@ -1,6 +1,7 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.dto.PriceListCheckDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.model.PriceListTransaction;
 import org.springframework.data.domain.Page;
@@ -9,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -132,6 +134,31 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("ignoreIds") Set<Long> ignoreIds
+    );
+
+    @Query("""
+                SELECT NEW com.xdp.po.dto.PriceListCheckDTO(
+                    h.supplier, t.itemId, t.itemCode, t.itemName,
+                    h.fromEffectiveDate, h.toEffectiveDate
+                )
+                FROM PriceListTransaction t
+                JOIN PriceListHeader h ON t.headerId = h.id
+                WHERE h.companyId = :cid
+                    AND h.supplier IN :suppliers
+                    AND t.itemId IN :itemIds
+                    AND h.status = 1
+                    AND t.status = 1
+                    AND (
+                        (h.toEffectiveDate IS NULL OR h.toEffectiveDate >= :fromEffectiveDate)
+                        AND h.fromEffectiveDate <= COALESCE(:toEffectiveDate, h.fromEffectiveDate)
+                    )
+            """)
+    Stream<PriceListCheckDTO> findCheckData(
+            Long cid,
+            Set<String> suppliers,
+            Set<Long> itemIds,
+            Date fromEffectiveDate,
+            Date toEffectiveDate
     );
 
 }
