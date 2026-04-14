@@ -168,7 +168,7 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
     ) {
         String key = StringUtils.buildMultiKey(headerDTO.getSupplier(), record.getItemCode());
         List<PriceListCheckDTO> priceListChecks = response.getPriceListCheckByGroupMap().getOrDefault(key, List.of());
-        if (ObjectUtils.isEmpty(priceListChecks)) {
+        if (ObjectUtils.isNotEmpty(priceListChecks)) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ValidationCode.price_list_transaction_exists_data_item_supplier,
                     record.getItemCode(), headerDTO.getSupplier()

@@ -152,13 +152,15 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
                         (h.toEffectiveDate IS NULL OR h.toEffectiveDate >= :fromEffectiveDate)
                         AND h.fromEffectiveDate <= COALESCE(:toEffectiveDate, h.fromEffectiveDate)
                     )
+                    AND (-1L IN :ignoreIds OR t.id NOT IN :ignoreIds)
             """)
     Stream<PriceListCheckDTO> findCheckData(
             Long cid,
             Set<String> suppliers,
             Set<Long> itemIds,
             Date fromEffectiveDate,
-            Date toEffectiveDate
+            Date toEffectiveDate,
+            Set<Long> ignoreIds
     );
 
 }

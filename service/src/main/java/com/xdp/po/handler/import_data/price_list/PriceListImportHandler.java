@@ -391,7 +391,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
         Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap = priceListTransactionRepo
                 .findCheckData(
                         context.getCompanyId(), suppliers, idCollector.getItemIds(),
-                        minDateFrom, maxDateTo
+                        minDateFrom, maxDateTo, Set.of(-1L)
                 )
                 .collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
         response.setPriceListCheckByGroupMap(priceListCheckByGroupMap);

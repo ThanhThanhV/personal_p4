@@ -9,6 +9,7 @@ import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
 import com.xdp.po.handler.transaction.BusinessHandler;
+import com.xdp.po.model.PriceListTransaction;
 import com.xdp.po.repository.PriceListTransactionRepo;
 import com.xdp.po.repository.custom.PriceListHeaderCustomRepo;
 import com.xdp.po.repository.custom.PriceListTransactionCustomRepo;
@@ -26,10 +27,7 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -74,14 +72,6 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
             return;
         }
 
-        Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap = priceListTransactionRepo
-                .findCheckData(
-                        context.getCompanyId(), Set.of(headerDTO.getSupplier()), idCollector.getItemIds(),
-                        headerDTO.getFromEffectiveDate(), headerDTO.getToEffectiveDate()
-                )
-                .collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
-        refResponse.setPriceListCheckByGroupMap(priceListCheckByGroupMap);
-
         // Lay du lieu cu de cap nhap
         Map<Long, PriceListTransactionDTO> transactionDTOByMap = priceListTransactionRepo
                 .getPriceListTransactionDTOsBy(
@@ -89,6 +79,30 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
                 )
                 .collect(Collectors.toMap(PriceListTransactionDTO::getId, transaction -> transaction));
         refResponse.setTransactionDTOMap(transactionDTOByMap);
+
+        Set<Long> ignoreIds = new HashSet<>();
+        if (ObjectUtils.isNotEmpty(refResponse.getDeleteIds())) {
+            ignoreIds.addAll(refResponse.getDeleteIds());
+        }
+
+        records.forEach(record -> {
+            PriceListTransactionDTO existingRecord = transactionDTOByMap.get(record.getId());
+            if (ObjectUtils.isNotEmpty(existingRecord) && Objects.equals(existingRecord.getItemId(), record.getItemId())) {
+                ignoreIds.add(record.getId());
+            }
+        });
+
+        if (ObjectUtils.isEmpty(ignoreIds)) {
+            ignoreIds.add(-1L);
+        }
+
+        Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap = priceListTransactionRepo
+                .findCheckData(
+                        context.getCompanyId(), Set.of(headerDTO.getSupplier()), idCollector.getItemIds(),
+                        headerDTO.getFromEffectiveDate(), headerDTO.getToEffectiveDate(), ignoreIds
+                )
+                .collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
+        refResponse.setPriceListCheckByGroupMap(priceListCheckByGroupMap);
     }
 
     @Override
