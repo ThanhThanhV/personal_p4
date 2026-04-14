@@ -7,6 +7,7 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.po.dto.projection.ItemPriceProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.search.PriceListHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
@@ -202,6 +203,14 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
                         ).map(PriceListHeaderDTO::toDTO)
                 )
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ItemPriceProjection> getItemPrices(RequestContext context, PriceListHeaderSearch search) {
+        try (Stream<ItemPriceProjection> itemPrices =
+                     priceListHeaderRepo.getItemPrices(context.getCompanyId(), search.getItemIds())) {
+            return itemPrices.toList();
+        }
     }
 
     @Transactional
