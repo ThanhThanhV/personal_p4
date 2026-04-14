@@ -71,13 +71,28 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
     @GetMapping("/{id}")
     @Operation(summary = "Get purchase requisition header by ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> findById(
+    public ResponseEntity<?> getById(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(prHeaderService.findById(RequestContext.of(cid, uid), id));
+            return ResponseUtils.handlerSuccess(prHeaderService.getById(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/by-ids")
+    @Operation(summary = "Get purchase requisition headers by IDs")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByIds(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(prHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -157,21 +172,6 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(prHeaderService.searchBy(RequestContext.of(cid, uid), search, pageable));
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @PostMapping("/by-ids")
-    @Operation(summary = "Get purchase requisition headers by IDs")
-    @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> getByIds(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
-    ) {
-        try {
-            return ResponseUtils.handlerSuccess(prHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
