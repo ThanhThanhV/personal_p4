@@ -264,7 +264,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                     ON pt.code = pt_code
                 WHERE h.company_id = :cid
                     AND h.status = 1
-                    AND pt.code IN (:purTypeCodes)
+                    AND ('#' IN (:purTypeCodes) OR pt.code IN (:purTypeCodes))
                     AND pt.type IN ('centralized', 'decentralized')
                     AND EXISTS (
                         SELECT 1
@@ -306,7 +306,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                         AND EXISTS (
                             SELECT 1
                             FROM unnest(h.pur_types) AS pt_code
-                            WHERE pt_code IN (:purTypeCodes)
+                            WHERE ('#' IN :purTypeCodes OR pt_code IN (:purTypeCodes))
                         )
                         AND h.from_effective_date <= NOW()
                         AND (h.to_effective_date IS NULL OR h.to_effective_date >= NOW())
