@@ -23,6 +23,9 @@ public class PriceListHeaderSearch extends BasicSearch {
     Set<String> suppliers = DEFAULT_STRING_SET;
 
     @Builder.Default
+    Set<String> purTypeCodes = DEFAULT_STRING_SET;
+
+    @Builder.Default
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -41,6 +44,10 @@ public class PriceListHeaderSearch extends BasicSearch {
 
     public void setSuppliers(Set<String> suppliers) {
         this.suppliers = ObjectUtils.isEmpty(suppliers) ? DEFAULT_STRING_SET : suppliers;
+    }
+
+    public void setPurTypeCodes(Set<String> purTypeCodes) {
+        this.purTypeCodes = ObjectUtils.isEmpty(purTypeCodes) ? DEFAULT_STRING_SET : purTypeCodes;
     }
 
 }
