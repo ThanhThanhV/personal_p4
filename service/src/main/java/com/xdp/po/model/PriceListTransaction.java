@@ -22,8 +22,8 @@ import lombok.experimental.SuperBuilder;
         indexes = {
                 @Index(name = "price_list_transaction_idx_status", columnList = "companyId, status"),
                 @Index(name = "price_list_transaction_idx_item", columnList = "companyId, itemId"),
-                @Index(name = "price_list_transaction_idx_site", columnList = "companyId, siteId"),
-                @Index(name = "price_list_transaction_idx_warehouse", columnList = "companyId, warehouseId"),
+                // @Index(name = "price_list_transaction_idx_site", columnList = "companyId, siteId"),
+                // @Index(name = "price_list_transaction_idx_warehouse", columnList = "companyId, warehouseId"),
                 @Index(name = "price_list_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
         }
 )
@@ -45,12 +45,12 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     String headerCode;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    @Column(nullable = false)
-    Long siteId;
+    // @Column(nullable = false)
+    // Long siteId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    @Column(nullable = false)
-    Long warehouseId;
+    // @Column(nullable = false)
+    // Long warehouseId;
 
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     @Column(nullable = false)
@@ -76,8 +76,8 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PrTransactionDTO dto, PriceListHeader header) {
-        this.setSiteId(dto.getSiteId());
-        this.setWarehouseId(dto.getWarehouseId());
+        // this.setSiteId(dto.getSiteId());
+        // this.setWarehouseId(dto.getWarehouseId());
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
@@ -106,8 +106,8 @@ public class PriceListTransaction extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .headerId(header.getId())
                 .headerCode(header.getCode())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
+                //.siteId(dto.getSiteId())
+                //.warehouseId(dto.getWarehouseId())
                 .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())

@@ -24,8 +24,9 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
-                plt.id, plt.headerId, plt.headerCode, plt.siteId, plt.warehouseId,
-                plt.itemId, plt.itemCode, plt.itemName, plt.unit, plt.unitBase, plt.unitCost, plt.description,
+                plt.id, plt.headerId, plt.headerCode,
+                plt.itemId, plt.itemCode, plt.itemName,
+                plt.unit, plt.unitBase, plt.unitCost, plt.description,
                 plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                 plt.updateBy, plt.version, plt.status
             )
@@ -41,8 +42,9 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
-                plt.id, plt.headerId, plt.headerCode, plt.siteId, plt.warehouseId,
-                plt.itemId, plt.itemCode, plt.itemName, plt.unit, plt.unitBase, plt.unitCost, plt.description,
+                plt.id, plt.headerId, plt.headerCode,
+                plt.itemId, plt.itemCode, plt.itemName,
+                plt.unit, plt.unitBase, plt.unitCost, plt.description,
                 plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                 plt.updateBy, plt.version, plt.status
             )
@@ -55,8 +57,9 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
-                plt.id, plt.headerId, plt.headerCode, plt.siteId, plt.warehouseId,
-                plt.itemId, plt.itemCode, plt.itemName, plt.unit, plt.unitBase, plt.unitCost, plt.description,
+                plt.id, plt.headerId, plt.headerCode,
+                plt.itemId, plt.itemCode, plt.itemName,
+                plt.unit, plt.unitBase, plt.unitCost, plt.description,
                 plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                 plt.updateBy, plt.version, plt.status
             )
@@ -69,8 +72,9 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
-                plt.id, plt.headerId, plt.headerCode, plt.siteId, plt.warehouseId,
-                plt.itemId, plt.itemCode, plt.itemName, plt.unit, plt.unitBase, plt.unitCost, plt.description,
+                plt.id, plt.headerId, plt.headerCode,
+                plt.itemId, plt.itemCode, plt.itemName,
+                plt.unit, plt.unitBase, plt.unitCost, plt.description,
                 plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                 plt.updateBy, plt.version, plt.status
             )
@@ -84,8 +88,9 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
     @Query(
             value = """
                     SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
-                        plt.id, plt.headerId, plt.headerCode, plt.siteId, plt.warehouseId,
-                        plt.itemId, plt.itemCode, plt.itemName, plt.unit, plt.unitBase, plt.unitCost, plt.description,
+                        plt.id, plt.headerId, plt.headerCode,
+                        plt.itemId, plt.itemCode, plt.itemName,
+                        plt.unit, plt.unitBase, plt.unitCost, plt.description,
                         plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                         plt.updateBy, plt.version, plt.status
                     )
@@ -119,8 +124,9 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
-                plt.id, plt.headerId, plt.headerCode, plt.siteId, plt.warehouseId,
-                plt.itemId, plt.itemCode, plt.itemName, plt.unit, plt.unitBase, plt.unitCost, plt.description,
+                plt.id, plt.headerId, plt.headerCode,
+                plt.itemId, plt.itemCode, plt.itemName,
+                plt.unit, plt.unitBase, plt.unitCost, plt.description,
                 plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                 plt.updateBy, plt.version, plt.status
             )

@@ -2,10 +2,6 @@ package com.xdp.po.dto.projection;
 
 public interface ItemPriceProjection {
 
-    Long getSiteId();
-
-    Long getWarehouseId();
-
     Long getItemId();
 
     String getPurchaseType();
