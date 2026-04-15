@@ -270,6 +270,8 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                         SELECT 1
                         FROM {h-schema}price_list_transaction lt
                         WHERE lt.header_id = h.id
+                            AND lt.site_id IN (:siteIds)
+                            AND lt.warehouse_id IN (:warehouseIds)
                             AND lt.item_id IN (:itemIds)
                             AND lt.status = 1
                   )
@@ -279,6 +281,8 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 SELECT *
                 FROM (
                     SELECT
+                        t.site_id,
+                        t.warehouse_id,
                         t.item_id,
                         h.supplier,
                         t.unit_cost,
@@ -300,6 +304,8 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                     JOIN header_type ht
                         ON ht.id = h.id
                     WHERE h.company_id = :cid
+                        AND t.site_id IN (:siteIds)
+                        AND t.warehouse_id IN (:warehouseIds)
                         AND t.item_id IN (:itemIds)
                         AND h.status = 1
                         AND t.status = 1
@@ -336,10 +342,12 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
             )
                         
             SELECT
-                pl.item_id,
-                pl.pur_type_code AS purchaseTypeCode,
-                pl.pur_type_name AS purchaseTypeName,
-                pl.pur_type AS purchaseType,
+                pl.site_id          AS siteId,
+                pl.warehouse_id     AS warehouseId,
+                pl.item_id          AS itemId,
+                pl.pur_type_code    AS purchaseTypeCode,
+                pl.pur_type_name    AS purchaseTypeName,
+                pl.pur_type         AS purchaseType,
                 
                 CASE
                     WHEN pl.pur_type = 'decentralized' THEN 'Phi tập trung'
@@ -351,7 +359,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                     WHEN pl.pur_type = 'decentralized' THEN pl.unit_cost
                     WHEN pl.pur_type = 'centralized' AND pl.unit_cost IS NOT NULL THEN pl.unit_cost
                     ELSE pb.last_cost
-                END AS unit_cost,
+                END AS unitCost,
                 
                 (pl.pur_type = 'decentralized') AS locked,
                 
@@ -369,6 +377,8 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
     Stream<ItemPriceProjection> getItemPrices(
             @Param("cid") Long cid,
             @Param("purTypeCodes") Set<String> purTypeCodes,
+            @Param("siteIds") Set<Long> siteIds,
+            @Param("warehouseIds") Set<Long> warehouseIds,
             @Param("itemIds") Set<Long> itemIds
     );
 

@@ -2,6 +2,12 @@ package com.xdp.po.dto.projection;
 
 public interface ItemPriceProjection {
 
+    Long getSiteId();
+
+    Long getWarehouseId();
+
+    Long getItemId();
+
     String getPurchaseType();
 
     String getPurchaseName();
@@ -9,8 +15,6 @@ public interface ItemPriceProjection {
     String getPurchaseTypeCode();
 
     String getPurchaseTypeName();
-
-    Long getItemId();
 
     Double getUnitCost();
 
