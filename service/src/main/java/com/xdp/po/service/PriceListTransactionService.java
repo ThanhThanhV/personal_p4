@@ -111,7 +111,6 @@ public class PriceListTransactionService {
                 context.getCompanyId(),
                 search.getHeaderId(),
                 search.getItemId(),
-                search.getSiteId(),
                 search.getStatus(),
                 pageable
         );
