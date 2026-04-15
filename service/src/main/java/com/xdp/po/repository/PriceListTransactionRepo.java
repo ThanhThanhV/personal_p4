@@ -99,7 +99,6 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
                     WHERE plt.companyId = :cid
                       AND (-1L = :headerId OR plt.headerId = :headerId)
                       AND (-1L = :itemId OR plt.itemId = :itemId)
-                      AND (-1L = :siteId OR plt.siteId = :siteId)
                       AND (-1 = :status OR plt.status = :status)
                     """,
             countQuery = """
@@ -109,7 +108,6 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
                     WHERE plt.companyId = :cid
                       AND (-1L = :headerId OR plt.headerId = :headerId)
                       AND (-1L = :itemId OR plt.itemId = :itemId)
-                      AND (-1L = :siteId OR plt.siteId = :siteId)
                       AND (-1 = :status OR plt.status = :status)
                     """
     )
@@ -117,7 +115,6 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("itemId") Long itemId,
-            @Param("siteId") Long siteId,
             @Param("status") Integer status,
             Pageable pageable
     );
