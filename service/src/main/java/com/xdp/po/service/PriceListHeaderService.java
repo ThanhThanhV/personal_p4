@@ -209,8 +209,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     public List<ItemPriceProjection> getItemPrices(RequestContext context, PriceListHeaderSearch search) {
         try (Stream<ItemPriceProjection> itemPrices =
                      priceListHeaderRepo.getItemPrices(
-                             context.getCompanyId(), search.getPurTypeCodes(),
-                             search.getSiteIds(), search.getWarehouseIds(), search.getItemIds())
+                             context.getCompanyId(), search.getPurTypeCodes(), search.getItemIds())
         ) {
             return itemPrices.toList();
         }

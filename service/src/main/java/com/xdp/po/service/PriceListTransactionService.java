@@ -8,14 +8,9 @@ import com.xdp.po.dto.search.PriceListTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PriceListTransaction;
 import com.xdp.po.repository.PriceListTransactionRepo;
-import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
-import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -26,8 +21,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static com.xdp.lib.utils.Constants.STATE_ACTIVE;
@@ -44,10 +41,6 @@ public class PriceListTransactionService {
     final PriceListHeaderService priceListHeaderService;
 
     final TransactionProcessor transactionProcessor;
-
-    final ItemClient itemClient;
-
-    final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     public InfoResponse processSave(
             RequestContext context, Long headerId,
@@ -82,9 +75,7 @@ public class PriceListTransactionService {
     public List<PriceListTransactionDTO> findByHeaderId(RequestContext context, Long headerId) {
         try (Stream<PriceListTransactionDTO> stream =
                      priceListTransactionRepo.getByHeaderId(context.getCompanyId(), headerId)) {
-            List<PriceListTransactionDTO> list = stream.toList();
-            processBindData(context, list);
-            return list;
+            return stream.toList();
         } catch (Exception ex) {
             log.error("---> Error find PriceListTransaction by headerId {}", headerId, ex);
             return List.of();
@@ -133,7 +124,7 @@ public class PriceListTransactionService {
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
 
-    public void processBindData(RequestContext context, List<PriceListTransactionDTO> list) {
+    /*public void processBindData(RequestContext context, List<PriceListTransactionDTO> list) {
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
@@ -188,6 +179,6 @@ public class PriceListTransactionService {
             dto.setRate(rate);
             // dto.setBaseQuantity(dto.getQuantity() * rate);
         });
-    }
+    }*/
 
 }

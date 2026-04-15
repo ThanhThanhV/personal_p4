@@ -8,7 +8,9 @@ import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.AbstractBusinessHandler;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import com.xdp.scm_inv.sdk.dto.*;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -126,7 +128,7 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
             return;
         }
 
-        if (ObjectUtils.isEmpty(record.getSiteId())) {
+        /*if (ObjectUtils.isEmpty(record.getSiteId())) {
             handleInfoMessages(
                     showError, infoMessages, record.getCheckId(), "site",
                     ValidationCode.price_list_transaction_not_blank_site
@@ -141,9 +143,9 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
                 );
                 return;
             }
-        }
+        }*/
 
-        if (ObjectUtils.isEmpty(record.getWarehouseId())) {
+        /*if (ObjectUtils.isEmpty(record.getWarehouseId())) {
             handleInfoMessages(
                     showError, infoMessages, record.getCheckId(), "warehouse",
                     ValidationCode.price_list_transaction_not_blank_warehouse
@@ -156,7 +158,7 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
                         ValidationCode.price_list_transaction_not_found_warehouse
                 );
             }
-        }
+        }*/
     }
 
     private void validateOverlap(

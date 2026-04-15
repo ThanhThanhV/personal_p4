@@ -236,7 +236,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
             return;
         }
 
-        if (ObjectUtils.isEmpty(transaction.getSiteId())) {
+        /*if (ObjectUtils.isEmpty(transaction.getSiteId())) {
             errors.addTransaction(checkId, "site", ValidationCode.price_list_transaction_not_blank_site);
             return;
         } else {
@@ -244,9 +244,9 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
             if (ObjectUtils.isEmpty(siteDTO)) {
                 errors.addTransaction(checkId, "site", ValidationCode.price_list_transaction_not_found_site);
             }
-        }
+        }*/
 
-        if (ObjectUtils.isEmpty(transaction.getWarehouseId())) {
+        /*if (ObjectUtils.isEmpty(transaction.getWarehouseId())) {
             errors.addTransaction(checkId, "warehouse", ValidationCode.price_list_transaction_not_blank_warehouse);
             return;
         } else {
@@ -255,7 +255,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
                 errors.addTransaction(checkId, "warehouse", ValidationCode.price_list_transaction_not_found_warehouse);
                 return;
             }
-        }
+        }*/
 
         // Check trung lap trong giao dich
         validateTransactionOverlap(header, transaction, response, errors);

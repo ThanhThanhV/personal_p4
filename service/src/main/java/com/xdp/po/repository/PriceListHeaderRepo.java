@@ -270,8 +270,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                         SELECT 1
                         FROM {h-schema}price_list_transaction lt
                         WHERE lt.header_id = h.id
-                            AND lt.site_id IN (:siteIds)
-                            AND lt.warehouse_id IN (:warehouseIds)
                             AND lt.item_id IN (:itemIds)
                             AND lt.status = 1
                   )
@@ -304,8 +302,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                     JOIN header_type ht
                         ON ht.id = h.id
                     WHERE h.company_id = :cid
-                        AND t.site_id IN (:siteIds)
-                        AND t.warehouse_id IN (:warehouseIds)
                         AND t.item_id IN (:itemIds)
                         AND h.status = 1
                         AND t.status = 1
@@ -377,8 +373,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
     Stream<ItemPriceProjection> getItemPrices(
             @Param("cid") Long cid,
             @Param("purTypeCodes") Set<String> purTypeCodes,
-            @Param("siteIds") Set<Long> siteIds,
-            @Param("warehouseIds") Set<Long> warehouseIds,
             @Param("itemIds") Set<Long> itemIds
     );
 
