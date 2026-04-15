@@ -186,7 +186,7 @@ public class PriceListTransactionService {
                 rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : 1.0;
             }
             dto.setRate(rate);
-            dto.setBaseQuantity(dto.getQuantity() * rate);
+            // dto.setBaseQuantity(dto.getQuantity() * rate);
         });
     }
 
