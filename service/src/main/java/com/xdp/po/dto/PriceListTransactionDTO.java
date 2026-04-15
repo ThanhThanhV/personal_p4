@@ -47,6 +47,8 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
 
     String itemType;
 
+    String goodsGroupCode;
+
     String unit;
 
     String unitBase;
