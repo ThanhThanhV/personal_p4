@@ -110,6 +110,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
         this.setName(dto.getName());
         this.setType(dto.getType());
         this.setPurTypes(dto.getPurTypes());
+        this.setPriority(dto.getPriority());
         this.setSupplier(dto.getSupplier());
         this.setFromEffectiveDate(dto.getFromEffectiveDate());
         this.setToEffectiveDate(dto.getToEffectiveDate());
