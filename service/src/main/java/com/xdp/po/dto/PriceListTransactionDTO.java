@@ -11,6 +11,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.util.Date;
 import java.util.Optional;
+import java.util.Set;
 
 @Setter
 @Getter
@@ -56,6 +57,8 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
     Double unitCost;
 
     String description;
+
+    Set<String> exchanges;
 
     public PriceListTransactionDTO(Long id, Long headerId, String headerCode,
                                    Long itemId, String itemCode, String itemName,
