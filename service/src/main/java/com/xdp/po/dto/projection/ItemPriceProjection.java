@@ -4,6 +4,8 @@ public interface ItemPriceProjection {
 
     Long getItemId();
 
+    String getUnit();
+
     String getPurchaseType();
 
     String getPurchaseName();

@@ -31,25 +31,32 @@ public class ItemPriceBank extends BaseEntity<Long> {
     @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
-    //Item
+
+    // Item
     private Long itemId;
-    //Giá
+    private String unit;
+
+    // Giá
     private BigDecimal lastCost;
     private BigDecimal maxCost;
     private BigDecimal minCost;
-    //Nhà cung cấp
+
+    // Nhà cung cấp
     private String supplier;
 
     private Long poId;
     private Date lastUpdate;
     private Long companyId;
 
-
-    public static ItemPriceBank of(Long companyId, Long poId, BigDecimal lastCost, BigDecimal maxCost, BigDecimal minCost, String supplier, Long itemId) {
+    public static ItemPriceBank of(Long cid, Long poId,
+                                   BigDecimal lastCost, BigDecimal maxCost, BigDecimal minCost,
+                                   String supplier, Long itemId, String unit
+    ) {
         return ItemPriceBank.builder()
-                .companyId(companyId)
+                .companyId(cid)
                 .lastUpdate(new Date())
                 .itemId(itemId)
+                .unit(unit)
                 .supplier(supplier)
                 .poId(poId)
                 .lastCost(lastCost)

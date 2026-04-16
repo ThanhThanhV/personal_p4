@@ -279,22 +279,40 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 SELECT *
                 FROM (
                     SELECT
-                        t.site_id,
-                        t.warehouse_id,
                         t.item_id,
                         h.supplier,
                         t.unit_cost,
+                        t.unit,
                         h.priority,
                         h.from_effective_date,
                         ht.pur_type_code,
                         ht.pur_type_name,
                         ht.pur_type,
                         ROW_NUMBER() OVER (
-                            PARTITION BY t.item_id, ht.pur_type_code
+                            PARTITION BY t.item_id, t.unit, ht.pur_type_code
                             ORDER BY
+                                -- 1. Uu tien phi tap trung
                                 CASE WHEN ht.pur_type = 'decentralized' THEN 1 ELSE 2 END,
+                       
+                                -- 2. Uu tien con hieu luc
+                                CASE
+                                    WHEN h.to_effective_date IS NULL THEN 1
+                                    WHEN h.to_effective_date >= NOW() THEN 1
+                                    ELSE 2
+                                END,
+                       
+                                -- 3. Lay ngay ket thuc lon nhat (NULL = vo han)
+                                h.to_effective_date DESC NULLS FIRST,
+                       
+                                -- 4. priority
                                 h.priority DESC,
-                                h.from_effective_date DESC
+                       
+                                -- 5. Ngay hieu luc
+                                h.from_effective_date DESC,
+                      
+                                -- 6. tie-breaker chong random
+                                h.id DESC,
+                                t.id DESC
                         ) AS rn
                     FROM {h-schema}price_list_transaction t
                     JOIN {h-schema}price_list_header h
@@ -310,8 +328,8 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                             FROM unnest(h.pur_types) AS pt_code
                             WHERE ('#' IN :purTypeCodes OR pt_code IN (:purTypeCodes))
                         )
-                        AND h.from_effective_date <= NOW()
-                        AND (h.to_effective_date IS NULL OR h.to_effective_date >= NOW())
+                        -- AND h.from_effective_date <= NOW()
+                        -- AND (h.to_effective_date IS NULL OR h.to_effective_date >= NOW())
                 ) x
                 WHERE rn = 1
             ),
@@ -319,28 +337,30 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
             best_bank AS (
                 SELECT
                     b.item_id,
+                    b.unit,
                     b.supplier,
                     b.last_cost
                 FROM {h-schema}item_price_bank b
                 JOIN (
                     SELECT
                         item_id,
+                        unit,
                         supplier,
                         MAX(last_update) AS max_update
                     FROM {h-schema}item_price_bank
                     WHERE company_id = :cid
                         AND item_id IN (:itemIds)
-                    GROUP BY item_id, supplier
+                    GROUP BY item_id, unit, supplier
                 ) m
                     ON b.item_id = m.item_id
+                   AND b.unit = m.unit
                    AND b.supplier = m.supplier
                    AND b.last_update = m.max_update
             )
                         
             SELECT
-                pl.site_id          AS siteId,
-                pl.warehouse_id     AS warehouseId,
                 pl.item_id          AS itemId,
+                pl.unit             AS unit,
                 pl.pur_type_code    AS purchaseTypeCode,
                 pl.pur_type_name    AS purchaseTypeName,
                 pl.pur_type         AS purchaseType,
