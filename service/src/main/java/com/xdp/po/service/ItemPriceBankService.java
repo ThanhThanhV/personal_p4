@@ -1,11 +1,12 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.utils.CompareUtil;
+import com.xdp.po.dto.ItemPriceBankDTO;
 import com.xdp.po.model.ItemPriceBank;
 import com.xdp.po.repository.ItemPriceBankRepo;
 import com.xdp.po.utils.MapUtils;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +20,7 @@ public class ItemPriceBankService {
     private final ItemPriceBankRepo repo;
 
     @Transactional
-    public void create(Long companyId, Long poId, Map<String, Map<Long, BigDecimal>> req) {
+    public void create(Long companyId, Long poId, Map<String, Map<Long, ItemPriceBankDTO>> req) {
         if (req == null || req.isEmpty()) return;
         Set<String> suppliers = req.keySet();
         List<ItemPriceBank> exists = repo.findByCompanyIdAndSupplierIn(companyId, suppliers);
@@ -33,12 +34,13 @@ public class ItemPriceBankService {
 
         for (var entry : req.entrySet()) {
             String supplier = entry.getKey();
-            Map<Long, BigDecimal> items = entry.getValue();
-            if (items == null || items.isEmpty()) continue;
+            Map<Long, ItemPriceBankDTO> itemPriceBankMap = entry.getValue();
+            if (ObjectUtils.isEmpty(itemPriceBankMap)) continue;
 
-            for (var itemEntry : items.entrySet()) {
-                Long itemId = itemEntry.getKey();
-                BigDecimal cost = itemEntry.getValue();
+            for (var itemPriceBank : itemPriceBankMap.entrySet()) {
+                Long itemId = itemPriceBank.getKey();
+                BigDecimal cost = itemPriceBank.getValue().getUnitCost();
+                String unit = itemPriceBank.getValue().getUnit();
 
                 if (cost == null) continue;
 
@@ -46,7 +48,7 @@ public class ItemPriceBankService {
                         existMap.getOrDefault(supplier, Map.of()).get(itemId);
 
                 if (item == null) {
-                    item = ItemPriceBank.of(companyId, poId, cost, cost, cost, supplier, itemId);
+                    item = ItemPriceBank.of(companyId, poId, cost, cost, cost, supplier, itemId, unit);
                 } else {
                     if (item.getMinCost() == null || cost.compareTo(item.getMinCost()) < 0)
                         item.setMinCost(cost);
