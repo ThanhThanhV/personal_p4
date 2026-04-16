@@ -18,9 +18,8 @@ import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -225,9 +224,15 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
                 units.add(e.getToUnit());
             });
         }
+
+        if (ObjectUtils.isEmpty(transaction.getUnit())) {
+            errors.addTransaction(checkId, "unit", ValidationCode.price_list_transaction_not_blank_unit);
+            return;
+        }
+
         if (ObjectUtils.isNotEmpty(transaction.getUnit())
                 && !units.contains(transaction.getUnit())) {
-            errors.addTransaction(checkId, "unit", ValidationCode.price_list_transaction_not_blank_unit);
+            errors.addTransaction(checkId, "unit", ValidationCode.price_list_transaction_not_found_unit);
             return;
         }
 
@@ -362,7 +367,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
 
         Date minDateFrom = null;
         Date maxDateTo = null;
-        Date maxValue = new Date(Long.MAX_VALUE);
+        Date maxValue = getMaxDate();
         Set<String> suppliers = new HashSet<>();
 
         for (PriceListHeaderDTO header : headers) {
@@ -395,6 +400,13 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
                 )
                 .collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
         response.setPriceListCheckByGroupMap(priceListCheckByGroupMap);
+    }
+
+    private Date getMaxDate() {
+        Calendar cal = Calendar.getInstance();
+        cal.set(9999, Calendar.DECEMBER, 31, 23, 59, 59);
+        cal.set(Calendar.MILLISECOND, 999);
+        return cal.getTime();
     }
 
 }

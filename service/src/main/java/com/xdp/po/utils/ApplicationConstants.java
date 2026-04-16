@@ -766,6 +766,7 @@ public class ApplicationConstants extends Constants {
         price_list_transaction_not_found_item("32001", "price_list_transaction.validate.not_found.item", "price_list_transaction.validate.not_found.item"),
         price_list_transaction_not_found_warehouse("32002", "price_list_transaction.validate.not_found.warehouse", "price_list_transaction.validate.not_found.warehouse"),
         price_list_transaction_not_found_site("32003", "price_list_transaction.validate.not_found.site", "price_list_transaction.validate.not_found.site"),
+        price_list_transaction_not_found_unit("32004", "price_list_transaction.validate.not_found.unit", "price_list_transaction.validate.not_found.unit"),
         price_list_transaction_not_blank_item("32100", "price_list_transaction.validate.not_blank.item", "price_list_transaction.validate.not_blank.item"),
         price_list_transaction_not_blank_warehouse("32101", "price_list_transaction.validate.not_blank.warehouse", "price_list_transaction.validate.not_blank.warehouse"),
         price_list_transaction_not_blank_site("32102", "price_list_transaction.validate.not_blank.site", "price_list_transaction.validate.not_blank.site"),
