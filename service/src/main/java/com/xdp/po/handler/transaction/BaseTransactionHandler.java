@@ -88,7 +88,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         // 1, Gom danh sach ID (itemId, warehouseId, siteId...)
         IdCollector idCollector = collectAllIds(records);
 
-        // 2, Load du lieu tham chieu tu nhieu nguon (Song song)
+        // 2, Load du lieu tham chieu tu nhieu nguon
         RefTransactionResponse<Z> refResponse = loadReferences(context, idCollector, deleteIds);
 
         // 3.1, Bo sung lay du lieu mo rong (ItemWarehouse, LotTransaction,...)
@@ -138,57 +138,53 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         return idCollector;
     }
 
-    // Lay du lieu dung chung trong DB song song
-    protected RefTransactionResponse<Z> loadReferences(RequestContext context, IdCollector idCollector, Set<Long> deleteIds) {
+    // Lay du lieu dung chung trong DB
+    protected RefTransactionResponse<Z> loadReferences(RequestContext context,
+                                                       IdCollector idCollector,
+                                                       Set<Long> deleteIds) {
         try {
-            CompletableFuture<Map<Long, ItemDTO>> itemF =
-                    CompletableFuture.supplyAsync(() -> itemClient.getMapByID(context, idCollector.getItemIds()), IO_POOL);
+            // 1. Item
+            Map<Long, ItemDTO> itemMap = Map.of();
+            if (ObjectUtils.isNotEmpty(idCollector.getItemIds())) {
+                itemMap = itemClient.getMapByID(context, idCollector.getItemIds());
+            }
 
-            // Lay du lieu Item Warehouse
-            CompletableFuture<Map<Long, WarehouseDTO>> warehouseF =
-                    ObjectUtils.isNotEmpty(idCollector.getSiteIds())
-                            ? CompletableFuture.supplyAsync(
-                            () -> sharedWarehouseAPI.getBySiteIds(context, idCollector.getSiteIds())
-                                    .stream()
-                                    .collect(Collectors.toMap(WarehouseDTO::getId, Function.identity())),
-                            IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Warehouse: ", e);
-                        return Map.of();
-                    })
-                            : CompletableFuture.completedFuture(Map.of());
+            // 2. Warehouse
+            Map<Long, WarehouseDTO> warehouseMap = Map.of();
+            if (ObjectUtils.isNotEmpty(idCollector.getSiteIds())) {
+                try {
+                    warehouseMap = sharedWarehouseAPI.getBySiteIds(context, idCollector.getSiteIds())
+                            .stream()
+                            .collect(Collectors.toMap(WarehouseDTO::getId, Function.identity()));
+                } catch (Exception e) {
+                    log.error("---> Error fetching Warehouse: ", e);
+                    warehouseMap = Map.of();
+                }
+            }
 
-            // Lay du lieu Site
-            CompletableFuture<Map<Long, SiteDTO>> siteF =
-                    ObjectUtils.isNotEmpty(idCollector.getSiteIds())
-                            ? CompletableFuture.supplyAsync(
-                            () -> sharedSiteAPI.getByIds(context, idCollector.getSiteIds())
-                                    .stream()
-                                    .collect(Collectors.toMap(SiteDTO::getId, Function.identity())),
-                            IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Site: ", e);
-                        return Map.of();
-                    })
-                            : CompletableFuture.completedFuture(Map.of());
+            // 3. Site
+            Map<Long, SiteDTO> siteMap = Map.of();
+            if (ObjectUtils.isNotEmpty(idCollector.getSiteIds())) {
+                try {
+                    siteMap = sharedSiteAPI.getByIds(context, idCollector.getSiteIds())
+                            .stream()
+                            .collect(Collectors.toMap(SiteDTO::getId, Function.identity()));
+                } catch (Exception e) {
+                    log.error("---> Error fetching Site: ", e);
+                    siteMap = Map.of();
+                }
+            }
 
-            CompletableFuture.allOf(itemF, siteF, warehouseF)
-                    .orTimeout(30, TimeUnit.SECONDS)
-                    .exceptionally(e -> {
-                        log.error("---> Timeout loading reference data: {}", e.getMessage());
-                        return null;
-                    })
-                    .join();
-
+            // 4. Build response
             RefTransactionResponse<Z> response = new RefTransactionResponse<>();
-            response.setItemDTOMap(itemF.join());
-            response.setWarehouseDTOMap(warehouseF.join());
-            response.setSiteDTOMap(siteF.join());
+            response.setItemDTOMap(itemMap);
+            response.setWarehouseDTOMap(warehouseMap);
+            response.setSiteDTOMap(siteMap);
             response.setDeleteIds(deleteIds);
 
             return response;
-        } catch (CompletionException e) {
-            throw new BusinessException("---> Failed to load reference data: " + e.getCause().getMessage());
+        } catch (Exception e) {
+            throw new BusinessException("---> Failed to load reference data: " + e.getMessage());
         }
     }
 

@@ -3,6 +3,7 @@ package com.xdp.po.repository.custom;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.utils.DbSanitizer;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -84,40 +85,40 @@ public class PriceListHeaderCustomRepo extends BaseHeaderCustomRepo<PriceListHea
                 Map.of("status", record.getStatus()));
     }
 
-    private void insertPrePared(PreparedStatement preparedStatement, RequestContext context, PriceListHeaderDTO dto) throws SQLException {
+    private void insertPrePared(PreparedStatement ps, RequestContext context, PriceListHeaderDTO dto) throws SQLException {
         Timestamp createdAt = new Timestamp(System.currentTimeMillis());
         Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
 
-        preparedStatement.setObject(1, context.getCompanyId());
-        preparedStatement.setObject(2, context.getRequester());
-        preparedStatement.setObject(3, createdAt, Types.TIMESTAMP);
-        preparedStatement.setObject(4, updatedAt, Types.TIMESTAMP);
-        preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(ApplicationConstants.STATE_ACTIVE));
-        preparedStatement.setObject(6, context.getRequester());
-        preparedStatement.setObject(7, 0);
-        preparedStatement.setObject(8, dto.getId());
-        preparedStatement.setObject(9, dto.getCode());
-        preparedStatement.setObject(10, dto.getName());
-        preparedStatement.setObject(11, dto.getType());
-        preparedStatement.setObject(12, dto.getSupplier());
-        preparedStatement.setObject(13, dto.getFromEffectiveDate(), Types.TIMESTAMP);
-        preparedStatement.setObject(14, dto.getToEffectiveDate(), Types.TIMESTAMP);
-        preparedStatement.setObject(15, dto.getDescription());
+        ps.setObject(1, context.getCompanyId());
+        ps.setObject(2, context.getRequester());
+        ps.setObject(3, createdAt, Types.TIMESTAMP);
+        ps.setObject(4, updatedAt, Types.TIMESTAMP);
+        ps.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(ApplicationConstants.STATE_ACTIVE));
+        ps.setObject(6, context.getRequester());
+        ps.setObject(7, 0);
+        ps.setObject(8, dto.getId());
+        ps.setObject(9, DbSanitizer.clean(dto.getCode()));
+        ps.setObject(10, DbSanitizer.clean(dto.getName()));
+        ps.setObject(11, DbSanitizer.clean(dto.getType()));
+        ps.setObject(12, DbSanitizer.clean(dto.getSupplier()));
+        ps.setObject(13, dto.getFromEffectiveDate(), Types.TIMESTAMP);
+        ps.setObject(14, dto.getToEffectiveDate(), Types.TIMESTAMP);
+        ps.setObject(15, DbSanitizer.clean(dto.getDescription()));
     }
 
-    private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, PriceListHeaderDTO dto) throws SQLException {
-        preparedStatement.setObject(1, context.getRequester());
-        preparedStatement.setObject(2, new Date(), Types.TIMESTAMP);
-        preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
-        preparedStatement.setObject(4, dto.getStatus());
-        preparedStatement.setObject(5, dto.getName());
-        preparedStatement.setObject(6, dto.getType());
-        preparedStatement.setObject(7, dto.getSupplier());
-        preparedStatement.setObject(8, dto.getFromEffectiveDate(), Types.TIMESTAMP);
-        preparedStatement.setObject(9, dto.getToEffectiveDate(), Types.TIMESTAMP);
-        preparedStatement.setObject(10, dto.getDescription());
-        preparedStatement.setObject(11, context.getCompanyId());
-        preparedStatement.setObject(12, dto.getId());
+    private void updatePrePared(PreparedStatement ps, RequestContext context, PriceListHeaderDTO dto) throws SQLException {
+        ps.setObject(1, context.getRequester());
+        ps.setObject(2, new Date(), Types.TIMESTAMP);
+        ps.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
+        ps.setObject(4, dto.getStatus());
+        ps.setObject(5, DbSanitizer.clean(dto.getName()));
+        ps.setObject(6, DbSanitizer.clean(dto.getType()));
+        ps.setObject(7, DbSanitizer.clean(dto.getSupplier()));
+        ps.setObject(8, dto.getFromEffectiveDate(), Types.TIMESTAMP);
+        ps.setObject(9, dto.getToEffectiveDate(), Types.TIMESTAMP);
+        ps.setObject(10, DbSanitizer.clean(dto.getDescription()));
+        ps.setObject(11, context.getCompanyId());
+        ps.setObject(12, dto.getId());
     }
 
 }
