@@ -112,6 +112,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     List<GrTransactionDTO> transactions;
 
+    @Builder.Default
     boolean syncAuto = false;
 
     public GrHeaderDTO(
