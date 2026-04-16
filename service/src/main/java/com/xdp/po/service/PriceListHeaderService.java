@@ -15,6 +15,7 @@ import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.model.PriceListHeader;
 import com.xdp.po.repository.PriceListHeaderRepo;
+import com.xdp.po.repository.PriceListTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.SupportService;
@@ -43,6 +44,8 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
 
     final PriceListHeaderRepo priceListHeaderRepo;
 
+    final PriceListTransactionRepo priceListTransactionRepo;
+
     final PurTypeService purTypeService;
 
     final SupportService supportService;
@@ -67,7 +70,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
                 search.getToEffectiveDate(),
                 search.getStatuses(),
                 pageable
-        );
+        ).map(PriceListHeaderDTO::toDTO);
     }
 
     @Override
@@ -149,6 +152,11 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         PriceListHeader entity = findById(context, id);
         validate(context, dto, entity);
         entity.update(context, dto);
+
+        if (!Objects.equals(dto.getStatus(), entity.getStatus())) {
+            priceListTransactionRepo.updateStatusByHeaderId(entity.getCompanyId(), entity.getId(), dto.getStatus());
+        }
+
         return priceListHeaderRepo.save(entity);
     }
 

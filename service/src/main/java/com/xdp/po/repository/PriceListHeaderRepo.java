@@ -1,7 +1,6 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.projection.ItemPriceProjection;
 import com.xdp.po.dto.projection.PriceListHeaderProjection;
 import com.xdp.po.model.PriceListHeader;
@@ -174,30 +173,67 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
             @Param("status") Integer status
     );
 
-    @Query("""
-            SELECT NEW com.xdp.po.dto.PriceListHeaderDTO(
-                plh.id, plh.code, plh.name, plh.type, plh.supplier, plh.priority,
-                plh.fromEffectiveDate, plh.toEffectiveDate, plh.description,
-                plh.companyId, plh.createDate, plh.createBy, plh.modifiedDate,
-                plh.updateBy, plh.version, plh.status
-            )
-            FROM PriceListHeader plh
-            WHERE plh.companyId = :cid
+    @Query(value = """
+            SELECT
+                plh.id AS id,
+                plh.code AS code,
+                plh.name AS name,
+                plh.type AS type,
+                plh.supplier AS supplier,
+                plh.priority AS priority,
+                plh.from_effective_date AS fromEffectiveDate,
+                plh.to_effective_date AS toEffectiveDate,
+                plh.description AS description,
+                plh.company_id AS companyId,
+                plh.create_date AS createDate,
+                plh.create_by AS createBy,
+                plh.modified_date AS modifiedDate,
+                plh.update_by AS updateBy,
+                plh.version AS version,
+                plh.status AS status
+            FROM scm_po_service.price_list_header plh
+            WHERE plh.company_id = :cid
               AND (
-                    LOWER(CONCAT(
-                        COALESCE(plh.code, ''),
-                        COALESCE(plh.name, '')
-                    ))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    LOWER(COALESCE(plh.code, '') || COALESCE(plh.name, '')) LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
               )
-              AND ('#' IN :suppliers OR plh.supplier IN :suppliers)
-              AND (plh.fromEffectiveDate >= COALESCE(:fromEffectiveDate, plh.fromEffectiveDate))
-              AND (plh.toEffectiveDate <= COALESCE(:toEffectiveDate, plh.toEffectiveDate))
-              AND (-1 IN :statuses OR plh.status IN :statuses)
-            ORDER BY plh.createDate DESC
-            """)
-    Page<PriceListHeaderDTO> search(
+              AND ('#' IN (:suppliers) OR plh.supplier IN (:suppliers))
+              AND (
+                    CAST(:fromEffectiveDate AS timestamp) IS NULL
+                    OR plh.from_effective_date IS NULL
+                    OR plh.from_effective_date >= CAST(:fromEffectiveDate AS timestamp)
+              )
+              AND (
+                    CAST(:toEffectiveDate AS timestamp) IS NULL
+                    OR plh.to_effective_date IS NULL
+                    OR plh.to_effective_date <= CAST(:toEffectiveDate AS timestamp)
+              )
+              AND (-1 IN (:statuses) OR plh.status IN (:statuses))
+            ORDER BY plh.create_date DESC
+            """,
+            countQuery = """
+                    SELECT COUNT(1)
+                    FROM scm_po_service.price_list_header plh
+                    WHERE plh.company_id = :cid
+                      AND (
+                            LOWER(COALESCE(plh.code, '') || COALESCE(plh.name, '')) LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                      )
+                      AND ('#' IN (:suppliers) OR plh.supplier IN (:suppliers))
+                      AND (
+                            CAST(:fromEffectiveDate AS timestamp) IS NULL
+                            OR plh.from_effective_date IS NULL
+                            OR plh.from_effective_date >= CAST(:fromEffectiveDate AS timestamp)
+                      )
+                      AND (
+                            CAST(:toEffectiveDate AS timestamp) IS NULL
+                            OR plh.to_effective_date IS NULL
+                            OR plh.to_effective_date <= CAST(:toEffectiveDate AS timestamp)
+                      )
+                      AND (-1 IN (:statuses) OR plh.status IN (:statuses))
+                    """,
+            nativeQuery = true)
+    Page<PriceListHeaderProjection> search(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("suppliers") Set<String> suppliers,
