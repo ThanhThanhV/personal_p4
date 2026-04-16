@@ -63,6 +63,31 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
     );
 
     @Query("""
+                SELECT NEW com.xdp.po.dto.RefUsageDTO(
+                    'PO',
+                    pot.headerCode,
+                    pot.id,
+                    pot.itemId,
+                    'GR',
+                    grt.headerCode,
+                    grt.id,
+                    grt.itemId,
+                    grt.quantity,
+                    grt.unit
+                )
+                FROM GrHeader grh
+                INNER JOIN GrTransaction grt ON grt.headerId = grh.id
+                INNER JOIN PoHeader poh ON poh.code = grt.refHeaderCode
+                INNER JOIN PoTransaction pot ON pot.id = grt.refId
+                WHERE grh.companyId = :cid
+                    AND (grh.code IN :headerCodes)
+                    AND grh.status = 1
+                    AND poh.status = 1
+            """)
+    Stream<RefUsageDTO> cancelRefUsageGRPO(@Param("cid") Long cid,
+                                           @Param("headerCodes") Set<String> headerCodes);
+
+    @Query("""
             SELECT NEW com.xdp.po.dto.RefUsageWithSummaryDTO(
                 ru.sourceType,
                 ru.sourceCode,
@@ -138,6 +163,25 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
     Stream<RefUsageWithSummaryDTO> getRefUsageSummaryWithPO(
             @Param("cid") Long cid,
             @Param("sourceCodes") Set<String> sourceCodes
+    );
+
+    @Query("""
+                SELECT ru
+                FROM RefUsage ru
+                WHERE ru.companyId = :cid
+                  AND ru.status = 1
+                  AND CONCAT(
+                        COALESCE(ru.sourceType, ''), '#',
+                        COALESCE(ru.sourceCode, ''), '#',
+                        COALESCE(str(ru.sourceTransId), ''), '#',
+                        COALESCE(ru.targetType, ''), '#',
+                        COALESCE(ru.targetCode, ''), '#',
+                        COALESCE(str(ru.targetTransId), '')
+                  ) IN :keys
+            """)
+    Stream<RefUsage> findByKeys(
+            @Param("cid") Long cid,
+            @Param("keys") Set<String> keys
     );
 
     @Query("""
