@@ -52,4 +52,13 @@ public class SharedGrHeaderAPI extends XDPAbstractApiClient {
         );
     }
 
+    public void cancelDataWithInvAndFM(RequestContext context, Set<String> codes) {
+        String URI = UriComponentsBuilder
+                .fromHttpUrl(this.scmPoServiceURL)
+                .path("/gr-header/cancel-data/inv-and-fm")
+                .toUriString();
+
+        exchange(URI, HttpMethod.PUT, codes, createHeader(context));
+    }
+
 }
