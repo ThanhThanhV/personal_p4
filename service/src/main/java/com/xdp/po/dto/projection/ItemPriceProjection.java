@@ -20,6 +20,8 @@ public interface ItemPriceProjection {
 
     String getSource();
 
+    String getSourceType();
+
     String getSupplier();
 
 }
