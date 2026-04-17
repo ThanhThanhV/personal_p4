@@ -20,10 +20,10 @@ public class ItemPriceBankService {
     private final ItemPriceBankRepo repo;
 
     @Transactional
-    public void create(Long companyId, Long poId, Map<String, Map<Long, ItemPriceBankDTO>> req) {
+    public void create(RequestContext context, Long poId, Map<String, Map<Long, ItemPriceBankDTO>> req) {
         if (req == null || req.isEmpty()) return;
         Set<String> suppliers = req.keySet();
-        List<ItemPriceBank> exists = repo.findByCompanyIdAndSupplierIn(companyId, suppliers);
+        List<ItemPriceBank> exists = repo.findByCompanyIdAndSupplierIn(context.getCompanyId(), suppliers);
 
         Map<String, Map<Long, ItemPriceBank>> existMap = new HashMap<>();
         for (ItemPriceBank e : exists) {
@@ -48,7 +48,7 @@ public class ItemPriceBankService {
                         existMap.getOrDefault(supplier, Map.of()).get(itemId);
 
                 if (item == null) {
-                    item = ItemPriceBank.of(companyId, poId, cost, cost, cost, supplier, itemId, unit);
+                    item = ItemPriceBank.of(context, poId, cost, cost, cost, supplier, itemId, unit);
                 } else {
                     if (item.getMinCost() == null || cost.compareTo(item.getMinCost()) < 0)
                         item.setMinCost(cost);

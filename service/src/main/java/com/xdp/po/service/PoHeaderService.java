@@ -819,7 +819,7 @@ public class PoHeaderService
             }
         }
         req.put(header.getSupplier(), itemPriceBankMap);
-        itemPriceBankService.create(context.getCompanyId(), header.getId(), req);
+        itemPriceBankService.create(context, header.getId(), req);
     }
 
     private void processCloseStatus(RequestContext context, Long headerId) {
