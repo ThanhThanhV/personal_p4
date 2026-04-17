@@ -204,6 +204,11 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                             ValidationCode.ref_usage_validate_check_value_quantity
                     );
                 }
+
+                // Truong hop huy ma het so luong doi trang thai
+                if (sign == -1 && (refUsageDTO.getBaseQuantity() == 0 || refUsageDTO.getQuantity() == 0)) {
+                    refUsageDTO.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+                }
             }
 
             // Gan lai gia tri
