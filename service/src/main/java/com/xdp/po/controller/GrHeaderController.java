@@ -184,6 +184,21 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
         }
     }
 
+    @PutMapping("/cancel-data/inv-and-fm")
+    @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
+    ResponseEntity<?> cancelDataWithInvAndFM(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Codes") @RequestBody Set<String> codes
+    ) {
+        try {
+            grHeaderService.cancelDataWithInvAndFM(RequestContext.of(cid, uid), codes);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/start-request/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> startRequest(
