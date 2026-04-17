@@ -190,26 +190,9 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     OR :keyword = '#'
                   )
               AND (
-                    :remainingStock = FALSE
-                    OR
-                    (
-                        CASE poh.toleranceType
-                            WHEN 'unlimited' THEN TRUE
-                            WHEN 'limited' THEN
-                                (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
-                            WHEN 'missing_delivery' THEN
-                                (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
-                            WHEN 'over_delivery' THEN
-                                (
-                                    ROUND(COALESCE(r.usedQuantity, 0) + COALESCE(g.draftQuantity, 0), 6)
-                                    <
-                                    ROUND(pot.quantity * (1 + COALESCE(poh.toleranceRate, 0) / 100), 6)
-                                )
-                            ELSE
-                                (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
-                        END
-                    )
-                  )
+                  :remainingStock = FALSE OR
+                  (pot.quantity - COALESCE(g.draftQuantity, 0) - COALESCE(r.usedQuantity, 0)) > 0
+              )
               AND (-1 = :siteId OR pot.siteId = :siteId)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
@@ -221,8 +204,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         AND i.entity = 'PurGroup'
                         AND i.entityId = poh.purGroupId
                         AND i.involveId = :uid
-                  ))
-
+                    )
+              )
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
@@ -656,6 +639,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("closeHeaderCodes") Set<String> closeHeaderCodes,
             @Param("closeDate") Date closeDate
     );
+
     List<PoHeader> findByCompanyId(@Param("companyId") Long companyId);
 
     @Query("""
@@ -668,4 +652,29 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("cid") Long cid,
             @Param("ids") Set<Long> ids
     );
+
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE {h-schema}po_header ph
+            SET order_status = 'open'
+            WHERE ph.company_id = :cid
+              AND ph.order_status <> 'open'
+              AND ph.code IN (
+                  SELECT DISTINCT pt.header_code
+                  FROM {h-schema}po_transaction pt
+                  JOIN {h-schema}gr_transaction grt
+                      ON grt.ref_id = pt.id
+                     AND grt.company_id = :cid
+                  JOIN {h-schema}gr_header gh
+                      ON gh.id = grt.header_id
+                     AND gh.company_id = :cid
+                  WHERE pt.company_id = :cid
+                    AND gh.code IN :grCodes
+                    AND pt.header_code IS NOT NULL
+              )
+            """, nativeQuery = true)
+    int updatePoHeaderOrderStatusOpenByGrCode(@Param("cid") Long cid,
+                                              @Param("grCodes") Set<String> grCodes);
+
 }
