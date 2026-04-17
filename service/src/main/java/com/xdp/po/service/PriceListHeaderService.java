@@ -6,6 +6,8 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
+import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.po.dto.projection.ItemPriceProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.search.PriceListHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
@@ -13,6 +15,7 @@ import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.model.PriceListHeader;
 import com.xdp.po.repository.PriceListHeaderRepo;
+import com.xdp.po.repository.PriceListTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.SupportService;
@@ -39,10 +42,11 @@ import static com.xdp.po.utils.ApplicationConstants.*;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PriceListHeaderService implements IBaseHeaderService<PriceListHeaderDTO, PriceListHeaderSearch> {
 
-    static final Date MAX_DATE =
-            java.sql.Timestamp.valueOf("9999-12-31 23:59:59");
-
     final PriceListHeaderRepo priceListHeaderRepo;
+
+    final PriceListTransactionRepo priceListTransactionRepo;
+
+    final PurTypeService purTypeService;
 
     final SupportService supportService;
 
@@ -66,7 +70,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
                 search.getToEffectiveDate(),
                 search.getStatuses(),
                 pageable
-        );
+        ).map(PriceListHeaderDTO::toDTO);
     }
 
     @Override
@@ -75,7 +79,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         return priceListHeaderRepo.list(
                         context.getCompanyId(), search.getKeyword(), search.getSuppliers(),
                         search.getFromEffectiveDate(), search.getToEffectiveDate(), search.getStatuses()
-                )
+                ).map(PriceListHeaderDTO::toDTO)
                 .toList();
     }
 
@@ -88,7 +92,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         Set<Long> headerIds = search.getIds();
 
         if (ObjectUtils.isNotEmpty(headerIds)) {
-            headers = priceListHeaderRepo.getByIds(cid, headerIds).toList();
+            headers = priceListHeaderRepo.getByIds(cid, headerIds).map(PriceListHeaderDTO::toDTO).toList();
         } else {
             headers = getList(context, search);
             headerIds = headers.stream()
@@ -118,6 +122,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     @Transactional(readOnly = true)
     public PriceListHeaderDTO getById(RequestContext context, Long id) {
         return priceListHeaderRepo.getById(context.getCompanyId(), id)
+                .map(PriceListHeaderDTO::toDTO)
                 .orElseThrow(() -> new EntityNotFoundException(PriceListHeaderDTO.class, id));
     }
 
@@ -125,6 +130,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     @Transactional(readOnly = true)
     public PriceListHeaderDTO getByCode(RequestContext context, String code) {
         return priceListHeaderRepo.getByCode(context.getCompanyId(), code)
+                .map(PriceListHeaderDTO::toDTO)
                 .orElseThrow(() -> new EntityNotFoundException(PriceListHeaderDTO.class, code));
     }
 
@@ -146,6 +152,11 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         PriceListHeader entity = findById(context, id);
         validate(context, dto, entity);
         entity.update(context, dto);
+
+        if (!Objects.equals(dto.getStatus(), entity.getStatus())) {
+            priceListTransactionRepo.updateStatusByHeaderId(entity.getCompanyId(), entity.getId(), dto.getStatus());
+        }
+
         return priceListHeaderRepo.save(entity);
     }
 
@@ -185,7 +196,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
 
     @Transactional(readOnly = true)
     public Stream<PriceListHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return priceListHeaderRepo.getByIds(context.getCompanyId(), ids);
+        return priceListHeaderRepo.getByIds(context.getCompanyId(), ids).map(PriceListHeaderDTO::toDTO);
     }
 
     @Transactional(readOnly = true)
@@ -197,8 +208,19 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
                                 context.getCompanyId(),
                                 Collections.singleton(s),
                                 ApplicationConstants.STATE_ACTIVE
-                        ))
+                        ).map(PriceListHeaderDTO::toDTO)
+                )
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ItemPriceProjection> getItemPrices(RequestContext context, PriceListHeaderSearch search) {
+        try (Stream<ItemPriceProjection> itemPrices =
+                     priceListHeaderRepo.getItemPrices(
+                             context.getCompanyId(), search.getPurTypeCodes(), search.getItemIds())
+        ) {
+            return itemPrices.toList();
+        }
     }
 
     @Transactional
@@ -231,6 +253,12 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
             throw new BusinessException(ValidationCode.price_list_header_invalid_equals_effective_date);
         }
 
+        if (ObjectUtils.isNotEmpty(dto.getPriority())
+                && Stream.of(ApplicationConstants.PricePriority.values())
+                .noneMatch(t -> t.getValue() == dto.getPriority())) {
+            throw new BusinessException(ValidationCode.price_list_header_invalid_priority);
+        }
+
         // Validate duplicate code
         if (isCreate) {
             validateDuplicateCode(context, dto);
@@ -241,6 +269,9 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
 
         // Validate nha cung cap
         validateVendor(context, dto);
+
+        // Validate danh muc Loai don hang
+        validatePurType(context, dto);
     }
 
     private void validateDuplicateCode(RequestContext context, PriceListHeaderDTO dto) {
@@ -282,6 +313,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
                                  Long id) {
         List<PriceListHeaderDTO> list = priceListHeaderRepo
                 .getBySupplierCodes(context.getCompanyId(), Set.of(supplier), ApplicationConstants.STATE_ACTIVE)
+                .map(PriceListHeaderDTO::toDTO)
                 .toList();
 
         Date maxDate = new Date(Long.MAX_VALUE);
@@ -311,6 +343,20 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         Map<String, VendorDTO> vendorDTOMap = executeCrmMdService.getVendorByMap(context, Set.of(dto.getSupplier()));
         if (ObjectUtils.isEmpty(vendorDTOMap.get(dto.getSupplier()))) {
             throw new BusinessException(ValidationCode.price_list_header_not_found_supplier);
+        }
+    }
+
+    private void validatePurType(RequestContext context, PriceListHeaderDTO dto) {
+        if (ObjectUtils.isEmpty(dto.getPurTypes())) {
+            return;
+        }
+        Map<String, PurTypeDTO> purTypeDTOMap = purTypeService.getMapByCodes(context, new HashSet<>(dto.getPurTypes()));
+        Set<String> notFoundPurTypes = dto.getPurTypes().stream()
+                .filter(code -> ObjectUtils.isEmpty(purTypeDTOMap.get(code)))
+                .collect(Collectors.toSet());
+
+        if (ObjectUtils.isNotEmpty(notFoundPurTypes)) {
+            throw new BusinessException(ValidationCode.price_list_header_not_found_pur_type_with_code, String.join(", ", notFoundPurTypes));
         }
     }
 

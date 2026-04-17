@@ -174,6 +174,21 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
         }
     }
 
+    @PostMapping("/item-prices")
+    @Operation(summary = "Get Item Prices by Price List Header Search")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getItemPrices(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search") @RequestBody PriceListHeaderSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getItemPrices(RequestContext.of(cid, uid), search));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/import-data")
     @Operation(summary = "Import Price List Headers from file")
     @ActionMapping(action = Permission.CREATE)

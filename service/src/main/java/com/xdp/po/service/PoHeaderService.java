@@ -806,8 +806,8 @@ public class PoHeaderService
     }
 
     private void processItemPriceBank(RequestContext context, PoHeader header) {
-        Map<String, Map<Long, BigDecimal>> req = new HashMap<>();
-        Map<Long, BigDecimal> items = new HashMap<>();
+        Map<String, Map<Long, ItemPriceBankDTO>> req = new HashMap<>();
+        Map<Long, ItemPriceBankDTO> itemPriceBankMap = new HashMap<>();
         List<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(),
                 header.getId()).toList();
         if (ObjectUtils.isEmpty(transactions)) {
@@ -815,11 +815,16 @@ public class PoHeaderService
         }
         for (PoTransaction transaction : transactions) {
             if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
-                items.put(transaction.getItemId(), transaction.getUnitCost());
+                ItemPriceBankDTO itemPriceBankDTO = new ItemPriceBankDTO();
+                itemPriceBankDTO.setItemId(transaction.getItemId());
+                itemPriceBankDTO.setUnitCost(transaction.getUnitCost());
+                itemPriceBankDTO.setUnit(transaction.getUnit());
+
+                itemPriceBankMap.put(transaction.getItemId(), itemPriceBankDTO);
             }
         }
-        req.put(header.getSupplier(), items);
-        itemPriceBankService.create(context.getCompanyId(), header.getId(), req);
+        req.put(header.getSupplier(), itemPriceBankMap);
+        itemPriceBankService.create(context, header.getId(), req);
     }
 
     private void processCloseStatus(RequestContext context, Long headerId) {

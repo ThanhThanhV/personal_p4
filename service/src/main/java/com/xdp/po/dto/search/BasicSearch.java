@@ -40,6 +40,12 @@ public class BasicSearch {
     Long siteId = DEFAULT_LONG;
 
     @Builder.Default
+    Set<Long> siteIds = DEFAULT_LONG_SET;
+
+    @Builder.Default
+    Set<Long> warehouseIds = DEFAULT_LONG_SET;
+
+    @Builder.Default
     Set<Long> itemIds = DEFAULT_LONG_SET;
 
     @Builder.Default
@@ -125,6 +131,14 @@ public class BasicSearch {
 
     public void setSiteId(Long siteId) {
         this.siteId = siteId == null ? DEFAULT_LONG : siteId;
+    }
+
+    public void setSiteIds(Set<Long> siteIds) {
+        this.siteIds = ObjectUtils.isEmpty(siteIds) ? DEFAULT_LONG_SET : siteIds;
+    }
+
+    public void setWarehouseIds(Set<Long> warehouseIds) {
+        this.warehouseIds = ObjectUtils.isEmpty(warehouseIds) ? DEFAULT_LONG_SET : warehouseIds;
     }
 
     public void setItemIds(Set<Long> itemIds) {

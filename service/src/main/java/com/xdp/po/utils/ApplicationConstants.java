@@ -496,9 +496,41 @@ public class ApplicationConstants extends Constants {
         NON_EMPTY     // Phai co DATA
     }
 
-    public enum ArchitectureType {
-        CENTRALIZED,
-        DECENTRALIZED
+    @Getter
+    public enum PurchaseType {
+        centralized("centralized"), // Mua tap trung
+        decentralized("decentralized"); // Mua phi tap trung
+
+        private final String value;
+
+        PurchaseType(String value) {
+            this.value = value;
+        }
+
+        public static PurchaseType fromValue(String value) {
+            for (PurchaseType purchaseType : PurchaseType.values()) {
+                if (purchaseType.getValue().equalsIgnoreCase(value)) {
+                    return purchaseType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Purchase Type cho giá trị: " + value);
+        }
+    }
+
+    @Getter
+    public enum PricePriority {
+        DEFAULT(0), // fallback
+        LOW(10), // uu tien thap
+        MEDIUM(20), // trung bình
+        HIGH(30), // cao
+        VERY_HIGH(40), // rat cao
+        OVERRIDE(50); // override tuyệt đối
+
+        private final int value;
+
+        PricePriority(int value) {
+            this.value = value;
+        }
     }
 
     @Getter
@@ -781,6 +813,7 @@ public class ApplicationConstants extends Constants {
         // Price List Header
         price_list_header_not_found("31000", "price_list_header.validate.not_found", "price_list_header.validate.not_found"),
         price_list_header_not_found_supplier("31101", "price_list_header.validate.not_found.supplier", "price_list_header.validate.not_found.supplier"),
+        price_list_header_not_found_pur_type_with_code("31102", "price_list_header.validate.not_found.pur_type_with_code", "price_list_header.validate.not_found.pur_type_with_code"),
         price_list_header_not_blank_transaction("31200", "price_list_header.validate.not_blank.transaction", "price_list_header.validate.not_blank.transaction"),
         price_list_header_not_blank_supplier("31201", "price_list_header.validate.not_blank.supplier", "price_list_header.validate.not_blank.supplier"),
         price_list_header_not_blank_from_effective_date("31201", "price_list_header.validate.not_blank.from_effective_date", "price_list_header.validate.not_blank.from_effective_date"),
@@ -790,17 +823,20 @@ public class ApplicationConstants extends Constants {
         price_list_header_invalid_equals_effective_date("31500", "price_list_header.validate.invalid.equals.effective_date", "price_list_header.validate.invalid.equals.effective_date"),
         price_list_header_invalid_overlaps_effective_date("31501", "price_list_header.validate.invalid.overlaps.effective_date", "price_list_header.validate.invalid.overlaps.effective_date"),
         price_list_header_invalid_overlaps_effective_date_supplier("31502", "price_list_header.validate.invalid.overlaps.effective_date.supplier", "price_list_header.validate.invalid.overlaps.effective_date.supplier"),
+        price_list_header_invalid_priority("31503", "price_list_header.validate.invalid.priority", "price_list_header.validate.invalid.priority"),
         // Price List Transaction
         price_list_transaction_not_found("32000", "price_list_transaction.validate.not_found", "price_list_transaction.validate.not_found"),
         price_list_transaction_not_found_item("32001", "price_list_transaction.validate.not_found.item", "price_list_transaction.validate.not_found.item"),
         price_list_transaction_not_found_warehouse("32002", "price_list_transaction.validate.not_found.warehouse", "price_list_transaction.validate.not_found.warehouse"),
         price_list_transaction_not_found_site("32003", "price_list_transaction.validate.not_found.site", "price_list_transaction.validate.not_found.site"),
+        price_list_transaction_not_found_unit("32004", "price_list_transaction.validate.not_found.unit", "price_list_transaction.validate.not_found.unit"),
         price_list_transaction_not_blank_item("32100", "price_list_transaction.validate.not_blank.item", "price_list_transaction.validate.not_blank.item"),
         price_list_transaction_not_blank_warehouse("32101", "price_list_transaction.validate.not_blank.warehouse", "price_list_transaction.validate.not_blank.warehouse"),
         price_list_transaction_not_blank_site("32102", "price_list_transaction.validate.not_blank.site", "price_list_transaction.validate.not_blank.site"),
         price_list_transaction_not_blank_unit("32103", "price_list_transaction.validate.not_blank.unit", "price_list_transaction.validate.not_blank.unit"),
         price_list_transaction_not_blank_unit_cost("32104", "price_list_transaction.validate.not_blank.unit_cost", "price_list_transaction.validate.not_blank.unit_cost"),
         price_list_transaction_exists_data_item("32200", "price_list_transaction.validate.exists_data.item", "price_list_transaction.validate.exists_data.item"),
+        price_list_transaction_exists_data_item_supplier("32201", "price_list_transaction.validate.exists_data.item.supplier", "price_list_transaction.validate.exists_data.item.supplier"),
         // Category
         category_not_found("40000", "category.validate.not_found", "category.validate.not_found"),
         category_not_blank_code("41000", "category.validate.not_blank.code", "category.validate.not_blank.code"),
@@ -809,8 +845,10 @@ public class ApplicationConstants extends Constants {
         category_exists_code("42000", "category.validate.exists.code", "category.validate.exists.code"),
         // Pur Type
         pur_type_not_found("50000", "pur_type.validate.not_found", "pur_type.validate.not_found"),
+        pur_type_not_found_type("50001", "pur_type.validate.not_found.type", "pur_type.validate.not_found.type"),
         pur_type_not_blank_code("51000", "pur_type.validate.not_blank.code", "pur_type.validate.not_blank.code"),
         pur_type_not_blank_name("51001", "pur_type.validate.not_blank.name", "pur_type.validate.not_blank.name"),
+        pur_type_not_blank_type("51002", "pur_type.validate.not_blank.type", "pur_type.validate.not_blank.type"),
         pur_type_exists_code("52000", "pur_type.validate.exists.code", "pur_type.validate.exists.code"),
         // Pur Group
         pur_group_not_found("60000", "pur_group.validate.not_found", "pur_group.validate.not_found"),

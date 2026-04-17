@@ -41,8 +41,8 @@ public class PrHeaderDTO extends XDPBaseDTO {
     // Loai giao dich lay tu MD transactionType lay truong Type
     String transType;
 
-    // Loai kien truc: Tap trung/Phi tap trung
-    String architectureType;
+    // Loai mua hang: Tap trung/Phi tap trung (Centralized/Decentralized)
+    String purchaseType;
 
     String currency;
 
@@ -139,7 +139,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
     List<PrTransactionDTO> prTransactionDTOs;
 
     public PrHeaderDTO(Long id, String code, String name, String type, String transCode, String transType,
-                       String architectureType,  String currency, Double exchangeRate, String exchangeType,
+                       String purchaseType, String currency, Double exchangeRate, String exchangeType,
                        String referType, String referNo, String contractNo,
                        Date exchangeEffectDate, BigDecimal totalAmount,
                        BigDecimal baseAmount, Date requestDate, String requester,
@@ -154,7 +154,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.type = type;
         this.transCode = transCode;
         this.transType = transType;
-        this.architectureType = architectureType;
+        this.purchaseType = purchaseType;
         this.currency = currency;
         this.exchangeRate = exchangeRate;
         this.exchangeType = exchangeType;

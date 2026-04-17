@@ -59,10 +59,6 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 15)
     String transType;
 
-    // Loai kien truc: Tap trung/Phi tap trung
-    @Column(length = 30)
-    String architectureType;
-
     // Bang gia
     @Column(length = 30)
     String priceListCode;
@@ -205,7 +201,6 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .type(dto.getType())
                 .transCode(dto.getTransCode())
                 .transType(dto.getTransType())
-                .architectureType(dto.getArchitectureType())
                 .priceListCode(dto.getPriceListCode())
                 .supplier(dto.getSupplier())
                 .contractNo(dto.getContractNo())
@@ -252,7 +247,6 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .type(entity.getType())
                 .transCode(entity.getTransCode())
                 .transType(entity.getTransType())
-                .architectureType(entity.getArchitectureType())
                 .priceListCode(entity.getPriceListCode())
                 .supplier(entity.getSupplier())
                 .contractNo(entity.getContractNo())
@@ -296,7 +290,6 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setType(dto.getType());
         this.setTransCode(dto.getTransCode());
         this.setTransType(dto.getTransType());
-        this.setArchitectureType(dto.getArchitectureType());
         this.setPriceListCode(dto.getPriceListCode());
         this.setSupplier(dto.getSupplier());
         this.setContractNo(dto.getContractNo());

@@ -7,12 +7,15 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.utils.ApplicationConstants;
+import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.Type;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 
 @Entity
@@ -45,9 +48,16 @@ public class PriceListHeader extends PersistableEntity<Long> {
 
     String type;
 
+    @Type(ListArrayType.class)
+    @Column(name = "pur_types", columnDefinition = "text[]")
+    List<String> purTypes;
+
     // Nha cung cap (Lay tu MD Category Nha cung cap)
     @Column(length = 30)
     String supplier;
+
+    @Builder.Default
+    Integer priority = 0;
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -75,6 +85,8 @@ public class PriceListHeader extends PersistableEntity<Long> {
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .name(dto.getName())
                 .type(dto.getType())
+                .purTypes(dto.getPurTypes())
+                .priority(dto.getPriority())
                 .supplier(dto.getSupplier())
                 .fromEffectiveDate(dto.getFromEffectiveDate())
                 .toEffectiveDate(dto.getToEffectiveDate())
@@ -97,6 +109,8 @@ public class PriceListHeader extends PersistableEntity<Long> {
     public void update(RequestContext context, PriceListHeaderDTO dto) {
         this.setName(dto.getName());
         this.setType(dto.getType());
+        this.setPurTypes(dto.getPurTypes());
+        this.setPriority(dto.getPriority());
         this.setSupplier(dto.getSupplier());
         this.setFromEffectiveDate(dto.getFromEffectiveDate());
         this.setToEffectiveDate(dto.getToEffectiveDate());
