@@ -187,6 +187,12 @@ public class RefUsagePoService {
 
             usage.setBaseQuantity(Math.max(0, remain));
             usage.setQuantity(usage.getQuantity() - dto.getQuantity());
+
+            if (usage.getBaseQuantity() == 0 || usage.getQuantity() == 0) {
+                log.info("Usage cancel with negative quantity, set to 0. UsageKey: {}, baseQuantity: {}, quantity: {}",
+                        key, usage.getBaseQuantity(), usage.getQuantity());
+                usage.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+            }
         }
 
         // Check Total
