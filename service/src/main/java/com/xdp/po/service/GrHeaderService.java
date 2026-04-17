@@ -7,10 +7,7 @@ import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
-import com.xdp.po.dto.GrHeaderDTO;
-import com.xdp.po.dto.GrTransactionDTO;
-import com.xdp.po.dto.PoTransactionDTO;
-import com.xdp.po.dto.RefUsageWithSummaryDTO;
+import com.xdp.po.dto.*;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
@@ -29,6 +26,7 @@ import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
+import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -348,6 +346,57 @@ public class GrHeaderService
     @Transactional
     public FMResponse checkDataFM(RequestContext context, Long id) {
         return getFmHandlerRegistry().checkData(context, BusinessType.GR.getValue(), id);
+    }
+
+    @Transactional
+    public void cancelDataWithInvAndFM(RequestContext context, Set<String> codes) {
+        if (ObjectUtils.isEmpty(codes)) {
+            return;
+        }
+
+        Set<Long> headerIds = new HashSet<>();
+        Set<String> approvedCodes = new HashSet<>();
+
+        List<GrHeader> approvedHeaders;
+        try (Stream<GrHeader> stream = grHeaderRepo.findByCompanyIdAndCodeIn(context.getCompanyId(), codes)) {
+            approvedHeaders = stream
+                    .filter(h -> STATUS_APPROVED.equals(h.getStatus()))
+                    .peek(x -> {
+                        headerIds.add(x.getId());
+                        approvedCodes.add(x.getCode());
+                    })
+                    .toList();
+        }
+        if (ObjectUtils.isEmpty(approvedHeaders)) {
+            return;
+        }
+
+        try {
+            // Huy GR-PO RefUsage
+            cancelRefUsageGRPO(context, approvedCodes);
+
+            // Cap nhap trang thai
+            approvedHeaders.forEach(h -> h.changeStatus(context, ApplicationConstants.STATUS_CANCELLED));
+            grHeaderRepo.saveAll(approvedHeaders);
+
+            // Cap nhap trang thai PO sang Open neu bi dong do GR
+            int count = poHeaderRepo.updatePoHeaderOrderStatusOpenByGrCode(context.getCompanyId(), approvedCodes);
+            log.info(
+                    "---> GrHeaderService.cancelDataWithInvAndFM() ---> Update PO OrderStatus to OPEN, Count: {}, by GR Codes: {}",
+                    count, String.join(", ", approvedCodes)
+            );
+
+            // Huy FM (Ngan sach)
+            for (Long headerId : headerIds) {
+                getFmHandlerRegistry().cancelData(
+                        context,
+                        BusinessType.GR.getValue(),
+                        headerId
+                );
+            }
+        } catch (Exception e) {
+            throw new BusinessException(e.getMessage(), e);
+        }
     }
 
     @Transactional
@@ -811,6 +860,114 @@ public class GrHeaderService
                 getFmHandlerRegistry().closeData(context, BusinessType.PO.getValue(), headerCode);
             });
         }
+    }
+
+    private void cancelRefUsageGRPO(RequestContext context, Set<String> codes) {
+        if (ObjectUtils.isEmpty(codes)) {
+            return;
+        }
+
+        List<RefUsageDTO> cancelRefUsages = refUsageRepo.cancelRefUsageGRPO(
+                context.getCompanyId(),
+                new HashSet<>(codes)
+        ).toList();
+
+        if (ObjectUtils.isEmpty(cancelRefUsages)) {
+            return;
+        }
+
+        Set<Long> itemIds = cancelRefUsages.stream()
+                .map(RefUsageDTO::getTargetItemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, ItemDTO> itemMap = ObjectUtils.isEmpty(itemIds)
+                ? Collections.emptyMap()
+                : itemClient.getMapByIds(context, itemIds);
+
+        Map<String, RefUsageDTO> restoreMap = new HashMap<>(cancelRefUsages.size());
+        Set<String> keys = new HashSet<>(cancelRefUsages.size());
+
+        for (RefUsageDTO ref : cancelRefUsages) {
+            ItemDTO item = itemMap.get(ref.getTargetItemId());
+            if (ObjectUtils.isEmpty(item)) {
+                throw new BusinessException(ValidationCode.ref_usage_validate_not_found_item);
+            }
+
+            Map<String, Double> exchangeMap = UnitConverter.convertAll(item, ref.getUnit(), ref.getQuantity());
+            if (ObjectUtils.isEmpty(exchangeMap)) {
+                throw new BusinessException(ValidationCode.ref_usage_validate_not_found_item_exchange);
+            }
+
+            String baseUnit = item.getUnit();
+            Double baseQuantity = Optional.ofNullable(exchangeMap.get(baseUnit)).orElse(0.0);
+
+            ref.setBaseUnit(baseUnit);
+            ref.setBaseQuantity(baseQuantity);
+
+            String key = buildRefUsageKey(ref);
+            keys.add(key);
+            restoreMap.put(key, ref);
+        }
+
+        List<RefUsage> refUsages;
+        try (Stream<RefUsage> stream = refUsageRepo.findByKeys(context.getCompanyId(), keys)) {
+            refUsages = stream.toList();
+        }
+
+        if (ObjectUtils.isEmpty(refUsages)) {
+            return;
+        }
+
+        for (RefUsage ref : refUsages) {
+            String key = buildRefUsageKey(ref);
+            RefUsageDTO dto = restoreMap.get(key);
+            if (ObjectUtils.isEmpty(dto)) {
+                continue;
+            }
+
+            double newQuantity = Optional.ofNullable(ref.getQuantity()).orElse(0.0)
+                    - Optional.ofNullable(dto.getQuantity()).orElse(0.0);
+            double newBaseQuantity = Optional.ofNullable(ref.getBaseQuantity()).orElse(0.0)
+                    - Optional.ofNullable(dto.getBaseQuantity()).orElse(0.0);
+
+            if (newQuantity < 0 || newBaseQuantity < 0) {
+                throw new BusinessException(ValidationCode.ref_usage_validate_check_value_quantity);
+            }
+
+            ref.setQuantity(newQuantity);
+            ref.setBaseQuantity(newBaseQuantity);
+            ref.setUpdateBy(context.getRequester());
+            ref.setModifiedDate(context.getRequestTime());
+
+            if (Double.compare(newQuantity, 0.0) == 0 && Double.compare(newBaseQuantity, 0.0) == 0) {
+                ref.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+            }
+        }
+
+        refUsageRepo.saveAll(refUsages);
+    }
+
+    private String buildRefUsageKey(RefUsageDTO ref) {
+        return StringUtils.buildMultiKey(
+                ref.getSourceType(),
+                ref.getSourceCode(),
+                ref.getSourceTransId(),
+                ref.getTargetType(),
+                ref.getTargetCode(),
+                ref.getTargetTransId()
+        );
+    }
+
+    private String buildRefUsageKey(RefUsage ref) {
+        return StringUtils.buildMultiKey(
+                ref.getSourceType(),
+                ref.getSourceCode(),
+                ref.getSourceTransId(),
+                ref.getTargetType(),
+                ref.getTargetCode(),
+                ref.getTargetTransId()
+        );
     }
 
     @Override

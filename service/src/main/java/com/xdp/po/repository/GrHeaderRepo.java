@@ -419,6 +419,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     Stream<GrHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
+    Stream<GrHeader> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
+
     @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
                 grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
