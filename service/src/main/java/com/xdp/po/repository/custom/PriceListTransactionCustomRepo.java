@@ -35,10 +35,10 @@ public class PriceListTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(19, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(17, "?") + ")";
         sql.append("INSERT INTO {db_schema}.price_list_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, header_id, header_code, item_id, item_code, item_name, site_id, warehouse_id, \n");
+        sql.append("id, header_id, header_code, item_id, item_code, item_name, \n");
         sql.append("unit, unit_base, unit_cost, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
@@ -50,7 +50,7 @@ public class PriceListTransactionCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.price_list_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, \s
+                item_id = ?, item_code = ?, item_name = ?,
                 unit = ?, unit_base = ?, unit_cost = ?, description = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
@@ -100,12 +100,10 @@ public class PriceListTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(11, dto.getItemId());
         ps.setObject(12, DbSanitizer.clean(dto.getItemCode()));
         ps.setObject(13, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(14, dto.getSiteId());
-        ps.setObject(15, dto.getWarehouseId());
-        ps.setObject(16, DbSanitizer.clean(dto.getUnit()));
-        ps.setObject(17, DbSanitizer.clean(dto.getUnitBase()));
-        ps.setObject(18, dto.getUnitCost());
-        ps.setObject(19, DbSanitizer.clean(dto.getDescription()));
+        ps.setObject(14, DbSanitizer.clean(dto.getUnit()));
+        ps.setObject(15, DbSanitizer.clean(dto.getUnitBase()));
+        ps.setObject(16, dto.getUnitCost());
+        ps.setObject(17, DbSanitizer.clean(dto.getDescription()));
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, PriceListTransactionDTO dto) throws SQLException {
@@ -116,14 +114,12 @@ public class PriceListTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(5, dto.getItemId());
         ps.setObject(6, DbSanitizer.clean(dto.getItemCode()));
         ps.setObject(7, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(8, dto.getSiteId());
-        ps.setObject(9, dto.getWarehouseId());
-        ps.setObject(10, DbSanitizer.clean(dto.getUnit()));
-        ps.setObject(11, DbSanitizer.clean(dto.getUnitBase()));
-        ps.setObject(12, dto.getUnitCost());
-        ps.setObject(13, DbSanitizer.clean(dto.getDescription()));
-        ps.setObject(14, context.getCompanyId());
-        ps.setObject(15, dto.getId());
+        ps.setObject(8, DbSanitizer.clean(dto.getUnit()));
+        ps.setObject(9, DbSanitizer.clean(dto.getUnitBase()));
+        ps.setObject(10, dto.getUnitCost());
+        ps.setObject(11, DbSanitizer.clean(dto.getDescription()));
+        ps.setObject(12, context.getCompanyId());
+        ps.setObject(13, dto.getId());
     }
 
 }

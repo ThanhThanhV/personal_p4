@@ -1,7 +1,8 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.dto.PriceListHeaderDTO;
+import com.xdp.po.dto.projection.ItemPriceProjection;
+import com.xdp.po.dto.projection.PriceListHeaderProjection;
 import com.xdp.po.model.PriceListHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,111 +32,208 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
     Stream<PriceListHeader> getPriceListHeaderByCodes(@Param("cid") Long cid, @Param("codes") Set<String> codes);
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PriceListHeaderDTO(
-                plh.id, plh.code, plh.name, plh.type, plh.supplier,
-                plh.fromEffectiveDate, plh.toEffectiveDate, plh.description,
-                plh.companyId, plh.createDate, plh.createBy, plh.modifiedDate,
-                plh.updateBy, plh.version, plh.status
-            )
+            SELECT
+                plh.id                  AS id,
+                plh.code                AS code,
+                plh.name                AS name,
+                plh.type                AS type,
+                plh.purTypes            AS purTypes,
+                plh.supplier            AS supplier,
+                plh.priority            AS priority,
+                plh.fromEffectiveDate   AS fromEffectiveDate,
+                plh.toEffectiveDate     AS toEffectiveDate,
+                plh.description         AS description,
+                plh.companyId           AS companyId,
+                plh.createDate          AS createDate,
+                plh.createBy            AS createBy,
+                plh.modifiedDate        AS modifiedDate,
+                plh.updateBy            AS updateBy,
+                plh.version             AS version,
+                plh.status              AS status
             FROM PriceListHeader plh
             WHERE plh.companyId = :cid
               AND plh.id = (:id)
             """)
-    Optional<PriceListHeaderDTO> getById(
+    Optional<PriceListHeaderProjection> getById(
             @Param("cid") Long cid,
             @Param("id") Long id
     );
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PriceListHeaderDTO(
-                plh.id, plh.code, plh.name, plh.type, plh.supplier,
-                plh.fromEffectiveDate, plh.toEffectiveDate, plh.description,
-                plh.companyId, plh.createDate, plh.createBy, plh.modifiedDate,
-                plh.updateBy, plh.version, plh.status
-            )
+            SELECT
+                plh.id                  AS id,
+                plh.code                AS code,
+                plh.name                AS name,
+                plh.type                AS type,
+                plh.purTypes            AS purTypes,
+                plh.supplier            AS supplier,
+                plh.priority            AS priority,
+                plh.fromEffectiveDate   AS fromEffectiveDate,
+                plh.toEffectiveDate     AS toEffectiveDate,
+                plh.description         AS description,
+                plh.companyId           AS companyId,
+                plh.createDate          AS createDate,
+                plh.createBy            AS createBy,
+                plh.modifiedDate        AS modifiedDate,
+                plh.updateBy            AS updateBy,
+                plh.version             AS version,
+                plh.status              AS status
             FROM PriceListHeader plh
             WHERE plh.companyId = :cid
               AND plh.code = (:code)
             """)
-    Optional<PriceListHeaderDTO> getByCode(
+    Optional<PriceListHeaderProjection> getByCode(
             @Param("cid") Long cid,
             @Param("code") String code
     );
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PriceListHeaderDTO(
-                plh.id, plh.code, plh.name, plh.type, plh.supplier,
-                plh.fromEffectiveDate, plh.toEffectiveDate, plh.description,
-                plh.companyId, plh.createDate, plh.createBy, plh.modifiedDate,
-                plh.updateBy, plh.version, plh.status
-            )
+            SELECT
+                plh.id                  AS id,
+                plh.code                AS code,
+                plh.name                AS name,
+                plh.type                AS type,
+                plh.purTypes            AS purTypes,
+                plh.supplier            AS supplier,
+                plh.priority            AS priority,
+                plh.fromEffectiveDate   AS fromEffectiveDate,
+                plh.toEffectiveDate     AS toEffectiveDate,
+                plh.description         AS description,
+                plh.companyId           AS companyId,
+                plh.createDate          AS createDate,
+                plh.createBy            AS createBy,
+                plh.modifiedDate        AS modifiedDate,
+                plh.updateBy            AS updateBy,
+                plh.version             AS version,
+                plh.status              AS status
             FROM PriceListHeader plh
             WHERE plh.companyId = :cid
               AND plh.id IN (:ids)
             """)
-    Stream<PriceListHeaderDTO> getByIds(
+    Stream<PriceListHeaderProjection> getByIds(
             @Param("cid") Long cid,
             @Param("ids") Set<Long> ids
     );
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PriceListHeaderDTO(
-                plh.id, plh.code, plh.name, plh.type, plh.supplier,
-                plh.fromEffectiveDate, plh.toEffectiveDate, plh.description,
-                plh.companyId, plh.createDate, plh.createBy, plh.modifiedDate,
-                plh.updateBy, plh.version, plh.status
-            )
+            SELECT
+                plh.id                  AS id,
+                plh.code                AS code,
+                plh.name                AS name,
+                plh.type                AS type,
+                plh.purTypes            AS purTypes,
+                plh.supplier            AS supplier,
+                plh.priority            AS priority,
+                plh.fromEffectiveDate   AS fromEffectiveDate,
+                plh.toEffectiveDate     AS toEffectiveDate,
+                plh.description         AS description,
+                plh.companyId           AS companyId,
+                plh.createDate          AS createDate,
+                plh.createBy            AS createBy,
+                plh.modifiedDate        AS modifiedDate,
+                plh.updateBy            AS updateBy,
+                plh.version             AS version,
+                plh.status              AS status
             FROM PriceListHeader plh
             WHERE plh.companyId = :cid
               AND plh.code IN (:codes)
             """)
-    Stream<PriceListHeaderDTO> getByCodes(
+    Stream<PriceListHeaderProjection> getByCodes(
             @Param("cid") Long cid,
             @Param("codes") Set<String> codes
     );
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PriceListHeaderDTO(
-                plh.id, plh.code, plh.name, plh.type, plh.supplier,
-                plh.fromEffectiveDate, plh.toEffectiveDate, plh.description,
-                plh.companyId, plh.createDate, plh.createBy, plh.modifiedDate,
-                plh.updateBy, plh.version, plh.status
-            )
+            SELECT
+                plh.id                  AS id,
+                plh.code                AS code,
+                plh.name                AS name,
+                plh.type                AS type,
+                plh.purTypes            AS purTypes,
+                plh.supplier            AS supplier,
+                plh.priority            AS priority,
+                plh.fromEffectiveDate   AS fromEffectiveDate,
+                plh.toEffectiveDate     AS toEffectiveDate,
+                plh.description         AS description,
+                plh.companyId           AS companyId,
+                plh.createDate          AS createDate,
+                plh.createBy            AS createBy,
+                plh.modifiedDate        AS modifiedDate,
+                plh.updateBy            AS updateBy,
+                plh.version             AS version,
+                plh.status              AS status
             FROM PriceListHeader plh
             WHERE plh.companyId = :cid
               AND plh.supplier IN (:codes)
               AND (-1 = :status OR plh.status = 1)
             """)
-    Stream<PriceListHeaderDTO> getBySupplierCodes(
+    Stream<PriceListHeaderProjection> getBySupplierCodes(
             @Param("cid") Long cid,
             @Param("codes") Set<String> codes,
             @Param("status") Integer status
     );
 
-    @Query("""
-            SELECT NEW com.xdp.po.dto.PriceListHeaderDTO(
-                plh.id, plh.code, plh.name, plh.type, plh.supplier,
-                plh.fromEffectiveDate, plh.toEffectiveDate, plh.description,
-                plh.companyId, plh.createDate, plh.createBy, plh.modifiedDate,
-                plh.updateBy, plh.version, plh.status
-            )
-            FROM PriceListHeader plh
-            WHERE plh.companyId = :cid
+    @Query(value = """
+            SELECT
+                plh.id AS id,
+                plh.code AS code,
+                plh.name AS name,
+                plh.type AS type,
+                plh.supplier AS supplier,
+                plh.priority AS priority,
+                plh.from_effective_date AS fromEffectiveDate,
+                plh.to_effective_date AS toEffectiveDate,
+                plh.description AS description,
+                plh.company_id AS companyId,
+                plh.create_date AS createDate,
+                plh.create_by AS createBy,
+                plh.modified_date AS modifiedDate,
+                plh.update_by AS updateBy,
+                plh.version AS version,
+                plh.status AS status
+            FROM scm_po_service.price_list_header plh
+            WHERE plh.company_id = :cid
               AND (
-                    LOWER(CONCAT(
-                        COALESCE(plh.code, ''),
-                        COALESCE(plh.name, '')
-                    ))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    LOWER(COALESCE(plh.code, '') || COALESCE(plh.name, '')) LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
               )
-              AND ('#' IN :suppliers OR plh.supplier IN :suppliers)
-              AND (plh.fromEffectiveDate >= COALESCE(:fromEffectiveDate, plh.fromEffectiveDate))
-              AND (plh.toEffectiveDate <= COALESCE(:toEffectiveDate, plh.toEffectiveDate))
-              AND (-1 IN :statuses OR plh.status IN :statuses)
-            ORDER BY plh.createDate DESC
-            """)
-    Page<PriceListHeaderDTO> search(
+              AND ('#' IN (:suppliers) OR plh.supplier IN (:suppliers))
+              AND (
+                    CAST(:fromEffectiveDate AS timestamp) IS NULL
+                    OR plh.from_effective_date IS NULL
+                    OR plh.from_effective_date >= CAST(:fromEffectiveDate AS timestamp)
+              )
+              AND (
+                    CAST(:toEffectiveDate AS timestamp) IS NULL
+                    OR plh.to_effective_date IS NULL
+                    OR plh.to_effective_date <= CAST(:toEffectiveDate AS timestamp)
+              )
+              AND (-1 IN (:statuses) OR plh.status IN (:statuses))
+            ORDER BY plh.create_date DESC
+            """,
+            countQuery = """
+                    SELECT COUNT(1)
+                    FROM scm_po_service.price_list_header plh
+                    WHERE plh.company_id = :cid
+                      AND (
+                            LOWER(COALESCE(plh.code, '') || COALESCE(plh.name, '')) LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                      )
+                      AND ('#' IN (:suppliers) OR plh.supplier IN (:suppliers))
+                      AND (
+                            CAST(:fromEffectiveDate AS timestamp) IS NULL
+                            OR plh.from_effective_date IS NULL
+                            OR plh.from_effective_date >= CAST(:fromEffectiveDate AS timestamp)
+                      )
+                      AND (
+                            CAST(:toEffectiveDate AS timestamp) IS NULL
+                            OR plh.to_effective_date IS NULL
+                            OR plh.to_effective_date <= CAST(:toEffectiveDate AS timestamp)
+                      )
+                      AND (-1 IN (:statuses) OR plh.status IN (:statuses))
+                    """,
+            nativeQuery = true)
+    Page<PriceListHeaderProjection> search(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("suppliers") Set<String> suppliers,
@@ -146,12 +244,24 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PriceListHeaderDTO(
-                plh.id, plh.code, plh.name, plh.type, plh.supplier,
-                plh.fromEffectiveDate, plh.toEffectiveDate, plh.description,
-                plh.companyId, plh.createDate, plh.createBy, plh.modifiedDate,
-                plh.updateBy, plh.version, plh.status
-            )
+            SELECT
+                plh.id                  AS id,
+                plh.code                AS code,
+                plh.name                AS name,
+                plh.type                AS type,
+                plh.purTypes            AS purTypes,
+                plh.supplier            AS supplier,
+                plh.priority            AS priority,
+                plh.fromEffectiveDate   AS fromEffectiveDate,
+                plh.toEffectiveDate     AS toEffectiveDate,
+                plh.description         AS description,
+                plh.companyId           AS companyId,
+                plh.createDate          AS createDate,
+                plh.createBy            AS createBy,
+                plh.modifiedDate        AS modifiedDate,
+                plh.updateBy            AS updateBy,
+                plh.version             AS version,
+                plh.status              AS status
             FROM PriceListHeader plh
             WHERE plh.companyId = :cid
               AND (
@@ -168,13 +278,175 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
               AND (-1 IN :statuses OR plh.status IN :statuses)
             ORDER BY plh.createDate DESC
             """)
-    Stream<PriceListHeaderDTO> list(
+    Stream<PriceListHeaderProjection> list(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("suppliers") Set<String> suppliers,
             @Param("fromEffectiveDate") Date fromEffectiveDate,
             @Param("toEffectiveDate") Date toEffectiveDate,
             @Param("statuses") Set<Integer> statuses
+    );
+
+    @Query(value = """
+            WITH header_type AS (
+                SELECT
+                    h.id,
+                    pt.code AS pur_type_code,
+                    pt.name AS pur_type_name,
+                    pt.type AS pur_type
+                FROM {h-schema}price_list_header h
+                JOIN unnest(h.pur_types) AS pt_code ON TRUE
+                JOIN {h-schema}pur_type pt
+                    ON pt.code = pt_code
+                WHERE h.company_id = :cid
+                    AND h.status = 1
+                    AND ('#' IN (:purTypeCodes) OR pt.code IN (:purTypeCodes))
+                    AND pt.type IN ('centralized', 'decentralized')
+                    AND EXISTS (
+                        SELECT 1
+                        FROM {h-schema}price_list_transaction lt
+                        WHERE lt.header_id = h.id
+                            AND lt.item_id IN (:itemIds)
+                            AND lt.status = 1
+                  )
+            ),
+                        
+            best_price_list AS (
+                SELECT *
+                FROM (
+                    SELECT
+                        t.item_id,
+                        h.supplier,
+                        t.unit_cost,
+                        t.unit,
+                        h.priority,
+                        h.from_effective_date,
+                        ht.pur_type_code,
+                        ht.pur_type_name,
+                        ht.pur_type,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY t.item_id, t.unit, ht.pur_type_code
+                            ORDER BY
+                                -- 1. Uu tien phi tap trung
+                                CASE WHEN ht.pur_type = 'decentralized' THEN 1 ELSE 2 END,
+                       
+                                -- 2. Uu tien con hieu luc
+                                CASE
+                                    WHEN h.to_effective_date IS NULL THEN 1
+                                    WHEN h.to_effective_date >= NOW() THEN 1
+                                    ELSE 2
+                                END,
+                       
+                                -- 3. Lay ngay ket thuc lon nhat (NULL = vo han)
+                                h.to_effective_date DESC NULLS FIRST,
+                       
+                                -- 4. priority
+                                h.priority DESC,
+                       
+                                -- 5. Ngay hieu luc
+                                h.from_effective_date DESC,
+                      
+                                -- 6. tie-breaker chong random
+                                h.id DESC,
+                                t.id DESC
+                        ) AS rn
+                    FROM {h-schema}price_list_transaction t
+                    JOIN {h-schema}price_list_header h
+                        ON t.header_id = h.id
+                    JOIN header_type ht
+                        ON ht.id = h.id
+                    WHERE h.company_id = :cid
+                        AND t.item_id IN (:itemIds)
+                        AND h.status = 1
+                        AND t.status = 1
+                        AND EXISTS (
+                            SELECT 1
+                            FROM unnest(h.pur_types) AS pt_code
+                            WHERE ('#' IN :purTypeCodes OR pt_code IN (:purTypeCodes))
+                        )
+                        -- AND h.from_effective_date <= NOW()
+                        -- AND (h.to_effective_date IS NULL OR h.to_effective_date >= NOW())
+                ) x
+                WHERE rn = 1
+            ),
+                        
+            best_bank AS (
+                SELECT *
+                FROM (
+                    SELECT
+                        b.item_id,
+                        b.unit,
+                        b.supplier,
+                        b.last_cost,
+                        b.last_update,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY b.item_id, b.unit
+                            ORDER BY b.last_update DESC, b.id DESC
+                        ) AS rn
+                    FROM {h-schema}item_price_bank b
+                    WHERE b.company_id = :cid
+                        AND b.item_id IN (:itemIds)
+                ) x
+                WHERE x.rn = 1
+            )
+                        
+            SELECT
+                pl.item_id          AS itemId,
+                pl.unit             AS unit,
+                pl.pur_type_code    AS purchaseTypeCode,
+                pl.pur_type_name    AS purchaseTypeName,
+                pl.pur_type         AS purchaseType,
+                
+                CASE
+                WHEN pl.pur_type = 'decentralized' THEN 'Phi tập trung'
+                WHEN pl.pur_type = 'centralized' THEN 'Tập trung'
+                ELSE ''
+                END AS purchaseName,
+                
+                pl.unit_cost        AS unitCost,
+                
+                (pl.pur_type = 'decentralized') AS locked,
+                
+                'Giá nguyên tắc'    AS source,
+                'price_list'    AS sourceType,
+                
+                pl.supplier
+                
+                FROM best_price_list pl
+                
+                UNION ALL
+                
+                SELECT
+                    pb.item_id          AS itemId,
+                    pb.unit             AS unit,
+                    'all'               AS purchaseTypeCode,
+                    'all'               AS purchaseTypeName,
+                    'centralized'       AS purchaseType,
+                    
+                    'Tập trung'         AS purchaseName,
+                    
+                    pb.last_cost        AS unitCost,
+                    
+                    FALSE               AS locked,
+                    
+                    'Giá lịch sử'       AS source,
+                    'price_history'     AS sourceType,
+                    
+                    pb.supplier
+                
+                FROM best_bank pb
+                
+                WHERE NOT EXISTS (
+                    SELECT 1
+                    FROM best_price_list pl
+                    WHERE pl.item_id = pb.item_id
+                    AND pl.unit = pb.unit
+                );
+            """, nativeQuery = true)
+    Stream<ItemPriceProjection> getItemPrices(
+            @Param("cid") Long cid,
+            @Param("purTypeCodes") Set<String> purTypeCodes,
+            @Param("itemIds") Set<Long> itemIds
     );
 
 }
