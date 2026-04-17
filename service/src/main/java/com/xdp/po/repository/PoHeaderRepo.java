@@ -656,6 +656,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("closeHeaderCodes") Set<String> closeHeaderCodes,
             @Param("closeDate") Date closeDate
     );
+
     List<PoHeader> findByCompanyId(@Param("companyId") Long companyId);
 
     @Query("""
@@ -668,4 +669,29 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("cid") Long cid,
             @Param("ids") Set<Long> ids
     );
+
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE {h-schema}po_header ph
+            SET order_status = 'open'
+            WHERE ph.company_id = :cid
+              AND ph.order_status <> 'open'
+              AND ph.code IN (
+                  SELECT DISTINCT pt.header_code
+                  FROM {h-schema}po_transaction pt
+                  JOIN {h-schema}gr_transaction grt
+                      ON grt.ref_id = pt.id
+                     AND grt.company_id = :cid
+                  JOIN {h-schema}gr_header gh
+                      ON gh.id = grt.header_id
+                     AND gh.company_id = :cid
+                  WHERE pt.company_id = :cid
+                    AND gh.code IN :grCodes
+                    AND pt.header_code IS NOT NULL
+              )
+            """, nativeQuery = true)
+    int updatePoHeaderOrderStatusOpenByGrCode(@Param("cid") Long cid,
+                                              @Param("grCodes") Set<String> grCodes);
+
 }
