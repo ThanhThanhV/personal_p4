@@ -379,6 +379,13 @@ public class GrHeaderService
             approvedHeaders.forEach(h -> h.changeStatus(context, ApplicationConstants.STATUS_CANCELLED));
             grHeaderRepo.saveAll(approvedHeaders);
 
+            // Cap nhap trang thai PO sang Open neu bi dong do GR
+            int count = poHeaderRepo.updatePoHeaderOrderStatusOpenByGrCode(context.getCompanyId(), approvedCodes);
+            log.info(
+                    "---> GrHeaderService.cancelDataWithInvAndFM() ---> Update PO OrderStatus to OPEN, Count: {}, by GR Codes: {}",
+                    count, String.join(", ", approvedCodes)
+            );
+
             // Huy FM (Ngan sach)
             for (Long headerId : headerIds) {
                 getFmHandlerRegistry().cancelData(
