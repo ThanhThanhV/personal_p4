@@ -239,20 +239,41 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                   AND (prt.quantity - COALESCE(g.draft_quantity, 0) - COALESCE(r.used_quantity, 0)) > 0
                             )
                       )
-                      AND (EXISTS (
-                                SELECT 1
-                                FROM {h-schema}involve iv
-                                JOIN {h-schema}pur_group pg
-                                  ON pg.id = iv.entity_id
-                                JOIN {h-schema}pur_org po
-                                  ON po.id = ANY (pg.orgs)
-                                WHERE iv.company_id = :cid
-                                  AND po.id = :purOrgId
-                                  AND iv.involve_id = :uid
-                                  AND iv.entity = 'PurGroup'
-                                  AND prh.org_id = ANY (po.orgs)
-                      ))
-                    ORDER BY prh.create_date DESC
+                      AND (
+                        EXISTS (
+                            SELECT 1
+                            FROM {h-schema}involve iv
+                            JOIN {h-schema}pur_group pg
+                              ON pg.id = iv.entity_id
+                            JOIN {h-schema}pur_org po
+                              ON po.id = ANY (pg.orgs)
+                            WHERE iv.company_id = :cid
+                              -- AND po.id = :purOrgId
+                                AND pg.status = 1
+                                AND iv.involve_id = :uid
+                                AND iv.entity = 'PurGroup'
+                                AND (
+                                    iv.role = 'admin'
+                                    OR (
+                                        iv.role = 'member'
+                                        AND (
+                                            (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
+                                            OR (pg.permission = 'READ_GROUP')
+                                        )
+                                    )
+                                )
+                              AND prh.org_id = ANY (po.orgs)
+                        )
+                        OR (
+                            pt.type = 'decentralized'
+                            AND (
+                                prh.create_by = :uid
+                                OR prh.requester = :uid
+                                OR prh.responsible_id = :uid
+                            )
+                        )
+                      )
+                      ORDER BY prh.create_date DESC
                     """,
             nativeQuery = true
     )
@@ -263,7 +284,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("types") Set<String> types,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
-            @Param("purOrgId") Long purOrgId,
+            // @Param("purOrgId") Long purOrgId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
@@ -405,6 +426,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                  JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
                                  JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
                                  WHERE i.company_id = :cid
+                                    AND pg.status = 1
                                     AND i.entity = 'PurGroup'
                                     AND i.involve_id = :uid
                                     AND (
@@ -412,7 +434,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                         OR (
                                             i.role = 'member'
                                             AND (
-                                                (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                                (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
                                                 OR (pg.permission = 'READ_GROUP')
                                             )
                                         )
@@ -615,6 +637,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                  JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
                                  JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
                                  WHERE i.company_id = :cid
+                                    AND pg.status = 1
                                     AND i.entity = 'PurGroup'
                                     AND i.involve_id = :uid
                                     AND (
@@ -622,7 +645,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                         OR (
                                             i.role = 'member'
                                             AND (
-                                                (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                                (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
                                                 OR (pg.permission = 'READ_GROUP')
                                             )
                                         )
@@ -700,6 +723,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                              JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
                              JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
                              WHERE i.company_id = :cid
+                                AND pg.status = 1
                                 AND i.entity = 'PurGroup'
                                 AND i.involve_id = :uid
                                 AND (
@@ -707,7 +731,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     OR (
                                         i.role = 'member'
                                         AND (
-                                            (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                            (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
                                             OR (pg.permission = 'READ_GROUP')
                                         )
                                     )
