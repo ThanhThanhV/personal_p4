@@ -175,7 +175,7 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
                     WHERE po.company_id = :cid
                     """,
             nativeQuery = true)
-    Stream<PurOrgProjection> getListByUserHasPermission(
+    Stream<PurOrgProjection> getListByUserWithPermission(
             @Param("cid") Long cid,
             @Param("uid") String uid
     );
