@@ -364,8 +364,8 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                             FROM unnest(h.pur_types) AS pt_code
                             WHERE ('#' IN :purTypeCodes OR pt_code IN (:purTypeCodes))
                         )
-                        -- AND h.from_effective_date <= NOW()
-                        -- AND (h.to_effective_date IS NULL OR h.to_effective_date >= NOW())
+                        AND h.from_effective_date <= NOW()
+                        AND (h.to_effective_date IS NULL OR h.to_effective_date >= NOW())
                 ) x
                 WHERE rn = 1
             ),

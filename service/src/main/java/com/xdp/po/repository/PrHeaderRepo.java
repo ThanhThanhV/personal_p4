@@ -240,19 +240,32 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                   AND (prt.quantity - COALESCE(g.draft_quantity, 0) - COALESCE(r.used_quantity, 0)) > 0
                             )
                       )
-                      AND (EXISTS (
-                                SELECT 1
-                                FROM {h-schema}involve iv
-                                JOIN {h-schema}pur_group pg
-                                  ON pg.id = iv.entity_id
-                                JOIN {h-schema}pur_org po
-                                  ON po.id = ANY (pg.orgs)
-                                WHERE iv.company_id = :cid
-                                  AND po.id = :purOrgId
-                                  AND iv.involve_id = :uid
-                                  AND iv.entity = 'PurGroup'
-                                  AND prh.org_id = ANY (po.orgs)
-                      ))
+                      AND (
+                        EXISTS (
+                            SELECT 1
+                            FROM {h-schema}involve iv
+                            JOIN {h-schema}pur_group pg
+                              ON pg.id = iv.entity_id
+                            JOIN {h-schema}pur_org po
+                              ON po.id = ANY (pg.orgs)
+                            WHERE iv.company_id = :cid
+                              AND po.id = :purOrgId
+                              AND iv.involve_id = :uid
+                              AND iv.entity = 'PurGroup'
+                              AND prh.org_id = ANY (po.orgs)
+                        )
+                      )
+                      AND (
+                        pt.type = 'centralized'
+                        OR (
+                            pt.type = 'decentralized'
+                            AND (
+                                prh.create_by = :uid
+                                OR prh.requester = :uid
+                                OR prh.responsible_id = :uid
+                              )
+                          )
+                      )
                     ORDER BY prh.create_date DESC
                     """,
             nativeQuery = true
