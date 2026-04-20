@@ -248,7 +248,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                             JOIN {h-schema}pur_org po
                               ON po.id = ANY (pg.orgs)
                             WHERE iv.company_id = :cid
-                              AND po.id = :purOrgId
+                              -- AND po.id = :purOrgId
                               AND iv.involve_id = :uid
                               AND iv.entity = 'PurGroup'
                               AND prh.org_id = ANY (po.orgs)
@@ -273,7 +273,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("types") Set<String> types,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
-            @Param("purOrgId") Long purOrgId,
+            // @Param("purOrgId") Long purOrgId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
