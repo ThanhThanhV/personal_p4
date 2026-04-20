@@ -254,9 +254,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                               AND iv.entity = 'PurGroup'
                               AND prh.org_id = ANY (po.orgs)
                         )
-                      )
-                      AND (
-                        pt.type = 'centralized'
                         OR (
                             pt.type = 'decentralized'
                             AND (
@@ -264,9 +261,9 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                 OR prh.requester = :uid
                                 OR prh.responsible_id = :uid
                               )
-                          )
+                        )
                       )
-                    ORDER BY prh.create_date DESC
+                      ORDER BY prh.create_date DESC
                     """,
             nativeQuery = true
     )
