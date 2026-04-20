@@ -250,8 +250,19 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                               ON po.id = ANY (pg.orgs)
                             WHERE iv.company_id = :cid
                               -- AND po.id = :purOrgId
-                              AND iv.involve_id = :uid
-                              AND iv.entity = 'PurGroup'
+                                AND pg.status = 1
+                                AND iv.involve_id = :uid
+                                AND iv.entity = 'PurGroup'
+                                AND (
+                                    iv.role = 'admin'
+                                    OR (
+                                        iv.role = 'member'
+                                        AND (
+                                            (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
+                                            OR (pg.permission = 'READ_GROUP')
+                                        )
+                                    )
+                                )
                               AND prh.org_id = ANY (po.orgs)
                         )
                         OR (
@@ -260,7 +271,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                 prh.create_by = :uid
                                 OR prh.requester = :uid
                                 OR prh.responsible_id = :uid
-                              )
+                            )
                         )
                       )
                       ORDER BY prh.create_date DESC
@@ -416,6 +427,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                  JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
                                  JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
                                  WHERE i.company_id = :cid
+                                    AND pg.status = 1
                                     AND i.entity = 'PurGroup'
                                     AND i.involve_id = :uid
                                     AND (
@@ -423,7 +435,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                         OR (
                                             i.role = 'member'
                                             AND (
-                                                (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                                (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
                                                 OR (pg.permission = 'READ_GROUP')
                                             )
                                         )
@@ -626,6 +638,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                  JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
                                  JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
                                  WHERE i.company_id = :cid
+                                    AND pg.status = 1
                                     AND i.entity = 'PurGroup'
                                     AND i.involve_id = :uid
                                     AND (
@@ -633,7 +646,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                         OR (
                                             i.role = 'member'
                                             AND (
-                                                (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                                (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
                                                 OR (pg.permission = 'READ_GROUP')
                                             )
                                         )
@@ -711,6 +724,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                              JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
                              JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
                              WHERE i.company_id = :cid
+                                AND pg.status = 1
                                 AND i.entity = 'PurGroup'
                                 AND i.involve_id = :uid
                                 AND (
@@ -718,7 +732,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     OR (
                                         i.role = 'member'
                                         AND (
-                                            (pg.permission = 'READ_ONLY' AND  prh.create_by = :uid)
+                                            (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
                                             OR (pg.permission = 'READ_GROUP')
                                         )
                                     )

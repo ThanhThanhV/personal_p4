@@ -8,14 +8,12 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.cache.PurOrgCacheService;
-import com.xdp.po.dto.PurGroupDTO;
 import com.xdp.po.dto.PurOrgDTO;
-import com.xdp.po.dto.projection.PurOrgResponse;
+import com.xdp.po.dto.projection.PurOrgProjection;
 import com.xdp.po.dto.request.PurOrgRequest;
 import com.xdp.po.dto.response.BasePurOrg;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.model.EntityMapping;
-import com.xdp.po.model.PurGroup;
 import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurOrgRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -114,12 +112,12 @@ public class PurOrgService {
     }
 
     @Transactional(readOnly = true)
-    public List<PurOrgResponse> getList(RequestContext context, Integer status) {
+    public List<PurOrgProjection> getList(RequestContext context, Integer status) {
         return repo.getList(context.getCompanyId(), status).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<PurOrgResponse> getListByUser(RequestContext context) {
+    public List<PurOrgProjection> getListByUser(RequestContext context) {
         return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
     }
 
