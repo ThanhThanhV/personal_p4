@@ -167,114 +167,162 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query(
             value = """
                     SELECT
-                        prh.id                    AS id,
-                        prh.code                  AS code,
-                        prh.name                  AS name,
-                        prh.type                  AS type,
-                        prh.trans_code            AS transCode,
-                        prh.trans_type            AS transType,
-                        pt.type                   AS purchaseType,
-                        prh.currency              AS currency,
-                        prh.exchange_rate         AS exchangeRate,
-                        prh.exchange_type         AS exchangeType,
-                        prh.refer_type            AS referType,
-                        prh.refer_no              AS referNo,
-                        prh.contract_no           AS contractNo,
-                        prh.exchange_effect_date  AS exchangeEffectDate,
-                        prh.total_amount          AS totalAmount,
-                        prh.base_amount           AS baseAmount,
-                        prh.request_date          AS requestDate,
-                        prh.requester             AS requester,
-                        prh.org_id                AS orgId,
-                        prh.emp_id                AS empId,
-                        prh.promise_date          AS promiseDate,
-                        prh.due_date              AS dueDate,
-                        prh.close_date            AS closeDate,
-                        prh.payment_term          AS paymentTerm,
-                        prh.payment_term_day      AS paymentTermDay,
-                        prh.request_status        AS requestStatus,
-                        prh.description           AS description,
-                        prh.responsible_id        AS responsibleId,
-                        prh.process_instance_id   AS processInstanceId,
-                        prh.state                 AS state,
-                        prh.company_id            AS companyId,
-                        prh.create_date           AS createDate,
-                        prh.create_by             AS createBy,
-                        prh.modified_date         AS modifiedDate,
-                        prh.update_by             AS updateBy,
-                        prh.version               AS version,
-                        prh.status                AS status
+                        prh.id,
+                        prh.code,
+                        prh.name,
+                        prh.type,
+                        prh.trans_code,
+                        prh.trans_type,
+                        pt.type AS purchaseType,
+                        prh.currency,
+                        prh.exchange_rate,
+                        prh.exchange_type,
+                        prh.refer_type,
+                        prh.refer_no,
+                        prh.contract_no,
+                        prh.exchange_effect_date,
+                        prh.total_amount,
+                        prh.base_amount,
+                        prh.request_date,
+                        prh.requester,
+                        prh.org_id,
+                        prh.emp_id,
+                        prh.promise_date,
+                        prh.due_date,
+                        prh.close_date,
+                        prh.payment_term,
+                        prh.payment_term_day,
+                        prh.request_status,
+                        prh.description,
+                        prh.responsible_id,
+                        prh.process_instance_id,
+                        prh.state,
+                        prh.company_id,
+                        prh.create_date,
+                        prh.create_by,
+                        prh.modified_date,
+                        prh.update_by,
+                        prh.version,
+                        prh.status
                     FROM {h-schema}pr_header prh
-                    LEFT JOIN {h-schema}pur_type pt ON pt.code = prh.type AND pt.company_id = prh.company_id
+                    LEFT JOIN {h-schema}pur_type pt
+                           ON pt.code = prh.type
+                          AND pt.company_id = prh.company_id
                     WHERE prh.company_id = :cid
-                      AND (
-                        LOWER(
-                            CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
-                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                    AND (
+                        LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
+                        LIKE CONCAT('%', LOWER(:keyword), '%')
                         OR :keyword = '#'
-                      )
-                      AND ('#' IN (:types) OR prh.type IN (:types))
-                      AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
-                      AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
-                      AND prh.status = 1
-                      AND (prh.request_status IS NULL OR prh.request_status <> 'close')
-                      AND (
-                            :remainingStock = FALSE
-                            OR EXISTS (
-                                SELECT 1
-                                FROM {h-schema}pr_transaction prt
-                                LEFT JOIN (
-                                    SELECT pot.ref_id, SUM(pot.quantity) draft_quantity
-                                    FROM {h-schema}po_transaction pot
-                                    JOIN {h-schema}po_header poh ON poh.id = pot.header_id
-                                    WHERE pot.company_id = :cid AND poh.status = 5
-                                    GROUP BY pot.ref_id
-                                ) g ON g.ref_id = prt.id
-                                LEFT JOIN (
-                                    SELECT ru.source_trans_id, SUM(ru.quantity) used_quantity
-                                    FROM {h-schema}ref_usage ru
-                                    WHERE ru.source_type = 'PR' AND ru.target_type = 'PO'
-                                    GROUP BY ru.source_trans_id
-                                ) r ON r.source_trans_id = prt.id
-                                WHERE prt.header_id = prh.id
-                                  AND (prt.quantity - COALESCE(g.draft_quantity, 0) - COALESCE(r.used_quantity, 0)) > 0
-                            )
-                      )
-                      AND (
-                        EXISTS (
+                    )
+                    AND ('#' IN (:types) OR prh.type IN (:types))
+                    AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
+                    AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
+                    AND prh.status = 1
+                    AND (prh.request_status IS NULL OR prh.request_status <> 'close')
+                    AND (
+                        :remainingStock = FALSE
+                        OR EXISTS (
                             SELECT 1
-                            FROM {h-schema}involve iv
-                            JOIN {h-schema}pur_group pg
-                              ON pg.id = iv.entity_id
-                            JOIN {h-schema}pur_org po
-                              ON po.id = ANY (pg.orgs)
-                            WHERE iv.company_id = :cid
-                              -- AND po.id = :purOrgId
-                                AND pg.status = 1
-                                AND iv.involve_id = :uid
-                                AND iv.entity = 'PurGroup'
-                                AND (
-                                    iv.role = 'admin'
-                                    OR (
-                                        iv.role = 'member'
-                                        AND (
-                                            (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
-                                            OR (pg.permission = 'READ_GROUP')
-                                        )
-                                    )
-                                )
-                              AND prh.org_id = ANY (po.orgs)
+                            FROM {h-schema}pr_transaction prt
+                            LEFT JOIN (
+                                SELECT pot.ref_id, SUM(pot.quantity) draft_quantity
+                                FROM {h-schema}po_transaction pot
+                                JOIN {h-schema}po_header poh ON poh.id = pot.header_id
+                                WHERE pot.company_id = :cid
+                                  AND poh.status = 5
+                                GROUP BY pot.ref_id
+                            ) g ON g.ref_id = prt.id
+                            LEFT JOIN (
+                                SELECT ru.source_trans_id, SUM(ru.quantity) used_quantity
+                                FROM {h-schema}ref_usage ru
+                                WHERE ru.source_type = 'PR'
+                                  AND ru.target_type = 'PO'
+                                GROUP BY ru.source_trans_id
+                            ) r ON r.source_trans_id = prt.id
+                            WHERE prt.header_id = prh.id
+                              AND (prt.quantity - COALESCE(g.draft_quantity, 0) - COALESCE(r.used_quantity, 0)) > 0
                         )
-                        OR (
+                    )
+                    /* Phan quyen */
+                    AND (
+                        /* Phi tap trung */
+                        (
                             pt.type = 'decentralized'
                             AND (
-                                prh.create_by = :uid
-                                OR prh.requester = :uid
-                                OR prh.responsible_id = :uid
+                                /* Phan quyen theo group */
+                                EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}involve iv
+                                    JOIN {h-schema}pur_group pg
+                                      ON pg.id = iv.entity_id
+                                    JOIN {h-schema}pur_org po
+                                      ON po.id = ANY(pg.orgs)
+                                    WHERE iv.company_id = :cid
+                                      AND iv.involve_id = :uid
+                                      AND iv.entity = 'PurGroup'
+                                      AND pg.status = 1
+                                      AND 'decentralized' = ANY(pg.purchase_types)
+                                      AND (
+                                            iv.role = 'admin'
+                                            OR (
+                                                iv.role = 'member'
+                                                AND (
+                                                    (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
+                                                    OR pg.permission = 'READ_GROUP'
+                                                )
+                                            )
+                                      )
+                                      AND prh.org_id = ANY(po.orgs)
+                                )
                             )
                         )
-                      )
-                      ORDER BY prh.create_date DESC
+
+                        OR
+
+                        /* Tap trung */
+                        (
+                            pt.type = 'centralized'
+                            /* Nhom phai co centralized */
+                            AND EXISTS (
+                                SELECT 1
+                                FROM {h-schema}involve iv
+                                JOIN {h-schema}pur_group pg
+                                  ON pg.id = iv.entity_id
+                                WHERE iv.company_id = :cid
+                                  AND iv.involve_id = :uid
+                                  AND iv.entity = 'PurGroup'
+                                  AND pg.status = 1
+                                  AND 'centralized' = ANY(pg.purchase_types)
+                            )
+                            /* PurType phai co it nhat 1 centralized */
+                            AND (
+                                '#' IN (:types)
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}pur_type ptx
+                                    WHERE ptx.company_id = :cid
+                                      AND ptx.code IN (:types)
+                                      AND ptx.type = 'centralized'
+                                )
+                            )
+                            /* Loc theo org cua Group */
+                            AND prh.org_id IN (
+                                SELECT DISTINCT unnest(po2.orgs)
+                                FROM {h-schema}involve iv2
+                                JOIN {h-schema}pur_group pg2
+                                  ON pg2.id = iv2.entity_id
+                                JOIN {h-schema}pur_org po2
+                                  ON po2.id = ANY(pg2.orgs)
+                                WHERE iv2.company_id = :cid
+                                  AND iv2.involve_id = :uid
+                                  AND iv2.entity = 'PurGroup'
+                                  AND pg2.status = 1
+                                  AND 'centralized' = ANY(pg2.purchase_types)
+                            )
+                        )
+                    )
+
+                    ORDER BY prh.create_date DESC
                     """,
             nativeQuery = true
     )
@@ -285,7 +333,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("types") Set<String> types,
             @Param("fromRequestDate") Date fromRequestDate,
             @Param("toRequestDate") Date toRequestDate,
-            // @Param("purOrgId") Long purOrgId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
