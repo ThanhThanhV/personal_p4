@@ -273,6 +273,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                       )
                                       AND prh.org_id = ANY(po.orgs)
                                 )
+                                OR prh.create_by = :uid
                             )
                         )
 
