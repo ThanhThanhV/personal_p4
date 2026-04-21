@@ -165,6 +165,70 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query(
             value = """
+                    WITH user_groups AS (
+                        SELECT
+                            iv.role,
+                            pg.id,
+                            pg.permission,
+                            pg.orgs,
+                            pg.purchase_types
+                        FROM {h-schema}involve iv
+                        JOIN {h-schema}pur_group pg
+                          ON pg.id = iv.entity_id
+                        WHERE iv.company_id = :cid
+                          AND iv.involve_id = :uid
+                          AND iv.entity = 'PurGroup'
+                          AND pg.status = 1
+                    ),
+                    decentralized_org_scope AS (
+                        SELECT DISTINCT unnest(po.orgs) AS org_id,
+                               ug.role,
+                               ug.permission
+                        FROM user_groups ug
+                        JOIN {h-schema}pur_org po
+                          ON po.id = ANY(ug.orgs)
+                        WHERE 'decentralized' = ANY(ug.purchase_types)
+                    ),
+                    centralized_org_scope AS (
+                        SELECT DISTINCT unnest(po.orgs) AS org_id
+                        FROM user_groups ug
+                        JOIN {h-schema}pur_org po
+                          ON po.id = ANY(ug.orgs)
+                        WHERE 'centralized' = ANY(ug.purchase_types)
+                    ),
+                    request_has_centralized AS (
+                        SELECT EXISTS (
+                            SELECT 1
+                            FROM {h-schema}pur_type ptx
+                            WHERE ptx.company_id = :cid
+                              AND ptx.code IN (:types)
+                              AND ptx.type = 'centralized'
+                        ) AS has_centralized
+                    ),
+                    pr_remaining AS (
+                        SELECT prt.header_id
+                        FROM {h-schema}pr_transaction prt
+                        LEFT JOIN (
+                            SELECT pot.ref_id, SUM(pot.quantity) AS draft_quantity
+                            FROM {h-schema}po_transaction pot
+                            JOIN {h-schema}po_header poh
+                              ON poh.id = pot.header_id
+                            WHERE pot.company_id = :cid
+                              AND poh.status = 5
+                            GROUP BY pot.ref_id
+                        ) g
+                          ON g.ref_id = prt.id
+                        LEFT JOIN (
+                            SELECT ru.source_trans_id, SUM(ru.quantity) AS used_quantity
+                            FROM {h-schema}ref_usage ru
+                            WHERE ru.source_type = 'PR'
+                              AND ru.target_type = 'PO'
+                            GROUP BY ru.source_trans_id
+                        ) r
+                          ON r.source_trans_id = prt.id
+                        WHERE (prt.quantity - COALESCE(g.draft_quantity, 0) - COALESCE(r.used_quantity, 0)) > 0
+                        GROUP BY prt.header_id
+                    )
                     SELECT
                         prh.id,
                         prh.code,
@@ -204,123 +268,65 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.version,
                         prh.status
                     FROM {h-schema}pr_header prh
-                    LEFT JOIN {h-schema}pur_type pt
-                           ON pt.code = prh.type
-                          AND pt.company_id = prh.company_id
+                    LEFT JOIN {h-schema}pur_type pt ON pt.code = prh.type AND pt.company_id = prh.company_id
+                    LEFT JOIN request_has_centralized rhc ON TRUE
                     WHERE prh.company_id = :cid
-                    AND (
-                        LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
-                        LIKE CONCAT('%', LOWER(:keyword), '%')
-                        OR :keyword = '#'
-                    )
-                    AND ('#' IN (:types) OR prh.type IN (:types))
-                    AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
-                    AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
-                    AND prh.status = 1
-                    AND (prh.request_status IS NULL OR prh.request_status <> 'close')
-                    AND (
-                        :remainingStock = FALSE
-                        OR EXISTS (
-                            SELECT 1
-                            FROM {h-schema}pr_transaction prt
-                            LEFT JOIN (
-                                SELECT pot.ref_id, SUM(pot.quantity) draft_quantity
-                                FROM {h-schema}po_transaction pot
-                                JOIN {h-schema}po_header poh ON poh.id = pot.header_id
-                                WHERE pot.company_id = :cid
-                                  AND poh.status = 5
-                                GROUP BY pot.ref_id
-                            ) g ON g.ref_id = prt.id
-                            LEFT JOIN (
-                                SELECT ru.source_trans_id, SUM(ru.quantity) used_quantity
-                                FROM {h-schema}ref_usage ru
-                                WHERE ru.source_type = 'PR'
-                                  AND ru.target_type = 'PO'
-                                GROUP BY ru.source_trans_id
-                            ) r ON r.source_trans_id = prt.id
-                            WHERE prt.header_id = prh.id
-                              AND (prt.quantity - COALESCE(g.draft_quantity, 0) - COALESCE(r.used_quantity, 0)) > 0
-                        )
-                    )
-                    /* Phan quyen */
-                    AND (
-                        /* Phi tap trung */
-                        (
-                            pt.type = 'decentralized'
-                            AND (
-                                /* Phan quyen theo group */
-                                EXISTS (
-                                    SELECT 1
-                                    FROM {h-schema}involve iv
-                                    JOIN {h-schema}pur_group pg
-                                      ON pg.id = iv.entity_id
-                                    JOIN {h-schema}pur_org po
-                                      ON po.id = ANY(pg.orgs)
-                                    WHERE iv.company_id = :cid
-                                      AND iv.involve_id = :uid
-                                      AND iv.entity = 'PurGroup'
-                                      AND pg.status = 1
-                                      AND 'decentralized' = ANY(pg.purchase_types)
-                                      AND (
-                                            iv.role = 'admin'
-                                            OR (
-                                                iv.role = 'member'
-                                                AND (
-                                                    (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
-                                                    OR pg.permission = 'READ_GROUP'
-                                                )
-                                            )
-                                      )
-                                      AND prh.org_id = ANY(po.orgs)
-                                )
-                            )
-                        )
-
-                        OR
-
-                        /* Tap trung */
-                        (
-                            pt.type = 'centralized'
-                            /* Nhom phai co centralized */
-                            AND EXISTS (
+                      AND (
+                            LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                      )
+                      AND ('#' IN (:types) OR prh.type IN (:types))
+                      AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
+                      AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
+                      AND prh.status = 1
+                      AND (prh.request_status IS NULL OR prh.request_status <> 'close')
+                      AND (
+                            :remainingStock = FALSE
+                            OR EXISTS (
                                 SELECT 1
-                                FROM {h-schema}involve iv
-                                JOIN {h-schema}pur_group pg
-                                  ON pg.id = iv.entity_id
-                                WHERE iv.company_id = :cid
-                                  AND iv.involve_id = :uid
-                                  AND iv.entity = 'PurGroup'
-                                  AND pg.status = 1
-                                  AND 'centralized' = ANY(pg.purchase_types)
+                                FROM pr_remaining prr
+                                WHERE prr.header_id = prh.id
                             )
-                            /* PurType phai co it nhat 1 centralized */
-                            AND (
-                                '#' IN (:types)
-                                OR EXISTS (
-                                    SELECT 1
-                                    FROM {h-schema}pur_type ptx
-                                    WHERE ptx.company_id = :cid
-                                      AND ptx.code IN (:types)
-                                      AND ptx.type = 'centralized'
+                      )
+                      AND (
+                            (
+                                pt.type = 'decentralized'
+                                AND (
+                                    EXISTS (
+                                        SELECT 1
+                                        FROM decentralized_org_scope dos
+                                        WHERE dos.org_id = prh.org_id
+                                          AND (
+                                                dos.role = 'admin'
+                                                OR (
+                                                    dos.role = 'member'
+                                                    AND (
+                                                        (dos.permission = 'READ_ONLY' AND prh.create_by = :uid)
+                                                        OR dos.permission = 'READ_GROUP'
+                                                    )
+                                                )
+                                          )
+                                    )
+                                    OR prh.create_by = :uid
+                                    OR prh.requester = :uid
+                                    OR prh.responsible_id = :uid
                                 )
                             )
-                            /* Loc theo org cua Group */
-                            AND prh.org_id IN (
-                                SELECT DISTINCT unnest(po2.orgs)
-                                FROM {h-schema}involve iv2
-                                JOIN {h-schema}pur_group pg2
-                                  ON pg2.id = iv2.entity_id
-                                JOIN {h-schema}pur_org po2
-                                  ON po2.id = ANY(pg2.orgs)
-                                WHERE iv2.company_id = :cid
-                                  AND iv2.involve_id = :uid
-                                  AND iv2.entity = 'PurGroup'
-                                  AND pg2.status = 1
-                                  AND 'centralized' = ANY(pg2.purchase_types)
+                            OR
+                            (
+                                pt.type = 'centralized'
+                                AND (
+                                    '#' IN (:types)
+                                    OR rhc.has_centralized = TRUE
+                                )
+                                AND EXISTS (
+                                    SELECT 1
+                                    FROM centralized_org_scope cos
+                                    WHERE cos.org_id = prh.org_id
+                                )
                             )
-                        )
-                    )
-
+                      )
                     ORDER BY prh.create_date DESC
                     """,
             nativeQuery = true
