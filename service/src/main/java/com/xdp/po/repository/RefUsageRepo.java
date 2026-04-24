@@ -168,6 +168,44 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
     );
 
     @Query("""
+            SELECT NEW com.xdp.po.dto.RefUsageWithSummaryDTO(
+                ru.sourceType,
+                ru.sourceCode,
+                ru.sourceTransId,
+                prt.quantity,
+                prt.unit,
+                ru.targetType,
+                SUM(ru.quantity),
+                ru.unit,
+                CAST(prt.quantity - SUM(ru.quantity) AS double),
+                prh.status
+            )
+            FROM RefUsage ru
+            JOIN PoHeader poh ON poh.code = ru.targetCode
+            JOIN PrTransaction prt ON prt.id = ru.sourceTransId
+            JOIN PrHeader prh ON prh.id = prt.headerId
+            WHERE ru.companyId = :cid
+              AND ru.sourceType = 'GR'
+              AND ru.targetType = 'INVOICE_AP'
+              AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
+              AND prh.status = 1
+              AND poh.status = 1
+            GROUP BY
+                ru.sourceType,
+                ru.sourceCode,
+                ru.sourceTransId,
+                prt.quantity,
+                prt.unit,
+                ru.targetType,
+                ru.unit,
+                prh.status
+            """)
+    Stream<RefUsageWithSummaryDTO> getRefUsageSummaryWithAPAndGR(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes
+    );
+
+    @Query("""
                 SELECT ru
                 FROM RefUsage ru
                 WHERE ru.companyId = :cid
