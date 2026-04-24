@@ -113,7 +113,7 @@ public class GrHeaderService
                         search.getKeyword(), search.getTransCodes(),
                         search.getFromDate(), search.getToDate(),
                         search.getFromDocumentDate(), search.getToDocumentDate(),
-                        search.getCreators(), search.getStatuses()
+                        search.getCreators(), search.getStatuses(), search.getRequestStatus()
                 ).toList();
             } else {
                 headers = grHeaderRepo.listWithTask(
@@ -121,7 +121,8 @@ public class GrHeaderService
                         search.getKeyword(), search.getTransCodes(),
                         search.getFromDate(), search.getToDate(),
                         search.getFromDocumentDate(), search.getToDocumentDate(),
-                        search.getCreators(), search.getStatuses(), search.getStatusWork()
+                        search.getCreators(), search.getStatuses(),
+                        search.getRequestStatus(), search.getStatusWork()
                 ).toList();
             }
 
@@ -178,6 +179,7 @@ public class GrHeaderService
                     search.getToDocumentDate(),
                     search.getCreators(),
                     search.getStatuses(),
+                    search.getRequestStatus(),
                     pageable
             );
         }
@@ -192,6 +194,7 @@ public class GrHeaderService
                 search.getToDocumentDate(),
                 search.getCreators(),
                 search.getStatuses(),
+                search.getRequestStatus(),
                 search.getStatusWork(),
                 pageable
         );
