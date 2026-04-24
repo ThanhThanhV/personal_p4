@@ -170,6 +170,35 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
         }
     }
 
+    @PutMapping("/close-data/{id}")
+    @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
+    ResponseEntity<?> closeData(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.closeData(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/close-data/gr-with-invoice-ap")
+    @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
+    ResponseEntity<?> closeDataGRWithInvoiceAP(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload GrHeaderCodes") @RequestBody Set<String> grHeaderCodes
+    ) {
+        try {
+            grHeaderService.closeDataGRWithInvoiceAP(RequestContext.of(cid, uid), grHeaderCodes);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/check-data-fm/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> checkDataFM(

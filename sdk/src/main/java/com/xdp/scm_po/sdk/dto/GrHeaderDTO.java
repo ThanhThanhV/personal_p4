@@ -94,6 +94,12 @@ public class GrHeaderDTO extends XDPBaseDTO {
     )
     Date expiredDate;
 
+    // Ngay dong yeu cau
+    Date closeDate;
+
+    // Trang thai yeu cau
+    String requestStatus;
+
     // Tong gia von hang hoa
     BigDecimal totalAmount;
 

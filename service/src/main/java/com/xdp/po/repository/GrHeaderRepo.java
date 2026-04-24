@@ -4,8 +4,10 @@ import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.model.GrHeader;
+import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -24,7 +26,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.expiredDate, grh.closeDate, grh.requestStatus,
+                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -81,7 +84,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.expiredDate, grh.closeDate, grh.requestStatus,
+                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -162,7 +166,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                     grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                     grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                    grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                    grh.expiredDate, grh.closeDate, grh.requestStatus,
+                    grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                     grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                     grh.updateBy, grh.version, grh.status
                 )
@@ -204,7 +209,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.expiredDate, grh.closeDate, grh.requestStatus,
+                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -284,7 +290,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.expiredDate, grh.closeDate, grh.requestStatus,
+                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -363,7 +370,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     SUM(
                         CASE WHEN grh.createBy = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
-
+            
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
                 AND (
@@ -427,7 +434,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.expiredDate, grh.closeDate, grh.requestStatus,
+                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -457,7 +465,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                     grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                     grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                    grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                    grh.expiredDate, grh.closeDate, grh.requestStatus,
+                    grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                     grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                     grh.updateBy, grh.version, grh.status
                 )
@@ -482,7 +491,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.expiredDate, grh.closeDate, grh.requestStatus,
+                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -497,7 +507,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.expiredDate, grh.closeDate, grh.requestStatus,
+                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -512,7 +523,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.expiredDate, grh.closeDate, grh.requestStatus,
+                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -536,4 +548,21 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     List<GrHeader> findByCompanyIdAndTransactionAndRefCodeIn(Long cid, String transaction, List<String> refCodes);
     List<GrHeader> findByCompanyIdAndTransaction(Long cid, String transaction);
+
+    @Transactional
+    @Modifying
+    @Query("""
+            UPDATE GrHeader grh
+            SET
+                grh.requestStatus = 'close',
+                grh.closeDate = :closeDate
+            WHERE grh.companyId = :cid
+                AND grh.code IN :closeHeaderCodes
+            """)
+    int updateRequestStatusClose(
+            @Param("cid") Long cid,
+            @Param("closeHeaderCodes") Set<String> closeHeaderCodes,
+            @Param("closeDate") Date closeDate
+    );
+
 }

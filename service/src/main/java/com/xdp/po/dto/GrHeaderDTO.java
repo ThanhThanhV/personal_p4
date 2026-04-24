@@ -98,6 +98,12 @@ public class GrHeaderDTO extends XDPBaseDTO {
     )
     Date expiredDate;
 
+    // Ngay dong yeu cau
+    Date closeDate;
+
+    // Trang thai yeu cau
+    String requestStatus;
+
     // Tong gia von hang hoa
     BigDecimal totalAmount;
 
@@ -119,8 +125,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
             Long id, String code, String name, String type, String contractNo, String refCode, String refType,
             String transCode, String transType, Date transDate, String period, String transaction,
             Long siteId, String currency, String exchangeType, Double exchangeRate,
-            Date exchangeEffectDate, Date documentDate, Date expiredDate, BigDecimal totalAmount, String description,
-            String responsibleId, Long processInstanceId, String state,
+            Date exchangeEffectDate, Date documentDate, Date expiredDate, Date closeDate, String requestStatus,
+            BigDecimal totalAmount, String description, String responsibleId, Long processInstanceId, String state,
             Long companyId, Date createDate, String createBy, Date modifiedDate,
             String updateBy, Long version, Integer status
     ) {
@@ -143,6 +149,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.exchangeEffectDate = exchangeEffectDate;
         this.documentDate = documentDate;
         this.expiredDate = expiredDate;
+        this.closeDate = closeDate;
+        this.requestStatus = requestStatus;
         this.totalAmount = totalAmount;
         this.description = description;
         this.responsibleId = responsibleId;
