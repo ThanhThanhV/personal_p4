@@ -288,8 +288,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("toDocumentDate") Date toDocumentDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("requestStatus") String requestStatus,
-            );
+            @Param("requestStatus") String requestStatus
+    );
 
     @Query("""
             SELECT NEW com.xdp.po.dto.GrHeaderDTO(
