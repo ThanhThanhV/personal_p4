@@ -45,7 +45,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
                AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
-               AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)   
+               AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
                AND ((:statusWork = 0 AND grh.createBy = :uid)
                 OR (
                     :statusWork IN (1, 2)
