@@ -32,7 +32,7 @@ public class SharedGrHeaderAPI extends XDPAbstractApiClient {
 
     public GrHeaderDTO getByCode(RequestContext context, String code) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .pathSegment("gr-header", "get-by-code", code)
                 .toUriString();
 
@@ -43,7 +43,7 @@ public class SharedGrHeaderAPI extends XDPAbstractApiClient {
 
     public List<GrHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .path("/gr-header/get-by-codes")
                 .toUriString();
 
@@ -52,9 +52,18 @@ public class SharedGrHeaderAPI extends XDPAbstractApiClient {
         );
     }
 
+    public void closeDataGRWithInvoiceAP(RequestContext context, Set<String> grHeaderCodes) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmPoServiceURL)
+                .path("/gr-header/close-data/gr-with-invoice-ap")
+                .toUriString();
+
+        exchange(URI, HttpMethod.PUT, grHeaderCodes, createHeader(context));
+    }
+
     public void cancelDataWithInvAndFM(RequestContext context, Set<String> codes) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .path("/gr-header/cancel-data/inv-and-fm")
                 .toUriString();
 
