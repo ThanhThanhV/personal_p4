@@ -123,7 +123,7 @@ public class RefUsageController {
     ResponseEntity<?> getPoGrInvUsages(
             @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload GRHeaderCodes") @RequestBody Set<String> grHeaderCodes
+            @Parameter(description = "Payload GrHeaderCodes") @RequestBody Set<String> grHeaderCodes
     ) {
         try {
             return ResponseUtils.handlerSuccess(otherService.getPoGrInvUsages(RequestContext.of(cid, uid), grHeaderCodes));
