@@ -44,7 +44,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
                AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
-               AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
                AND ((:statusWork = 0 AND grh.createBy = :uid)
                 OR (
                     :statusWork IN (1, 2)
@@ -75,7 +74,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("toDocumentDate") Date toDocumentDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("requestStatus") String requestStatus,
             @Param("statusWork") Integer statusWork,
             Pageable pageable
     );
@@ -104,7 +102,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
                 AND ('#' IN :creators OR grh.createBy IN :creators)
                 AND (-1 IN :statuses OR grh.status IN :statuses)
-                AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
                 AND (
                     (grh.id in (
                         SELECT grt.headerId
@@ -160,7 +157,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("toDocumentDate") Date toDocumentDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("requestStatus") String requestStatus,
             Pageable pageable
     );
 
@@ -231,7 +227,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
                 AND ('#' IN :creators OR grh.createBy IN :creators)
                 AND (-1 IN :statuses OR grh.status IN :statuses)
-                AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
                 AND (
                     (grh.id in (
                         SELECT grt.headerId
@@ -286,8 +281,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("fromDocumentDate") Date fromDocumentDate,
             @Param("toDocumentDate") Date toDocumentDate,
             @Param("creators") Set<String> creators,
-            @Param("statuses") Set<Integer> statuses,
-            @Param("requestStatus") String requestStatus
+            @Param("statuses") Set<Integer> statuses
     );
 
     @Query("""
@@ -314,7 +308,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
                AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
-               AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
                AND ((:statusWork = 0 AND grh.createBy = :uid)
                 OR (
                     :statusWork IN (1, 2)
@@ -345,7 +338,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("toDocumentDate") Date toDocumentDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("requestStatus") String requestStatus,
             @Param("statusWork") Integer statusWork
     );
 
