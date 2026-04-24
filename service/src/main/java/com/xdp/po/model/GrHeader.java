@@ -175,6 +175,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .expiredDate(dto.getExpiredDate())
                 .totalAmount(dto.getTotalAmount())
                 .description(dto.getDescription())
+                .requestStatus(ApplicationConstants.BusinessStatus.OPEN.getValue())
                 .responsibleId(dto.getResponsibleId())
                 .processInstanceId(dto.getProcessInstanceId())
                 .state(dto.getState())
