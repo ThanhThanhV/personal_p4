@@ -899,6 +899,7 @@ public class GrHeaderService
         // 1. Lay GrTransaction refHeaderCodes
         Set<String> refHeaderCodes = grTransactionRepo
                 .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
+                .filter(Objects::nonNull)
                 .map(GrTransaction::getRefHeaderCode)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
@@ -907,14 +908,10 @@ public class GrHeaderService
             return;
         }
 
-        // 2. Lay closeHeaderCodes de mang di cap nhap trang thai
-        Set<String> closeHeaderCodes = refUsageRepo
-                .getRefUsageSummaryWithPO(context.getCompanyId(), refHeaderCodes)
-                .filter(this::canClose)
-                .map(RefUsageWithSummaryDTO::getSourceCode)
-                .collect(Collectors.toSet());
+        // Xu ly lay thong tin phieu da su dung het
+        Set<String> closeHeaderCodes = getCloseHeaderCodesByRefUsage(context, refHeaderCodes);
 
-        // 3. Cap nhap du lieu
+        // Cap nhap du lieu
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
             int updateRecord = poHeaderRepo.updateOrderStatusClose(context.getCompanyId(), closeHeaderCodes, new Date());
             log.info("---> GrHeaderService.processCloseStatus() ---> Updated {} PoHeader records to orderStatus=close", updateRecord);
@@ -924,6 +921,58 @@ public class GrHeaderService
                 getFmHandlerRegistry().closeData(context, BusinessType.PO.getValue(), headerCode);
             });
         }
+    }
+
+    public Set<String> getCloseHeaderCodesByRefUsage(
+            RequestContext context,
+            Set<String> refHeaderCodes
+    ) {
+        if (ObjectUtils.isEmpty(refHeaderCodes)) {
+            return Collections.emptySet();
+        }
+
+        List<RefUsageWithSummaryDTO> usages;
+
+        try (Stream<RefUsageWithSummaryDTO> stream =
+                     refUsageRepo.getRefUsageSummaryWithPO(
+                             context.getCompanyId(),
+                             refHeaderCodes
+                     )) {
+            usages = stream.toList();
+        }
+
+        if (ObjectUtils.isEmpty(usages)) {
+            return Collections.emptySet();
+        }
+
+        Map<String, Double> remainMap = usages.stream()
+                .collect(Collectors.toMap(
+                        RefUsageWithSummaryDTO::getSourceCode,
+                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(0D),
+                        Double::sum
+                ));
+
+        Set<Long> sourceTransIds = usages.stream()
+                .map(RefUsageWithSummaryDTO::getSourceTransId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (ObjectUtils.isEmpty(sourceTransIds)) {
+            return Collections.emptySet();
+        }
+
+        Set<String> headerCodesHasNotUsedTrans =
+                poTransactionRepo.findPoHeaderCodesHasTransactionNotUsed(
+                        context.getCompanyId(),
+                        refHeaderCodes,
+                        sourceTransIds
+                );
+
+        return remainMap.entrySet().stream()
+                .filter(entry -> Double.compare(entry.getValue(), 0D) == 0)
+                .map(Map.Entry::getKey)
+                .filter(code -> !headerCodesHasNotUsedTrans.contains(code))
+                .collect(Collectors.toSet());
     }
 
     private void cancelRefUsageGRPO(RequestContext context, Set<String> codes) {
