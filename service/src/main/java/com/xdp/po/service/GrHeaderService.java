@@ -376,16 +376,8 @@ public class GrHeaderService
             return;
         }
 
-        // Lay Map sourceCode -> remainQuantity
-        Map<String, Double> refUsageWithSummaryDTOByMap = getRefUsageRemainMap(context, grHeaderCodes);
-
-        // Lay closeHeaderCodes de mang di cap nhap trang thai
-        Set<String> closeHeaderCodes = grHeaderCodes.stream()
-                .filter(code -> {
-                    Double remain = refUsageWithSummaryDTOByMap.get(code);
-                    return remain != null && Double.compare(remain, 0.0) == 0;
-                })
-                .collect(Collectors.toSet());
+        // Xu ly lay thong tin phieu da su dung het
+        Set<String> closeHeaderCodes = getCloseHeaderCodesByRefUsage(context, grHeaderCodes, BusinessType.GR);
 
         // Cap nhap du lieu
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
@@ -398,23 +390,6 @@ public class GrHeaderService
             });
         }
     }
-
-    public Map<String, Double> getRefUsageRemainMap(RequestContext context, Set<String> grHeaderCodes) {
-        if (ObjectUtils.isEmpty(grHeaderCodes)) {
-            return Collections.emptyMap();
-        }
-
-        try (Stream<RefUsageWithSummaryDTO> stream =
-                     refUsageRepo.getRefUsageSummaryWithAPAndGR(context.getCompanyId(), grHeaderCodes)) {
-
-            return stream.collect(Collectors.toMap(
-                    dto -> StringUtils.buildMultiKey(dto.getSourceCode()),
-                    dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(0D),
-                    Double::sum
-            ));
-        }
-    }
-
 
     @Transactional
     public FMResponse checkDataFM(RequestContext context, Long id) {
@@ -909,7 +884,7 @@ public class GrHeaderService
         }
 
         // Xu ly lay thong tin phieu da su dung het
-        Set<String> closeHeaderCodes = getCloseHeaderCodesByRefUsage(context, refHeaderCodes);
+        Set<String> closeHeaderCodes = getCloseHeaderCodesByRefUsage(context, refHeaderCodes, BusinessType.PO);
 
         // Cap nhap du lieu
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
@@ -925,7 +900,8 @@ public class GrHeaderService
 
     public Set<String> getCloseHeaderCodesByRefUsage(
             RequestContext context,
-            Set<String> refHeaderCodes
+            Set<String> refHeaderCodes,
+            BusinessType type
     ) {
         if (ObjectUtils.isEmpty(refHeaderCodes)) {
             return Collections.emptySet();
@@ -933,11 +909,17 @@ public class GrHeaderService
 
         List<RefUsageWithSummaryDTO> usages;
 
-        try (Stream<RefUsageWithSummaryDTO> stream =
-                     refUsageRepo.getRefUsageSummaryWithPO(
-                             context.getCompanyId(),
-                             refHeaderCodes
-                     )) {
+        try (Stream<RefUsageWithSummaryDTO> stream = switch (type) {
+            case PO -> refUsageRepo.getRefUsageSummaryWithPO(
+                    context.getCompanyId(),
+                    refHeaderCodes
+            );
+            case GR -> refUsageRepo.getRefUsageSummaryWithAPAndGR(
+                    context.getCompanyId(),
+                    refHeaderCodes
+            );
+            default -> Stream.empty();
+        }) {
             usages = stream.toList();
         }
 
@@ -961,12 +943,19 @@ public class GrHeaderService
             return Collections.emptySet();
         }
 
-        Set<String> headerCodesHasNotUsedTrans =
-                poTransactionRepo.findPoHeaderCodesHasTransactionNotUsed(
-                        context.getCompanyId(),
-                        refHeaderCodes,
-                        sourceTransIds
-                );
+        Set<String> headerCodesHasNotUsedTrans = switch (type) {
+            case PO -> poTransactionRepo.findPoHeaderCodesHasTransactionNotUsed(
+                    context.getCompanyId(),
+                    refHeaderCodes,
+                    sourceTransIds
+            );
+            case GR -> grTransactionRepo.findGrHeaderCodesHasTransactionNotUsed(
+                    context.getCompanyId(),
+                    refHeaderCodes,
+                    sourceTransIds
+            );
+            default -> new HashSet<>();
+        };
 
         return remainMap.entrySet().stream()
                 .filter(entry -> Double.compare(entry.getValue(), 0D) == 0)
