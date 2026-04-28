@@ -914,7 +914,7 @@ public class GrHeaderService
                     context.getCompanyId(),
                     refHeaderCodes
             );
-            case GR -> refUsageRepo.getRefUsageSummaryWithAPAndGR(
+            case GR -> refUsageRepo.getRefUsageSummaryWithGRAndAP(
                     context.getCompanyId(),
                     refHeaderCodes
             );
