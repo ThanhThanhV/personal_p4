@@ -67,7 +67,7 @@ subprojects {
             dependency "com.xdp:workflow-sdk:${workflowSdk}"
             dependency "com.xdp:scm-inv-sdk:${scmInvSdkVersion}"
             dependency "com.xdp:fm-sdk:${fmSdkVersion}"
-            dependency "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
+            dependency "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springDocVersion}"
             dependency "commons-lang:commons-lang:${commonsLangVersion}"
             dependency "commons-validator:commons-validator:${commonsValidatorVersion}"
             dependency "com.google.guava:guava:${guavaVersion}"
