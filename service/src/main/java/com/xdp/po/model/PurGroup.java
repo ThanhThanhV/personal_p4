@@ -42,6 +42,10 @@ public class PurGroup extends PersistableEntity<Long> {
     private String type;
 
     @Type(ListArrayType.class)
+    @Column(name = "purchase_types", columnDefinition = "text[]")
+    private List<String> purchaseTypes;
+
+    @Type(ListArrayType.class)
     @Column(name = "orgs", columnDefinition = "bigint[]")
     private List<Long> orgs;
 
@@ -62,6 +66,7 @@ public class PurGroup extends PersistableEntity<Long> {
                 .code(dto.getCode())
                 .name(dto.getName())
                 .type(dto.getType())
+                .purchaseTypes(dto.getPurchaseTypes())
                 .involves(dto.getInvolves())
                 .orgs(dto.getOrgs())
                 .permission(dto.getPermission())
@@ -84,6 +89,7 @@ public class PurGroup extends PersistableEntity<Long> {
         this.setCode(request.getCode());
         this.setInvolves(request.getInvolves());
         this.setType(request.getType());
+        this.setPurchaseTypes(request.getPurchaseTypes());
         this.setOrgs(request.getOrgs());
         this.setParentId(request.getParentId());
         this.setPermission(request.getPermission());

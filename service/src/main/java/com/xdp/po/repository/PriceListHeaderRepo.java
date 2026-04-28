@@ -364,34 +364,30 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                             FROM unnest(h.pur_types) AS pt_code
                             WHERE ('#' IN :purTypeCodes OR pt_code IN (:purTypeCodes))
                         )
-                        -- AND h.from_effective_date <= NOW()
-                        -- AND (h.to_effective_date IS NULL OR h.to_effective_date >= NOW())
+                        AND h.from_effective_date <= NOW()
+                        AND (h.to_effective_date IS NULL OR h.to_effective_date >= NOW())
                 ) x
                 WHERE rn = 1
             ),
                         
             best_bank AS (
-                SELECT
-                    b.item_id,
-                    b.unit,
-                    b.supplier,
-                    b.last_cost
-                FROM {h-schema}item_price_bank b
-                JOIN (
+                SELECT *
+                FROM (
                     SELECT
-                        item_id,
-                        unit,
-                        supplier,
-                        MAX(last_update) AS max_update
-                    FROM {h-schema}item_price_bank
-                    WHERE company_id = :cid
-                        AND item_id IN (:itemIds)
-                    GROUP BY item_id, unit, supplier
-                ) m
-                    ON b.item_id = m.item_id
-                   AND b.unit = m.unit
-                   AND b.supplier = m.supplier
-                   AND b.last_update = m.max_update
+                        b.item_id,
+                        b.unit,
+                        b.supplier,
+                        b.last_cost,
+                        b.last_update,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY b.item_id, b.unit
+                            ORDER BY b.last_update DESC, b.id DESC
+                        ) AS rn
+                    FROM {h-schema}item_price_bank b
+                    WHERE b.company_id = :cid
+                        AND b.item_id IN (:itemIds)
+                ) x
+                WHERE x.rn = 1
             )
                         
             SELECT
@@ -402,29 +398,50 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 pl.pur_type         AS purchaseType,
                 
                 CASE
-                    WHEN pl.pur_type = 'decentralized' THEN 'Phi tập trung'
-                    WHEN pl.pur_type = 'centralized' THEN 'Tập trung'
-                    ELSE ''
+                WHEN pl.pur_type = 'decentralized' THEN 'Phi tập trung'
+                WHEN pl.pur_type = 'centralized' THEN 'Tập trung'
+                ELSE ''
                 END AS purchaseName,
                 
-                CASE
-                    WHEN pl.pur_type = 'decentralized' THEN pl.unit_cost
-                    WHEN pl.pur_type = 'centralized' AND pl.unit_cost IS NOT NULL THEN pl.unit_cost
-                    ELSE pb.last_cost
-                END AS unitCost,
+                pl.unit_cost        AS unitCost,
                 
                 (pl.pur_type = 'decentralized') AS locked,
                 
-                CASE
-                    WHEN pl.pur_type = 'decentralized' THEN 'Giá nguyên tắc'
-                    WHEN pl.unit_cost IS NOT NULL THEN 'Giá nguyên tắc'
-                    ELSE 'Giá lịch sử'
-                END AS source,
+                'Giá nguyên tắc'    AS source,
+                'price_list'    AS sourceType,
                 
-                COALESCE(pl.supplier, pb.supplier) AS supplier
+                pl.supplier
                 
-            FROM best_price_list pl
-            LEFT JOIN best_bank pb ON pl.item_id = pb.item_id AND pl.supplier = pb.supplier;
+                FROM best_price_list pl
+                
+                UNION ALL
+                
+                SELECT
+                    pb.item_id          AS itemId,
+                    pb.unit             AS unit,
+                    'all'               AS purchaseTypeCode,
+                    'all'               AS purchaseTypeName,
+                    'centralized'       AS purchaseType,
+                    
+                    'Tập trung'         AS purchaseName,
+                    
+                    pb.last_cost        AS unitCost,
+                    
+                    FALSE               AS locked,
+                    
+                    'Giá lịch sử'       AS source,
+                    'price_history'     AS sourceType,
+                    
+                    pb.supplier
+                
+                FROM best_bank pb
+                
+                WHERE NOT EXISTS (
+                    SELECT 1
+                    FROM best_price_list pl
+                    WHERE pl.item_id = pb.item_id
+                    AND pl.unit = pb.unit
+                );
             """, nativeQuery = true)
     Stream<ItemPriceProjection> getItemPrices(
             @Param("cid") Long cid,

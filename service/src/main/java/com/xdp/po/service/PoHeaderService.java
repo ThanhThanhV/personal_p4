@@ -654,10 +654,11 @@ public class PoHeaderService
                 LogSyncData logSyncData = LogSyncData.of(context, entity.getCode(), method, entity.getType(), ApplicationConstants.LogSyncDataStatus.INIT.name());
 
                 try {
+                    List<PoTransactionDTO> transactionDTOs = getTransactionDTOs(context, rootId);
                     // Xu ly gia
-                    processItemPriceBank(context, entity);
+                    processItemPriceBank(context, entity, transactionDTOs);
                     // Dong PR khi het PO
-                    processCloseStatus(context, entity.getId());
+                    processCloseStatus(context, transactionDTOs);
                 } catch (Exception e) {
                     hasError = true;
                     logSyncData.setStatus(ApplicationConstants.ENTITY_INACTIVE);
@@ -801,15 +802,14 @@ public class PoHeaderService
         }
     }
 
-    private void processItemPriceBank(RequestContext context, PoHeader header) {
+    private void processItemPriceBank(RequestContext context, PoHeader header, List<PoTransactionDTO> transactionDTOs) {
         Map<String, Map<Long, ItemPriceBankDTO>> req = new HashMap<>();
         Map<Long, ItemPriceBankDTO> itemPriceBankMap = new HashMap<>();
-        List<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(),
-                header.getId()).toList();
-        if (ObjectUtils.isEmpty(transactions)) {
+
+        if (ObjectUtils.isEmpty(transactionDTOs)) {
             return;
         }
-        for (PoTransaction transaction : transactions) {
+        for (PoTransactionDTO transaction : transactionDTOs) {
             if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
                 ItemPriceBankDTO itemPriceBankDTO = new ItemPriceBankDTO();
                 itemPriceBankDTO.setItemId(transaction.getItemId());
@@ -823,25 +823,19 @@ public class PoHeaderService
         itemPriceBankService.create(context, header.getId(), req);
     }
 
-    private void processCloseStatus(RequestContext context, Long headerId) {
+    private void processCloseStatus(RequestContext context, List<PoTransactionDTO> transactionDTOs) {
         // 1. Lay PoTransaction refHeaderCodes
-        Set<String> refHeaderCodes = poTransactionRepo
-                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
-                .filter(Objects::nonNull)
-                .map(PoTransaction::getRefHeaderCode)
+        Set<String> refHeaderCodes = transactionDTOs.stream()
+                .map(PoTransactionDTO::getRefHeaderCode)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
+        if (ObjectUtils.isEmpty(refHeaderCodes)) {
+            return;
+        }
+
         // 2. Lay Map sourceCode -> remainQuantity
-        Map<String, Double> refUsageWithSummaryDTOByMap =
-                refUsageRepo.getRefUsageSummaryWithPR(
-                        context.getCompanyId(),
-                        refHeaderCodes
-                ).collect(Collectors.toMap(
-                        dto -> StringUtils.buildMultiKey(dto.getSourceCode()),
-                        RefUsageWithSummaryDTO::getRemainQuantity,
-                        Double::sum
-                ));
+        Map<String, Double> refUsageWithSummaryDTOByMap = getRefUsageRemainMap(context, refHeaderCodes);
 
         // 3. Lay closeHeaderCodes de mang di cap nhap trang thai
         Set<String> closeHeaderCodes = refHeaderCodes.stream()
@@ -860,6 +854,30 @@ public class PoHeaderService
                 log.info("---> Close Data With FM ---> PR ---> Header Code: {}", headerCode);
                 getFmHandlerRegistry().closeData(context, BusinessType.PR.getValue(), headerCode);
             });
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoTransactionDTO> getTransactionDTOs(RequestContext context, Long headerId) {
+        try (Stream<PoTransactionDTO> stream = poTransactionRepo
+                .getPoTransactionDTOsBy(context.getCompanyId(), headerId, Set.of(-1L))) {
+            return stream.toList();
+        }
+    }
+
+    public Map<String, Double> getRefUsageRemainMap(RequestContext context, Set<String> refHeaderCodes) {
+        if (ObjectUtils.isEmpty(refHeaderCodes)) {
+            return Collections.emptyMap();
+        }
+
+        try (Stream<RefUsageWithSummaryDTO> stream =
+                     refUsageRepo.getRefUsageSummaryWithPR(context.getCompanyId(), refHeaderCodes)) {
+
+            return stream.collect(Collectors.toMap(
+                    dto -> StringUtils.buildMultiKey(dto.getSourceCode()),
+                    dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(0D),
+                    Double::sum
+            ));
         }
     }
 

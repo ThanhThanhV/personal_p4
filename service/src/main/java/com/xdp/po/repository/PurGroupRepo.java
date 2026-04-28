@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PurGroupDTO;
+import com.xdp.po.dto.projection.PurGroupProjection;
 import com.xdp.po.dto.response.BasePurGroup;
 import com.xdp.po.model.PurGroup;
 import org.springframework.data.domain.Page;
@@ -86,9 +87,10 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
             value = """
                     SELECT pg.*
                     FROM {h-schema}pur_group pg
-                    JOIN {h-schema}involve i ON i.entity_id = pg.id 
+                    JOIN {h-schema}involve i ON i.entity_id = pg.id
                         AND i.entity = 'PurGroup'
                     WHERE pg.company_id = :cid
+                        AND pg.status = 1
                         AND i.company_id = :cid
                         AND i.involve_id = :uid
                     ORDER BY pg.create_date DESC
@@ -97,6 +99,42 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
     Stream<PurGroup> getListByUser(
             @Param("cid") Long cid,
             @Param("uid") String uid
+    );
+
+    @Query(value = """
+            SELECT
+                pg.id AS id,
+                pg.code AS code,
+                pg.name AS name,
+                pg.status AS status,
+                pg.description AS description,
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM {h-schema}involve i
+                        WHERE i.entity_id = pg.id
+                            AND i.entity = 'PurGroup'
+                            AND i.company_id = :cid
+                            AND i.involve_id = :uid
+                    ) THEN true
+                    ELSE false
+                END AS hasPermission
+            FROM {h-schema}pur_group pg
+            WHERE pg.company_id = :cid
+                AND (:status IS NULL OR pg.status = :status)
+                AND (
+                    :keyword IS NULL
+                    OR :keyword = ''
+                    OR LOWER(pg.code) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                    OR LOWER(pg.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                )
+            ORDER BY pg.create_date DESC
+            """, nativeQuery = true)
+    Stream<PurGroupProjection> searchPurGroupWithPermission(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status
     );
 
     @Query("SELECT c FROM PurGroup c WHERE c.companyId = :companyId AND c.parentId = :parentId AND c.status = :status")
