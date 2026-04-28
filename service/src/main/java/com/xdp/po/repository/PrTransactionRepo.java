@@ -358,5 +358,24 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             @Param("ids") Set<Long> ids,
             @Param("ignoreIds") Set<Long> ignoreIds
     );*/
+
     List<PrTransaction> findByHeaderCodeIn(List<String> headerCodes);
+
+    @Query("""
+            SELECT prh.code
+            FROM PrHeader prh
+            JOIN PrTransaction prt ON prt.headerId = prh.id
+            WHERE prh.companyId = :cid
+              AND prh.code IN :sourceCodes
+              AND prh.status = 1
+              AND prt.status = 1
+              AND prt.id NOT IN :sourceTransIds
+            GROUP BY prh.code
+            """)
+    Set<String> findPrHeaderCodesHasTransactionNotUsed(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes,
+            @Param("sourceTransIds") Set<Long> sourceTransIds
+    );
+
 }
