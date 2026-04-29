@@ -41,6 +41,7 @@ public class ValidateUtils {
         if (ApplicationConstants.BusinessStatus.CLOSE.getValue().equals(closeStatus)) {
             String pr = ApplicationConstants.BusinessType.PR.getValue();
             String po = ApplicationConstants.BusinessType.PO.getValue();
+            String gr = ApplicationConstants.BusinessType.GR.getValue();
 
             String upperType = type.toUpperCase();
 
@@ -49,6 +50,9 @@ public class ValidateUtils {
             }
             if (upperType.equals(po)) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.po_header_exists_close);
+            }
+            if (upperType.equals(gr)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_exists_close);
             }
         }
 
