@@ -335,7 +335,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 pt.warehouse_id      AS poWarehouseId,
                 pt.unit              AS poUnit,
                 pt.quantity          AS poQuantity,
-            
+                        
                 pg.grHeaderCode      AS grHeaderCode,
                 pg.grTransactionId   AS grTransactionId,
                 pg.grQuantity        AS grQuantity,
@@ -343,7 +343,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 pg.grBaseQuantity    AS grBaseQuantity,
                 pg.grBaseUnit        AS grBaseUnit,
                 pg.grCreateDate      AS grCreateDate,
-            
+                        
                 gi.invHeaderCode     AS invHeaderCode,
                 gi.invTransactionId  AS invTransactionId,
                 gi.invQuantity       AS invQuantity,
@@ -401,6 +401,8 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 WHERE ru.company_id = :cid
                   AND ru.source_type = 'PO'
                   AND ru.target_type = 'GR'
+                  AND ru.status = 1
+                  AND (ru.target_code IN :grHeaderCodes)
                 GROUP BY
                     ru.company_id,
                     ru.source_code,
@@ -427,6 +429,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 WHERE pg.company_id = :cid
                   AND pg.source_type = 'PO'
                   AND pg.target_type = 'GR'
+                  AND (pg.target_code IN :grHeaderCodes)
                 GROUP BY
                     pg.company_id,
                     pg.source_code,
@@ -435,37 +438,37 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             SELECT
                 ap.po_header_code             AS poHeaderCode,
                 ap.po_transaction_id          AS poTransactionId,
-            
+                        
                 pt.item_id                    AS poItemId,
                 pt.site_id                    AS poSiteId,
                 pt.warehouse_id               AS poWarehouseId,
                 pt.unit                       AS poUnit,
                 pt.quantity                   AS poQuantity,
-            
+                        
                 COALESCE(pgs.gr_quantity, 0)  AS grQuantity,
                 pgs.gr_unit                   AS grUnit,
-            
+                        
                 COALESCE(gis.inv_quantity, 0) AS invQuantity,
                 gis.inv_unit                  AS invUnit,
-            
+                        
                 pgs.gr_header_code            AS grHeaderCode,
                 pgs.gr_transaction_id         AS grTransactionId
-            
+                        
             FROM affected_po ap
             JOIN {h-schema}po_transaction pt
               ON pt.company_id = ap.company_id
              AND pt.id = ap.po_transaction_id
-            
+                        
             LEFT JOIN po_gr_sum pgs
               ON pgs.company_id = ap.company_id
              AND pgs.po_header_code = ap.po_header_code
              AND pgs.po_transaction_id = ap.po_transaction_id
-            
+                        
             LEFT JOIN gr_inv_sum gis
               ON gis.company_id = ap.company_id
              AND gis.po_header_code = ap.po_header_code
              AND gis.po_transaction_id = ap.po_transaction_id
-            
+                        
             ORDER BY ap.po_transaction_id
             """, nativeQuery = true)
     Stream<PoGrInvUsageProjection> findPoGrInvData(
