@@ -911,6 +911,23 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("headerId") Long headerId
     );
 
+    @Query("""
+            SELECT poh.code
+            FROM PoHeader poh
+            JOIN PoTransaction pot ON pot.headerId = poh.id
+            WHERE poh.companyId = :cid
+              AND poh.code IN :sourceCodes
+              AND poh.status = 1
+              AND pot.status = 1
+              AND pot.id NOT IN :sourceTransIds
+            GROUP BY poh.code
+            """)
+    Set<String> findPoHeaderCodesHasTransactionNotUsed(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes,
+            @Param("sourceTransIds") Set<Long> sourceTransIds
+    );
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional
     @Query(value = """

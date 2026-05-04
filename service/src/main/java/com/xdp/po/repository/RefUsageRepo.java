@@ -164,6 +164,85 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
     );
 
     @Query("""
+            SELECT NEW com.xdp.po.dto.RefUsageWithSummaryDTO(
+                ru.sourceType,
+                ru.sourceCode,
+                ru.sourceTransId,
+                grt.quantity,
+                grt.unit,
+                ru.targetType,
+                SUM(ru.quantity),
+                ru.unit,
+                CAST(grt.quantity - SUM(ru.quantity) AS double),
+                grh.status
+            )
+            FROM RefUsage ru
+            JOIN GrHeader grh
+                ON grh.companyId = ru.companyId
+               AND grh.code = ru.sourceCode
+            JOIN GrTransaction grt
+                ON grt.companyId = ru.companyId
+               AND grt.id = ru.sourceTransId
+               AND grt.headerId = grh.id
+            WHERE ru.companyId = :cid
+              AND ru.sourceType = 'GR'
+              AND ru.targetType = 'INVOICE_AP'
+              AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
+              AND grh.status = 1
+            GROUP BY
+                ru.sourceType,
+                ru.sourceCode,
+                ru.sourceTransId,
+                grt.quantity,
+                grt.unit,
+                ru.targetType,
+                ru.unit,
+                grh.status
+            """)
+    Stream<RefUsageWithSummaryDTO> getRefUsageSummaryWithGRAndAP(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes
+    );
+
+    @Query("""
+            SELECT NEW com.xdp.po.dto.RefUsageWithSummaryDTO(
+                ru.sourceType,
+                ru.sourceCode,
+                ru.sourceTransId,
+                prt.quantity,
+                prt.unit,
+                ru.targetType,
+                SUM(ru.quantity),
+                ru.unit,
+                CAST(prt.quantity - SUM(ru.quantity) AS double),
+                prh.status
+            )
+            FROM RefUsage ru
+            JOIN PoHeader poh ON poh.code = ru.targetCode
+            JOIN PrTransaction prt ON prt.id = ru.sourceTransId
+            JOIN PrHeader prh ON prh.id = prt.headerId
+            WHERE ru.companyId = :cid
+              AND ru.sourceType = 'GR'
+              AND ru.targetType = 'INVOICE_AP'
+              AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
+              AND prh.status = 1
+              AND poh.status = 1
+            GROUP BY
+                ru.sourceType,
+                ru.sourceCode,
+                ru.sourceTransId,
+                prt.quantity,
+                prt.unit,
+                ru.targetType,
+                ru.unit,
+                prh.status
+            """)
+    Stream<RefUsageWithSummaryDTO> getRefUsageSummaryWithAPAndGR(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes
+    );
+
+    @Query("""
                 SELECT ru
                 FROM RefUsage ru
                 WHERE ru.companyId = :cid
@@ -318,6 +397,8 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 WHERE ru.company_id = :cid
                   AND ru.source_type = 'PO'
                   AND ru.target_type = 'GR'
+                  AND ru.status = 1
+                  AND (ru.target_code IN :grHeaderCodes)
                 GROUP BY
                     ru.company_id,
                     ru.source_code,
@@ -344,6 +425,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 WHERE pg.company_id = :cid
                   AND pg.source_type = 'PO'
                   AND pg.target_type = 'GR'
+                  AND (pg.target_code IN :grHeaderCodes)
                 GROUP BY
                     pg.company_id,
                     pg.source_code,
@@ -352,37 +434,37 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             SELECT
                 ap.po_header_code             AS poHeaderCode,
                 ap.po_transaction_id          AS poTransactionId,
-            
+                        
                 pt.item_id                    AS poItemId,
                 pt.site_id                    AS poSiteId,
                 pt.warehouse_id               AS poWarehouseId,
                 pt.unit                       AS poUnit,
                 pt.quantity                   AS poQuantity,
-            
+                        
                 COALESCE(pgs.gr_quantity, 0)  AS grQuantity,
                 pgs.gr_unit                   AS grUnit,
-            
+                        
                 COALESCE(gis.inv_quantity, 0) AS invQuantity,
                 gis.inv_unit                  AS invUnit,
-            
+                        
                 pgs.gr_header_code            AS grHeaderCode,
                 pgs.gr_transaction_id         AS grTransactionId
-            
+                        
             FROM affected_po ap
             JOIN {h-schema}po_transaction pt
               ON pt.company_id = ap.company_id
              AND pt.id = ap.po_transaction_id
-            
+                        
             LEFT JOIN po_gr_sum pgs
               ON pgs.company_id = ap.company_id
              AND pgs.po_header_code = ap.po_header_code
              AND pgs.po_transaction_id = ap.po_transaction_id
-            
+                        
             LEFT JOIN gr_inv_sum gis
               ON gis.company_id = ap.company_id
              AND gis.po_header_code = ap.po_header_code
              AND gis.po_transaction_id = ap.po_transaction_id
-            
+                        
             ORDER BY ap.po_transaction_id
             """, nativeQuery = true)
     Stream<PoGrInvUsageProjection> findPoGrInvData(

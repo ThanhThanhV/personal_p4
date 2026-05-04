@@ -823,7 +823,7 @@ public class PoHeaderService
     }
 
     private void processCloseStatus(RequestContext context, List<PoTransactionDTO> transactionDTOs) {
-        // 1. Lay PoTransaction refHeaderCodes
+        // Lay PoTransaction refHeaderCodes
         Set<String> refHeaderCodes = transactionDTOs.stream()
                 .map(PoTransactionDTO::getRefHeaderCode)
                 .filter(Objects::nonNull)
@@ -833,18 +833,10 @@ public class PoHeaderService
             return;
         }
 
-        // 2. Lay Map sourceCode -> remainQuantity
-        Map<String, Double> refUsageWithSummaryDTOByMap = getRefUsageRemainMap(context, refHeaderCodes);
+        // Xu ly lay thong tin phieu da su dung het
+        Set<String> closeHeaderCodes = getCloseHeaderCodesByRefUsage(context, refHeaderCodes);
 
-        // 3. Lay closeHeaderCodes de mang di cap nhap trang thai
-        Set<String> closeHeaderCodes = refHeaderCodes.stream()
-                .filter(code -> {
-                    Double remain = refUsageWithSummaryDTOByMap.get(code);
-                    return remain != null && Double.compare(remain, 0.0) == 0;
-                })
-                .collect(Collectors.toSet());
-
-        // 4. Cap nhap du lieu
+        // Cap nhap du lieu
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
             int updateRecord = prHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes, new Date());
             log.info("---> PoHeaderService.processCloseStatus() ---> Updated {} PrHeader records to requestStatus=close", updateRecord);
@@ -864,7 +856,7 @@ public class PoHeaderService
         }
     }
 
-    public Map<String, Double> getRefUsageRemainMap(RequestContext context, Set<String> refHeaderCodes) {
+    /*public Map<String, Double> getRefUsageRemainMap(RequestContext context, Set<String> refHeaderCodes) {
         if (ObjectUtils.isEmpty(refHeaderCodes)) {
             return Collections.emptyMap();
         }
@@ -878,6 +870,58 @@ public class PoHeaderService
                     Double::sum
             ));
         }
+    }*/
+
+    public Set<String> getCloseHeaderCodesByRefUsage(
+            RequestContext context,
+            Set<String> refHeaderCodes
+    ) {
+        if (ObjectUtils.isEmpty(refHeaderCodes)) {
+            return Collections.emptySet();
+        }
+
+        List<RefUsageWithSummaryDTO> usages;
+
+        try (Stream<RefUsageWithSummaryDTO> stream =
+                     refUsageRepo.getRefUsageSummaryWithPR(
+                             context.getCompanyId(),
+                             refHeaderCodes
+                     )) {
+            usages = stream.toList();
+        }
+
+        if (ObjectUtils.isEmpty(usages)) {
+            return Collections.emptySet();
+        }
+
+        Map<String, Double> remainMap = usages.stream()
+                .collect(Collectors.toMap(
+                        RefUsageWithSummaryDTO::getSourceCode,
+                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(0D),
+                        Double::sum
+                ));
+
+        Set<Long> sourceTransIds = usages.stream()
+                .map(RefUsageWithSummaryDTO::getSourceTransId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (ObjectUtils.isEmpty(sourceTransIds)) {
+            return Collections.emptySet();
+        }
+
+        Set<String> headerCodesHasNotUsedTrans =
+                prTransactionRepo.findPrHeaderCodesHasTransactionNotUsed(
+                        context.getCompanyId(),
+                        refHeaderCodes,
+                        sourceTransIds
+                );
+
+        return remainMap.entrySet().stream()
+                .filter(entry -> Double.compare(entry.getValue(), 0D) == 0)
+                .map(Map.Entry::getKey)
+                .filter(code -> !headerCodesHasNotUsedTrans.contains(code))
+                .collect(Collectors.toSet());
     }
 
     @Override

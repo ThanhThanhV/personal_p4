@@ -17,7 +17,9 @@ import java.util.Map;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ScmPoProperties {
 
-    private Map<String, BusinessConfig> businessConfigMap = new HashMap<>();
+    String gatewayPrefix = "/xdp/scm-po";
+
+    Map<String, BusinessConfig> businessConfigMap = new HashMap<>();
 
     @Setter
     @Getter

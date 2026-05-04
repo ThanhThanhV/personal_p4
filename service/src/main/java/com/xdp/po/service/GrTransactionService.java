@@ -167,6 +167,11 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             throw new BusinessException(ValidationCode.gr_header_check_value_ref_site_id);
         }
 
+        // Trang thai dong khong duoc Clone
+        if (Objects.equals(refGrHeader.getRequestStatus(), ApplicationConstants.BusinessStatus.CLOSE.getValue())) {
+            throw new BusinessException(ValidationCode.gr_header_exists_close);
+        }
+
         boolean checkExists = grTransactionRepo.checkExitsByRefCode(context.getCompanyId(), refCode) > 0;
         if (checkExists) {
             throw new BusinessException(ValidationCode.gr_header_exists_trans_code);
