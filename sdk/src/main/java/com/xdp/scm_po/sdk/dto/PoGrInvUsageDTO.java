@@ -30,8 +30,8 @@ public class PoGrInvUsageDTO {
     Double invQuantity;
     String invUnit;
 
-    String grHeaderCode;
-    Long grTransactionId;
+    // String grHeaderCode;
+    // Long grTransactionId;
 
     public static PoGrInvUsageDTO toDTO(PoGrInvUsageProjection p) {
         if (p == null) return null;
@@ -48,8 +48,8 @@ public class PoGrInvUsageDTO {
                 .grUnit(p.getGrUnit())
                 .invQuantity(p.getInvQuantity())
                 .invUnit(p.getInvUnit())
-                .grHeaderCode(p.getGrHeaderCode())
-                .grTransactionId(p.getGrTransactionId())
+                // .grHeaderCode(p.getGrHeaderCode())
+                // .grTransactionId(p.getGrTransactionId())
                 .build();
     }
 
