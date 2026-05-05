@@ -13,6 +13,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -677,5 +678,6 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             @Param("cid") Long cid,
             @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
-
+    List<GrTransaction> findByHeaderIdIn(Set<Long> headerIds);
+    List<GrTransaction> findByCompanyIdAndRefHeaderCodeIn(Long companyId, Set<String> refHeaderCodes);
 }
