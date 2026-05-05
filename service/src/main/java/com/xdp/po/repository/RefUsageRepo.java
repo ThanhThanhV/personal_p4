@@ -331,7 +331,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 pt.warehouse_id      AS poWarehouseId,
                 pt.unit              AS poUnit,
                 pt.quantity          AS poQuantity,
-            
+                        
                 pg.grHeaderCode      AS grHeaderCode,
                 pg.grTransactionId   AS grTransactionId,
                 pg.grQuantity        AS grQuantity,
@@ -339,7 +339,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 pg.grBaseQuantity    AS grBaseQuantity,
                 pg.grBaseUnit        AS grBaseUnit,
                 pg.grCreateDate      AS grCreateDate,
-            
+                        
                 gi.invHeaderCode     AS invHeaderCode,
                 gi.invTransactionId  AS invTransactionId,
                 gi.invQuantity       AS invQuantity,
@@ -386,9 +386,9 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                     ru.source_code       AS po_header_code,
                     ru.source_trans_id   AS po_transaction_id,
                     SUM(COALESCE(ru.base_quantity, 0)) AS gr_quantity,
-                    MAX(ru.base_unit)                  AS gr_unit,
-                    MAX(ru.target_code)                AS gr_header_code,
-                    MAX(ru.target_trans_id)            AS gr_transaction_id
+                    MAX(ru.base_unit)                  AS gr_unit
+                    -- MAX(ru.target_code)                AS gr_header_code,
+                    -- MAX(ru.target_trans_id)            AS gr_transaction_id
                 FROM {h-schema}ref_usage ru
                 JOIN affected_po ap
                   ON ap.company_id = ru.company_id
@@ -398,7 +398,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                   AND ru.source_type = 'PO'
                   AND ru.target_type = 'GR'
                   AND ru.status = 1
-                  AND (ru.target_code IN :grHeaderCodes)
+                  -- AND (ru.target_code IN :grHeaderCodes)
                 GROUP BY
                     ru.company_id,
                     ru.source_code,
@@ -425,7 +425,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 WHERE pg.company_id = :cid
                   AND pg.source_type = 'PO'
                   AND pg.target_type = 'GR'
-                  AND (pg.target_code IN :grHeaderCodes)
+                  -- AND (pg.target_code IN :grHeaderCodes)
                 GROUP BY
                     pg.company_id,
                     pg.source_code,

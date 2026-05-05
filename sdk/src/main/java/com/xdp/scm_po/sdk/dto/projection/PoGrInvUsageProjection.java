@@ -17,7 +17,7 @@ public interface PoGrInvUsageProjection {
     Double getInvQuantity();
     String getInvUnit();
 
-    String getGrHeaderCode();
-    Long getGrTransactionId();
+    // String getGrHeaderCode();
+    // Long getGrTransactionId();
 
 }
