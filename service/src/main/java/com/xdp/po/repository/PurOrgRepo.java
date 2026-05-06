@@ -58,9 +58,9 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
     @Query(
             value = """
                     SELECT DISTINCT po.*
-                    FROM scm_po_service.pur_org po
-                    JOIN scm_po_service.pur_group pg ON pg.id = :purGroupId
-                    JOIN scm_po_service.involve i ON i.entity = 'PurGroup'
+                    FROM {h-schema}pur_org po
+                    JOIN {h-schema}pur_group pg ON pg.id = :purGroupId
+                    JOIN {h-schema}involve i ON i.entity = 'PurGroup'
                         AND i.entity_id = pg.id
                         AND ('#' = :uid OR i.involve_id = :uid)
                     WHERE po.company_id = :cid

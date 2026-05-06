@@ -27,10 +27,10 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
 
     Long checkId;
 
-    // ID Bang gia (Lay tu Bang gia trong scm_po_service.price_list_header)
+    // ID Bang gia (Lay tu Bang gia trong {h-schema}price_list_header)
     Long headerId;
 
-    // Ma Bang gia (Lay tu Bang gia trong scm_po_service.price_list_header)
+    // Ma Bang gia (Lay tu Bang gia trong {h-schema}price_list_header)
     String headerCode;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)

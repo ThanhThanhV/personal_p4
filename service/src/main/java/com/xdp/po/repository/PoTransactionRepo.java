@@ -176,8 +176,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             ) AS max_allowed_quantity,
                             pot.data
                             
-                        FROM scm_po_service.po_transaction pot
-                        JOIN scm_po_service.po_header poh
+                        FROM {h-schema}po_transaction pot
+                        JOIN {h-schema}po_header poh
                           ON poh.id = pot.header_id
                          AND poh.company_id = pot.company_id
 
@@ -185,9 +185,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             SELECT
                                 SUM(grt.quantity) AS draft_quantity
 
-                            FROM scm_po_service.gr_transaction grt
+                            FROM {h-schema}gr_transaction grt
 
-                            JOIN scm_po_service.gr_header grh
+                            JOIN {h-schema}gr_header grh
                               ON grh.id = grt.header_id
                              AND grh.company_id = grt.company_id
 
@@ -201,7 +201,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             SELECT
                                 SUM(ru.quantity) AS used_quantity
 
-                            FROM scm_po_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
 
                             WHERE ru.company_id = :cid
                               AND ru.source_type = 'PO'
@@ -323,8 +323,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 END
                             ) AS max_allowed_quantity
 
-                        FROM scm_po_service.po_transaction pot
-                        JOIN scm_po_service.po_header poh
+                        FROM {h-schema}po_transaction pot
+                        JOIN {h-schema}po_header poh
                           ON poh.id = pot.header_id
                          AND poh.company_id = pot.company_id
 
@@ -332,8 +332,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             SELECT
                                 SUM(grt.quantity) AS draft_quantity
 
-                            FROM scm_po_service.gr_transaction grt
-                            JOIN scm_po_service.gr_header grh
+                            FROM {h-schema}gr_transaction grt
+                            JOIN {h-schema}gr_header grh
                               ON grh.id = grt.header_id
                              AND grh.company_id = grt.company_id
                              
@@ -346,7 +346,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             SELECT
                                 SUM(ru.quantity) AS used_quantity
 
-                            FROM scm_po_service.ref_usage ru
+                            FROM {h-schema}ref_usage ru
 
                             WHERE ru.company_id = :cid
                               AND ru.source_type = 'PO'
@@ -1258,7 +1258,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional
     @Query(value = """
-            UPDATE scm_po_service.po_transaction pot
+            UPDATE {h-schema}po_transaction pot
             SET
                 used_qty_at_time   = x.used,
                 remain_qty_at_time = x.remain
@@ -1267,12 +1267,12 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     pot.id AS pot_id,
                     COALESCE(SUM(ru.quantity), 0) AS used,
                     prt.quantity - COALESCE(SUM(ru.quantity), 0) AS remain
-                FROM scm_po_service.po_header poh
-                JOIN scm_po_service.po_transaction pot
+                FROM {h-schema}po_header poh
+                JOIN {h-schema}po_transaction pot
                     ON pot.header_id = poh.id
-                JOIN scm_po_service.pr_transaction prt
+                JOIN {h-schema}pr_transaction prt
                     ON prt.id = pot.ref_id
-                LEFT JOIN scm_po_service.ref_usage ru
+                LEFT JOIN {h-schema}ref_usage ru
                     ON ru.source_type = 'PR' AND ru.target_type = 'PO'
                     AND ru.source_code = pot.ref_header_code
                     AND ru.source_trans_id = pot.ref_id

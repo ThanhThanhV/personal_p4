@@ -33,6 +33,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.xdp.po.utils.ApplicationConstants.EPSILON;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
@@ -40,8 +41,6 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTransactionDTO> {
-
-    static final double EPSILON = 1e-6;
 
     final RefUsageRepo refUsageRepo;
     final RefUsageCustomRepo refUsageCustomRepo;

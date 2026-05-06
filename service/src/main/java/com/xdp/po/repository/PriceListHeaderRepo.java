@@ -191,7 +191,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 plh.update_by AS updateBy,
                 plh.version AS version,
                 plh.status AS status
-            FROM scm_po_service.price_list_header plh
+            FROM {h-schema}price_list_header plh
             WHERE plh.company_id = :cid
               AND (
                     LOWER(COALESCE(plh.code, '') || COALESCE(plh.name, '')) LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -213,7 +213,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
             """,
             countQuery = """
                     SELECT COUNT(1)
-                    FROM scm_po_service.price_list_header plh
+                    FROM {h-schema}price_list_header plh
                     WHERE plh.company_id = :cid
                       AND (
                             LOWER(COALESCE(plh.code, '') || COALESCE(plh.name, '')) LIKE CONCAT('%', LOWER(:keyword), '%')
