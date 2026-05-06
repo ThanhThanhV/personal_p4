@@ -269,6 +269,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .warehouseId(p.getWarehouseId())
                 .unit(p.getUnit())
                 .unitCost(p.getUnitCost())
+                .quantity(p.getTotalQuantity())
                 .totalAmount(p.getTotalAmount())
                 .totalAmountAfterTax(p.getTotalAmountAfterTax())
                 .taxRate(p.getTaxRate())
