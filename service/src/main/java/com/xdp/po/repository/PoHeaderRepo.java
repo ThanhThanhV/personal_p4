@@ -657,8 +657,6 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("closeDate") Date closeDate
     );
 
-    List<PoHeader> findByCompanyId(@Param("companyId") Long companyId);
-
     @Query("""
             SELECT poh
             FROM PoHeader poh
