@@ -118,6 +118,21 @@ public class RefUsageController {
         }
     }
 
+    @PutMapping("/process-cancel-rollback/other")
+    @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
+    ResponseEntity<?> processCancelRollbackOther(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @RequestBody List<RefUsagePoDTO> DTOs
+    ) {
+        try {
+            otherService.processCancelRollback(RequestContext.of(cid, uid), DTOs);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/po-gr-inv-usages")
     @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
     ResponseEntity<?> getPoGrInvUsages(

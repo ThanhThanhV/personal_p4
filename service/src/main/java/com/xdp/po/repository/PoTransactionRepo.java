@@ -3,6 +3,7 @@ package com.xdp.po.repository;
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.projection.PoTransactionProjection;
+import com.xdp.po.dto.projection.PoTransactionRefProjection;
 import com.xdp.po.model.PoTransaction;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -89,6 +90,298 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     """
     )
     Page<PoTransactionDTO> search(
+            @Param("cid") Long cid,
+            @Param("headerId") Long headerId,
+            @Param("itemIds") Set<Long> itemIds,
+            @Param("siteId") Long siteId,
+            @Param("warehouseId") Long warehouseId,
+            @Param("remainingStock") boolean remainingStock,
+            @Param("status") Integer status,
+            Pageable pageable
+    );
+
+    @Query(
+            value = """
+                    WITH po_line AS (
+                        SELECT
+                            pot.id,
+                            pot.item_id,
+                            pot.site_id,
+                            pot.warehouse_id,
+                            pot.unit,
+                            pot.unit_cost,
+                            pot.total_amount,
+                            pot.total_amount_after_tax,
+                            pot.tax_rate,
+                            pot.quantity AS total_quantity,
+                            COALESCE(g.draft_quantity, 0) AS draft_quantity,
+                            COALESCE(r.used_quantity, 0) AS used_quantity,
+                            COALESCE(
+                                NULLIF(
+                                    pot.data::jsonb -> 'toleranceConfig' ->> 'type',
+                                    ''
+                                ),
+                                poh.tolerance_type,
+                                'limited'
+                            ) AS tolerance_type,
+                            COALESCE(
+                                NULLIF(
+                                    pot.data::jsonb -> 'toleranceConfig' ->> 'rate',
+                                    ''
+                                )::numeric,
+                                poh.tolerance_rate,
+                                0
+                            ) AS tolerance_rate,
+                            COALESCE(
+                                NULLIF(
+                                    pot.data::jsonb -> 'toleranceConfig' ->> 'maxQuantity',
+                                    ''
+                                )::double precision,
+
+                                CASE
+                                    WHEN COALESCE(
+                                        NULLIF(
+                                            pot.data::jsonb -> 'toleranceConfig' ->> 'type',
+                                            ''
+                                        ),
+                                        poh.tolerance_type,
+                                        'limited'
+                                    ) = 'unlimited'
+                                        THEN NULL
+
+                                    WHEN COALESCE(
+                                        NULLIF(
+                                            pot.data::jsonb -> 'toleranceConfig' ->> 'type',
+                                            ''
+                                        ),
+                                        poh.tolerance_type,
+                                        'limited'
+                                    ) = 'over_delivery'
+                                        THEN
+                                            pot.quantity * (
+                                                1 + (
+                                                    COALESCE(
+                                                        NULLIF(
+                                                            pot.data::jsonb -> 'toleranceConfig' ->> 'rate',
+                                                            ''
+                                                        )::double precision,
+                                                        poh.tolerance_rate,
+                                                        0
+                                                    ) / 100
+                                                )
+                                            )
+
+                                    ELSE pot.quantity
+                                END
+                            ) AS max_allowed_quantity
+
+                        FROM scm_po_service.po_transaction pot
+                        JOIN scm_po_service.po_header poh
+                          ON poh.id = pot.header_id
+                         AND poh.company_id = pot.company_id
+
+                        LEFT JOIN LATERAL (
+                            SELECT
+                                SUM(grt.quantity) AS draft_quantity
+
+                            FROM scm_po_service.gr_transaction grt
+
+                            JOIN scm_po_service.gr_header grh
+                              ON grh.id = grt.header_id
+                             AND grh.company_id = grt.company_id
+
+                            WHERE grt.company_id = :cid
+                              AND grt.ref_id = pot.id
+                              AND grh.status = 5
+
+                        ) g ON TRUE
+
+                        LEFT JOIN LATERAL (
+                            SELECT
+                                SUM(ru.quantity) AS used_quantity
+
+                            FROM scm_po_service.ref_usage ru
+
+                            WHERE ru.company_id = :cid
+                              AND ru.source_type = 'PO'
+                              AND ru.target_type = 'GR'
+                              AND ru.status = 1
+                              AND ru.source_trans_id = pot.id
+
+                        ) r ON TRUE
+
+                        WHERE pot.company_id = :cid
+                          AND pot.header_id = :headerId
+                          AND (-1 IN (:itemIds) OR pot.item_id IN (:itemIds))
+                          AND (:siteId = -1 OR pot.site_id = :siteId)
+                          AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
+                          AND (:status = -1 OR pot.status = :status)
+                    )
+
+                    SELECT
+                        pl.item_id                  AS itemId,
+                        pl.site_id                  AS siteId,
+                        pl.warehouse_id             AS warehouseId,
+                        pl.unit                     AS unit,
+                        pl.unit_cost                AS unitCost,
+                        pl.total_amount             AS totalAmount,
+                        pl.total_amount_after_tax   AS totalAmountAfterTax,
+                        pl.tax_rate                 AS taxRate,
+                        pl.total_quantity           AS totalQuantity,
+                        pl.draft_quantity           AS draftQuantity,
+                        pl.used_quantity            AS usedQuantity,
+                        pl.max_allowed_quantity     AS maxAllowedQuantity
+                    FROM po_line pl
+                    WHERE (
+                        :remainingStock = FALSE
+                        OR (
+                            CASE
+                                WHEN pl.tolerance_type = 'unlimited'
+                                    THEN TRUE
+                                ELSE
+                                    (
+                                        pl.max_allowed_quantity
+                                        - pl.draft_quantity
+                                        - pl.used_quantity
+                                    ) > 0
+                            END
+                        )
+                    )
+                    ORDER BY pl.item_id
+                    """,
+
+            countQuery = """
+                    WITH po_line AS (
+
+                        SELECT
+                            pot.id,
+                            pot.quantity AS total_quantity,
+                            COALESCE(g.draft_quantity, 0) AS draft_quantity,
+                            COALESCE(r.used_quantity, 0) AS used_quantity,
+                            COALESCE(
+                                NULLIF(
+                                    pot.data::jsonb -> 'toleranceConfig' ->> 'type',
+                                    ''
+                                ),
+                                poh.tolerance_type,
+                                'limited'
+                            ) AS tolerance_type,
+                            COALESCE(
+                                NULLIF(
+                                    pot.data::jsonb -> 'toleranceConfig' ->> 'rate',
+                                    ''
+                                )::numeric,
+                                poh.tolerance_rate,
+                                0
+                            ) AS tolerance_rate,
+                            COALESCE(
+                                NULLIF(
+                                    pot.data::jsonb -> 'toleranceConfig' ->> 'maxQuantity',
+                                    ''
+                                )::double precision,
+
+                                CASE
+                                    WHEN COALESCE(
+                                        NULLIF(
+                                            pot.data::jsonb -> 'toleranceConfig' ->> 'type',
+                                            ''
+                                        ),
+                                        poh.tolerance_type,
+                                        'limited'
+                                    ) = 'unlimited'
+                                        THEN NULL
+
+                                    WHEN COALESCE(
+                                        NULLIF(
+                                            pot.data::jsonb -> 'toleranceConfig' ->> 'type',
+                                            ''
+                                        ),
+                                        poh.tolerance_type,
+                                        'limited'
+                                    ) = 'over_delivery'
+                                        THEN
+                                            pot.quantity * (
+                                                1 + (
+                                                    COALESCE(
+                                                        NULLIF(
+                                                            pot.data::jsonb -> 'toleranceConfig' ->> 'rate',
+                                                            ''
+                                                        )::double precision,
+                                                        poh.tolerance_rate,
+                                                        0
+                                                    ) / 100
+                                                )
+                                            )
+
+                                    ELSE pot.quantity
+
+                                END
+                            ) AS max_allowed_quantity
+
+                        FROM scm_po_service.po_transaction pot
+                        JOIN scm_po_service.po_header poh
+                          ON poh.id = pot.header_id
+                         AND poh.company_id = pot.company_id
+
+                        LEFT JOIN LATERAL (
+                            SELECT
+                                SUM(grt.quantity) AS draft_quantity
+
+                            FROM scm_po_service.gr_transaction grt
+                            JOIN scm_po_service.gr_header grh
+                              ON grh.id = grt.header_id
+                             AND grh.company_id = grt.company_id
+                             
+                            WHERE grt.company_id = :cid
+                              AND grt.ref_id = pot.id
+                              AND grh.status = 5
+                        ) g ON TRUE
+
+                        LEFT JOIN LATERAL (
+                            SELECT
+                                SUM(ru.quantity) AS used_quantity
+
+                            FROM scm_po_service.ref_usage ru
+
+                            WHERE ru.company_id = :cid
+                              AND ru.source_type = 'PO'
+                              AND ru.target_type = 'GR'
+                              AND ru.status = 1
+                              AND ru.source_trans_id = pot.id
+
+                        ) r ON TRUE
+
+                        WHERE pot.company_id = :cid
+                          AND pot.header_id = :headerId
+                          AND (-1 IN (:itemIds) OR pot.item_id IN (:itemIds))
+                          AND (:siteId = -1 OR pot.site_id = :siteId)
+                          AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
+                          AND (:status = -1 OR pot.status = :status)
+                    )
+
+                    SELECT COUNT(1)
+                    FROM po_line pl
+                    WHERE (
+                        :remainingStock = FALSE
+                        OR (
+                            CASE
+                                WHEN pl.tolerance_type = 'unlimited'
+                                    THEN TRUE
+                                ELSE
+                                    (
+                                        pl.max_allowed_quantity
+                                        - pl.draft_quantity
+                                        - pl.used_quantity
+                                    ) > 0
+
+                            END
+                        )
+                    )
+                    """,
+
+            nativeQuery = true
+    )
+    Page<PoTransactionRefProjection> searchRefForGR(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
             @Param("itemIds") Set<Long> itemIds,

@@ -60,4 +60,13 @@ public class SharedRefUsagePoAPI extends XDPAbstractApiClient {
         exchange(URI, HttpMethod.PUT, DTOs, createHeader(context));
     }
 
+    public void processCancelRollbackOther(RequestContext context, List<RefUsagePoDTO> DTOs) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmPoServiceURL)
+                .path("/ref-usage/process-cancel-rollback/other")
+                .toUriString();
+
+        exchange(URI, HttpMethod.PUT, DTOs, createHeader(context));
+    }
+
 }

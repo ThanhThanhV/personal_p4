@@ -572,5 +572,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("closeHeaderCodes") Set<String> closeHeaderCodes,
             @Param("closeDate") Date closeDate
     );
-
+    List<GrHeader> findByCompanyIdAndTransactionAndRefCodeIn(Long cid, String transaction, List<String> refCodes);
+    List<GrHeader> findByCompanyIdAndTransaction(Long cid, String transaction);
 }

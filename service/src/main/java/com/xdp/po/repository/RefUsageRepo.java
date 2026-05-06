@@ -269,11 +269,11 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 SELECT ru
                 FROM RefUsage ru
                 WHERE ru.companyId = :cid
-                    AND ru.status = 1
+                    AND (-1 = :status OR ru.status = :status)
                     AND CONCAT(ru.sourceType, '#', ru.sourceCode, '#', ru.sourceTransId, '#', ru.targetType) IN :keys
             """)
     Stream<RefUsage> findByUsedSources(
-            @Param("cid") Long cid, @Param("keys") Set<String> keys
+            @Param("cid") Long cid, @Param("keys") Set<String> keys, @Param("status") Integer status
     );
 
     @Query("""

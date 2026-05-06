@@ -115,7 +115,7 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
         if (ObjectUtils.isEmpty(transaction)) {
             transaction = PoTransactionDTO.create(context, headerDTO, record);
         } else {
-            transaction.update(context, record);
+            transaction.update(context, headerDTO, record);
         }
 
         validateConfirm(showError, infoMessages, record.getCheckId(), record);

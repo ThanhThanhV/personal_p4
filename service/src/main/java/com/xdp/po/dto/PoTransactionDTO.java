@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.config.ToleranceConfigDTO;
 import com.xdp.po.dto.projection.PoTransactionProjection;
+import com.xdp.po.dto.projection.PoTransactionRefProjection;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
@@ -14,11 +16,11 @@ import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.math.RoundingMode;
+import java.util.*;
 
 @Setter
 @Getter
@@ -29,6 +31,11 @@ import java.util.Map;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Hang hoa trong Chi tiet don dat hang
 public class PoTransactionDTO extends BaseTransactionDTO {
+
+    static final String TOLERANCE_CONFIG_KEY = "toleranceConfig";
+    static final String TYPE = "type";
+    static final String RATE = "rate";
+    static final String MAX_QUANTITY = "maxQuantity";
 
     Long id;
 
@@ -238,6 +245,24 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .build();
     }
 
+    public static PoTransactionDTO buildRef(PoTransactionRefProjection projection) {
+        if (projection == null) {
+            return null;
+        }
+        return PoTransactionDTO.builder()
+                .itemId(projection.getItemId())
+                .siteId(projection.getSiteId())
+                .warehouseId(projection.getWarehouseId())
+                .quantity(projection.getTotalQuantity())
+                .unit(projection.getUnit())
+                .unitCost(projection.getUnitCost())
+                .totalAmount(projection.getTotalAmount())
+                .totalAmountAfterTax(projection.getTotalAmountAfterTax())
+                .taxRate(projection.getTaxRate())
+                .remainingInfo(projection.getRemainingInfo())
+                .build();
+    }
+
     public PoTransactionDTO(
             Long id, String code, Long headerId, String headerCode,
             Long refId, String refCode, String refHeaderCode,
@@ -370,7 +395,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._POT_.name() + id;
 
-        return PoTransactionDTO.builder()
+        PoTransactionDTO transactionDTO = PoTransactionDTO.builder()
                 .id(id)
                 .code(code)
                 .headerId(headerDTO.getId())
@@ -406,9 +431,13 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .isNew(true)
                 .build();
+
+        transactionDTO.applyReceivingToleranceFromHeader(headerDTO);
+
+        return transactionDTO;
     }
 
-    public void update(RequestContext context, PoTransactionDTO dto) {
+    public void update(RequestContext context, PoHeaderDTO headerDTO, PoTransactionDTO dto) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
                 .quantity(BigDecimal.valueOf(dto.getQuantity()))
@@ -438,11 +467,89 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setDescription(dto.getDescription());
 
         // Cap nhap Data
-        this.data = MapUtils.mergeData(this.data, dto.getData());
+        this.mergeData(dto.getData());
+
+        // Cap nhap Dung sai
+        this.applyReceivingToleranceFromHeader(headerDTO);
 
         // Audit
         this.setModifiedDate(context.getRequestTime());
         this.setUpdateBy(context.getRequester());
+    }
+
+    public void applyReceivingToleranceFromHeader(PoHeaderDTO headerDTO) {
+        Map<String, Object> safeData = Optional.ofNullable(this.data)
+                .map(HashMap::new)
+                .orElseGet(HashMap::new);
+
+        Map<String, Object> tolerance =
+                MapUtils.getMap(safeData, TOLERANCE_CONFIG_KEY);
+
+        String toleranceType = Optional.ofNullable(MapUtils.getString(tolerance, TYPE))
+                .orElse(headerDTO.getToleranceType());
+
+        BigDecimal toleranceRate = Optional.ofNullable(MapUtils.getBigDecimal(tolerance, RATE))
+                .orElse(headerDTO.getToleranceRate());
+
+        BigDecimal quantityValue = Optional.ofNullable(this.quantity)
+                .map(BigDecimal::valueOf)
+                .orElse(BigDecimal.ZERO);
+
+        BigDecimal maxQuantity = calculateMaxQuantity(
+                quantityValue,
+                toleranceType,
+                toleranceRate
+        );
+
+        tolerance.put(TYPE, toleranceType);
+        tolerance.put(RATE, toleranceRate);
+        tolerance.put(MAX_QUANTITY, maxQuantity);
+
+        this.data = MapUtils.putNestedMap(safeData, TOLERANCE_CONFIG_KEY, tolerance);
+    }
+
+    public ToleranceConfigDTO getReceivingTolerance() {
+        Map<String, Object> tolerance = MapUtils.getMap(this.data, TOLERANCE_CONFIG_KEY);
+
+        if (ObjectUtils.isEmpty(tolerance)) {
+            return null;
+        }
+
+        return ToleranceConfigDTO.builder()
+                .type(MapUtils.getString(tolerance, TYPE))
+                .rate(MapUtils.getBigDecimal(tolerance, RATE))
+                .maxQuantity(MapUtils.getBigDecimal(tolerance, MAX_QUANTITY))
+                .build();
+    }
+
+    public static BigDecimal calculateMaxQuantity(
+            BigDecimal quantity,
+            String toleranceType,
+            BigDecimal toleranceRate
+    ) {
+        if (quantity == null) {
+            return BigDecimal.ZERO;
+        }
+
+        ApplicationConstants.ToleranceType type =
+                ApplicationConstants.ToleranceType.fromValue(toleranceType);
+
+        type.validatePercent(toleranceRate);
+
+        return switch (type) {
+            case unlimited -> null; // null nghia la khong gioi han
+            case limited, missing_delivery -> quantity;
+            case over_delivery -> {
+                BigDecimal rate = toleranceRate == null ? BigDecimal.ZERO : toleranceRate;
+                yield quantity.add(
+                        quantity.multiply(rate).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
+                );
+            }
+        };
+    }
+
+    public void mergeData(Map<String, Object> newData) {
+        this.data = MapUtils.mergeData(this.data, newData);
     }
 
 }
