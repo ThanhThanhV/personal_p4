@@ -30,7 +30,7 @@ public class SharedRefUsagePoAPI extends XDPAbstractApiClient {
 
     public void processSaveOther(RequestContext context, List<RefUsagePoDTO> DTOs) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .path("/ref-usage/process-save/other")
                 .toUriString();
 
@@ -39,8 +39,17 @@ public class SharedRefUsagePoAPI extends XDPAbstractApiClient {
 
     public void processCancelOther(RequestContext context, List<RefUsagePoDTO> DTOs) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .path("/ref-usage/process-cancel/other")
+                .toUriString();
+
+        exchange(URI, HttpMethod.PUT, DTOs, createHeader(context));
+    }
+
+    public void processCancelRollbackOther(RequestContext context, List<RefUsagePoDTO> DTOs) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmPoServiceURL)
+                .path("/ref-usage/process-cancel-rollback/other")
                 .toUriString();
 
         exchange(URI, HttpMethod.PUT, DTOs, createHeader(context));

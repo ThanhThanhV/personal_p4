@@ -6,6 +6,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.projection.PoTransactionProjection;
+import com.xdp.po.dto.projection.PoTransactionRefProjection;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PoHeader;
@@ -39,6 +40,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -68,28 +70,12 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     @Transactional(readOnly = true)
-    public Page<PoTransactionDTO> search(RequestContext context, PoTransactionSearch search, Pageable pageable) {
-        final Set<Long> defaultValue = Set.of(-1L);
-
-        // Lay du lieu la Hang hoa vat tu
-        Set<Long> itemIds = poTransactionRepo.getItemIdsByHeaderId(
-                context.getCompanyId(),
-                search.getPoHeaderId()
-        );
-
-        String itemType = ObjectUtils.isNotEmpty(search.getItemType()) ? search.getItemType().toLowerCase() : search.getItemType();
-        if (Objects.equals(ApplicationConstants.ItemType.item.getValue(), itemType)) {
-            List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
-            Set<Long> filterItemIds = itemDTOs.stream()
-                    .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType()))
-                    .map(XDPBaseDTO::getId)
-                    .collect(Collectors.toSet());
-            search.setItemIds(ObjectUtils.isEmpty(filterItemIds) ? defaultValue : filterItemIds);
-        } else if (ObjectUtils.isEmpty(itemIds)) {
-            search.setItemIds(defaultValue);
-        } else {
-            search.setItemIds(itemIds);
-        }
+    public Page<PoTransactionDTO> search(
+            RequestContext context,
+            PoTransactionSearch search,
+            Pageable pageable
+    ) {
+        search.setItemIds(resolveSearchItemIds(context, search));
 
         Page<PoTransactionDTO> page = poTransactionRepo.search(
                 context.getCompanyId(),
@@ -102,15 +88,56 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 pageable
         );
 
+        return bindPage(context, page, pageable);
+    }
+
+    private Page<PoTransactionDTO> bindPage(
+            RequestContext context,
+            Page<PoTransactionDTO> page,
+            Pageable pageable
+    ) {
         if (page.isEmpty()) {
             return Page.empty(pageable);
         }
 
-        List<PoTransactionDTO> list = page.getContent();
+        List<PoTransactionDTO> list = new ArrayList<>(page.getContent());
 
         processBindData(context, list, false);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PoTransactionDTO> searchRefForGR(
+            RequestContext context,
+            PoTransactionSearch search,
+            Pageable pageable
+    ) {
+        Set<Long> resolvedItemIds = resolveSearchItemIds(context, search);
+
+        Page<PoTransactionRefProjection> projectionPage = poTransactionRepo.searchRefForGR(
+                context.getCompanyId(),
+                search.getPoHeaderId(),
+                resolvedItemIds,
+                search.getSiteId(),
+                search.getWarehouseId(),
+                search.isRemainingStock(),
+                search.getStatus(),
+                pageable
+        );
+
+        if (projectionPage.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        List<PoTransactionDTO> list = projectionPage.getContent()
+                .stream()
+                .map(PoTransactionDTO::buildRef)
+                .toList();
+
+        bindItemData(context, list);
+
+        return new PageImpl<>(list, pageable, projectionPage.getTotalElements());
     }
 
     @Transactional(readOnly = true)
@@ -507,6 +534,89 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 ApplicationConstants.EntityType.po_transaction,
                 Map.of(ApplicationConstants.GenCodeType.PO_HEADER.getValue(), header.getCode())
         );
+    }
+
+    private void bindItemData(
+            RequestContext context,
+            List<PoTransactionDTO> list
+    ) {
+        if (ObjectUtils.isEmpty(list)) {
+            return;
+        }
+
+        Set<Long> itemIds = list.stream()
+                .map(PoTransactionDTO::getItemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (ObjectUtils.isEmpty(itemIds)) {
+            return;
+        }
+
+        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
+
+        if (ObjectUtils.isEmpty(itemDTOs)) {
+            return;
+        }
+
+        Map<Long, ItemDTO> itemDTOMap = itemDTOs.stream()
+                .filter(item -> item.getId() != null)
+                .collect(Collectors.toMap(
+                        ItemDTO::getId,
+                        Function.identity(),
+                        (oldValue, newValue) -> oldValue
+                ));
+
+        list.forEach(dto -> {
+            ItemDTO itemDTO = itemDTOMap.get(dto.getItemId());
+
+            if (ObjectUtils.isEmpty(itemDTO)) {
+                return;
+            }
+
+            dto.setItemCode(itemDTO.getCode());
+            dto.setItemName(itemDTO.getName());
+            dto.setItemType(itemDTO.getItemType());
+            dto.setGoodsGroupCode(itemDTO.getGoodsGroupCode());
+
+            if (ObjectUtils.isEmpty(dto.getUnitBase())) {
+                dto.setUnitBase(itemDTO.getUnit());
+            }
+        });
+    }
+
+    private Set<Long> resolveSearchItemIds(
+            RequestContext context,
+            PoTransactionSearch search
+    ) {
+        final Set<Long> defaultValue = Set.of(-1L);
+
+        Set<Long> itemIds = poTransactionRepo.getItemIdsByHeaderId(
+                context.getCompanyId(),
+                search.getPoHeaderId()
+        );
+
+        if (ObjectUtils.isEmpty(itemIds)) {
+            return defaultValue;
+        }
+
+        String itemType = Optional.ofNullable(search.getItemType())
+                .map(String::toLowerCase)
+                .orElse(null);
+
+        if (!Objects.equals(ApplicationConstants.ItemType.item.getValue(), itemType)) {
+            return itemIds;
+        }
+
+        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
+
+        Set<Long> filterItemIds = itemDTOs.stream()
+                .filter(o -> ApplicationConstants.ItemType.item.getValue()
+                        .equalsIgnoreCase(o.getItemType()))
+                .map(XDPBaseDTO::getId)
+                .collect(Collectors.toSet());
+
+        return ObjectUtils.isEmpty(filterItemIds) ? defaultValue : filterItemIds;
     }
 
     @Override

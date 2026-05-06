@@ -1,6 +1,6 @@
 package com.xdp.po.dto.request;
 
-import com.xdp.po.dto.ToleranceConfigDTO;
+import com.xdp.po.dto.config.ToleranceConfigDTO;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -47,6 +47,6 @@ public class RefUsageRequest<SRC extends BaseTransactionDTO, TAR extends BaseTra
     List<TAR> targetTransactions = new ArrayList<>();
 
     @Builder.Default
-    Map<String, ToleranceConfigDTO> toleranceConfigByHeader = new HashMap<>();
+    Map<Long, ToleranceConfigDTO> toleranceConfigByTransId = new HashMap<>();
 
 }

@@ -4,7 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.RefUsageDTO;
-import com.xdp.po.dto.ToleranceConfigDTO;
+import com.xdp.po.dto.config.ToleranceConfigDTO;
 import com.xdp.po.dto.request.RefUsageRequest;
 import com.xdp.po.repository.RefUsageRepo;
 import com.xdp.po.repository.custom.RefUsageCustomRepo;
@@ -195,7 +195,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                 }*/
 
                 // Validate so luong vuot qua hay khong ?
-                ToleranceConfigDTO tolerance = request.getToleranceConfigByHeader().get(target.getRefHeaderCode());
+                ToleranceConfigDTO tolerance = request.getToleranceConfigByTransId().get(source.getId());
                 double quantityAllowed = calculateQuantityAllowed(source, tolerance);
 
                 if (usedQuantity > quantityAllowed + EPSILON || usedQuantity < -EPSILON) {
@@ -257,33 +257,35 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                 .orElse(BigDecimal.ZERO);
 
         if (ObjectUtils.isEmpty(config)) {
-            return sourceQty.doubleValue(); // default limited
+            return sourceQty.doubleValue();
         }
 
-        ApplicationConstants.ToleranceType type = ApplicationConstants.ToleranceType.getValue(config.getToleranceType());
+        ApplicationConstants.ToleranceType type =
+                ApplicationConstants.ToleranceType.getValue(config.getType());
 
         if (ObjectUtils.isEmpty(type)) {
-            return sourceQty.doubleValue(); // default limited
+            return sourceQty.doubleValue();
         }
 
         return switch (type) {
             case unlimited -> Double.MAX_VALUE;
             case limited, missing_delivery -> sourceQty.doubleValue();
-
             case over_delivery -> {
-                BigDecimal percent = Optional.ofNullable(config.getToleranceRate())
+                if (config.getMaxQuantity() != null) {
+                    yield config.getMaxQuantity().doubleValue();
+                }
+
+                BigDecimal rate = Optional.ofNullable(config.getRate())
                         .orElse(BigDecimal.ZERO);
 
-                BigDecimal multiplier = BigDecimal.ONE.add(
-                        percent.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
+                BigDecimal result = sourceQty.multiply(
+                        BigDecimal.ONE.add(
+                                rate.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
+                        )
                 );
-
-                BigDecimal result = sourceQty.multiply(multiplier);
 
                 yield result.doubleValue();
             }
-
-            default -> sourceQty.doubleValue();
         };
     }
 

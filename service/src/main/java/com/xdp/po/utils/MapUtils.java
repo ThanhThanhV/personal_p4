@@ -5,30 +5,103 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.utils.Constants;
 import org.apache.commons.lang3.ObjectUtils;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Matcher;
 
 public class MapUtils extends com.xdp.lib.utils.MapUtils {
 
-    public static Map<String, Object> mergeData(Map<String, Object> existingData, Map<String, Object> newData) {
-        if (ObjectUtils.isEmpty(newData)) {
-            return existingData;
-        }
+    public static Map<String, Object> mergeData(
+            Map<String, Object> existingData,
+            Map<String, Object> newData
+    ) {
+        Map<String, Object> result = ObjectUtils.isEmpty(existingData)
+                ? new HashMap<>()
+                : new HashMap<>(existingData);
 
-        if (ObjectUtils.isEmpty(existingData)) {
-            existingData = new HashMap<>();
+        if (ObjectUtils.isEmpty(newData)) {
+            return result;
         }
 
         for (Map.Entry<String, Object> entry : newData.entrySet()) {
             String key = entry.getKey();
             Object value = entry.getValue();
-            Object oldValue = existingData.get(key);
+            Object oldValue = result.get(key);
+
             if (!Objects.equals(oldValue, value)) {
-                existingData.put(key, value);
+                result.put(key, value);
             }
         }
 
-        return existingData;
+        return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static Map<String, Object> getMap(Map<String, Object> map, String key) {
+        if (ObjectUtils.isEmpty(map) || ObjectUtils.isEmpty(key)) {
+            return new HashMap<>();
+        }
+
+        Object value = map.get(key);
+
+        if (value instanceof Map<?, ?> rawMap) {
+            return new HashMap<>((Map<String, Object>) rawMap);
+        }
+
+        return new HashMap<>();
+    }
+
+    public static Map<String, Object> putNestedMap(
+            Map<String, Object> data,
+            String key,
+            Map<String, Object> nestedValue
+    ) {
+        Map<String, Object> safeData = ObjectUtils.isEmpty(data)
+                ? new HashMap<>()
+                : new HashMap<>(data);
+
+        safeData.put(key, nestedValue);
+
+        return safeData;
+    }
+
+    public static BigDecimal toBigDecimal(Object value) {
+        if (value == null) {
+            return null;
+        }
+
+        if (value instanceof BigDecimal bd) {
+            return bd;
+        }
+
+        if (value instanceof Number number) {
+            return BigDecimal.valueOf(number.doubleValue());
+        }
+
+        String str = value.toString();
+
+        if (str.isBlank()) {
+            return null;
+        }
+
+        return new BigDecimal(str);
+    }
+
+    public static String getString(Map<String, Object> map, String key) {
+        if (ObjectUtils.isEmpty(map) || ObjectUtils.isEmpty(key)) {
+            return null;
+        }
+
+        Object value = map.get(key);
+        return value == null ? null : value.toString();
+    }
+
+    public static BigDecimal getBigDecimal(Map<String, Object> map, String key) {
+        if (ObjectUtils.isEmpty(map) || ObjectUtils.isEmpty(key)) {
+            return null;
+        }
+
+        return toBigDecimal(map.get(key));
     }
 
     public static Double safe(Double d) {
@@ -89,4 +162,5 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
         return new ObjectMapper().convertValue(obj, new TypeReference<Map<String, Object>>() {
         });
     }
+
 }
