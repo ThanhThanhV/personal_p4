@@ -97,7 +97,7 @@ public class ExecuteMdService extends AbstractExternalService {
 
         // build URL
         String url = UriComponentsBuilder
-                .fromHttpUrl(serviceBaseUrl())
+                .fromUriString(serviceBaseUrl())
                 .path(api.getPath())
                 .queryParam("group", group)
                 .queryParam("apps", application)

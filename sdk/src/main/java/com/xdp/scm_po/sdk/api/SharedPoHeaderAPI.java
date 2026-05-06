@@ -32,7 +32,7 @@ public class SharedPoHeaderAPI extends XDPAbstractApiClient {
 
     public PoHeaderDTO getByCode(RequestContext context, String code) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .pathSegment("po-header", "get-by-code", code)
                 .toUriString();
 
@@ -43,7 +43,7 @@ public class SharedPoHeaderAPI extends XDPAbstractApiClient {
 
     public List<PoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .path("/po-header/get-by-codes")
                 .toUriString();
         return exchange(URI, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {
