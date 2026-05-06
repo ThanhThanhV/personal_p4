@@ -259,6 +259,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .totalAmount(projection.getTotalAmount())
                 .totalAmountAfterTax(projection.getTotalAmountAfterTax())
                 .taxRate(projection.getTaxRate())
+                .data(projection.getData())
                 .remainingInfo(projection.getRemainingInfo())
                 .build();
     }

@@ -173,8 +173,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
                                     ELSE pot.quantity
                                 END
-                            ) AS max_allowed_quantity
-
+                            ) AS max_allowed_quantity,
+                            pot.data
+                            
                         FROM scm_po_service.po_transaction pot
                         JOIN scm_po_service.po_header poh
                           ON poh.id = pot.header_id
@@ -230,7 +231,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pl.total_quantity           AS totalQuantity,
                         pl.draft_quantity           AS draftQuantity,
                         pl.used_quantity            AS usedQuantity,
-                        pl.max_allowed_quantity     AS maxAllowedQuantity
+                        pl.max_allowed_quantity     AS maxAllowedQuantity,
+                        pl.data                     AS data
                     FROM po_line pl
                     WHERE (
                         :remainingStock = FALSE
