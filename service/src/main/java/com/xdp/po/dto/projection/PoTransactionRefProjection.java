@@ -21,6 +21,10 @@ public interface PoTransactionRefProjection {
 
     BigDecimal getTotalAmountAfterTax();
 
+    String getToleranceType();
+
+    BigDecimal getToleranceRate();
+
     Double getTaxRate();
 
     Double getTotalQuantity();
