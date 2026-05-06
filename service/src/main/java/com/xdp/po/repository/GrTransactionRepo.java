@@ -678,6 +678,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             @Param("cid") Long cid,
             @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
+
     List<GrTransaction> findByHeaderIdIn(Set<Long> headerIds);
     List<GrTransaction> findByCompanyIdAndRefHeaderCodeIn(Long companyId, Set<String> refHeaderCodes);
 }

@@ -114,7 +114,7 @@ public class InventoryReceiptReportService {
         Map<String, List<PoTransaction>> poTransMultiMap = new HashMap<>();
         if (!poTransCodes.isEmpty()) {
             try {
-                List<PoTransaction> poTransactions = poTransactionRepository.findByCompanyIdAndCodeIn(companyId, poTransCodes).toList();
+                List<PoTransaction> poTransactions = poTransactionRepository.findByCompanyIdAndCodeIn(companyId, poTransCodes);
                 poTransMultiMap = poTransactions.stream()
                         .collect(Collectors.groupingBy(PoTransaction::getCode));
             } catch (Exception e) {

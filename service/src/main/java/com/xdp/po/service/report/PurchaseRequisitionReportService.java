@@ -10,6 +10,7 @@ import com.xdp.md.sdk.shared.OrgSharedService;
 import com.xdp.md.sdk.shared.UnitSharedService;
 import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.dto.response.PurchaseRequisitionReportResponse;
+import com.xdp.po.dto.search.ReportSearch;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;

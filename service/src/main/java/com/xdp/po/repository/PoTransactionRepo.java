@@ -815,7 +815,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     Stream<PoTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
-    Stream<PoTransaction> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
+    List<PoTransaction> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
 
     Stream<PoTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
 
@@ -1283,10 +1283,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("cid") Long cid,
             @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
-
     Stream<PoTransaction> findByCompanyIdAndRefCodeIn(Long cid, Set<String> refCodes);
 
     List<PoTransaction> findByHeaderIdInAndCompanyId(Collection<Long> headerIds, Long companyId);
-
     List<PoTransaction> findByHeaderCodeInAndCompanyId(Collection<String> headerCodes, Long companyId);
 }
