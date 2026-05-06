@@ -3,6 +3,7 @@ package com.xdp.po.dto.projection;
 import com.xdp.po.dto.RemainingInfoDTO;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 public interface PoTransactionRefProjection {
 
@@ -20,6 +21,10 @@ public interface PoTransactionRefProjection {
 
     BigDecimal getTotalAmountAfterTax();
 
+    String getToleranceType();
+
+    BigDecimal getToleranceRate();
+
     Double getTaxRate();
 
     Double getTotalQuantity();
@@ -29,6 +34,8 @@ public interface PoTransactionRefProjection {
     Double getUsedQuantity();
 
     Double getMaxAllowedQuantity();
+
+    Map<String, Object> getData();
 
     default RemainingInfoDTO getRemainingInfo() {
         return new RemainingInfoDTO(

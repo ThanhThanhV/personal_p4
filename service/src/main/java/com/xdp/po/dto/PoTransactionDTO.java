@@ -245,21 +245,35 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .build();
     }
 
-    public static PoTransactionDTO buildRef(PoTransactionRefProjection projection) {
-        if (projection == null) {
+    public static PoTransactionDTO buildRef(PoTransactionRefProjection p) {
+        if (p == null) {
             return null;
         }
+
+        Map<String, Object> data = Optional.ofNullable(p.getData())
+                .map(HashMap::new)
+                .orElseGet(HashMap::new);
+
+        if (!data.containsKey("toleranceConfig")) {
+            Map<String, Object> toleranceConfig = new HashMap<>();
+            toleranceConfig.put("type", p.getToleranceType());
+            toleranceConfig.put("rate", p.getToleranceRate());
+            toleranceConfig.put("maxQuantity", p.getMaxAllowedQuantity());
+
+            data.put("toleranceConfig", toleranceConfig);
+        }
+
         return PoTransactionDTO.builder()
-                .itemId(projection.getItemId())
-                .siteId(projection.getSiteId())
-                .warehouseId(projection.getWarehouseId())
-                .quantity(projection.getTotalQuantity())
-                .unit(projection.getUnit())
-                .unitCost(projection.getUnitCost())
-                .totalAmount(projection.getTotalAmount())
-                .totalAmountAfterTax(projection.getTotalAmountAfterTax())
-                .taxRate(projection.getTaxRate())
-                .remainingInfo(projection.getRemainingInfo())
+                .itemId(p.getItemId())
+                .siteId(p.getSiteId())
+                .warehouseId(p.getWarehouseId())
+                .unit(p.getUnit())
+                .unitCost(p.getUnitCost())
+                .totalAmount(p.getTotalAmount())
+                .totalAmountAfterTax(p.getTotalAmountAfterTax())
+                .taxRate(p.getTaxRate())
+                .remainingInfo(p.getRemainingInfo())
+                .data(data)
                 .build();
     }
 

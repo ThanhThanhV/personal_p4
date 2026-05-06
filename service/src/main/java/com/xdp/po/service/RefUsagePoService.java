@@ -17,7 +17,6 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.scm_po.sdk.dto.PoGrInvUsageDTO;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
-import com.xdp.scm_po.sdk.dto.projection.PoGrInvProjection;
 import com.xdp.scm_po.sdk.dto.projection.PoGrInvUsageProjection;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
