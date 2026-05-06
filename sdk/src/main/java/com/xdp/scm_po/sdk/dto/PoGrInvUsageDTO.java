@@ -4,6 +4,7 @@ import com.xdp.scm_po.sdk.dto.projection.PoGrInvUsageProjection;
 import lombok.*;
 import org.apache.commons.lang3.ObjectUtils;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Getter
@@ -13,6 +14,9 @@ import java.util.List;
 @Builder
 public class PoGrInvUsageDTO {
 
+    String toleranceType;
+    BigDecimal toleranceRate;
+
     String poHeaderCode;
     Long poTransactionId;
 
@@ -21,6 +25,8 @@ public class PoGrInvUsageDTO {
     Long poWarehouseId;
     String poUnit;
     Double poQuantity;
+    Double poMaxAllowedQuantity;
+    Double poRemainingQuantity;
 
     // Tong GR da dung cua PO, da quy doi
     Double grQuantity;
@@ -30,13 +36,12 @@ public class PoGrInvUsageDTO {
     Double invQuantity;
     String invUnit;
 
-    // String grHeaderCode;
-    // Long grTransactionId;
-
     public static PoGrInvUsageDTO toDTO(PoGrInvUsageProjection p) {
         if (p == null) return null;
 
         return PoGrInvUsageDTO.builder()
+                .toleranceType(p.getToleranceType())
+                .toleranceRate(p.getToleranceRate())
                 .poHeaderCode(p.getPoHeaderCode())
                 .poTransactionId(p.getPoTransactionId())
                 .poItemId(p.getPoItemId())
@@ -44,12 +49,12 @@ public class PoGrInvUsageDTO {
                 .poWarehouseId(p.getPoWarehouseId())
                 .poUnit(p.getPoUnit())
                 .poQuantity(p.getPoQuantity())
+                .poMaxAllowedQuantity(p.getPoMaxAllowedQuantity())
+                .poRemainingQuantity(p.getPoRemainingQuantity())
                 .grQuantity(p.getGrQuantity())
                 .grUnit(p.getGrUnit())
                 .invQuantity(p.getInvQuantity())
                 .invUnit(p.getInvUnit())
-                // .grHeaderCode(p.getGrHeaderCode())
-                // .grTransactionId(p.getGrTransactionId())
                 .build();
     }
 

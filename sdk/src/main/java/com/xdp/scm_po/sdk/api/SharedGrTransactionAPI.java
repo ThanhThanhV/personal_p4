@@ -32,7 +32,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
 
     public List<GrTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .pathSegment("gr-transaction", "header", String.valueOf(headerId))
                 .toUriString();
 
@@ -43,7 +43,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
 
     public List<GrTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .pathSegment("gr-transaction", "header", headerCode)
                 .toUriString();
 
@@ -54,7 +54,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
 
     public GrTransactionDTO getByCode(RequestContext context, String code) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .pathSegment("gr-transaction", "get-by-code", code)
                 .toUriString();
 
@@ -65,7 +65,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
 
     public List<GrTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .path("/gr-transaction/get-by-codes")
                 .toUriString();
 
@@ -76,7 +76,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
 
     public List<GrTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
         String URI = UriComponentsBuilder
-                .fromHttpUrl(this.scmPoServiceURL)
+                .fromUriString(this.scmPoServiceURL)
                 .path("/gr-transaction/get-by-ids")
                 .toUriString();
 

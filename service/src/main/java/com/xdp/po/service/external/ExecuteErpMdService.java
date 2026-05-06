@@ -87,7 +87,7 @@ public class ExecuteErpMdService extends AbstractExternalService {
 
         // 2. build URL
         String url = UriComponentsBuilder
-                .fromHttpUrl(serviceBaseUrl())
+                .fromUriString(serviceBaseUrl())
                 .path(api.getPath())
                 .pathSegment(transCode)
                 .build()
@@ -127,7 +127,7 @@ public class ExecuteErpMdService extends AbstractExternalService {
 
         if (ObjectUtils.isNotEmpty(missingDates)) {
             String url = UriComponentsBuilder
-                    .fromHttpUrl(serviceBaseUrl())
+                    .fromUriString(serviceBaseUrl())
                     .path(api.getPath())
                     .build()
                     .toUriString();
@@ -164,7 +164,7 @@ public class ExecuteErpMdService extends AbstractExternalService {
         List<String> formatDates = DateUtils.formatDates(dates);
 
         String url = UriComponentsBuilder
-                .fromHttpUrl(serviceBaseUrl())
+                .fromUriString(serviceBaseUrl())
                 .path(api.getPath())
                 .build()
                 .toUriString();
@@ -260,7 +260,7 @@ public class ExecuteErpMdService extends AbstractExternalService {
 
         if (ObjectUtils.isNotEmpty(missingCodes)) {
             String url = UriComponentsBuilder
-                    .fromHttpUrl(serviceBaseUrl())
+                    .fromUriString(serviceBaseUrl())
                     .path(api.getPath())
                     .build()
                     .toUriString();
@@ -300,7 +300,7 @@ public class ExecuteErpMdService extends AbstractExternalService {
 
         if (ObjectUtils.isNotEmpty(missingCodes)) {
             String url = UriComponentsBuilder
-                    .fromHttpUrl(serviceBaseUrl())
+                    .fromUriString(serviceBaseUrl())
                     .path(api.getPath())
                     .build()
                     .toUriString();
