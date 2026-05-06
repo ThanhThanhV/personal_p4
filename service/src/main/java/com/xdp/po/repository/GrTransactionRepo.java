@@ -231,7 +231,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         /* 1) Lay toan bo ref_id cua Header hien tai */
                         base_gr AS (
                             SELECT DISTINCT id, ref_id
-                            FROM scm_po_service.gr_transaction
+                            FROM {h-schema}gr_transaction
                             WHERE company_id = :cid
                               AND header_id = :headerId
                         ),
@@ -241,8 +241,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             SELECT
                                 grt.ref_id,
                                 SUM(grt.quantity) AS other_draft_quantity
-                            FROM scm_po_service.gr_transaction grt
-                            JOIN scm_po_service.gr_header grh
+                            FROM {h-schema}gr_transaction grt
+                            JOIN {h-schema}gr_header grh
                                 ON grh.id = grt.header_id
                             WHERE grh.status = 5
                               AND EXISTS (
@@ -648,7 +648,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional
     @Query(value = """
-            UPDATE scm_po_service.gr_transaction grt
+            UPDATE {h-schema}gr_transaction grt
             SET
                 used_qty_at_time   = x.used,
                 remain_qty_at_time = x.remain
@@ -657,12 +657,12 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                     grt.id AS grt_id,
                     COALESCE(SUM(ru.quantity), 0) AS used,
                     pot.quantity - COALESCE(SUM(ru.quantity), 0) AS remain
-                FROM scm_po_service.gr_header grh
-                JOIN scm_po_service.gr_transaction grt
+                FROM {h-schema}gr_header grh
+                JOIN {h-schema}gr_transaction grt
                     ON grt.header_id = grh.id
-                JOIN scm_po_service.po_transaction pot
+                JOIN {h-schema}po_transaction pot
                     ON pot.id = grt.ref_id
-                LEFT JOIN scm_po_service.ref_usage ru
+                LEFT JOIN {h-schema}ref_usage ru
                     ON ru.source_type = 'PO' AND ru.target_type = 'GR'
                     AND ru.source_code = grt.ref_header_code
                     AND ru.source_trans_id = grt.ref_id

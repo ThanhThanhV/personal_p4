@@ -8,6 +8,7 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.*;
+import com.xdp.po.dto.projection.RefUsageCloseProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
@@ -27,7 +28,6 @@ import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
-import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -40,8 +40,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
@@ -910,19 +908,73 @@ public class GrHeaderService
             return Collections.emptySet();
         }
 
+        return switch (type) {
+            case PO -> getClosePoHeaderCodes(context, refHeaderCodes);
+            case GR -> getCloseGrHeaderCodes(context, refHeaderCodes);
+            default -> Collections.emptySet();
+        };
+    }
+
+    private Set<String> getClosePoHeaderCodes(
+            RequestContext context,
+            Set<String> refHeaderCodes
+    ) {
+        List<RefUsageCloseProjection> usages;
+
+        try (Stream<RefUsageCloseProjection> stream =
+                     refUsageRepo.getRefUsageCloseSummaryWithPO(
+                             context.getCompanyId(),
+                             refHeaderCodes
+                     )) {
+            usages = stream.toList();
+        }
+
+        if (ObjectUtils.isEmpty(usages)) {
+            return Collections.emptySet();
+        }
+
+        Map<String, Double> remainMap = usages.stream()
+                .collect(Collectors.toMap(
+                        RefUsageCloseProjection::getSourceCode,
+                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(0D),
+                        Double::sum
+                ));
+
+        Set<Long> sourceTransIds = usages.stream()
+                .map(RefUsageCloseProjection::getSourceTransId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (ObjectUtils.isEmpty(sourceTransIds)) {
+            return Collections.emptySet();
+        }
+
+        Set<String> headerCodesHasNotUsedTrans =
+                poTransactionRepo.findPoHeaderCodesHasTransactionNotUsed(
+                        context.getCompanyId(),
+                        refHeaderCodes,
+                        sourceTransIds
+                );
+
+        return remainMap.entrySet()
+                .stream()
+                .filter(entry -> entry.getValue() <= EPSILON)
+                .map(Map.Entry::getKey)
+                .filter(code -> !headerCodesHasNotUsedTrans.contains(code))
+                .collect(Collectors.toSet());
+    }
+
+    private Set<String> getCloseGrHeaderCodes(
+            RequestContext context,
+            Set<String> refHeaderCodes
+    ) {
         List<RefUsageWithSummaryDTO> usages;
 
-        try (Stream<RefUsageWithSummaryDTO> stream = switch (type) {
-            case PO -> refUsageRepo.getRefUsageSummaryWithPO(
-                    context.getCompanyId(),
-                    refHeaderCodes
-            );
-            case GR -> refUsageRepo.getRefUsageSummaryWithGRAndAP(
-                    context.getCompanyId(),
-                    refHeaderCodes
-            );
-            default -> Stream.empty();
-        }) {
+        try (Stream<RefUsageWithSummaryDTO> stream =
+                     refUsageRepo.getRefUsageSummaryWithGRAndAP(
+                             context.getCompanyId(),
+                             refHeaderCodes
+                     )) {
             usages = stream.toList();
         }
 
@@ -946,21 +998,15 @@ public class GrHeaderService
             return Collections.emptySet();
         }
 
-        Set<String> headerCodesHasNotUsedTrans = switch (type) {
-            case PO -> poTransactionRepo.findPoHeaderCodesHasTransactionNotUsed(
-                    context.getCompanyId(),
-                    refHeaderCodes,
-                    sourceTransIds
-            );
-            case GR -> grTransactionRepo.findGrHeaderCodesHasTransactionNotUsed(
-                    context.getCompanyId(),
-                    refHeaderCodes,
-                    sourceTransIds
-            );
-            default -> new HashSet<>();
-        };
+        Set<String> headerCodesHasNotUsedTrans =
+                grTransactionRepo.findGrHeaderCodesHasTransactionNotUsed(
+                        context.getCompanyId(),
+                        refHeaderCodes,
+                        sourceTransIds
+                );
 
-        return remainMap.entrySet().stream()
+        return remainMap.entrySet()
+                .stream()
                 .filter(entry -> Double.compare(entry.getValue(), 0D) == 0)
                 .map(Map.Entry::getKey)
                 .filter(code -> !headerCodesHasNotUsedTrans.contains(code))

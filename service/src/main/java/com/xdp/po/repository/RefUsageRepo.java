@@ -3,6 +3,7 @@ package com.xdp.po.repository;
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.RefUsageDTO;
 import com.xdp.po.dto.RefUsageWithSummaryDTO;
+import com.xdp.po.dto.projection.RefUsageCloseProjection;
 import com.xdp.po.model.RefUsage;
 import com.xdp.scm_po.sdk.dto.projection.PoGrInvProjection;
 import com.xdp.scm_po.sdk.dto.projection.PoGrInvUsageProjection;
@@ -122,6 +123,143 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 prh.status
             """)
     Stream<RefUsageWithSummaryDTO> getRefUsageSummaryWithPR(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes
+    );
+
+    @Query(
+            value = """
+                    WITH usage_sum AS (
+                        SELECT
+                            ru.source_code AS source_code,
+                            ru.source_type AS source_type,
+                            ru.source_trans_id AS source_trans_id,
+                            SUM(ru.quantity) AS used_quantity,
+                            ru.unit AS unit
+                        FROM {h-schema}ref_usage ru
+                        JOIN {h-schema}gr_header grh
+                          ON grh.code = ru.target_code
+                         AND grh.company_id = ru.company_id
+                        WHERE ru.company_id = :cid
+                          AND ru.source_type = 'PO'
+                          AND ru.target_type = 'GR'
+                          AND ru.status = 1
+                          AND grh.status = 1
+                          AND ('#' IN (:sourceCodes) OR ru.source_code IN (:sourceCodes))
+                        GROUP BY
+                            ru.source_code,
+                            ru.source_type,
+                            ru.source_trans_id,
+                            ru.unit
+                    ),
+                    po_line AS (
+                        SELECT
+                            us.source_code,
+                            us.source_type,
+                            us.source_trans_id,
+                            us.unit,
+
+                            pot.quantity AS source_quantity,
+                            us.used_quantity,
+
+                            COALESCE(
+                                NULLIF(
+                                    COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                        -> 'toleranceConfig' ->> 'type',
+                                    ''
+                                ),
+                                poh.tolerance_type,
+                                'limited'
+                            ) AS tolerance_type,
+
+                            COALESCE(
+                                NULLIF(
+                                    COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                        -> 'toleranceConfig' ->> 'rate',
+                                    ''
+                                )::numeric,
+                                poh.tolerance_rate,
+                                0
+                            ) AS tolerance_rate,
+
+                            COALESCE(
+                                NULLIF(
+                                    COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                        -> 'toleranceConfig' ->> 'maxQuantity',
+                                    ''
+                                )::double precision,
+                                CASE
+                                    WHEN COALESCE(
+                                        NULLIF(
+                                            COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                                -> 'toleranceConfig' ->> 'type',
+                                            ''
+                                        ),
+                                        poh.tolerance_type,
+                                        'limited'
+                                    ) = 'unlimited'
+                                        THEN NULL
+
+                                    WHEN COALESCE(
+                                        NULLIF(
+                                            COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                                -> 'toleranceConfig' ->> 'type',
+                                            ''
+                                        ),
+                                        poh.tolerance_type,
+                                        'limited'
+                                    ) = 'over_delivery'
+                                        THEN pot.quantity * (
+                                            1 + (
+                                                COALESCE(
+                                                    NULLIF(
+                                                        COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                                            -> 'toleranceConfig' ->> 'rate',
+                                                        ''
+                                                    )::double precision,
+                                                    poh.tolerance_rate,
+                                                    0
+                                                ) / 100
+                                            )
+                                        )
+
+                                    ELSE pot.quantity
+                                END
+                            ) AS max_allowed_quantity
+
+                        FROM usage_sum us
+                        JOIN {h-schema}po_transaction pot
+                          ON pot.id = us.source_trans_id
+                        JOIN {h-schema}po_header poh
+                          ON poh.id = pot.header_id
+                         AND poh.company_id = pot.company_id
+                        WHERE pot.company_id = :cid
+                          AND poh.status = 1
+                    )
+
+                    SELECT
+                        pl.source_type AS sourceType,
+                        pl.source_code AS sourceCode,
+                        pl.source_trans_id AS sourceTransId,
+                        pl.unit AS unit,
+                        pl.tolerance_type AS toleranceType,
+                        pl.tolerance_rate AS toleranceRate,
+
+                        pl.source_quantity AS sourceQuantity,
+                        pl.used_quantity AS usedQuantity,
+                        pl.max_allowed_quantity AS maxAllowedQuantity,
+
+                        CASE
+                            WHEN pl.tolerance_type = 'unlimited'
+                                THEN 999999999999
+                            ELSE
+                                pl.max_allowed_quantity - pl.used_quantity
+                        END AS remainQuantity
+                    FROM po_line pl
+                    """,
+            nativeQuery = true
+    )
+    Stream<RefUsageCloseProjection> getRefUsageCloseSummaryWithPO(
             @Param("cid") Long cid,
             @Param("sourceCodes") Set<String> sourceCodes
     );
@@ -376,8 +514,8 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                      gt.company_id,
                      gt.ref_header_code AS po_header_code,
                      gt.ref_id          AS po_transaction_id
-                 FROM scm_po_service.gr_transaction gt
-                 JOIN scm_po_service.gr_header gh
+                 FROM {h-schema}gr_transaction gt
+                 JOIN {h-schema}gr_header gh
                    ON gh.company_id = gt.company_id
                   AND gh.id = gt.header_id
                  WHERE gt.company_id = :cid
@@ -393,7 +531,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                      MAX(ru.base_unit)                  AS gr_unit
                      --MAX(ru.target_code)                AS gr_header_code,
                      --MAX(ru.target_trans_id)            AS gr_transaction_id
-                 FROM scm_po_service.ref_usage ru
+                 FROM {h-schema}ref_usage ru
                  JOIN affected_po ap
                    ON ap.company_id = ru.company_id
                   AND ap.po_header_code = ru.source_code
@@ -414,12 +552,12 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                      pg.source_trans_id   AS po_transaction_id,
                      SUM(COALESCE(gi.base_quantity, 0)) AS inv_quantity,
                      MAX(gi.base_unit)                  AS inv_unit
-                 FROM scm_po_service.ref_usage pg
+                 FROM {h-schema}ref_usage pg
                  JOIN affected_po ap
                    ON ap.company_id = pg.company_id
                   AND ap.po_header_code = pg.source_code
                   AND ap.po_transaction_id = pg.source_trans_id
-                 LEFT JOIN scm_po_service.ref_usage gi
+                 LEFT JOIN {h-schema}ref_usage gi
                    ON gi.company_id = pg.company_id
                   AND gi.source_type = 'GR'
                   AND gi.target_type = 'INV-GR'
@@ -451,7 +589,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                  gis.inv_unit                  AS invUnit
                  
              FROM affected_po ap
-             JOIN scm_po_service.po_transaction pt
+             JOIN {h-schema}po_transaction pt
                ON pt.company_id = ap.company_id
               AND pt.id = ap.po_transaction_id
               

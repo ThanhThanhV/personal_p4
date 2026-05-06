@@ -33,13 +33,13 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.xdp.po.utils.ApplicationConstants.EPSILON;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class RefUsagePoService {
-
-    static final double EPSILON = 1e-6;
 
     final RefUsageRepo refUsageRepo;
     final PrTransactionRepo prTransactionRepo;
