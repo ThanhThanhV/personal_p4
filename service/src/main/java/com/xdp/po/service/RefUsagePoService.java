@@ -15,7 +15,10 @@ import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
+import com.xdp.scm_po.sdk.dto.PoGrInvUsageDTO;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
+import com.xdp.scm_po.sdk.dto.projection.PoGrInvProjection;
+import com.xdp.scm_po.sdk.dto.projection.PoGrInvUsageProjection;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -71,6 +74,21 @@ public class RefUsagePoService {
                 usage.getSourceCode(),
                 usage.getSourceTransId()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoGrInvUsageDTO> getPoGrInvUsages(
+            RequestContext context,
+            Set<String> grHeaderCodes
+    ) {
+        if (ObjectUtils.isEmpty(grHeaderCodes)) {
+            return List.of();
+        }
+
+        try (Stream<PoGrInvUsageProjection> stream =
+                     refUsageRepo.findPoGrInvData(context.getCompanyId(), grHeaderCodes)) {
+            return stream.map(PoGrInvUsageDTO::toDTO).toList();
+        }
     }
 
     @Transactional

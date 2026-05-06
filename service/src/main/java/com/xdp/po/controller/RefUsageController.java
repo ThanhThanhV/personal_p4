@@ -19,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @RestController
@@ -127,6 +128,20 @@ public class RefUsageController {
         try {
             otherService.processCancelRollback(RequestContext.of(cid, uid), DTOs);
             return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/po-gr-inv-usages")
+    @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
+    ResponseEntity<?> getPoGrInvUsages(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload GrHeaderCodes") @RequestBody Set<String> grHeaderCodes
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(otherService.getPoGrInvUsages(RequestContext.of(cid, uid), grHeaderCodes));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
