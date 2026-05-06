@@ -4,6 +4,8 @@ import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.RefUsageDTO;
 import com.xdp.po.dto.RefUsageWithSummaryDTO;
 import com.xdp.po.model.RefUsage;
+import com.xdp.scm_po.sdk.dto.projection.PoGrInvProjection;
+import com.xdp.scm_po.sdk.dto.projection.PoGrInvUsageProjection;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -282,6 +284,188 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             """)
     Stream<RefUsage> findExistingUsageKeys(
             @Param("cid") Long cid, @Param("keys") Set<String> keys
+    );
+
+    @Query(value = """
+            WITH po_gr AS (
+                SELECT
+                    ru.company_id        AS companyId,
+                    ru.source_code       AS poHeaderCode,
+                    ru.source_trans_id   AS poTransactionId,
+                    ru.target_code       AS grHeaderCode,
+                    ru.target_trans_id   AS grTransactionId,
+                    ru.quantity          AS grQuantity,
+                    ru.unit              AS grUnit,
+                    ru.base_quantity     AS grBaseQuantity,
+                    ru.base_unit         AS grBaseUnit,
+                    ru.create_date       AS grCreateDate
+                FROM {h-schema}ref_usage ru
+                WHERE ru.company_id = :cid
+                  AND ru.source_type = 'PO'
+                  AND ru.target_type = 'GR'
+                  AND ru.target_code IN (:grHeaderCodes)
+            ),
+            gr_inv AS (
+                SELECT
+                    ru.company_id        AS companyId,
+                    ru.source_code       AS grHeaderCode,
+                    ru.source_trans_id   AS grTransactionId,
+                    ru.target_code       AS invHeaderCode,
+                    ru.target_trans_id   AS invTransactionId,
+                    ru.quantity          AS invQuantity,
+                    ru.unit              AS invUnit,
+                    ru.base_quantity     AS invBaseQuantity,
+                    ru.base_unit         AS invBaseUnit,
+                    ru.create_date       AS invCreateDate
+                FROM {h-schema}ref_usage ru
+                WHERE ru.company_id = :cid
+                  AND ru.source_type = 'GR'
+                  AND ru.target_type = 'INV-GR'
+                  AND ru.source_code IN (:grHeaderCodes)
+            )
+            SELECT
+                pg.poHeaderCode      AS poHeaderCode,
+                pg.poTransactionId   AS poTransactionId,
+                pt.item_id           AS poItemId,
+                pt.site_id           AS poSiteId,
+                pt.warehouse_id      AS poWarehouseId,
+                pt.unit              AS poUnit,
+                pt.quantity          AS poQuantity,
+                        
+                pg.grHeaderCode      AS grHeaderCode,
+                pg.grTransactionId   AS grTransactionId,
+                pg.grQuantity        AS grQuantity,
+                pg.grUnit            AS grUnit,
+                pg.grBaseQuantity    AS grBaseQuantity,
+                pg.grBaseUnit        AS grBaseUnit,
+                pg.grCreateDate      AS grCreateDate,
+                        
+                gi.invHeaderCode     AS invHeaderCode,
+                gi.invTransactionId  AS invTransactionId,
+                gi.invQuantity       AS invQuantity,
+                gi.invUnit           AS invUnit,
+                gi.invBaseQuantity   AS invBaseQuantity,
+                gi.invBaseUnit       AS invBaseUnit,
+                gi.invCreateDate     AS invCreateDate
+            FROM po_gr pg
+            JOIN {h-schema}po_transaction pt
+              ON pt.company_id = pg.companyId
+             AND pt.id = pg.poTransactionId
+            LEFT JOIN gr_inv gi
+              ON gi.companyId = pg.companyId
+             AND gi.grHeaderCode = pg.grHeaderCode
+             AND gi.grTransactionId = pg.grTransactionId
+            ORDER BY
+                pg.grHeaderCode,
+                pg.grTransactionId,
+                pg.poTransactionId,
+                gi.invTransactionId
+            """, nativeQuery = true)
+    Stream<PoGrInvProjection> findPoGrInvUsages(
+            @Param("cid") Long cid,
+            @Param("grHeaderCodes") Set<String> grHeaderCodes
+    );
+
+    @Query(value = """
+             WITH affected_po AS (
+                 SELECT DISTINCT
+                     gt.company_id,
+                     gt.ref_header_code AS po_header_code,
+                     gt.ref_id          AS po_transaction_id
+                 FROM scm_po_service.gr_transaction gt
+                 JOIN scm_po_service.gr_header gh
+                   ON gh.company_id = gt.company_id
+                  AND gh.id = gt.header_id
+                 WHERE gt.company_id = :cid
+                   AND gh.code IN (:grHeaderCodes)
+                   AND gt.ref_id IS NOT NULL
+             ),
+             po_gr_sum AS (
+                 SELECT
+                     ru.company_id,
+                     ru.source_code       AS po_header_code,
+                     ru.source_trans_id   AS po_transaction_id,
+                     SUM(COALESCE(ru.base_quantity, 0)) AS gr_quantity,
+                     MAX(ru.base_unit)                  AS gr_unit
+                     --MAX(ru.target_code)                AS gr_header_code,
+                     --MAX(ru.target_trans_id)            AS gr_transaction_id
+                 FROM scm_po_service.ref_usage ru
+                 JOIN affected_po ap
+                   ON ap.company_id = ru.company_id
+                  AND ap.po_header_code = ru.source_code
+                  AND ap.po_transaction_id = ru.source_trans_id
+                 WHERE ru.company_id = :cid
+                   AND ru.source_type = 'PO'
+                   AND ru.target_type = 'GR'
+                   and ru.status = 1
+                 GROUP BY
+                     ru.company_id,
+                     ru.source_code,
+                     ru.source_trans_id
+             ),
+             gr_inv_sum AS (
+                 SELECT
+                     pg.company_id,
+                     pg.source_code       AS po_header_code,
+                     pg.source_trans_id   AS po_transaction_id,
+                     SUM(COALESCE(gi.base_quantity, 0)) AS inv_quantity,
+                     MAX(gi.base_unit)                  AS inv_unit
+                 FROM scm_po_service.ref_usage pg
+                 JOIN affected_po ap
+                   ON ap.company_id = pg.company_id
+                  AND ap.po_header_code = pg.source_code
+                  AND ap.po_transaction_id = pg.source_trans_id
+                 LEFT JOIN scm_po_service.ref_usage gi
+                   ON gi.company_id = pg.company_id
+                  AND gi.source_type = 'GR'
+                  AND gi.target_type = 'INV-GR'
+                  AND gi.source_code = pg.target_code
+                  AND gi.source_trans_id = pg.target_trans_id
+                 WHERE pg.company_id = :cid
+                   AND pg.source_type = 'PO'
+                   AND pg.target_type = 'GR'
+                   -- AND pg.source_code in :grHeaderCodes
+                 GROUP BY
+                     pg.company_id,
+                     pg.source_code,
+                     pg.source_trans_id
+             )
+             SELECT
+                 ap.po_header_code             AS poHeaderCode,
+                 ap.po_transaction_id          AS poTransactionId,
+                 
+                 pt.item_id                    AS poItemId,
+                 pt.site_id                    AS poSiteId,
+                 pt.warehouse_id               AS poWarehouseId,
+                 pt.unit                       AS poUnit,
+                 pt.quantity                   AS poQuantity,
+                 
+                 COALESCE(pgs.gr_quantity, 0)  AS grQuantity,
+                 pgs.gr_unit                   AS grUnit,
+                 
+                 COALESCE(gis.inv_quantity, 0) AS invQuantity,
+                 gis.inv_unit                  AS invUnit
+                 
+             FROM affected_po ap
+             JOIN scm_po_service.po_transaction pt
+               ON pt.company_id = ap.company_id
+              AND pt.id = ap.po_transaction_id
+              
+             LEFT JOIN po_gr_sum pgs
+               ON pgs.company_id = ap.company_id
+              AND pgs.po_header_code = ap.po_header_code
+              AND pgs.po_transaction_id = ap.po_transaction_id
+              
+             LEFT JOIN gr_inv_sum gis
+               ON gis.company_id = ap.company_id
+              AND gis.po_header_code = ap.po_header_code
+              AND gis.po_transaction_id = ap.po_transaction_id
+              
+             ORDER BY ap.po_transaction_id
+            """, nativeQuery = true)
+    Stream<PoGrInvUsageProjection> findPoGrInvData(
+            @Param("cid") Long cid,
+            @Param("grHeaderCodes") Set<String> grHeaderCodes
     );
 
 }
