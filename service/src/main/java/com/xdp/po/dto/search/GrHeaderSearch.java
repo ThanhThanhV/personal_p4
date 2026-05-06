@@ -29,10 +29,13 @@ public class GrHeaderSearch extends BasicSearch {
     Set<String> ignoreTransTypes = DEFAULT_STRING_SET;
 
     @Builder.Default
-    String supplier = "#";
+    String supplier = DEFAULT_STRING;
 
     @Builder.Default
     Set<String> suppliers = DEFAULT_STRING_SET;
+
+    @Builder.Default
+    String requestStatus = DEFAULT_STRING;
 
     @Builder.Default
     @Temporal(TemporalType.TIMESTAMP)
@@ -69,6 +72,10 @@ public class GrHeaderSearch extends BasicSearch {
 
     public void setSuppliers(Set<String> suppliers) {
         this.suppliers = ObjectUtils.isEmpty(suppliers) ? DEFAULT_STRING_SET : suppliers;
+    }
+
+    public void setRequestStatus(String requestStatus) {
+        this.requestStatus = ObjectUtils.isEmpty(requestStatus) ? DEFAULT_STRING : requestStatus;
     }
 
 }

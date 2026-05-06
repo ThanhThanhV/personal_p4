@@ -12,9 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Stream;
 
 @Repository
@@ -942,6 +940,23 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("headerId") Long headerId
     );
 
+    @Query("""
+            SELECT poh.code
+            FROM PoHeader poh
+            JOIN PoTransaction pot ON pot.headerId = poh.id
+            WHERE poh.companyId = :cid
+              AND poh.code IN :sourceCodes
+              AND poh.status = 1
+              AND pot.status = 1
+              AND pot.id NOT IN :sourceTransIds
+            GROUP BY poh.code
+            """)
+    Set<String> findPoHeaderCodesHasTransactionNotUsed(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes,
+            @Param("sourceTransIds") Set<Long> sourceTransIds
+    );
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional
     @Query(value = """
@@ -975,5 +990,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("cid") Long cid,
             @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
+    Stream<PoTransaction> findByCompanyIdAndRefCodeIn(Long cid, Set<String> refCodes);
 
+    List<PoTransaction> findByHeaderIdInAndCompanyId(Collection<Long> headerIds, Long companyId);
+    List<PoTransaction> findByHeaderCodeInAndCompanyId(Collection<String> headerCodes, Long companyId);
 }

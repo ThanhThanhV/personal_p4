@@ -9,7 +9,6 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Data
 @Builder
@@ -17,15 +16,26 @@ import java.util.Set;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class PurGroupRequest {
+
     private Long id;
+
     private Long parentId;
+
     private String name;
+
     private String code;
+
     private String type;
+
+    private List<String> purchaseTypes;
+
     private Map<String, Object> locale;
+
     private String description;
+
     @Builder.Default
     private Integer status = ApplicationConstants.ENTITY_ACTIVE;
+
     private List<Long> orgs;
 
     private Map<String, List<String>> involves;

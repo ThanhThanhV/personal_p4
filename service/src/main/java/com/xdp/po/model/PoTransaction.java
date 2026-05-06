@@ -122,7 +122,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     String taxType;
 
     // Ty gia thue
-    double taxRate;
+    Double taxRate;
 
     // Gia thue
     BigDecimal taxAmount;

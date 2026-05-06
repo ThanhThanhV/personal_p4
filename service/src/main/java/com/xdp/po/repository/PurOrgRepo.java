@@ -2,7 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PurOrgDTO;
-import com.xdp.po.dto.projection.PurOrgResponse;
+import com.xdp.po.dto.projection.PurOrgProjection;
 import com.xdp.po.dto.response.BasePurOrg;
 import com.xdp.po.model.PurOrg;
 import org.springframework.data.domain.Page;
@@ -94,7 +94,7 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
                        AND (-1 = :status OR po.status = :status)
                     """,
             nativeQuery = true)
-    Stream<PurOrgResponse> getList(
+    Stream<PurOrgProjection> getList(
             @Param("cid") Long cid,
             @Param("status") Integer status
     );
@@ -110,6 +110,7 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
                           ON i.entity = 'PurGroup'
                          AND i.entity_id = pg.id
                          AND i.company_id = :cid
+                         AND pg.status = 1
                         CROSS JOIN unnest(pg.orgs) o
                         WHERE '#' = :uid OR i.involve_id = :uid
                     )
@@ -130,7 +131,51 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
                        OR '#' = :uid;
                     """,
             nativeQuery = true)
-    Stream<PurOrgResponse> getListByUser(
+    Stream<PurOrgProjection> getListByUser(
+            @Param("cid") Long cid,
+            @Param("uid") String uid
+    );
+
+    @Query(
+            value = """
+                    WITH pg_scope AS (
+                        SELECT DISTINCT
+                               pg.id AS pur_group_id,
+                               o     AS org_id
+                        FROM {h-schema}pur_group pg
+                        CROSS JOIN unnest(pg.orgs) o
+                        WHERE pg.company_id = :cid
+                          AND pg.status = 1
+                    )
+                    SELECT DISTINCT
+                        po.id                  AS id,
+                        po.parent_id           AS parentId,
+                        po.code                AS code,
+                        po.name                AS name,
+                        po.description         AS description,
+                        po.type                AS type,
+                        po.status              AS status,
+                        po.orgs                AS orgs,
+                        pg_scope.pur_group_id  AS purGroupId,
+                        CASE
+                            WHEN :uid = '#' THEN true
+                            WHEN EXISTS (
+                                SELECT 1
+                                FROM {h-schema}involve i
+                                WHERE i.company_id = :cid
+                                  AND i.entity = 'PurGroup'
+                                  AND i.entity_id = pg_scope.pur_group_id
+                                  AND i.involve_id = :uid
+                            ) THEN true
+                            ELSE false
+                        END AS hasPermission
+                    FROM {h-schema}pur_org po
+                    JOIN pg_scope
+                      ON pg_scope.org_id = po.id
+                    WHERE po.company_id = :cid
+                    """,
+            nativeQuery = true)
+    Stream<PurOrgProjection> getListByUserWithPermission(
             @Param("cid") Long cid,
             @Param("uid") String uid
     );

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -627,6 +628,23 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             """)
     long checkExitsByRefCode(Long cid, String refCode);
 
+    @Query("""
+            SELECT grh.code
+            FROM GrHeader grh
+            JOIN GrTransaction grt ON grt.headerId = grh.id
+            WHERE grh.companyId = :cid
+              AND grh.code IN :sourceCodes
+              AND grh.status = 1
+              AND grh.status = 1
+              AND grt.id NOT IN :sourceTransIds
+            GROUP BY grh.code
+            """)
+    Set<String> findGrHeaderCodesHasTransactionNotUsed(
+            @Param("cid") Long cid,
+            @Param("sourceCodes") Set<String> sourceCodes,
+            @Param("sourceTransIds") Set<Long> sourceTransIds
+    );
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional
     @Query(value = """
@@ -660,5 +678,6 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             @Param("cid") Long cid,
             @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
-
+    List<GrTransaction> findByHeaderIdIn(Set<Long> headerIds);
+    List<GrTransaction> findByCompanyIdAndRefHeaderCodeIn(Long companyId, Set<String> refHeaderCodes);
 }

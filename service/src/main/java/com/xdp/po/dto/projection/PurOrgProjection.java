@@ -2,7 +2,7 @@ package com.xdp.po.dto.projection;
 
 import java.util.List;
 
-public interface PurOrgResponse {
+public interface PurOrgProjection {
 
     Long getId();
 
@@ -21,5 +21,7 @@ public interface PurOrgResponse {
     List<Long> getOrgs();
 
     Long getPurGroupId();
+
+    Boolean getHasPermission();
 
 }

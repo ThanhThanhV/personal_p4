@@ -140,6 +140,7 @@ cache:
   expireAfter: write
 
 nspace:
+  gateway-prefix: /xdp/scm-po
   business:
     PR:
       actions:
@@ -267,4 +268,9 @@ otel:
 
 springdoc:
   api-docs:
-    enabled: ${SPRING_DOC_ENABLE:false}
+    enabled: ${SPRING_DOC_ENABLE:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRING_DOC_ENABLE:true}
+    path: /swagger-ui.html
+    disable-swagger-default-url: true

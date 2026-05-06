@@ -36,7 +36,8 @@ public class MasterDataService {
     public enum ContextPath {
         TRANSACTION_TYPE("/transaction-type/list?status=1"),
         ASSET("/erp/asset/info-by-status?status=1"),
-        PERIOD_IS_OPEN("/erp/period/check-period-is-open");
+        PERIOD_IS_OPEN("/erp/period/check-period-is-open"),
+        TRANSACTION_TYPE_LIST("/erp/transaction-type/list?status=1");
 
         private final String path;
 
@@ -152,6 +153,32 @@ public class MasterDataService {
         try {
             Map<String, TransactionTypeDto> results = new ConcurrentHashMap<>();
             String url = this.uri + ContextPath.TRANSACTION_TYPE.getPath();
+            JsonObject headerRequest = new JsonObject(headers);
+            headerRequest.put("cid", requestContext.getCompanyId());
+            headerRequest.put("uid", requestContext.getRequester());
+            BaseResponse<?> baseResponse = HttpUtils.internalGetRequest(url, headerRequest, List.class);
+            if (baseResponse.isSuccess()) {
+                List<Map<String, Object>> data = (List) baseResponse.getData();
+                if (data != null && !data.isEmpty()) {
+                    List<TransactionTypeDto> transactionTypes = TransactionTypeDto.of(data);
+                    results = transactionTypes.stream().collect(Collectors.toMap(TransactionTypeDto::getCode, item -> item));
+                    transactionTypeCache.put(requestContext.getCompanyId(), results);
+                    return results;
+                }
+                return null;
+            } else {
+                throw new Exception(baseResponse.getMessage());
+            }
+        } catch (Exception ex) {
+            log.error("Error when get from master data: {}", ex.getMessage());
+        }
+        return null;
+    }
+
+    public Map<String, TransactionTypeDto> fetchTransactionTypeList(RequestContext requestContext) {
+        try {
+            Map<String, TransactionTypeDto> results = new ConcurrentHashMap<>();
+            String url = this.uri + ContextPath.TRANSACTION_TYPE_LIST.getPath();
             JsonObject headerRequest = new JsonObject(headers);
             headerRequest.put("cid", requestContext.getCompanyId());
             headerRequest.put("uid", requestContext.getRequester());

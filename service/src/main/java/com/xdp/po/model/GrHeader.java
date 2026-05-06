@@ -127,6 +127,12 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     )
     Date expiredDate;
 
+    // Ngay dong yeu cau
+    Date closeDate;
+
+    // Trang thai yeu cau
+    String requestStatus;
+
     // Tong gia von hang hoa
     BigDecimal totalAmount;
 
@@ -169,6 +175,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .expiredDate(dto.getExpiredDate())
                 .totalAmount(dto.getTotalAmount())
                 .description(dto.getDescription())
+                .requestStatus(ApplicationConstants.BusinessStatus.OPEN.getValue())
                 .responsibleId(dto.getResponsibleId())
                 .processInstanceId(dto.getProcessInstanceId())
                 .state(dto.getState())
@@ -220,6 +227,13 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setStatus(status);
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
+    }
+
+    public void updateRequestStatus(RequestContext context) {
+        this.setCloseDate(context.getRequestTime());
+        this.setModifiedDate(context.getRequestTime());
+        this.setUpdateBy(context.getRequester());
+        this.setRequestStatus(ApplicationConstants.BusinessStatus.CLOSE.getValue());
     }
 
 }
