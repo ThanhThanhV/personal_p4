@@ -265,6 +265,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         }
 
         return PoTransactionDTO.builder()
+                .id(p.getId())
                 .itemId(p.getItemId())
                 .siteId(p.getSiteId())
                 .warehouseId(p.getWarehouseId())
