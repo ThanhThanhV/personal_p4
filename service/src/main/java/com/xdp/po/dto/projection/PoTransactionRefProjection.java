@@ -8,6 +8,8 @@ import java.util.Map;
 
 public interface PoTransactionRefProjection {
 
+    Long getId();
+
     Long getItemId();
 
     Long getSiteId();
