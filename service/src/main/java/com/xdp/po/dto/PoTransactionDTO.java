@@ -234,6 +234,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .totalAmountAfterTax(z.getTotalAmountAfterTax())
                 .totalAmount(z.getTotalAmount())
                 .description(z.getDescription())
+                .data(z.getDataMap())
                 // Info Audit
                 .companyId(z.getCompanyId())
                 .createBy(z.getCreateBy())

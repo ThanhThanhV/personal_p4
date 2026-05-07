@@ -757,6 +757,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
                         pot.description AS description,
+                        pot.data AS data,
                         
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
