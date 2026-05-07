@@ -328,7 +328,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                             Long siteId, Long warehouseId, Long orgId, String orgCode, Date promiseDate,
                             String unit, Double quantity, Double usedQtyAtTime, Double remainQtyAtTime, BigDecimal unitCost,
                             String taxType, double taxRate, BigDecimal taxAmount,
-                            BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
+                            BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
+                            String description, Map<String, Object> data,
                             Long companyId, Date createDate, String createBy, Date modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
@@ -357,6 +358,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.totalAmountAfterTax = totalAmountAfterTax;
         this.totalAmount = totalAmount;
         this.description = description;
+        this.data = data;
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);

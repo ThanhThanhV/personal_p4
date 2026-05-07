@@ -174,7 +174,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
 
             // Lay du lieu hoac tao moi
             RefUsageDTO refUsageDTO = refUsageDTOByMap.get(targetKey);
-            if (ObjectUtils.isEmpty(refUsageDTO) && !isCheckOnly) {
+            if (ObjectUtils.isEmpty(refUsageDTO)) {
                 refUsageDTO = create(context, request, source, target, baseUnit);
             }
             if (ObjectUtils.isNotEmpty(refUsageDTO)) {
@@ -250,7 +250,10 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         }
     }
 
-    private double calculateQuantityAllowed(SRC source, ToleranceConfigDTO config) {
+    private double calculateQuantityAllowed(
+            SRC source,
+            ToleranceConfigDTO config
+    ) {
         BigDecimal sourceQty = Optional.ofNullable(source.getQuantity())
                 .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
@@ -266,25 +269,24 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
             return sourceQty.doubleValue();
         }
 
+        if (config.getMaxQuantity() != null) {
+            return config.getMaxQuantity().doubleValue();
+        }
+
+        BigDecimal rate = Optional.ofNullable(config.getRate())
+                .orElse(BigDecimal.ZERO);
+
+        BigDecimal percent = rate.divide(
+                BigDecimal.valueOf(100),
+                6,
+                RoundingMode.HALF_UP
+        );
+
         return switch (type) {
             case unlimited -> Double.MAX_VALUE;
-            case limited, missing_delivery -> sourceQty.doubleValue();
-            case over_delivery -> {
-                if (config.getMaxQuantity() != null) {
-                    yield config.getMaxQuantity().doubleValue();
-                }
-
-                BigDecimal rate = Optional.ofNullable(config.getRate())
-                        .orElse(BigDecimal.ZERO);
-
-                BigDecimal result = sourceQty.multiply(
-                        BigDecimal.ONE.add(
-                                rate.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
-                        )
-                );
-
-                yield result.doubleValue();
-            }
+            case limited -> sourceQty.doubleValue();
+            case missing_delivery -> sourceQty.multiply(BigDecimal.ONE.subtract(percent)).doubleValue();
+            case over_delivery -> sourceQty.multiply(BigDecimal.ONE.add(percent)).doubleValue();
         };
     }
 
