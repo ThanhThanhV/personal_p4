@@ -548,19 +548,24 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         }
 
         ApplicationConstants.ToleranceType type =
-                ApplicationConstants.ToleranceType.fromValue(toleranceType);
+                Optional.of(ApplicationConstants.ToleranceType.fromValue(toleranceType))
+                        .orElse(ApplicationConstants.ToleranceType.limited);
 
         type.validatePercent(toleranceRate);
 
+        BigDecimal rate = Optional.ofNullable(toleranceRate).orElse(BigDecimal.ZERO);
+
+        BigDecimal percent = rate.divide(
+                BigDecimal.valueOf(100),
+                6,
+                RoundingMode.HALF_UP
+        );
+
         return switch (type) {
-            case unlimited -> null; // null nghia la khong gioi han
-            case limited, missing_delivery -> quantity;
-            case over_delivery -> {
-                BigDecimal rate = toleranceRate == null ? BigDecimal.ZERO : toleranceRate;
-                yield quantity.add(
-                        quantity.multiply(rate).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
-                );
-            }
+            case unlimited -> null;
+            case limited -> quantity;
+            case missing_delivery -> quantity.subtract(quantity.multiply(percent));
+            case over_delivery -> quantity.add(quantity.multiply(percent));
         };
     }
 
