@@ -251,7 +251,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
             return null;
         }
 
-        Map<String, Object> data = Optional.ofNullable(p.getData())
+        Map<String, Object> data = Optional.ofNullable(p.getDataMap())
                 .map(HashMap::new)
                 .orElseGet(HashMap::new);
 
