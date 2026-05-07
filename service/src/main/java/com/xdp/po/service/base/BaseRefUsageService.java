@@ -123,13 +123,21 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
             return Collections.emptyMap();
         }
 
-        return sourceTransactions.stream()
-                .filter(t -> t.getId() != null)
-                .collect(Collectors.toMap(
-                        BaseTransactionDTO::getId,
-                        this::extractToleranceConfig,
-                        (a, b) -> b
-                ));
+        Map<Long, ToleranceConfigDTO> result = new HashMap<>();
+
+        for (SRC transaction : sourceTransactions) {
+            if (transaction == null || transaction.getId() == null) {
+                continue;
+            }
+
+            ToleranceConfigDTO config = extractToleranceConfig(transaction);
+
+            if (config != null) {
+                result.put(transaction.getId(), config);
+            }
+        }
+
+        return result;
     }
 
     protected ToleranceConfigDTO extractToleranceConfig(BaseTransactionDTO transaction) {
