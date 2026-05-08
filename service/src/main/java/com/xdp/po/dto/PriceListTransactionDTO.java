@@ -5,6 +5,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -20,16 +21,21 @@ import java.util.Set;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Dòng chi tiết bảng giá (Price List Transaction) - giá từng mặt hàng trong bảng giá")
 // Bang gia
 public class PriceListTransactionDTO extends BaseTransactionDTO {
 
+    @Schema(description = "ID duy nhất của dòng chi tiết giá", example = "700001")
     Long id;
 
+    @Schema(description = "ID kiểm tra trùng lặp", example = "100001")
     Long checkId;
 
+    @Schema(description = "ID bảng giá (Price List Header)", example = "600001")
     // ID Bang gia (Lay tu Bang gia trong {h-schema}price_list_header)
     Long headerId;
 
+    @Schema(description = "Mã bảng giá (Price List Header)", example = "PL-2026-001")
     // Ma Bang gia (Lay tu Bang gia trong {h-schema}price_list_header)
     String headerCode;
 
@@ -39,25 +45,35 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     // Long warehouseId;
 
+    @Schema(description = "ID mặt hàng/vật tư", example = "20001")
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     Long itemId;
 
+    @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     String itemCode;
 
+    @Schema(description = "Tên mặt hàng/vật tư", example = "Thép cuộn cán nóng")
     String itemName;
 
+    @Schema(description = "Loại mặt hàng", example = "MATERIAL")
     String itemType;
 
+    @Schema(description = "Mã nhóm hàng hóa", example = "GG-001")
     String goodsGroupCode;
 
+    @Schema(description = "Đơn vị tính", example = "KG")
     String unit;
 
+    @Schema(description = "Đơn vị tính cơ sở", example = "KG")
     String unitBase;
 
+    @Schema(description = "Đơn giá trong bảng giá", example = "25000.0")
     Double unitCost;
 
+    @Schema(description = "Diễn giải / ghi chú dòng giá", example = "Giá thép cuộn Q2/2026")
     String description;
 
+    @Schema(description = "Danh sách mã ngoại tệ hỗ trợ")
     Set<String> exchanges;
 
     public PriceListTransactionDTO(Long id, Long headerId, String headerCode,

@@ -9,7 +9,12 @@ import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -26,7 +31,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("gr-header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "GrHeaderController", description = "Gr Header Controller")
+@Tag(name = "GrHeaderController", description = "Quản lý phiếu nhập kho (GR): tìm kiếm, tạo, sửa, thay đổi trạng thái và quản lý quy trình phê duyệt.")
 public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHeaderSearch> {
 
     final GrHeaderService grHeaderService;
@@ -38,12 +43,22 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     }
 
     @PostMapping("/search")
+    @Operation(
+            summary = "Tìm kiếm phiếu nhập kho (GR)",
+            description = "Trả về danh sách phân trang các phiếu nhập kho theo điều kiện tìm kiếm và bộ lọc."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tìm kiếm thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu tìm kiếm không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody GrHeaderSearch search,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Điều kiện tìm kiếm") @RequestBody GrHeaderSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.search(RequestContext.of(cid, uid), search, pageable));
@@ -55,13 +70,13 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @GetMapping("/search-for-ref")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> searchForRef(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "Param SiteID") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
-            @Parameter(description = "Param Transaction") @RequestParam(value = "transaction", defaultValue = "GR") String transaction,
-            @Parameter(description = "Param Remaining Stock") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Từ khóa tìm kiếm") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
+            @Parameter(description = "ID Kho (Site)") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
+            @Parameter(description = "Loại giao dịch") @RequestParam(value = "transaction", defaultValue = "GR") String transaction,
+            @Parameter(description = "Tồn kho khả dụng") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, transaction, remainingStock, pageable));
@@ -73,9 +88,9 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PostMapping("/list-by")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getListBy(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody GrHeaderSearch search
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu tìm kiếm") @RequestBody GrHeaderSearch search
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.getListBy(RequestContext.of(cid, uid), search));
@@ -85,11 +100,21 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     }
 
     @PostMapping
+    @Operation(
+            summary = "Tạo mới phiếu nhập kho (GR)",
+            description = "Tạo mới phiếu nhập kho cùng với các dòng giao dịch đi kèm."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo phiếu thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody GrHeaderDTO dto
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu phiếu nhập kho") @Valid @RequestBody GrHeaderDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.create(RequestContext.of(cid, uid), dto));
@@ -101,10 +126,10 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PutMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody GrHeaderDTO dto
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable("id") Long id,
+            @Parameter(description = "Dữ liệu tạo/cập nhật") @Valid @RequestBody GrHeaderDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.update(RequestContext.of(cid, uid), id, dto));
@@ -116,9 +141,9 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @GetMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> findById(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable("id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.findById(RequestContext.of(cid, uid), id));
@@ -130,10 +155,10 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PutMapping("/change-status/{id}/{status}")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> changeStatus(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
-            @Parameter(description = "Path Variable Status") @PathVariable("status") Integer status
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable("id") Long id,
+            @Parameter(description = "Trạng thái (Status)") @PathVariable("status") Integer status
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.changeStatus(RequestContext.of(cid, uid), id, status));
@@ -145,9 +170,9 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PostMapping("/get-by-ids")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload IDs") @RequestBody Set<Long> ids
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách ID") @RequestBody Set<Long> ids
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
@@ -159,9 +184,9 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PostMapping("/get-by-codes")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByCodes(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Codes") @RequestBody Set<String> codes
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách mã") @RequestBody Set<String> codes
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.getByCodes(RequestContext.of(cid, uid), codes));
@@ -173,9 +198,9 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PutMapping("/close-data/{id}")
     @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> closeData(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.closeData(RequestContext.of(cid, uid), id));
@@ -187,8 +212,8 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PutMapping("/close-data/gr-with-invoice-ap")
     @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> closeDataGRWithInvoiceAP(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Payload GrHeaderCodes") @RequestBody Set<String> grHeaderCodes
     ) {
         try {
@@ -202,9 +227,9 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PutMapping("/check-data-fm/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> checkDataFM(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.checkDataFM(RequestContext.of(cid, uid), id));
@@ -216,9 +241,9 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PutMapping("/cancel-data/inv-and-fm")
     @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> cancelDataWithInvAndFM(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Codes") @RequestBody Set<String> codes
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách mã") @RequestBody Set<String> codes
     ) {
         try {
             grHeaderService.cancelDataWithInvAndFM(RequestContext.of(cid, uid), codes);
@@ -231,10 +256,10 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PutMapping("/start-request/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> startRequest(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Id of Locate") @RequestHeader(value = "Accept-Language", defaultValue = "vi") String locale,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Ngôn ngữ (Locale)", example = "vi") @RequestHeader(value = "Accept-Language", defaultValue = "vi") String locale,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.startRequest(RequestContext.of(cid, uid, locale), id));
@@ -246,10 +271,10 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PutMapping("/cancel-request")
     @ActionMapping(action = {Permission.CANCEL, Permission.ADMIN})
     ResponseEntity<?> cancelRequest(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Status") @RequestParam(value = "status", required = false) Integer status,
-            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Trạng thái") @RequestParam(value = "status", required = false) Integer status,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody WorkflowRequest request
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.cancelRequest(RequestContext.of(cid, uid), status, request));
@@ -261,10 +286,10 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PostMapping("/finish-request")
     @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> finishRequest(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Status") @RequestParam(value = "status") Integer status,
-            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Trạng thái") @RequestParam(value = "status") Integer status,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody WorkflowRequest request
     ) {
         try {
             grHeaderService.finishRequest(RequestContext.of(cid, uid), status, request);
@@ -277,9 +302,9 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @GetMapping("/process-instance/{id}")
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> getByProcessInstanceId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.getByProcessInstanceId(RequestContext.of(cid, uid), id));
@@ -291,10 +316,10 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     @PostMapping("/sync-inventory")
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> syncInventory(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
-            @Parameter(description = "Param Sync Auto") @RequestParam(value = "syncAuto", defaultValue = "false") boolean syncAuto,
-            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Đồng bộ tự động") @RequestParam(value = "syncAuto", defaultValue = "false") boolean syncAuto,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody WorkflowRequest request
     ) {
         try {
             Long rootId = request.getRootId();

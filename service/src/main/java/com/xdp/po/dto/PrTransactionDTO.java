@@ -10,6 +10,7 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
@@ -29,64 +30,90 @@ import java.util.Optional;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Dòng chi tiết yêu cầu mua hàng (PR Transaction) - thông tin từng mặt hàng trong yêu cầu mua")
 // Hang hoa trong Chi tiet yeu cau mua hang
 public class PrTransactionDTO extends BaseTransactionDTO {
 
+    @Schema(description = "ID duy nhất dòng giao dịch", example = "700001")
     Long id;
 
+    @Schema(description = "ID kiểm tra trùng lặp", example = "100001")
     Long checkId;
 
+    @Schema(description = "Mã dòng giao dịch", example = "PR-2026-001_PRT_700001")
     String code;
 
+    @Schema(description = "Loại giao dịch", example = "PURCHASE_REQUISITION")
     String transType;
 
+    @Schema(description = "ID phiếu yêu cầu mua hàng (PR Header)", example = "600001")
     // ID yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
     Long headerId;
 
+    @Schema(description = "Mã phiếu yêu cầu mua hàng", example = "PR-2026-001")
     // Ma yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
     String headerCode;
 
+    @Schema(description = "Loại phiếu yêu cầu mua hàng", example = "STANDARD")
     // Loai yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
     String headerType;
 
+    @Schema(description = "ID kho/nhà máy (Site)", example = "1")
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     Long siteId;
 
+    @Schema(description = "ID kho hàng (Warehouse)", example = "10")
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     Long warehouseId;
 
+    @Schema(description = "ID mặt hàng/vật tư", example = "20001")
     Long itemId;
 
+    @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     String itemCode;
 
+    @Schema(description = "Tên mặt hàng/vật tư", example = "Thép cuộn cán nóng")
     String itemName;
 
+    @Schema(description = "Loại mặt hàng", example = "MATERIAL")
     String itemType;
 
+    @Schema(description = "Mã nhóm hàng hóa", example = "GG-001")
     String goodsGroupCode;
 
+    @Schema(description = "ID tổ chức", example = "5")
     Long orgId;
 
+    @Schema(description = "Mã tổ chức", example = "ORG-001")
     String orgCode;
 
+    @Schema(description = "Đơn vị tính", example = "KG")
     String unit;
 
+    @Schema(description = "Đơn vị tính cơ sở", example = "KG")
     String unitBase;
 
+    @Schema(description = "Đơn giá", example = "25000.0")
     Double unitCost;
 
+    @Schema(description = "Số lượng yêu cầu", example = "100.0")
     Double quantity;
 
+    @Schema(description = "Số lượng cơ sở", example = "100.0")
     Double baseQuantity;
 
+    @Schema(description = "Tỷ lệ quy đổi đơn vị", example = "1.0")
     Double rate;
 
+    @Schema(description = "Tổng tiền nguyên tệ", example = "2500000.00")
     // Tong tien nguyen te
     BigDecimal totalAmount;
 
+    @Schema(description = "Tổng tiền bản tệ (totalAmount × exchangeRate)", example = "2500000.00")
     // Tong tien ban te = totalAmount * exchangeRate
     BigDecimal baseAmount;
 
+    @Schema(description = "Ngày dự kiến nhận hàng", example = "2026-05-15T00:00:00+0700")
     // Ngay du kien nhan hang
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
@@ -96,15 +123,20 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     )
     Date promiseDate;
 
+    @Schema(description = "Diễn giải / ghi chú dòng yêu cầu", example = "Yêu cầu mua thép Q2")
     String description;
 
     @Builder.Default
+    @Schema(description = "Trạng thái dòng (OPEN/CLOSED)", example = "OPEN")
     String state = ApplicationConstants.BusinessStatus.OPEN.getValue();
 
+    @Schema(description = "Dữ liệu mở rộng (key-value)")
     Map<String, Object> data;
 
+    @Schema(description = "Thông tin số lượng còn lại")
     RemainingInfoDTO remainingInfo;
 
+    @Schema(description = "Danh sách thông tin tỷ giá liên quan")
     List<InfoExchangeDTO> infoExchanges;
 
     public BigDecimal getBaseAmount(Double rate) {

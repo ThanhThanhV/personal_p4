@@ -136,7 +136,7 @@ cache:
   expireAfter: write
 
 nspace:
-  gateway-prefix: /xdp/scm-po
+#  gateway-prefix: /xdp/scm-po
   business:
     PR:
       actions:

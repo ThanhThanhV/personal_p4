@@ -3,6 +3,7 @@ package com.xdp.po.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.*;
@@ -20,33 +21,38 @@ import java.util.List;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Phiếu nhập kho từ PO (Goods Receipt Header) - thông tin chứng từ nhập kho")
 // Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrHeaderDTO extends XDPBaseDTO {
 
-    // Ma giao dich (La so chung tu)
+    @Schema(description = "Số chứng từ phiếu nhập kho", example = "GR-2026-001")
     String code;
 
+    @Schema(description = "Tên/mô tả phiếu nhập kho", example = "Phiếu nhập kho tháng 5/2026")
     String name;
 
-    // Loai IN/OUT
+    @Schema(description = "Loại giao dịch IN/OUT", example = "IN")
     String type;
 
+    @Schema(description = "Nhà cung cấp", example = "VENDOR-001")
     String supplier;
 
-    // So hop dong
+    @Schema(description = "Số hợp đồng tham chiếu", example = "HD-2026-001")
     String contractNo;
 
+    @Schema(description = "Mã chứng từ tham chiếu", example = "PO-2026-001")
     String refCode;
 
+    @Schema(description = "Loại chứng từ tham chiếu", example = "PO")
     String refType;
 
-    // Loai giao dich lay tu MD transactionType lay truong Code
+    @Schema(description = "Mã loại giao dịch (từ danh mục transactionType, lấy trường Code)", example = "GR")
     String transCode;
 
-    // Loai giao dich lay tu MD transactionType lay truong Type
+    @Schema(description = "Loại giao dịch (từ danh mục transactionType, lấy trường Type)", example = "GOODS_RECEIPT")
     String transType;
 
-    // Ngay giao dich
+    @Schema(description = "Ngày giao dịch", example = "2026-05-04T00:00:00+0700")
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -55,23 +61,25 @@ public class GrHeaderDTO extends XDPBaseDTO {
     )
     Date transDate;
 
+    @Schema(description = "Loại giao dịch kho (GR/GI/...)", example = "GR")
     String transaction;
 
+    @Schema(description = "ID kho/nhà máy (Site)", example = "1")
     Long siteId;
 
-    // Ky hach toan
+    @Schema(description = "Kỳ hạch toán", example = "2026-05")
     String period;
 
-    // Loai tien te
+    @Schema(description = "Loại tiền tệ", example = "VND")
     String currency;
 
-    // Loai ty gia (Lay tu MD Category Loai ty gia)
+    @Schema(description = "Loại tỷ giá (từ danh mục Loại tỷ giá)", example = "OFFICIAL")
     String exchangeType;
 
-    // Ty gia
+    @Schema(description = "Tỷ giá", example = "24500.0")
     Double exchangeRate;
 
-    // Ngay hieu luc ty gia
+    @Schema(description = "Ngày hiệu lực tỷ giá", example = "2026-05-04T00:00:00+0700")
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -80,7 +88,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     )
     Date exchangeEffectDate;
 
-    // Ngay chung tu
+    @Schema(description = "Ngày chứng từ", example = "2026-05-04T00:00:00+0700")
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -89,7 +97,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     )
     Date documentDate;
 
-    // Ngay het han giao dich
+    @Schema(description = "Ngày hết hạn giao dịch", example = "2026-12-31T00:00:00+0700")
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
@@ -98,27 +106,32 @@ public class GrHeaderDTO extends XDPBaseDTO {
     )
     Date expiredDate;
 
-    // Ngay dong yeu cau
+    @Schema(description = "Ngày đóng yêu cầu", example = "2026-06-01T00:00:00+0700")
     Date closeDate;
 
-    // Trang thai yeu cau
+    @Schema(description = "Trạng thái yêu cầu (OPEN/CLOSED/CANCELLED)", example = "OPEN")
     String requestStatus;
 
-    // Tong gia von hang hoa
+    @Schema(description = "Tổng giá vốn hàng hóa", example = "50000000.00")
     BigDecimal totalAmount;
 
+    @Schema(description = "Diễn giải / ghi chú phiếu nhập kho", example = "Nhập kho theo PO số PO-2026-001")
     String description;
 
-    // Nguoi phu trach
+    @Schema(description = "ID người phụ trách", example = "d5ef284b-0b3d-40ff-9891-755c87e2a5d3")
     String responsibleId;
 
+    @Schema(description = "ID tiến trình phê duyệt (Process Instance)", example = "123456789")
     Long processInstanceId;
 
+    @Schema(description = "Trạng thái quy trình (OPEN/APPROVED/REJECTED)", example = "OPEN")
     String state;
 
+    @Schema(description = "Danh sách dòng chi tiết phiếu nhập kho")
     List<GrTransactionDTO> transactions;
 
     @Builder.Default
+    @Schema(description = "Tự động đồng bộ tồn kho sau khi lưu", example = "false")
     boolean syncAuto = false;
 
     public GrHeaderDTO(

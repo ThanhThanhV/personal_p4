@@ -9,7 +9,12 @@ import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.po.dto.GrTransactionDTO;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -27,19 +32,29 @@ import java.util.Set;
 @RequestMapping("gr-transaction")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "GrTransactionController", description = "Gr Transaction Controller")
+@Tag(name = "GrTransactionController", description = "Quản lý dòng chi tiết phiếu nhập kho (GR): tìm kiếm, tạo, cập nhật, xóa và truy vấn theo header.")
 public class GrTransactionController {
 
     final GrTransactionService grTransactionService;
     // final GrTransactionCacheService grTransactionCacheService;
 
     @PostMapping("/search")
+    @Operation(
+            summary = "Tìm kiếm dòng giao dịch nhập kho (GR)",
+            description = "Trả về danh sách phân trang các dòng giao dịch nhập kho theo điều kiện lọc như headerId hoặc trạng thái."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tìm kiếm thành công"),
+            @ApiResponse(responseCode = "400", description = "Tham số lọc không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody GrTransactionSearch search,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Điều kiện tìm kiếm dòng giao dịch") @RequestBody GrTransactionSearch search,
+            @Parameter(description = "Thông tin phân trang (page, size, sort)") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.search(RequestContext.of(cid, uid), search, pageable));
@@ -49,11 +64,21 @@ public class GrTransactionController {
     }
 
     @PostMapping("/list-by/for-inv")
+    @Operation(
+            summary = "Lấy danh sách dòng GR cho hóa đơn mua vào",
+            description = "Trả về danh sách dòng giao dịch nhập kho theo site và yêu cầu để đối chiếu với hóa đơn."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu yêu cầu không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getListByForInv(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody SiteRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Yêu cầu lấy dữ liệu site") @RequestBody SiteRequest request
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.getListByForInv(RequestContext.of(cid, uid), request));
@@ -63,12 +88,22 @@ public class GrTransactionController {
     }
 
     @PutMapping("/process-save/{grHeaderId}")
+    @Operation(
+            summary = "Xử lý lưu danh sách dòng GR",
+            description = "Xử lý lưu, cập nhật và xóa các dòng giao dịch nhập kho trong một lần gửi."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Xử lý thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu không hợp lệ hoặc trùng lặp"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> processSave(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable InvHeaderID") @PathVariable(value = "grHeaderId") Long grHeaderId,
-            @Parameter(description = "Payload Request") @Valid @RequestBody TransactionRequest<GrTransactionDTO> request) {
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của phiếu nhập kho (GR Header)", example = "123456") @PathVariable(value = "grHeaderId") Long grHeaderId,
+            @Parameter(description = "Danh sách dòng giao dịch để xử lý (create/update/delete)") @Valid @RequestBody TransactionRequest<GrTransactionDTO> request) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.processSaveV2(RequestContext.of(cid, uid), grHeaderId, request));
         } catch (Exception e) {
@@ -79,9 +114,9 @@ public class GrTransactionController {
     /*@PutMapping("/update-quantity-inv")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> updateQuantityInv(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @Valid @RequestBody Map<String, Double> updateByMap) {
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu yêu cầu") @Valid @RequestBody Map<String, Double> updateByMap) {
         try {
             grTransactionService.updateQuantityInv(RequestContext.of(cid, uid), updateByMap);
             return ResponseUtils.handlerSuccess();
@@ -91,12 +126,22 @@ public class GrTransactionController {
     }*/
 
     @PostMapping("/by-header/{grHeaderId}")
+    @Operation(
+            summary = "Tạo mới dòng giao dịch nhập kho",
+            description = "Tạo mới một dòng giao dịch (transaction line) trong phiếu nhập kho."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo dòng thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable PoHeaderID") @PathVariable("grHeaderId") Long grHeaderId,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody GrTransactionDTO dto
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của phiếu nhập kho (GR Header)", example = "123456") @PathVariable("grHeaderId") Long grHeaderId,
+            @Parameter(description = "Dữ liệu dòng giao dịch mới") @Valid @RequestBody GrTransactionDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.create(RequestContext.of(cid, uid), grHeaderId, dto));
@@ -106,12 +151,22 @@ public class GrTransactionController {
     }
 
     @PutMapping("/{id}")
+    @Operation(
+            summary = "Cập nhật dòng giao dịch nhập kho",
+            description = "Cập nhật thông tin một dòng giao dịch nhập kho đã tồn tại."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu cập nhật không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody GrTransactionDTO dto
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của dòng giao dịch cần cập nhật", example = "654321") @PathVariable("id") Long id,
+            @Parameter(description = "Dữ liệu dòng giao dịch cập nhật") @Valid @RequestBody GrTransactionDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.update(RequestContext.of(cid, uid), id, dto));
@@ -121,11 +176,21 @@ public class GrTransactionController {
     }
 
     @DeleteMapping("/{id}")
+    @Operation(
+            summary = "Xóa dòng giao dịch nhập kho",
+            description = "Xóa một dòng giao dịch nhập kho. Chỉ có thể xóa khi phiếu chưa được xác nhận."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Xóa thành công"),
+            @ApiResponse(responseCode = "400", description = "Không thể xóa - phiếu đã được xác nhận"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XÓA"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> delete(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của dòng giao dịch cần xóa", example = "654321") @PathVariable("id") Long id
     ) {
         try {
             grTransactionService.delete(RequestContext.of(cid, uid), id);
@@ -136,11 +201,21 @@ public class GrTransactionController {
     }
 
     @GetMapping("/{id}")
+    @Operation(
+            summary = "Lấy chi tiết dòng giao dịch nhập kho theo ID",
+            description = "Trả về thông tin chi tiết của một dòng giao dịch nhập kho theo ID."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy dòng giao dịch"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getById(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của dòng giao dịch cần lấy", example = "654321") @PathVariable Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.getById(RequestContext.of(cid, uid), id));
@@ -150,11 +225,21 @@ public class GrTransactionController {
     }
 
     @GetMapping("/get-by-code/{code}")
+    @Operation(
+            summary = "Lấy dòng giao dịch nhập kho theo mã code",
+            description = "Trả về thông tin dòng giao dịch nhập kho dựa trên mã code duy nhất."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy mã code"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByCode(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable Code") @PathVariable String code
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã code của dòng giao dịch", example = "GR-2024-001-01") @PathVariable String code
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.getByCode(RequestContext.of(cid, uid), code));
@@ -164,11 +249,21 @@ public class GrTransactionController {
     }
 
     @PostMapping("/get-by-ids")
+    @Operation(
+            summary = "Lấy danh sách dòng giao dịch theo danh sách ID",
+            description = "Trả về danh sách các dòng giao dịch nhập kho dựa trên danh sách ID được cung cấp."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "400", description = "Danh sách ID không hợp lệ hoặc rỗng"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload IDs") @RequestBody Set<Long> ids
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách ID của dòng giao dịch") @RequestBody Set<Long> ids
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.getByIds(RequestContext.of(cid, uid), ids));
@@ -178,11 +273,21 @@ public class GrTransactionController {
     }
 
     @PostMapping("/get-by-codes")
+    @Operation(
+            summary = "Lấy danh sách dòng giao dịch theo danh sách mã code",
+            description = "Trả về danh sách các dòng giao dịch nhập kho dựa trên danh sách mã code được cung cấp."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "400", description = "Danh sách code không hợp lệ hoặc rỗng"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByCodes(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Codes") @RequestBody Set<String> codes
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách mã code của dòng giao dịch") @RequestBody Set<String> codes
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.getByCodes(RequestContext.of(cid, uid), codes));
@@ -192,11 +297,21 @@ public class GrTransactionController {
     }
 
     @GetMapping("/header/{grHeaderId}")
+    @Operation(
+            summary = "Lấy danh sách dòng giao dịch theo header ID",
+            description = "Trả về tất cả các dòng giao dịch nhập kho thuộc một phiếu nhập kho (header) cụ thể."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy header"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByHeaderId(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable GrHeaderID") @PathVariable("grHeaderId") Long grHeaderId
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của phiếu nhập kho (GR Header)", example = "123456") @PathVariable("grHeaderId") Long grHeaderId
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.getByHeaderId(RequestContext.of(cid, uid), grHeaderId));
@@ -206,11 +321,21 @@ public class GrTransactionController {
     }
 
     @GetMapping("/header-code/{grHeaderCode}")
+    @Operation(
+            summary = "Lấy danh sách dòng giao dịch theo mã header",
+            description = "Trả về tất cả các dòng giao dịch nhập kho dựa trên mã phiếu nhập kho."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy mã header"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByHeaderCode(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable GrHeaderCode") @PathVariable("grHeaderCode") String grHeaderCode
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã phiếu nhập kho (GR Header Code)", example = "GR-2024-001") @PathVariable("grHeaderCode") String grHeaderCode
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionService.getByHeaderCode(RequestContext.of(cid, uid), grHeaderCode));
@@ -222,9 +347,9 @@ public class GrTransactionController {
     /*@PostMapping("/header/list-by")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getListBy(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody GrRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody GrRequest request
     ) {
         try {
             return ResponseUtils.handlerSuccess(grTransactionCacheService.getListBy(RequestContext.of(cid, uid), request));

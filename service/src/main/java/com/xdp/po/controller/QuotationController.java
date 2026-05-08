@@ -12,6 +12,10 @@ import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -26,7 +30,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("quotation")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "QuotationController", description = "Quotation Controller")
+@Tag(name = "QuotationController", description = "Quản lý báo giá: tìm kiếm, tạo mới, cập nhật, lấy theo id và tham chiếu.")
 public class QuotationController extends BaseHeaderController<QuotationDTO, QuotationSearch> {
 
     final QuotationService quotationService;
@@ -38,13 +42,22 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @PostMapping("/search")
-    @Operation(summary = "Search Data")
+    @Operation(
+            summary = "Tìm kiếm báo giá với bộ lọc và phân trang",
+            description = "Trả về danh sách phân trang các báo giá theo điều kiện tìm kiếm."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tìm kiếm thành công"),
+            @ApiResponse(responseCode = "400", description = "Tham số tìm kiếm không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody QuotationSearch search,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Các điều kiện tìm kiếm") @RequestBody QuotationSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationService.search(RequestContext.of(cid, uid), search, pageable));
@@ -54,12 +67,21 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @PostMapping
-    @Operation(summary = "Create Data")
+    @Operation(
+            summary = "Tạo mới báo giá",
+            description = "Tạo mới một báo giá cùng với các dòng chi tiết."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo báo giá thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @Valid @RequestBody QuotationDTO request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu báo giá mới") @Valid @RequestBody QuotationDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationService.create(RequestContext.of(cid, uid), request));
@@ -69,13 +91,22 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update Data")
+    @Operation(
+            summary = "Cập nhật báo giá",
+            description = "Cập nhật thông tin một báo giá đã tồn tại theo ID."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu cập nhật không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id,
-            @Parameter(description = "Payload Request") @Valid @RequestBody QuotationDTO request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của báo giá cần cập nhật", example = "123456") @PathVariable(value = "id") Long id,
+            @Parameter(description = "Dữ liệu cập nhật") @Valid @RequestBody QuotationDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationService.update(RequestContext.of(cid, uid), id, request));
@@ -85,12 +116,21 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get By ID")
+    @Operation(
+            summary = "Lấy chi tiết báo giá theo ID",
+            description = "Trả về thông tin chi tiết của một báo giá (header và các dòng chi tiết)."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy báo giá"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> findById(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của báo giá cần lấy", example = "123456") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationService.findById(RequestContext.of(cid, uid), id));
@@ -100,11 +140,11 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @PostMapping("/by-ids")
-    @Operation(summary = "Get By IDs")
+    @Operation(summary = "Lấy danh sách theo IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
     ) {
         try {
@@ -115,12 +155,12 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Disable By ID")
+    @Operation(summary = "Vô hiệu hóa theo ID")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> disable(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationService.disable(RequestContext.of(cid, uid), id));
@@ -130,12 +170,12 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @PutMapping("/{id}/enable")
-    @Operation(summary = "Enable By ID")
+    @Operation(summary = "Kích hoạt theo ID")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationService.enable(RequestContext.of(cid, uid), id));
@@ -145,12 +185,12 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @PostMapping("/import-data")
-    @Operation(summary = "Import Data")
+    @Operation(summary = "Nhập khẩu dữ liệu")
     @ActionMapping(action = Permission.CREATE)
     public ResponseEntity<?> importData(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody ImportRequest<QuotationDTO> request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody ImportRequest<QuotationDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationService.importData(RequestContext.of(cid, uid), request));
@@ -160,13 +200,13 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @PutMapping("/start-request/{id}")
-    @Operation(summary = "Workflow - Start Request")
+    @Operation(summary = "Workflow - Bắt đầu yêu cầu")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> startRequest(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Id of Locate") @RequestHeader(value = "Accept-Language", defaultValue = "vi") String locale,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Ngôn ngữ (Locale)", example = "vi") @RequestHeader(value = "Accept-Language", defaultValue = "vi") String locale,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationService.startRequest(RequestContext.of(cid, uid, locale), id));
@@ -176,13 +216,13 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @PutMapping("/cancel-request")
-    @Operation(summary = "Workflow - Cancel Request")
+    @Operation(summary = "Workflow - Hủy yêu cầu")
     @ActionMapping(action = {Permission.CANCEL, Permission.ADMIN})
     ResponseEntity<?> cancelRequest(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Status") @RequestParam(value = "status", required = false) Integer status,
-            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Trạng thái") @RequestParam(value = "status", required = false) Integer status,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody WorkflowRequest request
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationService.cancelRequest(RequestContext.of(cid, uid), status, request));
@@ -192,13 +232,13 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @PostMapping("/finish-request")
-    @Operation(summary = "Workflow - Finish Request")
+    @Operation(summary = "Workflow - Hoàn thành yêu cầu")
     @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> finishRequest(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Status") @RequestParam(value = "status") Integer status,
-            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Trạng thái") @RequestParam(value = "status") Integer status,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody WorkflowRequest request
     ) {
         try {
             quotationService.finishRequest(RequestContext.of(cid, uid), status, request);
@@ -209,12 +249,12 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
     }
 
     @GetMapping("/process-instance/{id}")
-    @Operation(summary = "Get By Process Instance ID")
+    @Operation(summary = "Lấy dữ liệu theo ID tiến trình")
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> getByProcessInstanceId(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(quotationService.getByProcessInstanceId(RequestContext.of(cid, uid), id));

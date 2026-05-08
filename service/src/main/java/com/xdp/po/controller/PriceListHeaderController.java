@@ -11,6 +11,10 @@ import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -25,7 +29,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("price-list-header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "PriceListHeaderController", description = "Price List Header Controller")
+@Tag(name = "PriceListHeaderController", description = "Quản lý header danh sách giá: tìm kiếm, tạo, cập nhật và xuất dữ liệu danh sách giá.")
 public class PriceListHeaderController extends BaseHeaderController<PriceListHeaderDTO, PriceListHeaderSearch> {
 
     final PriceListHeaderService service;
@@ -37,13 +41,22 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @PostMapping("/search")
-    @Operation(summary = "Search Price List Header with paging and filters")
+    @Operation(
+            summary = "Tìm kiếm danh sách giá",
+            description = "Tìm kiếm danh sách giá với bộ lọc và phân trang."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tìm kiếm thành công"),
+            @ApiResponse(responseCode = "400", description = "Tham số lọc không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody PriceListHeaderSearch search,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Các điều kiện tìm kiếm") @RequestBody PriceListHeaderSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.search(RequestContext.of(cid, uid), search, pageable));
@@ -53,12 +66,21 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @PostMapping
-    @Operation(summary = "Create new Price List Header")
+    @Operation(
+            summary = "Tạo mới danh sách giá",
+            description = "Tạo mới một danh sách giá cùng với các dòng chi tiết."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo danh sách giá thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody PriceListHeaderDTO dto
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu danh sách giá mới") @Valid @RequestBody PriceListHeaderDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.create(RequestContext.of(cid, uid), dto));
@@ -68,13 +90,22 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update Price List Header by ID")
+    @Operation(
+            summary = "Cập nhật danh sách giá",
+            description = "Cập nhật thông tin một danh sách giá đã tồn tại."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu cập nhật không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody PriceListHeaderDTO dto
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của danh sách giá cần cập nhật", example = "123456") @PathVariable(value = "id") Long id,
+            @Parameter(description = "Dữ liệu tạo/cập nhật") @Valid @RequestBody PriceListHeaderDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.update(RequestContext.of(cid, uid), id, dto));
@@ -84,12 +115,12 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get Price List Header by ID")
+    @Operation(summary = "Lấy báo giá theo ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> findById(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.findById(RequestContext.of(cid, uid), id));
@@ -99,12 +130,12 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Disable Price List Header by ID")
+    @Operation(summary = "Vô hiệu hóa báo giá theo ID")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> delete(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.disable(RequestContext.of(cid, uid), id));
@@ -114,12 +145,12 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @PutMapping("/{id}/enable")
-    @Operation(summary = "Enable Price List Header by ID")
+    @Operation(summary = "Kích hoạt báo giá theo ID")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.enable(RequestContext.of(cid, uid), id));
@@ -129,13 +160,13 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @PutMapping("/change-status/{id}/{status}")
-    @Operation(summary = "Change Status of Price List Header by ID")
+    @Operation(summary = "Thay đổi trạng thái báo giá theo ID")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> changeStatus(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
-            @Parameter(description = "Path Variable Status") @PathVariable("status") Integer status
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable("id") Long id,
+            @Parameter(description = "Trạng thái (Status)") @PathVariable("status") Integer status
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.changeStatus(RequestContext.of(cid, uid), id, status));
@@ -145,11 +176,11 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @PostMapping("/by-ids")
-    @Operation(summary = "Get Price List Headers by IDs")
+    @Operation(summary = "Lấy báo giá theo IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
     ) {
         try {
@@ -160,11 +191,11 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @GetMapping("/by-supplier/{supplier}")
-    @Operation(summary = "Get Price List Headers by IDs")
+    @Operation(summary = "Lấy báo giá theo IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getBySupplier(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable Supplier") @PathVariable("supplier") String supplier
     ) {
         try {
@@ -175,12 +206,12 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @PostMapping("/item-prices")
-    @Operation(summary = "Get Item Prices by Price List Header Search")
+    @Operation(summary = "Tìm kiếm giá vật tư theo báo giá")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getItemPrices(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody PriceListHeaderSearch search
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu tìm kiếm") @RequestBody PriceListHeaderSearch search
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getItemPrices(RequestContext.of(cid, uid), search));
@@ -190,12 +221,12 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
     }
 
     @PostMapping("/import-data")
-    @Operation(summary = "Import Price List Headers from file")
+    @Operation(summary = "Nhập khẩu báo giá từ file")
     @ActionMapping(action = Permission.CREATE)
     public ResponseEntity<?> importData(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody ImportRequest<PriceListHeaderDTO> request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody ImportRequest<PriceListHeaderDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.importData(RequestContext.of(cid, uid), request));

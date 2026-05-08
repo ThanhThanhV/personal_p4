@@ -10,6 +10,10 @@ import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.po.dto.PrTransactionDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -26,18 +30,28 @@ import java.util.Set;
 @RequestMapping("pr-transaction")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "PrTransactionController", description = "Pr Transaction Controller")
+@Tag(name = "PrTransactionController", description = "Quản lý dòng đề xuất mua (PR): lưu trữ hàng loạt, sửa, tìm và lấy theo PR.")
 public class PrTransactionController {
 
     final PrTransactionService prTransactionService;
 
     @PutMapping("/process-save/{prHeaderId}")
+    @Operation(
+            summary = "Xử lý lưu danh sách dòng đề xuất",
+            description = "Xử lý lưu, cập nhật và xóa các dòng giao dịch đề xuất mua trong một lần gửi."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Xử lý thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu không hợp lệ hoặc trùng lặp"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> processSave(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable PrHeaderId") @PathVariable("prHeaderId") Long prHeaderId,
-            @Parameter(description = "Payload Request") @Valid @RequestBody TransactionRequest<PrTransactionDTO> request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của đề xuất mua (PR Header)", example = "123456") @PathVariable("prHeaderId") Long prHeaderId,
+            @Parameter(description = "Danh sách dòng giao dịch đề xử lý (create/update/delete)") @Valid @RequestBody TransactionRequest<PrTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.processSaveV2(RequestContext.of(cid, uid), prHeaderId, request));
@@ -47,13 +61,22 @@ public class PrTransactionController {
     }
 
     @PostMapping("/header/{prHeaderId}")
-    @Operation(summary = "Create new purchase requisition item")
+    @Operation(
+            summary = "Tạo mới dòng đề xuất mua",
+            description = "Tạo mới một dòng giao dịch (transaction line) trong đề xuất mua."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo dòng thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable HeaderID") @PathVariable(value = "prHeaderId") Long prHeaderId,
-            @Parameter(description = "Payload Request") @Valid @RequestBody PrTransactionDTO request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của đề xuất (PR Header)", example = "123456") @PathVariable(value = "prHeaderId") Long prHeaderId,
+            @Parameter(description = "Dữ liệu dòng giao dịch mới") @Valid @RequestBody PrTransactionDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.create(RequestContext.of(cid, uid), prHeaderId, request));
@@ -63,13 +86,22 @@ public class PrTransactionController {
     }
 
     @PostMapping("/batch/{prHeaderId}")
-    @Operation(summary = "Create multiple purchase requisition items")
+    @Operation(
+            summary = "Tạo hàng loạt dòng đề xuất mua",
+            description = "Tạo nhiều dòng giao dịch cùng một lúc cho một đề xuất mua."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo hàng loạt thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> createBatch(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable HeaderID") @PathVariable(value = "prHeaderId") Long prHeaderId,
-            @Parameter(description = "Payload Requests") @Valid @RequestBody List<PrTransactionDTO> requests
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của đề xuất (PR Header)", example = "123456") @PathVariable(value = "prHeaderId") Long prHeaderId,
+            @Parameter(description = "Danh sách các dòng giao dịch cận tạo") @Valid @RequestBody List<PrTransactionDTO> requests
     ) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.createBatch(RequestContext.of(cid, uid), prHeaderId, requests));
@@ -79,13 +111,22 @@ public class PrTransactionController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update purchase requisition item")
+    @Operation(
+            summary = "Cập nhật dòng đề xuất mua",
+            description = "Cập nhật thông tin một dòng giao dịch đề xuất đã tồn tại."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu cập nhật không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id,
-            @Parameter(description = "Payload Request") @Valid @RequestBody PrTransactionDTO request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của dòng giao dịch cần cập nhật", example = "654321") @PathVariable(value = "id") Long id,
+            @Parameter(description = "Dữ liệu dòng giao dịch cập nhật") @Valid @RequestBody PrTransactionDTO request
     ) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.update(RequestContext.of(cid, uid), id, request));
@@ -95,12 +136,12 @@ public class PrTransactionController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get purchase requisition item by ID")
+    @Operation(summary = "Lấy chi tiết yêu cầu mua sắm theo ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getById(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.findById(RequestContext.of(cid, uid), id));
@@ -110,11 +151,11 @@ public class PrTransactionController {
     }
 
     @GetMapping("/header/{headerId}")
-    @Operation(summary = "Get purchase requisition items by PR ID")
+    @Operation(summary = "Lấy chi tiết yêu cầu mua sắm theo PR ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByHeaderId(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Path Variable HeaderID") @PathVariable(value = "headerId") Long headerId
     ) {
         try {
@@ -125,11 +166,11 @@ public class PrTransactionController {
     }
 
     @PostMapping("/by-pr-ids")
-    @Operation(summary = "Get purchase requisition items by multiple PR IDs")
+    @Operation(summary = "Lấy chi tiết yêu cầu mua sắm theo danh sách PR IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByHeaderIds(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Payload PrHeaderIds") @RequestBody Set<Long> prHeaderIds
     ) {
         try {
@@ -140,12 +181,12 @@ public class PrTransactionController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Disable purchase requisition item")
+    @Operation(summary = "Vô hiệu hóa chi tiết yêu cầu mua sắm")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> delete(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.disable(RequestContext.of(cid, uid), id));
@@ -155,12 +196,12 @@ public class PrTransactionController {
     }
 
     @PutMapping("/{id}/enable")
-    @Operation(summary = "Enable purchase requisition item")
+    @Operation(summary = "Kích hoạt chi tiết yêu cầu mua sắm")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.enable(RequestContext.of(cid, uid), id));
@@ -170,13 +211,13 @@ public class PrTransactionController {
     }
 
     @PostMapping("/search")
-    @Operation(summary = "Search purchase requisition items with paging and filters")
+    @Operation(summary = "Tìm kiếm chi tiết yêu cầu mua sắm (có phân trang)")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody PrTransactionSearch search,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu tìm kiếm") @RequestBody PrTransactionSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(prTransactionService.search(RequestContext.of(cid, uid), search, pageable));
@@ -186,11 +227,11 @@ public class PrTransactionController {
     }
 
     @PostMapping("/by-ids")
-    @Operation(summary = "Get purchase requisition items by IDs")
+    @Operation(summary = "Lấy chi tiết yêu cầu mua sắm theo IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
     ) {
         try {

@@ -19,9 +19,9 @@ public abstract class BaseHeaderController<H, S extends BasicSearch> {
     @PostMapping("/list")
     @ActionMapping(action = ApplicationPermission.VIEW)
     protected ResponseEntity<?> getList(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody S search
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu tìm kiếm") @RequestBody S search
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getList(RequestContext.of(cid, uid), search));
@@ -33,9 +33,9 @@ public abstract class BaseHeaderController<H, S extends BasicSearch> {
     @PostMapping("/export")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> export(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody S search
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu tìm kiếm") @RequestBody S search
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.export(RequestContext.of(cid, uid), search));
@@ -47,9 +47,9 @@ public abstract class BaseHeaderController<H, S extends BasicSearch> {
     @GetMapping("/get-by-id/{id}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     protected ResponseEntity<?> getById(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getById(RequestContext.of(cid, uid), id));
@@ -61,9 +61,9 @@ public abstract class BaseHeaderController<H, S extends BasicSearch> {
     @GetMapping("/get-by-code/{code}")
     @ActionMapping(action = ApplicationPermission.VIEW)
     protected ResponseEntity<?> getByCode(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable Code") @PathVariable(value = "code") String code
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã tham chiếu (Code)") @PathVariable(value = "code") String code
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getByCode(RequestContext.of(cid, uid), code));
@@ -75,8 +75,8 @@ public abstract class BaseHeaderController<H, S extends BasicSearch> {
     @GetMapping("/count-task")
     @ActionMapping(action = ApplicationPermission.VIEW)
     protected ResponseEntity<?> countTask(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.countTask(RequestContext.of(cid, uid)));
