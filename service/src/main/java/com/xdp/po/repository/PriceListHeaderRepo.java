@@ -6,6 +6,7 @@ import com.xdp.po.dto.projection.PriceListHeaderProjection;
 import com.xdp.po.model.PriceListHeader;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -448,5 +449,32 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
             @Param("purTypeCodes") Set<String> purTypeCodes,
             @Param("itemIds") Set<Long> itemIds
     );
+
+    @Modifying
+    @Query("""
+                UPDATE PriceListHeader h
+                SET h.status = 0,
+                    h.modifiedDate = :modifiedDate,
+                    h.updateBy = :updateBy
+                WHERE h.companyId = :cid
+                  AND h.toEffectiveDate IS NOT NULL
+                  AND h.toEffectiveDate < :expiredBefore
+                  AND h.status = 1
+            """)
+    int closeExpiredPriceLists(
+            @Param("cid") Long cid,
+            @Param("expiredBefore") Date expiredBefore,
+            @Param("modifiedDate") Date modifiedDate,
+            @Param("updateBy") String updateBy
+    );
+
+    @Query("""
+                SELECT DISTINCT h.companyId
+                FROM PriceListHeader h
+                WHERE h.toEffectiveDate IS NOT NULL
+                  AND h.toEffectiveDate < :expiredBefore
+                  AND h.status = 1
+            """)
+    Set<Long> findCompanyIdsHasExpiredPriceLists(@Param("expiredBefore") Date expiredBefore);
 
 }

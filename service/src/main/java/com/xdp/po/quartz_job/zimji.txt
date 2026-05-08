@@ -1,0 +1,75 @@
+com.xdp.po.quartz_job
+├── config
+│   └── QuartzJobAutoConfig.java
+├── constant
+│   └── JobExecutionStatus.java
+├── controller
+│   └── QuartzJobController.java
+├── core
+│   ├── AbstractQuartzJob.java
+│   ├── DynamicQuartzJob.java
+│   ├── QuartzJobContext.java
+│   └── QuartzJobUtils.java
+├── entity
+│   └── JobExecutionLog.java
+├── job
+│   ├── business
+│   │   └── PriceListExpiredJob.java
+│   └── system
+│       └── SystemJobLogCleanupJob.java
+├── repository
+│   └── JobExecutionLogRepo.java
+├── scheduler
+│   └── QuartzJobRegistrar.java
+└── service
+    ├── business
+    │   └── PriceListExpiredJobService.java
+    └── core
+        ├── JobExecutionLogService.java
+        ├── JobLogCleanupService.java
+        └── QuartzJobService.java
+
+spring:
+  quartz:
+    job-store-type: jdbc
+    jdbc:
+      initialize-schema: always
+      schema: classpath:quartz/tables_postgres_scm_po.sql
+    properties:
+      org:
+        quartz:
+          scheduler:
+            instanceName: PoZimJiQuartzScheduler
+            instanceId: AUTO
+          jobStore:
+            class: org.springframework.scheduling.quartz.LocalDataSourceJobStore
+            driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
+            tablePrefix: scm_po_service.QRTZ_
+            isClustered: true
+            clusterCheckinInterval: 10000
+          threadPool:
+            class: org.quartz.simpl.SimpleThreadPool
+            threadCount: 10
+            threadPriority: 5
+
+nspace:
+  quartz:
+    log-cleanup:
+      enabled: true
+      cron: "0 0 2 * * ?"
+      timezone: Asia/Ho_Chi_Minh
+      default-retention-days: 90
+  quartz-jobs:
+    price-list-expired:
+      enabled: true
+      cron: "0 45 13 * * ?"
+      timezone: Asia/Ho_Chi_Minh
+      companies: [ 137, 1997 ]
+      retry:
+        enabled: true
+        max-attempts: 3
+        delay-ms: 3000
+      log:
+        retention-days: 90
+      params:
+        updateBy: system_zimji
