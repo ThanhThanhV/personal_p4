@@ -13,8 +13,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -43,7 +42,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             """)
     Stream<PrHeader> getListByDueDate(
             @Param("cid") Long cid,
-            @Param("dueDate") Date dueDate);
+            @Param("dueDate") Instant dueDate);
 
     @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
@@ -332,8 +331,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("types") Set<String> types,
-            @Param("fromRequestDate") Date fromRequestDate,
-            @Param("toRequestDate") Date toRequestDate,
+            @Param("fromRequestDate") Instant fromRequestDate,
+            @Param("toRequestDate") Instant toRequestDate,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
@@ -392,8 +391,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("types") Set<String> types,
             @Param("code") String code,
             @Param("name") String name,
-            @Param("fromRequestDate") Date fromRequestDate,
-            @Param("toRequestDate") Date toRequestDate,
+            @Param("fromRequestDate") Instant fromRequestDate,
+            @Param("toRequestDate") Instant toRequestDate,
             @Param("requestStatus") String requestStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
@@ -502,8 +501,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("types") Set<String> types,
             @Param("code") String code,
             @Param("name") String name,
-            @Param("fromRequestDate") Date fromRequestDate,
-            @Param("toRequestDate") Date toRequestDate,
+            @Param("fromRequestDate") Instant fromRequestDate,
+            @Param("toRequestDate") Instant toRequestDate,
             @Param("requestStatus") String requestStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
@@ -604,8 +603,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("types") Set<String> types,
             @Param("code") String code,
             @Param("name") String name,
-            @Param("fromRequestDate") Date fromRequestDate,
-            @Param("toRequestDate") Date toRequestDate,
+            @Param("fromRequestDate") Instant fromRequestDate,
+            @Param("toRequestDate") Instant toRequestDate,
             @Param("requestStatus") String requestStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
@@ -713,8 +712,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("types") Set<String> types,
             @Param("code") String code,
             @Param("name") String name,
-            @Param("fromRequestDate") Date fromRequestDate,
-            @Param("toRequestDate") Date toRequestDate,
+            @Param("fromRequestDate") Instant fromRequestDate,
+            @Param("toRequestDate") Instant toRequestDate,
             @Param("requestStatus") String requestStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses
@@ -818,7 +817,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     int updateRequestStatusClose(
             @Param("cid") Long cid,
             @Param("closeHeaderCodes") Set<String> closeHeaderCodes,
-            @Param("dueDate") Date dueDate
+            @Param("dueDate") Instant dueDate
     );
 
     @Transactional
@@ -891,6 +890,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
     @Query("SELECT ph FROM PrHeader ph WHERE ph.companyId = :companyId")
     List<PrHeader> findByCompanyAndDateRange(@Param("companyId") Long companyId);
-//                                             @Param("fromDate") Date fromDate,
-//                                             @Param("toDate") Date toDate);
+//                                             @Param("fromDate") Instant fromDate,
+//                                             @Param("toDate") Instant toDate);
 }

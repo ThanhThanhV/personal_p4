@@ -1,5 +1,6 @@
 package com.xdp.po.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
@@ -14,7 +15,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
@@ -85,7 +86,12 @@ public class PrTransaction extends PersistableEntity<Long> {
     BigDecimal baseAmount;
 
     // Ngay du kien nhan hang
-    Date promiseDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant promiseDate;
 
     @Column(columnDefinition = "text")
     String description;
@@ -106,6 +112,8 @@ public class PrTransaction extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PrTransactionDTO dto, PrHeader prHeader) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setHeaderId(prHeader.getId());
         this.setHeaderCode(prHeader.getCode());
         this.setSiteId(dto.getSiteId());
@@ -124,18 +132,22 @@ public class PrTransaction extends PersistableEntity<Long> {
         this.setData(dto.getData());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     private static PrTransaction of(RequestContext context, PrHeader prHeader, PrTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
+
         return PrTransaction.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
@@ -155,16 +167,17 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount(prHeader.getExchangeRate()))
                 .quantity(dto.getQuantity())
-                .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(context.getRequestTime()))
+                .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(now))
                 .description(dto.getDescription())
                 .data(dto.getData())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
 
     public static PrTransaction clone(RequestContext context, PrHeader header, PrTransaction transaction) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
         String code = header.getCode() + ApplicationConstants.TransactionCode._PRT_.name() + id;
         return PrTransaction.builder()
@@ -186,11 +199,11 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .totalAmount(transaction.getTotalAmount())
                 .baseAmount(transaction.getBaseAmount(header.getExchangeRate()))
                 .quantity(transaction.getQuantity())
-                .promiseDate(context.getRequestTime())
+                .promiseDate(now)
                 .description(transaction.getDescription())
                 .data(transaction.getData())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }

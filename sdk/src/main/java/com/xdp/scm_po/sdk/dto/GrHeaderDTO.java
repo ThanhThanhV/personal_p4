@@ -1,14 +1,12 @@
 package com.xdp.scm_po.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Setter
 @Getter
@@ -43,13 +41,12 @@ public class GrHeaderDTO extends XDPBaseDTO {
     String transType;
 
     // Ngay giao dich
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date transDate;
+    Instant transDate;
 
     String transaction;
 
@@ -68,34 +65,36 @@ public class GrHeaderDTO extends XDPBaseDTO {
     Double exchangeRate;
 
     // Ngay hieu luc ty gia
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date exchangeEffectDate;
+    Instant exchangeEffectDate;
 
     // Ngay chung tu
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date documentDate;
+    Instant documentDate;
 
     // Ngay het han giao dich
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date expiredDate;
+    Instant expiredDate;
 
     // Ngay dong yeu cau
-    Date closeDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant closeDate;
 
     // Trang thai yeu cau
     String requestStatus;

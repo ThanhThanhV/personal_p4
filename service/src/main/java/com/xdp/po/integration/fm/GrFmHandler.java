@@ -22,6 +22,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -49,7 +50,7 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
     }
 
     @Override
-    protected Date extractTransactionDate(GrHeaderDTO header) {
+    protected Instant extractTransactionDate(GrHeaderDTO header) {
         return header.getTransDate();
     }
 

@@ -1,11 +1,11 @@
 package com.xdp.po.dto.projection;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 public interface PoTransactionProjection extends BaseTransactionInfo, BaseInfo, RefInfo, RemainingInfo {
 
-    Date getPromiseDate();
+    Instant getPromiseDate();
 
     String getTaxType();
 

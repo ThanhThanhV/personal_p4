@@ -10,6 +10,8 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.time.Instant;
+
 @Setter
 @Getter
 @Entity
@@ -72,6 +74,8 @@ public class RefUsage extends PersistableEntity<Long> {
     String baseUnit;
 
     public static RefUsage of(RequestContext context, RefUsagePoDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return RefUsage.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 // Source
@@ -92,20 +96,22 @@ public class RefUsage extends PersistableEntity<Long> {
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .build();
     }
 
     public void update(RequestContext context, RefUsagePoDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setQuantity(dto.getQuantity());
         this.setBaseQuantity(dto.getBaseQuantity());
         this.setUnit(dto.getUnit());
         this.setBaseUnit(dto.getBaseUnit());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

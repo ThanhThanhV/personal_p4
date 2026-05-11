@@ -1,9 +1,9 @@
 package com.xdp.po.dto.projection;
 
-import java.util.Date;
+import java.time.Instant;
 
 public interface PrTransactionProjection extends BaseTransactionInfo, BaseInfo, RemainingInfo {
 
-    Date getPromiseDate();
+    Instant getPromiseDate();
 
 }

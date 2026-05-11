@@ -28,6 +28,7 @@ import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Connection;
+import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -300,6 +301,8 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
     }
 
     private RefUsageDTO create(RequestContext ctx, RefUsageRequest<SRC, TAR> req, SRC source, TAR target, String baseUnit) {
+        Instant now = ctx.getRequestTime().toInstant();
+
         return RefUsageDTO.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .sourceType(req.getSourceType())
@@ -315,8 +318,8 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                 .companyId(ctx.getCompanyId())
                 .createBy(ctx.getRequester())
                 .updateBy(ctx.getRequester())
-                .createDate(ctx.getRequestTime())
-                .modifiedDate(ctx.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .isNew(true)
                 .build();

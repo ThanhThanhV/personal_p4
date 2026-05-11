@@ -11,7 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -238,8 +238,8 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("suppliers") Set<String> suppliers,
-            @Param("fromEffectiveDate") Date fromEffectiveDate,
-            @Param("toEffectiveDate") Date toEffectiveDate,
+            @Param("fromEffectiveDate") Instant fromEffectiveDate,
+            @Param("toEffectiveDate") Instant toEffectiveDate,
             @Param("statuses") Set<Integer> statuses,
             Pageable pageable
     );
@@ -283,8 +283,8 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("suppliers") Set<String> suppliers,
-            @Param("fromEffectiveDate") Date fromEffectiveDate,
-            @Param("toEffectiveDate") Date toEffectiveDate,
+            @Param("fromEffectiveDate") Instant fromEffectiveDate,
+            @Param("toEffectiveDate") Instant toEffectiveDate,
             @Param("statuses") Set<Integer> statuses
     );
 
@@ -463,8 +463,8 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
             """)
     int closeExpiredPriceLists(
             @Param("cid") Long cid,
-            @Param("expiredBefore") Date expiredBefore,
-            @Param("modifiedDate") Date modifiedDate,
+            @Param("expiredBefore") Instant expiredBefore,
+            @Param("modifiedDate") Instant modifiedDate,
             @Param("updateBy") String updateBy
     );
 
@@ -475,6 +475,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                   AND h.toEffectiveDate < :expiredBefore
                   AND h.status = 1
             """)
-    Set<Long> findCompanyIdsHasExpiredPriceLists(@Param("expiredBefore") Date expiredBefore);
+    Set<Long> findCompanyIdsHasExpiredPriceLists(@Param("expiredBefore") Instant expiredBefore);
 
 }

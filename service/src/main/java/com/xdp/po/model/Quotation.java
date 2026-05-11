@@ -14,7 +14,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 
 @Entity
@@ -53,13 +53,12 @@ public class Quotation extends PersistableEntity<Long> implements WorkflowProces
     Double exchangeRate;
 
     // Ngay hieu luc
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date expiredDate;
+    Instant expiredDate;
 
     // Thoi gian giao hang
     Integer leadTime;
@@ -83,6 +82,8 @@ public class Quotation extends PersistableEntity<Long> implements WorkflowProces
     String state;
 
     public static Quotation create(RequestContext context, QuotationDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         Long id = SnowflakeId.getInstance().nextId();
         return Quotation.builder()
                 .id(id)
@@ -96,13 +97,15 @@ public class Quotation extends PersistableEntity<Long> implements WorkflowProces
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(ApplicationConstants.STATUS_NEW)
                 .build();
     }
 
     public void update(RequestContext context, QuotationDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setSupplier(dto.getSupplier());
         this.setCurrency(dto.getCurrency());
         this.setExchangeRate(dto.getExchangeRate());
@@ -111,13 +114,15 @@ public class Quotation extends PersistableEntity<Long> implements WorkflowProces
         this.setDescription(dto.getDescription());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

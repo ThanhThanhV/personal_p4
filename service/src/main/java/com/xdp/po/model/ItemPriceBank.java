@@ -1,9 +1,8 @@
 package com.xdp.po.model;
 
-
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.models.BaseEntity;
 import com.xdp.lib.models.PersistableEntity;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -11,10 +10,9 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Entity
 @Data
@@ -31,7 +29,6 @@ import java.util.Date;
 public class ItemPriceBank extends PersistableEntity<Long> {
 
     @Id
-    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
 
@@ -48,15 +45,18 @@ public class ItemPriceBank extends PersistableEntity<Long> {
     private String supplier;
 
     private Long poId;
-    private Date lastUpdate;
+    private Instant lastUpdate;
     private Long companyId;
 
     public static ItemPriceBank of(RequestContext context, Long poId,
                                    BigDecimal lastCost, BigDecimal maxCost, BigDecimal minCost,
                                    String supplier, Long itemId, String unit
     ) {
+        Instant now = context.getRequestTime().toInstant();
+
         return ItemPriceBank.builder()
-                .lastUpdate(context.getRequestTime())
+                .id(SnowflakeId.getInstance().nextId())
+                .lastUpdate(now)
                 .itemId(itemId)
                 .unit(unit)
                 .supplier(supplier)
@@ -66,9 +66,9 @@ public class ItemPriceBank extends PersistableEntity<Long> {
                 .minCost(minCost)
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
-                .createDate(context.getRequestTime())
+                .createDate(now)
                 .updateBy(context.getRequester())
-                .modifiedDate(context.getRequestTime())
+                .modifiedDate(now)
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .build();
     }

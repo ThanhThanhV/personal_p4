@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -73,8 +73,8 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("suppliers") Set<String> suppliers,
-            @Param("fromExpiredDate") Date fromExpiredDate,
-            @Param("toExpiredDate") Date toExpiredDate,
+            @Param("fromExpiredDate") Instant fromExpiredDate,
+            @Param("toExpiredDate") Instant toExpiredDate,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork,
             Pageable pageable
@@ -133,8 +133,8 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("suppliers") Set<String> suppliers,
-            @Param("fromExpiredDate") Date fromExpiredDate,
-            @Param("toExpiredDate") Date toExpiredDate,
+            @Param("fromExpiredDate") Instant fromExpiredDate,
+            @Param("toExpiredDate") Instant toExpiredDate,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork
     );
@@ -212,8 +212,8 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("suppliers") Set<String> suppliers,
-            @Param("fromExpiredDate") Date fromExpiredDate,
-            @Param("toExpiredDate") Date toExpiredDate,
+            @Param("fromExpiredDate") Instant fromExpiredDate,
+            @Param("toExpiredDate") Instant toExpiredDate,
             @Param("statuses") Set<Integer> statuses
     );
 

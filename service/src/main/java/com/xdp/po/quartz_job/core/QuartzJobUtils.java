@@ -4,7 +4,7 @@ package com.xdp.po.quartz_job.core;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
 import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.Instant;
 
 public final class QuartzJobUtils {
 
@@ -24,7 +24,7 @@ public final class QuartzJobUtils {
     }
 
     public static String executionId(String jobCode) {
-        return normalize(jobCode) + "_" + new SimpleDateFormat("yyyyMMddHHmmssSSS").format(new Date());
+        return normalize(jobCode) + "_" + new SimpleDateFormat("yyyyMMddHHmmssSSS").format(new Instant());
     }
 
     public static String stackTrace(Throwable e) {

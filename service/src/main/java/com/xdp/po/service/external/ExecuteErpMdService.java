@@ -15,6 +15,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
@@ -108,7 +109,7 @@ public class ExecuteErpMdService extends AbstractExternalService {
         return dto;
     }
 
-    public Map<String, PeriodDTO> getPeriodByMap(RequestContext context, List<Date> dates) {
+    public Map<String, PeriodDTO> getPeriodByMap(RequestContext context, List<Instant> dates) {
         MdContextPath api = MdContextPath.PERIOD_BY_DATES;
 
         List<String> formatDates = DateUtils.formatDates(dates);
@@ -154,7 +155,7 @@ public class ExecuteErpMdService extends AbstractExternalService {
     public Map<String, CheckPeriodDTO> getCheckPeriodByMap(
             RequestContext context,
             String module,
-            List<Date> dates
+            List<Instant> dates
     ) {
         if (ObjectUtils.isEmpty(dates)) {
             return Map.of();

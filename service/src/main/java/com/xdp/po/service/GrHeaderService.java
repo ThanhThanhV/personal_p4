@@ -42,6 +42,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -382,7 +384,7 @@ public class GrHeaderService
 
         // Cap nhap du lieu
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
-            int updateRecord = grHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes, new Date());
+            int updateRecord = grHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes, Instant.now());
             log.info("---> GrHeaderService.syncCloseDataAPWithGR() ---> Updated {} GrHeader records to requestStatus=close", updateRecord);
 
             closeHeaderCodes.forEach(headerCode -> {
@@ -520,8 +522,8 @@ public class GrHeaderService
                     null,
                     workflowConfig.getWorkflowCode(),
                     entity.getName(),
-                    null,
-                    context.getLocale()
+                    context.getLocale(),
+                    entity.getId()
             );
             workflowStarted = true;
 
@@ -660,7 +662,7 @@ public class GrHeaderService
             boolean hasError = false;
             if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
                 // Xu ly luu log
-                Date start = new Date();
+                Instant start = Instant.now();
                 String method = "GrHeaderService ---> finishRequest() ---> Type: " + entity.getType();
                 LogSyncData logSyncData = LogSyncData.of(context, entity.getCode(), method, entity.getType(), ApplicationConstants.LogSyncDataStatus.INIT.name());
 
@@ -683,13 +685,15 @@ public class GrHeaderService
 
                     log.error("---> GrHeaderService.finishRequest() ---> Exception: {}", e.getMessage(), e);
                 } finally {
-                    Date end = new Date();
+                    Instant end = Instant.now();
+
                     logSyncData.setEndDate(end);
-                    logSyncData.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
+                    logSyncData.setTimeSync(Duration.between(start, end).toMillis() / 1000.0);
                     logSyncData.setModifiedDate(end);
                     logSyncData.setUpdateBy(context.getRequester());
 
                     if (!hasError) {
+                        logSyncData.setStatus(ApplicationConstants.ENTITY_ACTIVE);
                         logSyncData.setState(ApplicationConstants.LogSyncDataStatus.SUCCESS.name());
                     }
 
@@ -889,7 +893,7 @@ public class GrHeaderService
 
         // Cap nhap du lieu
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
-            int updateRecord = poHeaderRepo.updateOrderStatusClose(context.getCompanyId(), closeHeaderCodes, new Date());
+            int updateRecord = poHeaderRepo.updateOrderStatusClose(context.getCompanyId(), closeHeaderCodes, Instant.now());
             log.info("---> GrHeaderService.processCloseStatus() ---> Updated {} PoHeader records to orderStatus=close", updateRecord);
 
             closeHeaderCodes.forEach(headerCode -> {
@@ -1089,7 +1093,7 @@ public class GrHeaderService
             ref.setQuantity(newQuantity);
             ref.setBaseQuantity(newBaseQuantity);
             ref.setUpdateBy(context.getRequester());
-            ref.setModifiedDate(context.getRequestTime());
+            ref.setModifiedDate(Instant.now());
 
             if (Double.compare(newQuantity, 0.0) == 0 && Double.compare(newBaseQuantity, 0.0) == 0) {
                 ref.setStatus(ApplicationConstants.ENTITY_INACTIVE);

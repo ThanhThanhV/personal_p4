@@ -28,6 +28,7 @@ import org.springframework.stereotype.Component;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -65,7 +66,7 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
     }
 
     @Override
-    protected Date getDate(PrHeaderDTO header) {
+    protected Instant getDate(PrHeaderDTO header) {
         return header.getRequestDate();
     }
 
@@ -100,7 +101,7 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
                                     ImportErrors errors
     ) {
         Long checkId = header.getCheckId();
-        Date requestDate = header.getRequestDate();
+        Instant requestDate = header.getRequestDate();
 
         if (ObjectUtils.isEmpty(requestDate)) {
             errors.addHeader(checkId, "requestDate", ValidationCode.pr_header_not_blank_request_date);

@@ -14,7 +14,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 
 @Entity
@@ -76,13 +76,12 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 30)
     String contractNo;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date exchangeEffectDate;
+    Instant exchangeEffectDate;
 
     // Tong tien nguyen te
     BigDecimal totalAmount;
@@ -92,7 +91,12 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     // Ngay yeu cau co hang
     @Column(nullable = false)
-    Date requestDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant requestDate;
 
     // Nguoi yeu cau
     String requester;
@@ -103,13 +107,28 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     Long empId;
 
     // Ngay co hang
-    Date promiseDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant promiseDate;
 
     // Ngay het han (Dao han)
-    Date dueDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant dueDate;
 
     // Ngay dong yeu cau
-    Date closeDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant closeDate;
 
     // Ky han thanh toan (Lay tu Category Ky han thanh toan)
     String paymentTerm;
@@ -134,7 +153,9 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     String state;
 
     public static PrHeader clone(RequestContext context, PrHeader entity) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
+
         return PrHeader.builder()
                 .id(id)
                 .code(Optional.ofNullable(entity.getCode()).orElse(String.valueOf(id)))
@@ -165,14 +186,16 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(ApplicationConstants.STATUS_NEW)
                 .build();
     }
 
     public static PrHeader of(RequestContext context, PrHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
+
         return PrHeader.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
@@ -203,19 +226,23 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(ApplicationConstants.STATUS_NEW)
                 .build();
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void update(RequestContext context, PrHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(dto.getName());
         this.setType(dto.getType());
         this.setTransCode(dto.getTransCode());
@@ -242,13 +269,15 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setDescription(dto.getDescription());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void updateRequestStatus(RequestContext context) {
-        this.setCloseDate(context.getRequestTime());
-        this.setModifiedDate(context.getRequestTime());
+        Instant now = context.getRequestTime().toInstant();
+
+        this.setCloseDate(now);
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
         this.setRequestStatus(ApplicationConstants.BusinessStatus.CLOSE.getValue());
     }

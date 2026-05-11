@@ -47,8 +47,14 @@ public class InventoryReceiptReportService {
         List<GrHeader> grHeaders = grHeaderRepository.findByCompanyIdAndTransaction(companyId, "GR");
         if (request.getFromDate() != null || request.getToDate() != null) {
             grHeaders = grHeaders.stream()
-                    .filter(h -> request.getFromDate() == null || !h.getTransDate().toInstant().isBefore(request.getFromDate().toInstant()))
-                    .filter(h -> request.getToDate() == null || !h.getTransDate().toInstant().isAfter(request.getToDate().toInstant()))
+                    .filter(h ->
+                            request.getFromDate() == null
+                                    || !h.getTransDate().isBefore(request.getFromDate())
+                    )
+                    .filter(h ->
+                            request.getToDate() == null
+                                    || !h.getTransDate().isAfter(request.getToDate())
+                    )
                     .toList();
         }
         if (grHeaders.isEmpty()) {

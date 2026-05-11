@@ -1,8 +1,9 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.models.PersistableEntity;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -10,9 +11,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Entity
 @Data
@@ -25,8 +25,8 @@ import java.util.Date;
 })
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class WorkflowConfig extends PersistableEntity<Long> {
+
     @Id
-    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
     private String entity;
@@ -34,16 +34,20 @@ public class WorkflowConfig extends PersistableEntity<Long> {
     private String workflowCode;
 
     public static WorkflowConfig of(RequestContext context, WorkflowConfig config) {
+        Instant now = context.getRequestTime().toInstant();
+
         return WorkflowConfig.builder()
+                .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .createDate(new Date())
-                .modifiedDate(new Date())
+                .createDate(now)
+                .modifiedDate(now)
                 .entity(config.getEntity())
                 .type(config.getType())
                 .workflowCode(config.getWorkflowCode())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .build();
     }
+
 }

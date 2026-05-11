@@ -1,14 +1,12 @@
 package com.xdp.po.dto.search;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.Set;
 
 @Setter
@@ -26,21 +24,19 @@ public class QuotationSearch extends BasicSearch {
     Set<String> suppliers = DEFAULT_STRING_SET;
 
     @Builder.Default
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromExpiredDate = new Date(0);
+    Instant fromExpiredDate = Instant.EPOCH;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date toExpiredDate;
+    Instant toExpiredDate;
 
     public void setSupplier(String supplier) {
         this.supplier = ObjectUtils.isEmpty(supplier) ? DEFAULT_STRING : supplier;

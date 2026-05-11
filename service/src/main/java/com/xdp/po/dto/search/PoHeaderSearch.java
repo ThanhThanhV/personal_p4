@@ -8,7 +8,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.Set;
 
 @Setter
@@ -26,21 +26,19 @@ public class PoHeaderSearch extends BasicSearch {
     Set<String> suppliers = DEFAULT_STRING_SET;
 
     @Builder.Default
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromOrderDate = new Date(0);
+    Instant fromOrderDate = Instant.EPOCH;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date toOrderDate;
+    Instant toOrderDate;
 
     @Builder.Default
     String orderStatus = DEFAULT_STRING;

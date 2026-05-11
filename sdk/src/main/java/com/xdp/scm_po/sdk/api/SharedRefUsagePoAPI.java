@@ -4,11 +4,11 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_po.sdk.dto.PoGrInvUsageDTO;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -23,8 +23,8 @@ public class SharedRefUsagePoAPI extends XDPAbstractApiClient {
     @Value("${nspace.service.scm-po.key:nothing}")
     private String scmPoServiceKey;
 
-    public SharedRefUsagePoAPI(RestTemplateBuilder builder) {
-        super(builder);
+    public SharedRefUsagePoAPI(RestClient restClient) {
+        super(restClient);
     }
 
     private HttpHeaders createHeader(RequestContext context) {

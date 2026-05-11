@@ -41,6 +41,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -504,8 +506,8 @@ public class PoHeaderService
                     null,
                     workflowConfig.getWorkflowCode(),
                     entity.getName(),
-                    null,
-                    context.getLocale()
+                    context.getLocale(),
+                    entity.getId()
             );
             workflowStarted = true;
 
@@ -648,7 +650,7 @@ public class PoHeaderService
             boolean hasError = false;
             if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
                 // Xu ly luu log
-                Date start = new Date();
+                Instant start = Instant.now();
                 String method = "PoHeaderService ---> finishRequest() ---> Type: " + entity.getType();
                 LogSyncData logSyncData = LogSyncData.of(context, entity.getCode(), method, entity.getType(), ApplicationConstants.LogSyncDataStatus.INIT.name());
 
@@ -665,13 +667,15 @@ public class PoHeaderService
                     logSyncData.setMessageError(e.getMessage());
                     logSyncData.setStackTrace(ExceptionUtils.getStackTrace(e));
                 } finally {
-                    Date end = new Date();
+                    Instant end = Instant.now();
+
                     logSyncData.setEndDate(end);
-                    logSyncData.setTimeSync((end.getTime() - start.getTime()) / 1000.0);
+                    logSyncData.setTimeSync(Duration.between(start, end).toMillis() / 1000.0);
                     logSyncData.setModifiedDate(end);
                     logSyncData.setUpdateBy(context.getRequester());
 
                     if (!hasError) {
+                        logSyncData.setStatus(ApplicationConstants.ENTITY_ACTIVE);
                         logSyncData.setState(ApplicationConstants.LogSyncDataStatus.SUCCESS.name());
                     }
 
@@ -838,7 +842,7 @@ public class PoHeaderService
 
         // Cap nhap du lieu
         if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
-            int updateRecord = prHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes, new Date());
+            int updateRecord = prHeaderRepo.updateRequestStatusClose(context.getCompanyId(), closeHeaderCodes, Instant.now());
             log.info("---> PoHeaderService.processCloseStatus() ---> Updated {} PrHeader records to requestStatus=close", updateRecord);
 
             closeHeaderCodes.forEach(headerCode -> {

@@ -30,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 import javax.sql.DataSource;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -182,7 +183,7 @@ public abstract class AbstractImportHandler<
 
     protected abstract Long getCheckId(H header);
 
-    protected abstract Date getDate(H header);
+    protected abstract Instant getDate(H header);
 
     protected abstract List<T> getTransactions(H header);
 
@@ -193,13 +194,15 @@ public abstract class AbstractImportHandler<
     protected abstract void buildExtraHeader(RequestContext context, H header, RefTransactionResponse<T> response);
 
     private void buildHeader(RequestContext context, H header, RefTransactionResponse<T> response) {
+        Instant now = context.getRequestTime().toInstant();
+
         // Du lieu chung
         header.setId(snowflakeId.nextId());
         header.setCompanyId(context.getCompanyId());
         header.setCreateBy(context.getRequester());
         header.setUpdateBy(context.getRequester());
-        header.setCreateDate(context.getRequestTime());
-        header.setModifiedDate(context.getRequestTime());
+        header.setCreateDate(now);
+        header.setModifiedDate(now);
         header.setStatus(ApplicationConstants.STATUS_NEW);
         header.setNew(true);
 
@@ -210,6 +213,8 @@ public abstract class AbstractImportHandler<
     protected abstract void buildExtraTransaction(RequestContext context, H header, T transaction);
 
     private void buildTransaction(RequestContext context, H header, T transaction) {
+        Instant now = context.getRequestTime().toInstant();
+
         // Du lieu chung
         transaction.setCheckId(transaction.getId());
         transaction.setId(snowflakeId.nextId());
@@ -223,8 +228,8 @@ public abstract class AbstractImportHandler<
         transaction.setCompanyId(context.getCompanyId());
         transaction.setCreateBy(context.getRequester());
         transaction.setUpdateBy(context.getRequester());
-        transaction.setCreateDate(context.getRequestTime());
-        transaction.setModifiedDate(context.getRequestTime());
+        transaction.setCreateDate(now);
+        transaction.setModifiedDate(now);
         transaction.setStatus(ApplicationConstants.STATUS_NEW);
         transaction.setNew(true);
 

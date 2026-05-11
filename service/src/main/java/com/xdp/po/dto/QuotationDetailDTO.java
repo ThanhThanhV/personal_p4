@@ -12,8 +12,8 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
@@ -86,7 +86,7 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
 
     public QuotationDetailDTO(Long id, Long quotationId, Long itemId, String itemCode, String unit, Double quantity,
                               BigDecimal unitCost, BigDecimal tax, BigDecimal discount, BigDecimal netPrice, BigDecimal totalAmount,
-                              String description, Long companyId, Date createDate, String createBy, Date modifiedDate,
+                              String description, Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                               String updateBy, Long version, Integer status) {
         this.id = id;
         this.quotationId = quotationId;
@@ -116,6 +116,8 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
 
     public static QuotationDetailDTO create(RequestContext context, QuotationDTO quotationDTO, QuotationDetailDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
+        Instant now = context.getRequestTime().toInstant();
+
         return QuotationDetailDTO.builder()
                 .id(Optional.ofNullable(dto.getId()).orElse(id))
                 .companyId(context.getCompanyId())
@@ -132,14 +134,16 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
                 .netPrice(dto.getNetPrice())
                 .totalAmount(dto.getTotalAmount())
                 .description(dto.getDescription())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .isNew(true)
                 .build();
     }
 
     public void update(RequestContext context, QuotationDetailDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setUnit(dto.getUnit());
@@ -152,7 +156,7 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
         this.setDescription(dto.getDescription());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

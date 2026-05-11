@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Map;
 
 @Slf4j
@@ -47,7 +47,7 @@ public class JobLogCleanupService {
             int retentionDays = resolveRetentionDays(jobConfig);
             ZoneId zoneId = ZoneId.of(jobConfig.getTimezone());
 
-            Date beforeDate = Date.from(
+            Instant beforeDate = Instant.from(
                     LocalDate.now(zoneId)
                             .minusDays(retentionDays)
                             .atStartOfDay(zoneId)

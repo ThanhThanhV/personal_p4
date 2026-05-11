@@ -9,7 +9,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Setter
 @Getter
@@ -97,7 +97,7 @@ public class RefUsageDTO extends XDPBaseDTO {
             Long id, String sourceType, String sourceCode, Long sourceTransId,
             String targetType, String targetCode, Long targetTransId,
             Double quantity, String unit, Double baseQuantity, String baseUnit,
-            Long companyId, Date createDate, String createBy, Date modifiedDate,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
             String updateBy, Long version, Integer status
     ) {
         this.id = id;
@@ -118,6 +118,8 @@ public class RefUsageDTO extends XDPBaseDTO {
     }
 
     public static RefUsageDTO create(RequestContext context, RefUsageDTO refUsageDTO, BaseTransactionDTO baseDTO) {
+        Instant now = context.getRequestTime().toInstant();
+
         return RefUsageDTO.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .sourceType(refUsageDTO.sourceType)
@@ -133,14 +135,16 @@ public class RefUsageDTO extends XDPBaseDTO {
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .isNew(true)
                 .build();
     }
 
     public void update(RequestContext context, RefUsageDTO refUsageDTO) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.quantity = refUsageDTO.getQuantity();
         this.unit = refUsageDTO.getUnit();
         this.baseQuantity = refUsageDTO.getBaseQuantity();
@@ -148,7 +152,7 @@ public class RefUsageDTO extends XDPBaseDTO {
 
         // Audit
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
     }
 
 }

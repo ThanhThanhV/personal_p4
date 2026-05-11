@@ -1,17 +1,28 @@
 package com.xdp.po.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
+import java.time.Instant;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class InventoryReceiptReportResponse {
-    private Date transactionDate;          // Ngày giao dịch
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant transactionDate;          // Ngày giao dịch
 
     private String receiptCode;            // Mã phiếu nhập
 
@@ -52,4 +63,5 @@ public class InventoryReceiptReportResponse {
     private String transactionType;        // Loại giao dịch (nhập, trả...)
 
     private String referencePoCode;        // Mã PO tham chiếu (PO header)
+
 }

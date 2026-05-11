@@ -15,7 +15,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
@@ -97,7 +97,7 @@ public class PoTransaction extends PersistableEntity<Long> {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date promiseDate;
+    Instant promiseDate;
 
     // Don vi tinh
     @Column(nullable = false, length = 15)
@@ -147,6 +147,8 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .taxRate(BigDecimal.valueOf(transaction.getTaxRate()))
                 .build();
 
+        Instant now = context.getRequestTime().toInstant();
+
         Long id = SnowflakeId.getInstance().nextId();
         return PoTransaction.builder()
                 .id(id)
@@ -174,8 +176,8 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .description(transaction.getDescription())
                 .data(transaction.getData())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
@@ -188,6 +190,8 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .quantity(BigDecimal.valueOf(dto.getQuantity()))
                 .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
                 .build();
+
+        Instant now = context.getRequestTime().toInstant();
 
         Long id = SnowflakeId.getInstance().nextId();
         return PoTransaction.builder()
@@ -216,8 +220,8 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .description(dto.getDescription())
                 .data(dto.getData())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
@@ -230,6 +234,8 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .quantity(BigDecimal.valueOf(dto.getQuantity()))
                 .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
                 .build();
+
+        Instant now = context.getRequestTime().toInstant();
 
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
@@ -250,7 +256,7 @@ public class PoTransaction extends PersistableEntity<Long> {
         this.setData(dto.getData());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

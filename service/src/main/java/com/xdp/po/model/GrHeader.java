@@ -14,7 +14,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 
 @Entity
@@ -72,9 +72,12 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     // Ngay giao dich
     @Column(nullable = false)
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssZ", timezone = "Asia/Ho_Chi_Minh")
-    Date transDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant transDate;
 
     @Column(length = 15)
     String transaction;
@@ -100,35 +103,37 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     Double exchangeRate;
 
     // Ngay hieu luc ty gia
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date exchangeEffectDate;
+    Instant exchangeEffectDate;
 
     // Ngay chung tu
     @Column(nullable = false)
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date documentDate;
+    Instant documentDate;
 
     // Ngay het han giao dich
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date expiredDate;
+    Instant expiredDate;
 
     // Ngay dong yeu cau
-    Date closeDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant closeDate;
 
     // Trang thai yeu cau
     String requestStatus;
@@ -150,6 +155,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     String state;
 
     public static GrHeader of(RequestContext context, GrHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
         String transType = Optional.ofNullable(dto.getTransType()).map(String::toUpperCase).orElse("UNKNOWN");
         String transaction = transType.contains("-") ? transType.split("-")[0] : transType;
@@ -182,13 +188,15 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(ApplicationConstants.STATUS_NEW)
                 .build();
     }
 
     public void update(RequestContext context, GrHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         String transType = Optional.ofNullable(dto.getTransType())
                 .map(String::toUpperCase)
                 .orElse("UNKNOWN");
@@ -220,18 +228,22 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
         // Audit
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
     }
 
     public void updateRequestStatus(RequestContext context) {
-        this.setCloseDate(context.getRequestTime());
-        this.setModifiedDate(context.getRequestTime());
+        Instant now = context.getRequestTime().toInstant();
+
+        this.setCloseDate(now);
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
         this.setRequestStatus(ApplicationConstants.BusinessStatus.CLOSE.getValue());
     }

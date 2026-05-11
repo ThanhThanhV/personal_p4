@@ -14,7 +14,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -221,7 +221,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
             String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
             String unit, String location, Double quantity, BigDecimal unitCost,
             BigDecimal totalAmount, String description,
-            Long companyId, Date createDate, String createBy, Date modifiedDate,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
             String updateBy, Long version, Integer status, RemainingInfoDTO remainingInfo
     ) {
         this.id = id;
@@ -254,7 +254,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String location, Double quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, String description,
-                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
@@ -285,7 +285,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             Long refId, String refCode, String refHeaderCode, Long itemId,
                             String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
-                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
@@ -318,7 +318,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String poUnit, String poTaxType, Long poOrgId, String location,
                             Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
-                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
         // Pr Info
         PrTransactionDTO prInfo = PrTransactionDTO.builder().build();
@@ -362,6 +362,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._GRT_.name() + id;
 
+        Instant now = context.getRequestTime().toInstant();
+
         return GrTransactionDTO.builder()
                 .id(id)
                 .code(code)
@@ -386,8 +388,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .description(dto.getDescription())
                 .data(dto.getData())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
@@ -397,6 +399,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
 
     public void update(RequestContext context, GrTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
@@ -416,7 +420,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.data = MapUtils.mergeData(this.data, dto.getData());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
@@ -435,9 +439,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     }
 
     public void updateAudit(RequestContext context) {
+        Instant now = context.getRequestTime().toInstant();
+
         // Audit
-        this.setModifiedDate(context.getRequestTime());
-        this.setCreateDate(context.getRequestTime());
+        this.setModifiedDate(now);
+        this.setCreateDate(now);
         this.setUpdateBy(context.getRequester());
         this.setCreateBy(context.getRequester());
     }

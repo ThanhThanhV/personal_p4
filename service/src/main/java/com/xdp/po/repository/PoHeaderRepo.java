@@ -13,7 +13,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -654,7 +654,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     int updateOrderStatusClose(
             @Param("cid") Long cid,
             @Param("closeHeaderCodes") Set<String> closeHeaderCodes,
-            @Param("closeDate") Date closeDate
+            @Param("closeDate") Instant closeDate
     );
 
     @Query("""

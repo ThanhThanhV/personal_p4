@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -245,7 +246,7 @@ public class RefUsagePoService {
             }
 
             usage.setUpdateBy(context.getRequester());
-            usage.setModifiedDate(context.getRequestTime());
+            usage.setModifiedDate(Instant.now());
         }
 
         validateTotalUsageAfterChange(sourceMap, usageMap);
@@ -359,8 +360,8 @@ public class RefUsagePoService {
         }
 
         // Sau do uu tien modifiedDate moi hon
-        Date modifiedA = a.getModifiedDate();
-        Date modifiedB = b.getModifiedDate();
+        Instant modifiedA = a.getModifiedDate();
+        Instant modifiedB = b.getModifiedDate();
 
         if (modifiedA != null && modifiedB != null) {
             int cmp = modifiedA.compareTo(modifiedB);
@@ -516,7 +517,7 @@ public class RefUsagePoService {
 
             usage.setStatus(ApplicationConstants.ENTITY_ACTIVE);
             usage.setUpdateBy(context.getRequester());
-            usage.setModifiedDate(context.getRequestTime());
+            usage.setModifiedDate(now);
         }
 
         // Validate tong sau khi rollback khong vuot source

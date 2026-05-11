@@ -7,14 +7,14 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.utils.ApplicationConstants;
-import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.Type;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,7 +48,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
 
     String type;
 
-    @Type(ListArrayType.class)
+    @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "pur_types", columnDefinition = "text[]")
     List<String> purTypes;
 
@@ -59,27 +59,27 @@ public class PriceListHeader extends PersistableEntity<Long> {
     @Builder.Default
     Integer priority = 0;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromEffectiveDate;
+    Instant fromEffectiveDate;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date toEffectiveDate;
+    Instant toEffectiveDate;
 
     @Column(columnDefinition = "TEXT")
     String description;
 
     public static PriceListHeader of(RequestContext context, PriceListHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
+
         return PriceListHeader.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
@@ -94,19 +94,23 @@ public class PriceListHeader extends PersistableEntity<Long> {
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(ApplicationConstants.STATE_ACTIVE)
                 .build();
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void update(RequestContext context, PriceListHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(dto.getName());
         this.setType(dto.getType());
         this.setPurTypes(dto.getPurTypes());
@@ -122,16 +126,19 @@ public class PriceListHeader extends PersistableEntity<Long> {
         }
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public boolean isEffective() {
-        Date now = new Date();
+        Instant now = Instant.now();
+
         if (fromEffectiveDate == null || toEffectiveDate == null) {
             return false;
         }
-        return !now.before(fromEffectiveDate) && !now.after(toEffectiveDate);
+
+        return !now.isBefore(fromEffectiveDate)
+                && !now.isAfter(toEffectiveDate);
     }
 
 }

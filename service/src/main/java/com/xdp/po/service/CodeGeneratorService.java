@@ -18,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -196,9 +197,11 @@ public class CodeGeneratorService {
         CodeGenerator generator = generatorRepo.findById(id)
                 .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.generator_not_found));
 
+        Instant now = context.getRequestTime().toInstant();
+
         generator.setStatus(ApplicationConstants.ENTITY_INACTIVE);
         generator.setUpdateBy(context.getRequester());
-        generator.setModifiedDate(context.getRequestTime());
+        generator.setModifiedDate(now);
 
         generatorRepo.save(generator);
 

@@ -20,6 +20,7 @@ import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.*;
 
 @Setter
@@ -84,13 +85,12 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     String orgCode;
 
     // Ngay du kien nhan hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date promiseDate;
+    Instant promiseDate;
 
     // Don vi tinh
     String unit;
@@ -284,12 +284,12 @@ public class PoTransactionDTO extends BaseTransactionDTO {
             Long id, String code, Long headerId, String headerCode,
             Long refId, String refCode, String refHeaderCode,
             Long itemId, String itemCode, String itemName,
-            Long siteId, Long warehouseId, Long orgId, String orgCode, Date promiseDate,
+            Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
             String unit, Double quantity, BigDecimal unitCost,
             String taxType, double taxRate, BigDecimal taxAmount,
             BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
-            String description, Long companyId, Date createDate,
-            String createBy, Date modifiedDate, String updateBy,
+            String description, Long companyId, Instant createDate,
+            String createBy, Instant modifiedDate, String updateBy,
             Long version, Integer status, RemainingInfoDTO remainingInfo
     ) {
         this.id = id;
@@ -325,12 +325,12 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     public PoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemCode, String itemName,
-                            Long siteId, Long warehouseId, Long orgId, String orgCode, Date promiseDate,
+                            Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
                             String unit, Double quantity, Double usedQtyAtTime, Double remainQtyAtTime, BigDecimal unitCost,
                             String taxType, double taxRate, BigDecimal taxAmount,
                             BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
                             String description, Map<String, Object> data,
-                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
@@ -368,11 +368,11 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     public PoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemCode, String itemName,
-                            Long siteId, Long warehouseId, Long orgId, String orgCode, Date promiseDate,
+                            Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
                             String unit, Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost,
                             String taxType, double taxRate, BigDecimal taxAmount,
                             BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
-                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
@@ -413,6 +413,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._POT_.name() + id;
+        Instant now = context.getRequestTime().toInstant();
 
         PoTransactionDTO transactionDTO = PoTransactionDTO.builder()
                 .id(id)
@@ -443,8 +444,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .description(dto.getDescription())
                 .data(dto.getData())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
@@ -462,6 +463,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .quantity(BigDecimal.valueOf(dto.getQuantity()))
                 .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
                 .build();
+
+        Instant now = context.getRequestTime().toInstant();
 
         this.setRefId(dto.getRefId());
         this.setRefCode(dto.getRefCode());
@@ -492,7 +495,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.applyReceivingToleranceFromHeader(headerDTO);
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

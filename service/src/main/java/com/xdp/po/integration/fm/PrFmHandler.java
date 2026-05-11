@@ -21,6 +21,7 @@ import lombok.experimental.FieldDefaults;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -48,7 +49,7 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
     }
 
     @Override
-    protected Date extractTransactionDate(PrHeaderDTO header) {
+    protected Instant extractTransactionDate(PrHeaderDTO header) {
         return header.getRequestDate();
     }
 

@@ -1,6 +1,6 @@
 package com.xdp.po.dto.projection;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 public interface PriceListHeaderProjection extends BaseInfo {
@@ -19,9 +19,9 @@ public interface PriceListHeaderProjection extends BaseInfo {
 
     Integer getPriority();
 
-    Date getFromEffectiveDate();
+    Instant getFromEffectiveDate();
 
-    Date getToEffectiveDate();
+    Instant getToEffectiveDate();
 
     String getDescription();
 

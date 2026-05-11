@@ -8,14 +8,13 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 
-import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.sql.*;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -48,13 +47,13 @@ public abstract class BaseHeaderCustomRepo<T extends XDPBaseDTO> extends Abstrac
                 """.formatted(getTableName(), setClause)
                 .replace("{schema}", getDBSchema());
 
-        java.util.Date now = new java.util.Date();
+        Instant now = Instant.now();
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             int index = 1;
 
             ps.setObject(index++, context.getRequester());
-            ps.setTimestamp(index++, new Timestamp(now.getTime()));
+            ps.setTimestamp(index++, Timestamp.from(now));
             ps.setObject(index++, record.getVersion() + 1);
 
             for (Object val : fields.values()) {
@@ -89,6 +88,7 @@ public abstract class BaseHeaderCustomRepo<T extends XDPBaseDTO> extends Abstrac
             ps.setNull(index, Types.NULL);
             return;
         }
+
         switch (value) {
             case BigDecimal v -> ps.setBigDecimal(index, v);
             case Double v -> ps.setDouble(index, v);
@@ -96,10 +96,26 @@ public abstract class BaseHeaderCustomRepo<T extends XDPBaseDTO> extends Abstrac
             case Long v -> ps.setLong(index, v);
             case Integer v -> ps.setInt(index, v);
             case Boolean v -> ps.setBoolean(index, v);
-            case java.util.Date v -> ps.setTimestamp(index, new Timestamp(v.getTime()));
-            case LocalDateTime v -> ps.setTimestamp(index, Timestamp.valueOf(v));
-            case LocalDate v -> ps.setDate(index, Date.valueOf(v));
+            /*
+             * Instant -> TIMESTAMP
+             */
             case Instant v -> ps.setTimestamp(index, Timestamp.from(v));
+            /*
+             * LocalDateTime -> TIMESTAMP
+             */
+            case LocalDateTime v -> ps.setTimestamp(index, Timestamp.valueOf(v));
+            /*
+             * LocalDate -> DATE
+             */
+            case LocalDate v -> ps.setDate(index, Date.valueOf(v));
+            /*
+             * LocalTime -> TIME
+             */
+            case LocalTime v -> ps.setTime(index, Time.valueOf(v));
+            /*
+             * Enum -> String
+             */
+            case Enum<?> v -> ps.setString(index, v.name());
             default -> ps.setObject(index, value);
         }
     }

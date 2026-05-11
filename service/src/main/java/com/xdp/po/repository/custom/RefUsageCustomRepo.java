@@ -14,7 +14,6 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.sql.*;
-import java.util.Date;
 import java.util.*;
 import java.util.stream.Stream;
 
@@ -142,10 +141,12 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
                 "baseUnit"
         );
 
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+
         ps.setObject(1, context.getCompanyId());
         ps.setObject(2, context.getRequester());
-        ps.setObject(3, new Date(), Types.TIMESTAMP);
-        ps.setObject(4, new Date(), Types.TIMESTAMP);
+        ps.setObject(3, now, Types.TIMESTAMP);
+        ps.setObject(4, now, Types.TIMESTAMP);
         ps.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(ApplicationConstants.STATE_ACTIVE));
         ps.setObject(6, context.getRequester());
         ps.setObject(7, 0);
@@ -163,8 +164,10 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, RefUsageDTO dto) throws SQLException {
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+
         ps.setObject(1, context.getRequester());
-        ps.setObject(2, new Date(), Types.TIMESTAMP);
+        ps.setObject(2, now, Types.TIMESTAMP);
         ps.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         ps.setObject(4, dto.getStatus());
         ps.setObject(5, DbSanitizer.clean(dto.getSourceType()));
@@ -182,6 +185,7 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
     }
 
     private RefUsageDTO mapRefUsageDTO(ResultSet rs) throws SQLException {
+
         return new RefUsageDTO(
                 rs.getLong("id"),
                 rs.getString("source_type"),
@@ -195,9 +199,23 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
                 rs.getDouble("base_quantity"),
                 rs.getString("base_unit"),
                 rs.getLong("company_id"),
-                rs.getTimestamp("create_date"),
+
+                /*
+                 * create_date
+                 */
+                rs.getTimestamp("create_date") != null
+                        ? rs.getTimestamp("create_date").toInstant()
+                        : null,
+
                 rs.getString("create_by"),
-                rs.getTimestamp("modified_date"),
+
+                /*
+                 * modified_date
+                 */
+                rs.getTimestamp("modified_date") != null
+                        ? rs.getTimestamp("modified_date").toInstant()
+                        : null,
+
                 rs.getString("update_by"),
                 rs.getLong("version"),
                 rs.getInt("status")

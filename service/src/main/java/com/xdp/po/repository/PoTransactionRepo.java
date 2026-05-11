@@ -13,7 +13,11 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 @Repository
@@ -606,8 +610,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("suppliers") Set<String> suppliers,
             @Param("prHeaderCodes") Set<String> prHeaderCodes,
             @Param("poHeaderCodes") Set<String> poHeaderCodes,
-            @Param("fromOrderDate") Date fromOrderDate,
-            @Param("toOrderDate") Date toOrderDate,
+            @Param("fromOrderDate") Instant fromOrderDate,
+            @Param("toOrderDate") Instant toOrderDate,
             @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status
     );
@@ -1080,271 +1084,271 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     @Query(
             value = """
-                WITH
-                base_po AS MATERIALIZED (
-                    SELECT
-                        pot.id,
-                        pot.header_id,
-                        pot.company_id
-                    FROM {h-schema}po_transaction pot
-                    WHERE pot.company_id = :cid
-                      AND (-1 = :siteId OR pot.site_id = :siteId)
-                      AND (-1 IN (:transactionIds) OR pot.id IN (:transactionIds))
-                      AND pot.status = 1
-                ),
+                    WITH
+                    base_po AS MATERIALIZED (
+                        SELECT
+                            pot.id,
+                            pot.header_id,
+                            pot.company_id
+                        FROM {h-schema}po_transaction pot
+                        WHERE pot.company_id = :cid
+                          AND (-1 = :siteId OR pot.site_id = :siteId)
+                          AND (-1 IN (:transactionIds) OR pot.id IN (:transactionIds))
+                          AND pot.status = 1
+                    ),
 
-                po_with_tolerance AS MATERIALIZED (
-                    SELECT
-                        pot.id AS ref_id,
+                    po_with_tolerance AS MATERIALIZED (
+                        SELECT
+                            pot.id AS ref_id,
 
-                        COALESCE(
-                            NULLIF(
-                                COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
-                                    -> 'toleranceConfig' ->> 'type',
-                                ''
-                            ),
-                            poh.tolerance_type,
-                            'limited'
-                        ) AS tolerance_type,
+                            COALESCE(
+                                NULLIF(
+                                    COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                        -> 'toleranceConfig' ->> 'type',
+                                    ''
+                                ),
+                                poh.tolerance_type,
+                                'limited'
+                            ) AS tolerance_type,
 
-                        COALESCE(
-                            NULLIF(
-                                COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
-                                    -> 'toleranceConfig' ->> 'rate',
-                                ''
-                            )::numeric,
-                            poh.tolerance_rate,
-                            0
-                        ) AS tolerance_rate,
+                            COALESCE(
+                                NULLIF(
+                                    COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                        -> 'toleranceConfig' ->> 'rate',
+                                    ''
+                                )::numeric,
+                                poh.tolerance_rate,
+                                0
+                            ) AS tolerance_rate,
 
-                        COALESCE(
-                            NULLIF(
-                                COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
-                                    -> 'toleranceConfig' ->> 'maxQuantity',
-                                ''
-                            )::double precision,
-                            CASE
-                                WHEN COALESCE(
-                                    NULLIF(
-                                        COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
-                                            -> 'toleranceConfig' ->> 'type',
-                                        ''
-                                    ),
-                                    poh.tolerance_type,
-                                    'limited'
-                                ) = 'unlimited'
-                                    THEN NULL
+                            COALESCE(
+                                NULLIF(
+                                    COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                        -> 'toleranceConfig' ->> 'maxQuantity',
+                                    ''
+                                )::double precision,
+                                CASE
+                                    WHEN COALESCE(
+                                        NULLIF(
+                                            COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                                -> 'toleranceConfig' ->> 'type',
+                                            ''
+                                        ),
+                                        poh.tolerance_type,
+                                        'limited'
+                                    ) = 'unlimited'
+                                        THEN NULL
 
-                                WHEN COALESCE(
-                                    NULLIF(
-                                        COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
-                                            -> 'toleranceConfig' ->> 'type',
-                                        ''
-                                    ),
-                                    poh.tolerance_type,
-                                    'limited'
-                                ) = 'over_delivery'
-                                    THEN pot.quantity * (
-                                        1 + (
-                                            COALESCE(
-                                                NULLIF(
-                                                    COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
-                                                        -> 'toleranceConfig' ->> 'rate',
-                                                    ''
-                                                )::double precision,
-                                                poh.tolerance_rate,
-                                                0
-                                            ) / 100
+                                    WHEN COALESCE(
+                                        NULLIF(
+                                            COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                                -> 'toleranceConfig' ->> 'type',
+                                            ''
+                                        ),
+                                        poh.tolerance_type,
+                                        'limited'
+                                    ) = 'over_delivery'
+                                        THEN pot.quantity * (
+                                            1 + (
+                                                COALESCE(
+                                                    NULLIF(
+                                                        COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                                            -> 'toleranceConfig' ->> 'rate',
+                                                        ''
+                                                    )::double precision,
+                                                    poh.tolerance_rate,
+                                                    0
+                                                ) / 100
+                                            )
                                         )
-                                    )
 
-                                WHEN COALESCE(
-                                    NULLIF(
-                                        COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
-                                            -> 'toleranceConfig' ->> 'type',
-                                        ''
-                                    ),
-                                    poh.tolerance_type,
-                                    'limited'
-                                ) = 'missing_delivery'
-                                    THEN pot.quantity * (
-                                        1 - (
-                                            COALESCE(
-                                                NULLIF(
-                                                    COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
-                                                        -> 'toleranceConfig' ->> 'rate',
-                                                    ''
-                                                )::double precision,
-                                                poh.tolerance_rate,
-                                                0
-                                            ) / 100
+                                    WHEN COALESCE(
+                                        NULLIF(
+                                            COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                                -> 'toleranceConfig' ->> 'type',
+                                            ''
+                                        ),
+                                        poh.tolerance_type,
+                                        'limited'
+                                    ) = 'missing_delivery'
+                                        THEN pot.quantity * (
+                                            1 - (
+                                                COALESCE(
+                                                    NULLIF(
+                                                        COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
+                                                            -> 'toleranceConfig' ->> 'rate',
+                                                        ''
+                                                    )::double precision,
+                                                    poh.tolerance_rate,
+                                                    0
+                                                ) / 100
+                                            )
                                         )
-                                    )
 
-                                ELSE pot.quantity
-                            END
-                        ) AS max_allowed_quantity
+                                    ELSE pot.quantity
+                                END
+                            ) AS max_allowed_quantity
 
-                    FROM {h-schema}po_transaction pot
-                    JOIN {h-schema}po_header poh
-                      ON poh.id = pot.header_id
-                     AND poh.company_id = pot.company_id
-                    JOIN base_po bp
-                      ON bp.id = pot.id
-                ),
+                        FROM {h-schema}po_transaction pot
+                        JOIN {h-schema}po_header poh
+                          ON poh.id = pot.header_id
+                         AND poh.company_id = pot.company_id
+                        JOIN base_po bp
+                          ON bp.id = pot.id
+                    ),
 
-                po_total AS MATERIALIZED (
+                    po_total AS MATERIALIZED (
+                        SELECT
+                            pot.id AS ref_id,
+                            SUM(pot.quantity) AS total_quantity
+                        FROM {h-schema}po_transaction pot
+                        JOIN base_po bp ON bp.id = pot.id
+                        GROUP BY pot.id
+                    ),
+
+                    draft_total AS MATERIALIZED (
+                        SELECT
+                            grt.ref_id AS ref_id,
+                            SUM(grt.quantity) AS total_draft
+                        FROM {h-schema}gr_transaction grt
+                        JOIN {h-schema}gr_header grh
+                          ON grh.id = grt.header_id
+                         AND grh.company_id = grt.company_id
+                        JOIN base_po bp
+                          ON bp.id = grt.ref_id
+                        WHERE grh.status = 5
+                        GROUP BY grt.ref_id
+                    ),
+
+                    draft_other AS MATERIALIZED (
+                        SELECT
+                            grt.ref_id AS ref_id,
+                            SUM(grt.quantity) AS other_draft
+                        FROM {h-schema}gr_transaction grt
+                        JOIN {h-schema}gr_header grh
+                          ON grh.id = grt.header_id
+                         AND grh.company_id = grt.company_id
+                        JOIN base_po bp
+                          ON bp.id = grt.ref_id
+                        WHERE grh.status = 5
+                        GROUP BY grt.ref_id
+                    ),
+
+                    used_total AS MATERIALIZED (
+                        SELECT
+                            ru.source_trans_id AS ref_id,
+                            SUM(ru.quantity) AS total_used
+                        FROM {h-schema}ref_usage ru
+                        JOIN base_po bp
+                          ON bp.id = ru.source_trans_id
+                        WHERE ru.company_id = :cid
+                          AND ru.source_type = 'PO'
+                          AND ru.target_type = 'GR'
+                          AND ru.status = 1
+                        GROUP BY ru.source_trans_id
+                    ),
+
+                    used_other AS MATERIALIZED (
+                        SELECT
+                            ru.source_trans_id AS ref_id,
+                            SUM(ru.quantity) AS other_used
+                        FROM {h-schema}ref_usage ru
+                        JOIN base_po bp
+                          ON bp.id = ru.source_trans_id
+                        WHERE ru.company_id = :cid
+                          AND ru.source_type = 'PO'
+                          AND ru.target_type = 'GR'
+                          AND ru.status = 1
+                        GROUP BY ru.source_trans_id
+                    )
+
                     SELECT
-                        pot.id AS ref_id,
-                        SUM(pot.quantity) AS total_quantity
+                        pot.id AS id,
+                        pot.code AS code,
+                        pot.header_id AS headerId,
+                        pot.header_code AS headerCode,
+
+                        pot.ref_id AS refId,
+                        pot.ref_code AS refCode,
+                        pot.ref_header_code AS refHeaderCode,
+
+                        pot.item_id AS itemId,
+                        pot.item_code AS itemCode,
+                        pot.item_name AS itemName,
+
+                        pot.site_id AS siteId,
+                        pot.warehouse_id AS warehouseId,
+                        pot.org_id AS orgId,
+                        pot.org_code AS orgCode,
+                        pot.promise_date AS promiseDate,
+
+                        pot.unit AS unit,
+                        pot.quantity AS quantity,
+                        pot.unit_cost AS unitCost,
+
+                        pot.tax_type AS taxType,
+                        pot.tax_rate AS taxRate,
+                        pot.tax_amount AS taxAmount,
+                        pot.total_amount_after_tax AS totalAmountAfterTax,
+                        pot.total_amount AS totalAmount,
+
+                        pot.description AS description,
+                        CAST(pot.data AS text) AS data,
+
+                        pot.company_id AS companyId,
+                        pot.create_date AS createDate,
+                        pot.create_by AS createBy,
+                        pot.modified_date AS modifiedDate,
+                        pot.update_by AS updateBy,
+                        pot.version AS version,
+                        pot.status AS status,
+
+                        COALESCE(p_t.total_quantity, 0) AS totalQuantity,
+                        COALESCE(d_t.total_draft, 0) AS draftQuantity,
+                        COALESCE(u_t.total_used, 0) AS usedQuantity,
+
+                        GREATEST(COALESCE(d_o.other_draft, 0), 0) AS otherDraftQuantity,
+                        GREATEST(COALESCE(u_o.other_used, 0), 0) AS otherUsedQuantity,
+
+                        CASE
+                            WHEN pwt.tolerance_type = 'unlimited' THEN NULL
+                            ELSE
+                                pwt.max_allowed_quantity
+                                - COALESCE(d_t.total_draft, 0)
+                                - COALESCE(u_t.total_used, 0)
+                        END AS remainingQuantity,
+
+                        pwt.tolerance_type AS toleranceType,
+                        pwt.tolerance_rate AS toleranceRate,
+                        pwt.max_allowed_quantity AS maxAllowedQuantity
+
                     FROM {h-schema}po_transaction pot
                     JOIN base_po bp ON bp.id = pot.id
-                    GROUP BY pot.id
-                ),
+                    JOIN po_with_tolerance pwt ON pwt.ref_id = pot.id
 
-                draft_total AS MATERIALIZED (
-                    SELECT
-                        grt.ref_id AS ref_id,
-                        SUM(grt.quantity) AS total_draft
-                    FROM {h-schema}gr_transaction grt
-                    JOIN {h-schema}gr_header grh
-                      ON grh.id = grt.header_id
-                     AND grh.company_id = grt.company_id
-                    JOIN base_po bp
-                      ON bp.id = grt.ref_id
-                    WHERE grh.status = 5
-                    GROUP BY grt.ref_id
-                ),
+                    LEFT JOIN po_total p_t ON p_t.ref_id = pot.id
+                    LEFT JOIN draft_total d_t ON d_t.ref_id = pot.id
+                    LEFT JOIN draft_other d_o ON d_o.ref_id = pot.id
+                    LEFT JOIN used_total u_t ON u_t.ref_id = pot.id
+                    LEFT JOIN used_other u_o ON u_o.ref_id = pot.id
 
-                draft_other AS MATERIALIZED (
-                    SELECT
-                        grt.ref_id AS ref_id,
-                        SUM(grt.quantity) AS other_draft
-                    FROM {h-schema}gr_transaction grt
-                    JOIN {h-schema}gr_header grh
-                      ON grh.id = grt.header_id
-                     AND grh.company_id = grt.company_id
-                    JOIN base_po bp
-                      ON bp.id = grt.ref_id
-                    WHERE grh.status = 5
-                    GROUP BY grt.ref_id
-                ),
-
-                used_total AS MATERIALIZED (
-                    SELECT
-                        ru.source_trans_id AS ref_id,
-                        SUM(ru.quantity) AS total_used
-                    FROM {h-schema}ref_usage ru
-                    JOIN base_po bp
-                      ON bp.id = ru.source_trans_id
-                    WHERE ru.company_id = :cid
-                      AND ru.source_type = 'PO'
-                      AND ru.target_type = 'GR'
-                      AND ru.status = 1
-                    GROUP BY ru.source_trans_id
-                ),
-
-                used_other AS MATERIALIZED (
-                    SELECT
-                        ru.source_trans_id AS ref_id,
-                        SUM(ru.quantity) AS other_used
-                    FROM {h-schema}ref_usage ru
-                    JOIN base_po bp
-                      ON bp.id = ru.source_trans_id
-                    WHERE ru.company_id = :cid
-                      AND ru.source_type = 'PO'
-                      AND ru.target_type = 'GR'
-                      AND ru.status = 1
-                    GROUP BY ru.source_trans_id
-                )
-
-                SELECT
-                    pot.id AS id,
-                    pot.code AS code,
-                    pot.header_id AS headerId,
-                    pot.header_code AS headerCode,
-
-                    pot.ref_id AS refId,
-                    pot.ref_code AS refCode,
-                    pot.ref_header_code AS refHeaderCode,
-
-                    pot.item_id AS itemId,
-                    pot.item_code AS itemCode,
-                    pot.item_name AS itemName,
-
-                    pot.site_id AS siteId,
-                    pot.warehouse_id AS warehouseId,
-                    pot.org_id AS orgId,
-                    pot.org_code AS orgCode,
-                    pot.promise_date AS promiseDate,
-
-                    pot.unit AS unit,
-                    pot.quantity AS quantity,
-                    pot.unit_cost AS unitCost,
-
-                    pot.tax_type AS taxType,
-                    pot.tax_rate AS taxRate,
-                    pot.tax_amount AS taxAmount,
-                    pot.total_amount_after_tax AS totalAmountAfterTax,
-                    pot.total_amount AS totalAmount,
-
-                    pot.description AS description,
-                    CAST(pot.data AS text) AS data,
-
-                    pot.company_id AS companyId,
-                    pot.create_date AS createDate,
-                    pot.create_by AS createBy,
-                    pot.modified_date AS modifiedDate,
-                    pot.update_by AS updateBy,
-                    pot.version AS version,
-                    pot.status AS status,
-
-                    COALESCE(p_t.total_quantity, 0) AS totalQuantity,
-                    COALESCE(d_t.total_draft, 0) AS draftQuantity,
-                    COALESCE(u_t.total_used, 0) AS usedQuantity,
-
-                    GREATEST(COALESCE(d_o.other_draft, 0), 0) AS otherDraftQuantity,
-                    GREATEST(COALESCE(u_o.other_used, 0), 0) AS otherUsedQuantity,
-
-                    CASE
-                        WHEN pwt.tolerance_type = 'unlimited' THEN NULL
-                        ELSE
-                            pwt.max_allowed_quantity
-                            - COALESCE(d_t.total_draft, 0)
-                            - COALESCE(u_t.total_used, 0)
-                    END AS remainingQuantity,
-
-                    pwt.tolerance_type AS toleranceType,
-                    pwt.tolerance_rate AS toleranceRate,
-                    pwt.max_allowed_quantity AS maxAllowedQuantity
-
-                FROM {h-schema}po_transaction pot
-                JOIN base_po bp ON bp.id = pot.id
-                JOIN po_with_tolerance pwt ON pwt.ref_id = pot.id
-
-                LEFT JOIN po_total p_t ON p_t.ref_id = pot.id
-                LEFT JOIN draft_total d_t ON d_t.ref_id = pot.id
-                LEFT JOIN draft_other d_o ON d_o.ref_id = pot.id
-                LEFT JOIN used_total u_t ON u_t.ref_id = pot.id
-                LEFT JOIN used_other u_o ON u_o.ref_id = pot.id
-
-                WHERE (
-                    :remainingStock = FALSE
-                    OR (
-                        CASE
-                            WHEN pwt.tolerance_type = 'unlimited' THEN TRUE
-                            ELSE
-                                (
-                                    pwt.max_allowed_quantity
-                                    - COALESCE(d_t.total_draft, 0)
-                                    - COALESCE(u_t.total_used, 0)
-                                ) > 0
-                        END
+                    WHERE (
+                        :remainingStock = FALSE
+                        OR (
+                            CASE
+                                WHEN pwt.tolerance_type = 'unlimited' THEN TRUE
+                                ELSE
+                                    (
+                                        pwt.max_allowed_quantity
+                                        - COALESCE(d_t.total_draft, 0)
+                                        - COALESCE(u_t.total_used, 0)
+                                    ) > 0
+                            END
+                        )
                     )
-                )
 
-                ORDER BY pot.id
-                """,
+                    ORDER BY pot.id
+                    """,
             nativeQuery = true
     )
     Stream<PoTransactionProjection> getListDataByTransactionIds(

@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Set;
 
 @Service
@@ -19,10 +19,10 @@ public class PriceListExpiredJobService {
 
     PriceListHeaderRepo repo;
 
-    public Date getExpiredBefore(String timezone) {
+    public Instant getExpiredBefore(String timezone) {
         ZoneId zoneId = ZoneId.of(timezone);
 
-        return Date.from(
+        return Instant.from(
                 LocalDate.now(zoneId)
                         .atStartOfDay(zoneId)
                         .toInstant()
@@ -43,7 +43,7 @@ public class PriceListExpiredJobService {
         return repo.closeExpiredPriceLists(
                 companyId,
                 getExpiredBefore(timezone),
-                new Date(),
+                Instant.now(),
                 updateBy
         );
     }

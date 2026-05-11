@@ -1,17 +1,17 @@
 package com.xdp.po.dto.projection;
 
-import java.util.Date;
+import java.time.Instant;
 
 public interface BaseInfo {
 
     /* Info Audit */
     Long getCompanyId();
 
-    Date getCreateDate();
+    Instant getCreateDate();
 
     String getCreateBy();
 
-    Date getModifiedDate();
+    Instant getModifiedDate();
 
     String getUpdateBy();
 

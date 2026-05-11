@@ -1,3 +1,4 @@
+/*
 package com.xdp.po.cache;
 
 import com.xdp.lib.dto.RequestContext;
@@ -21,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+*/
 /**
  * BaseCacheService
  * - Multi-tenant cache theo companyId
@@ -30,7 +32,8 @@ import java.util.stream.Collectors;
  * - Có BloomFilter giảm cache-miss
  * - DB snapshot check interval tối ưu
  * - Theo dõi version, checkTime, lastModified
- */
+ *//*
+
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PROTECTED)
@@ -40,27 +43,35 @@ public abstract class BaseCacheService<ID, DTO> {
 
     static final Logger log = LoggerFactory.getLogger(BaseCacheService.class);
 
-    /**
+    */
+/**
      * TTL mặc định (giây)
-     */
+     *//*
+
     static final long DEFAULT_TTL = 3600;
 
-    /**
+    */
+/**
      * Lock timeout
-     */
+     *//*
+
     static final long LOCK_WAIT_TIME = 10;
     static final long LOCK_LEASE_TIME = 30;
 
-    /**
+    */
+/**
      * Thời gian giữa 2 lần kiểm DB lastModified
-     */
+     *//*
+
     static final long DB_CHECK_INTERVAL_MS = 60_000;
 
-    /**
+    */
+/**
      * Cache snapshot cho DB lastModified
-     */
-    final Map<String, Date> lastCheckTime = new ConcurrentHashMap<>();
-    final Map<String, Date> lastModifiedSnapshot = new ConcurrentHashMap<>();
+     *//*
+
+    final Map<String, Instant> lastCheckTime = new ConcurrentHashMap<>();
+    final Map<String, Instant> lastModifiedSnapshot = new ConcurrentHashMap<>();
 
     static final ThreadLocal<SimpleDateFormat> DATE_TIME_FORMAT =
             ThreadLocal.withInitial(() -> new SimpleDateFormat("yyyy-MM-dd HH:mm:ss"));
@@ -83,9 +94,9 @@ public abstract class BaseCacheService<ID, DTO> {
 
     protected abstract List<DTO> getFromDbByCodes(RequestContext context, List<String> codes);
 
-    protected abstract Date getMaxLastModifiedInDb(RequestContext context);
+    protected abstract Instant getMaxLastModifiedInDb(RequestContext context);
 
-    protected abstract Date getLastModified(DTO dto);
+    protected abstract Instant getLastModified(DTO dto);
 
     protected abstract ID getId(DTO dto);
 
@@ -111,10 +122,12 @@ public abstract class BaseCacheService<ID, DTO> {
         return getCacheName() + "::" + context.getCompanyId();
     }
 
-    /**
-     * Chuẩn hóa Date về định dạng yyyy-MM-dd HH:mm:ss để tránh sai lệch mili-giây / timezone.
-     */
-    public static Date normalizeDate(Date date) {
+    */
+/**
+     * Chuẩn hóa Instant về định dạng yyyy-MM-dd HH:mm:ss để tránh sai lệch mili-giây / timezone.
+     *//*
+
+    public static Instant normalizeDate(Instant date) {
         if (date == null) return null;
         try {
             String formatted = DATE_TIME_FORMAT.get().format(date);
@@ -128,9 +141,11 @@ public abstract class BaseCacheService<ID, DTO> {
     // =============== LOCK TIỆN ÍCH DÙNG CHUNG =============
     // ======================================================
 
-    /**
+    */
+/**
      * Hàm tiện ích chạy đoạn code có lock (phân tán)
-     */
+     *//*
+
     protected <T> T withLock(String lockKey, Function<RLock, T> function) {
         RLock lock = redissonClient.getLock(lockKey);
         boolean locked = false;
@@ -155,25 +170,27 @@ public abstract class BaseCacheService<ID, DTO> {
     // ================ OUTDATED CHECK ======================
     // ======================================================
 
-    /**
+    */
+/**
      * Kiểm tra entry có outdated so với DB snapshot.
      * Cơ chế:
      * - Nếu đã check DB trong vòng DB_CHECK_INTERVAL_MS thì dùng snapshot
      * - Ngược lại sẽ lấy getMaxLastModifiedInDb() (synchronized) và cập nhật snapshot
-     */
+     *//*
+
     protected boolean isOutdated(RequestContext context, CacheEntry<?> entry) {
         if (entry == null) return true;
         String mapName = getMapName(context);
-        Date now = new Date();
-        Date lastChecked = lastCheckTime.getOrDefault(mapName, new Date(0));
+        Instant now = new Instant();
+        Instant lastChecked = lastCheckTime.getOrDefault(mapName, new Instant(0));
 
         if ((now.getTime() - lastChecked.getTime()) < DB_CHECK_INTERVAL_MS) {
-            Date snap = lastModifiedSnapshot.get(mapName);
+            Instant snap = lastModifiedSnapshot.get(mapName);
             return snap != null && snap.after(entry.getLastModified());
         }
 
         synchronized (getClass()) {
-            Date dbLast = getMaxLastModifiedInDb(context);
+            Instant dbLast = getMaxLastModifiedInDb(context);
             lastModifiedSnapshot.put(mapName, dbLast);
             lastCheckTime.put(mapName, now);
 
@@ -182,32 +199,34 @@ public abstract class BaseCacheService<ID, DTO> {
         }
     }
 
-    /**
+    */
+/**
      * Kiểm tra cache có lỗi thời không.
      * - Ưu tiên dùng snapshot trong 60s để tránh query DB liên tục.
      * - Chỉ query DB khi hết 60s kể từ lần kiểm tra cuối cùng.
      * - Cache chỉ bị coi là lỗi thời nếu DB có lastModified mới hơn.
-     */
+     *//*
+
     public boolean isOutdated(RequestContext context, CacheEntry<?> entry, String key) {
-        Date now = normalizeDate(new Date());
+        Instant now = normalizeDate(new Instant());
 
         // Nếu entry hoặc lastModified rỗng => không thể so sánh => coi như hợp lệ
         if (entry == null || entry.getLastModified() == null) return false;
 
         // Lấy thời điểm kiểm tra gần nhất, mặc định là rất xa nếu chưa có
-        Date lastCheck = lastCheckTime.getOrDefault(key, new Date(0));
+        Instant lastCheck = lastCheckTime.getOrDefault(key, new Instant(0));
         long diffSeconds = (now.getTime() - lastCheck.getTime()) / 1000;
 
         // --- B1. Trong vòng 60 giây => dùng snapshot ---
         if (diffSeconds < 60) {
-            Date dbLastKnown = lastModifiedSnapshot.get(key);
+            Instant dbLastKnown = lastModifiedSnapshot.get(key);
             if (dbLastKnown == null) return false;
             // Nếu snapshot DB mới hơn thời điểm cache => cache lỗi thời
             return dbLastKnown.after(entry.getLastModified());
         }
 
         // --- B2. Hết hạn 60s => query DB thật ---
-        Date dbLast = normalizeDate(getMaxLastModifiedInDb(context));
+        Instant dbLast = normalizeDate(getMaxLastModifiedInDb(context));
         if (dbLast == null) {
             // Không có dữ liệu DB => cập nhật check time để tránh spam
             lastCheckTime.put(key, now);
@@ -424,17 +443,18 @@ public abstract class BaseCacheService<ID, DTO> {
     @Getter
     protected static class CacheEntry<T> {
         private final T data;
-        private final Date lastModified;
-        private final Date checkTime;
+        private final Instant lastModified;
+        private final Instant checkTime;
         private final long version;
 
-        public CacheEntry(T data, Date lastModified) {
+        public CacheEntry(T data, Instant lastModified) {
             this.data = data;
             this.lastModified = lastModified;
-            this.checkTime = new Date();
+            this.checkTime = new Instant();
             this.version = System.currentTimeMillis();
         }
 
     }
 
 }
+*/

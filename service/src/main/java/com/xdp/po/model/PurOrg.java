@@ -6,14 +6,15 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.request.PurOrgRequest;
-import io.hypersistence.utils.hibernate.type.array.ListArrayType;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.Type;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
+import java.time.Instant;
 import java.util.List;
 
 @Entity
@@ -35,11 +36,14 @@ public class PurOrg extends PersistableEntity<Long> {
     private String name;
     private String description;
     private String type;
-    @Type(ListArrayType.class)
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "orgs", columnDefinition = "bigint[]")
     private List<Long> orgs;
 
     public static PurOrg of(RequestContext context, PurOrgRequest dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return PurOrg.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
@@ -51,19 +55,23 @@ public class PurOrg extends PersistableEntity<Long> {
                 .type(dto.getType())
                 .orgs(dto.getOrgs())
                 .description(dto.getDescription())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
-    public void updateFrom(RequestContext context, PurOrgRequest request) {
+    public void update(RequestContext context, PurOrgRequest request) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setCode(request.getCode());
@@ -71,7 +79,7 @@ public class PurOrg extends PersistableEntity<Long> {
         this.setOrgs(request.getOrgs());
         this.setParentId(request.getParentId());
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
     }
 

@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Repository
 public interface JobExecutionLogRepo extends BaseRepo<JobExecutionLog, Long> {
@@ -28,8 +28,8 @@ public interface JobExecutionLogRepo extends BaseRepo<JobExecutionLog, Long> {
             @Param("cid") Long cid,
             @Param("jobCode") String jobCode,
             @Param("status") Integer status,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
             Pageable pageable
     );
 
@@ -41,7 +41,7 @@ public interface JobExecutionLogRepo extends BaseRepo<JobExecutionLog, Long> {
             """)
     int deleteBeforeByJobCode(
             @Param("jobCode") String jobCode,
-            @Param("beforeDate") Date beforeDate
+            @Param("beforeDate") Instant beforeDate
     );
 
 }
