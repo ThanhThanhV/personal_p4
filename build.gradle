@@ -72,8 +72,8 @@ subprojects {
             dependency "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springDocVersion}"
             dependency "commons-validator:commons-validator:${commonsValidatorVersion}"
             dependency "com.google.guava:guava:${guavaVersion}"
-            dependency "io.vertx:vertx-core:${vertxVersion}"
-            dependency "org.hibernate:hibernate-envers:${hibernateEnvers}"
+            dependency "io.hypersistence:hypersistence-utils-hibernate-70:${utilsHibernateVersion}"
+            dependency "com.esotericsoftware:kryo:${kryoVersion}"
         }
     }
 
@@ -100,5 +100,6 @@ subprojects {
         }
         mavenCentral()
         jcenter()
+        maven { url 'https://jcenter.bintray.com/' }
     }
 }

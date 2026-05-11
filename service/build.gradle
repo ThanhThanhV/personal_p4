@@ -30,6 +30,7 @@ dependencies {
     implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui"
     //
     implementation "org.apache.httpcomponents.client5:httpclient5"
+    implementation "io.hypersistence:hypersistence-utils-hibernate-70"
     implementation "jakarta.validation:jakarta.validation-api"
     implementation group: 'com.lmax', name: 'disruptor', version: '3.4.4'
     runtimeOnly "org.postgresql:postgresql"
