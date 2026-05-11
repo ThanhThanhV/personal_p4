@@ -17,7 +17,6 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.scm_po.sdk.dto.PoGrInvUsageDTO;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
-import com.xdp.scm_po.sdk.dto.projection.PoGrInvProjection;
 import com.xdp.scm_po.sdk.dto.projection.PoGrInvUsageProjection;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -34,13 +33,13 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.xdp.po.utils.ApplicationConstants.EPSILON;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class RefUsagePoService {
-
-    static final double EPSILON = 1e-6;
 
     final RefUsageRepo refUsageRepo;
     final PrTransactionRepo prTransactionRepo;
@@ -163,6 +162,229 @@ public class RefUsagePoService {
 
     @Transactional
     public void processCancel(RequestContext context, List<RefUsagePoDTO> DTOs) {
+        processCancelInternal(context, DTOs, -1, ApplicationConstants.ENTITY_ACTIVE);
+    }
+
+    @Transactional
+    public void processCancelRollback(RequestContext context, List<RefUsagePoDTO> DTOs) {
+        processCancelInternal(context, DTOs, +1, -1);
+    }
+
+    private void processCancelInternal(
+            RequestContext context,
+            List<RefUsagePoDTO> DTOs,
+            int sign,
+            Integer findStatus
+    ) {
+        if (ObjectUtils.isEmpty(DTOs)) {
+            return;
+        }
+
+        Map<SourceKey, List<RefUsagePoDTO>> grouped = DTOs.stream()
+                .collect(Collectors.groupingBy(dto ->
+                        new SourceKey(
+                                dto.getSourceType(),
+                                dto.getSourceCode(),
+                                dto.getSourceTransId()
+                        )
+                ));
+
+        Map<SourceKey, SourceInfo> sourceMap = loadSourceInfo(context, grouped.keySet());
+
+        ItemMaps itemMaps = loadTargetItems(context, DTOs);
+
+        Map<String, RefUsage> usageMap = loadRefUsageForCancel(
+                context,
+                DTOs,
+                findStatus
+        );
+
+        for (RefUsagePoDTO dto : DTOs) {
+            String key = dto.buildUsageKey();
+
+            RefUsage usage = usageMap.get(key);
+            if (ObjectUtils.isEmpty(usage)) {
+                throw new BusinessException(
+                        ApplicationConstants.ValidationCode.ref_usage_validate_not_found,
+                        key
+                );
+            }
+
+            ItemDTO item = resolveTargetItem(dto, itemMaps);
+
+            Map<String, Double> exchange =
+                    UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
+
+            double baseDelta = exchange.getOrDefault(usage.getBaseUnit(), 0.0);
+            double quantityDelta = Optional.ofNullable(dto.getQuantity()).orElse(0.0);
+
+            double newBaseQuantity =
+                    Optional.ofNullable(usage.getBaseQuantity()).orElse(0.0) + sign * baseDelta;
+
+            double newQuantity =
+                    Optional.ofNullable(usage.getQuantity()).orElse(0.0) + sign * quantityDelta;
+
+            if (newBaseQuantity < -EPSILON || newQuantity < -EPSILON) {
+                throw new BusinessException(
+                        ApplicationConstants.ValidationCode.ref_usage_validate_check_value_cancel_overflow,
+                        key,
+                        baseDelta,
+                        usage.getBaseQuantity()
+                );
+            }
+
+            usage.setBaseQuantity(Math.max(0.0, newBaseQuantity));
+            usage.setQuantity(Math.max(0.0, newQuantity));
+
+            if (usage.getBaseQuantity() <= EPSILON || usage.getQuantity() <= EPSILON) {
+                usage.setBaseQuantity(0.0);
+                usage.setQuantity(0.0);
+                usage.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+            } else {
+                usage.setStatus(ApplicationConstants.ENTITY_ACTIVE);
+            }
+
+            usage.setUpdateBy(context.getRequester());
+            usage.setModifiedDate(context.getRequestTime());
+        }
+
+        validateTotalUsageAfterChange(sourceMap, usageMap);
+
+        refUsageRepo.saveAll(usageMap.values());
+    }
+
+    private Map<String, RefUsage> loadRefUsageForCancel(
+            RequestContext context,
+            List<RefUsagePoDTO> DTOs,
+            Integer status
+    ) {
+        if (ObjectUtils.isEmpty(DTOs)) {
+            return Map.of();
+        }
+
+        Set<String> usedSourceKeys = DTOs.stream()
+                .map(RefUsagePoDTO::buildUsedSourceKey)
+                .collect(Collectors.toSet());
+
+        if (ObjectUtils.isEmpty(usedSourceKeys)) {
+            return Map.of();
+        }
+
+        try (Stream<RefUsage> stream = refUsageRepo.findByUsedSources(
+                context.getCompanyId(),
+                usedSourceKeys,
+                status
+        )) {
+            return stream.collect(Collectors.toMap(
+                    RefUsage::buildUsageKey,
+                    Function.identity(),
+                    this::chooseLatestUsage
+            ));
+        }
+    }
+
+    private void validateTotalUsageAfterChange(
+            Map<SourceKey, SourceInfo> sourceMap,
+            Map<String, RefUsage> usageMap
+    ) {
+        Map<SourceKey, Double> totalUsageBySource = new HashMap<>();
+
+        for (RefUsage usage : usageMap.values()) {
+            if (!ApplicationConstants.ENTITY_ACTIVE.equals(usage.getStatus())) {
+                continue;
+            }
+
+            SourceKey sourceKey = buildSourceKey(usage);
+
+            totalUsageBySource.merge(
+                    sourceKey,
+                    Optional.ofNullable(usage.getBaseQuantity()).orElse(0.0),
+                    Double::sum
+            );
+        }
+
+        for (Map.Entry<SourceKey, Double> entry : totalUsageBySource.entrySet()) {
+            SourceInfo source = sourceMap.get(entry.getKey());
+
+            if (ObjectUtils.isEmpty(source)) {
+                throw new BusinessException(
+                        ApplicationConstants.ValidationCode.ref_usage_validate_not_found_source_with_key,
+                        entry.getKey()
+                );
+            }
+
+            if (entry.getValue() > source.getBaseQuantity() + EPSILON) {
+                throw new BusinessException(
+                        ApplicationConstants.ValidationCode.ref_usage_validate_check_value_cancel_overflow,
+                        entry.getKey(),
+                        entry.getValue(),
+                        source.getBaseQuantity()
+                );
+            }
+        }
+    }
+
+    private Map<String, RefUsage> loadRefUsageForRollback(
+            RequestContext context,
+            List<RefUsagePoDTO> DTOs
+    ) {
+        if (ObjectUtils.isEmpty(DTOs)) {
+            return Map.of();
+        }
+
+        Set<String> usedSourceKeys = DTOs.stream()
+                .map(RefUsagePoDTO::buildUsedSourceKey)
+                .collect(Collectors.toSet());
+
+        try (Stream<RefUsage> stream = refUsageRepo.findByUsedSources(
+                context.getCompanyId(),
+                usedSourceKeys,
+                -1
+        )) {
+            return stream.collect(Collectors.toMap(
+                    RefUsage::buildUsageKey,
+                    Function.identity(),
+                    this::chooseLatestUsage
+            ));
+        }
+    }
+
+    private RefUsage chooseLatestUsage(RefUsage a, RefUsage b) {
+        // Uu tien active truoc
+        int statusA = Optional.ofNullable(a.getStatus()).orElse(0);
+        int statusB = Optional.ofNullable(b.getStatus()).orElse(0);
+
+        if (statusA != statusB) {
+            return statusA > statusB ? a : b;
+        }
+
+        // Sau do uu tien modifiedDate moi hon
+        Date modifiedA = a.getModifiedDate();
+        Date modifiedB = b.getModifiedDate();
+
+        if (modifiedA != null && modifiedB != null) {
+            int cmp = modifiedA.compareTo(modifiedB);
+            if (cmp != 0) {
+                return cmp > 0 ? a : b;
+            }
+        } else if (modifiedA != null) {
+            return a;
+        } else if (modifiedB != null) {
+            return b;
+        }
+
+        // Cuoi cung uu tien ID lon hon
+        Long idA = a.getId();
+        Long idB = b.getId();
+
+        if (idA == null) return b;
+        if (idB == null) return a;
+
+        return idA > idB ? a : b;
+    }
+
+    /*@Transactional
+    public void processCancel(RequestContext context, List<RefUsagePoDTO> DTOs) {
         if (ObjectUtils.isEmpty(DTOs)) {
             return;
         }
@@ -236,60 +458,104 @@ public class RefUsagePoService {
         }
 
         refUsageRepo.saveAll(usageMap.values());
-    }
+    }*/
 
     /*@Transactional
-    public void processCancel(RequestContext context, List<RefUsagePoDTO> DTOs) {
+    public void processCancelRollback(RequestContext context, List<RefUsagePoDTO> DTOs) {
         if (ObjectUtils.isEmpty(DTOs)) {
             return;
         }
 
-        // Nhom theo Source
+        // Nhom theo Source de load source info
         Map<SourceKey, List<RefUsagePoDTO>> grouped = DTOs.stream()
                 .collect(Collectors.groupingBy(dto ->
-                        new SourceKey(dto.getSourceType(), dto.getSourceCode(), dto.getSourceTransId())
+                        new SourceKey(
+                                dto.getSourceType(),
+                                dto.getSourceCode(),
+                                dto.getSourceTransId()
+                        )
                 ));
 
-        // Load du lieu nguon PR, PO, GR...
+        // Load source: PR / PO / GR...
         Map<SourceKey, SourceInfo> sourceMap = loadSourceInfo(context, grouped.keySet());
 
-        // Load target item
+        // Load item cua target de convert quantity ve base unit
         ItemMaps itemMaps = loadTargetItems(context, DTOs);
 
-        // Load ref_usage goc
-        Map<String, RefUsage> usageMap = loadActiveRefUsage(context, DTOs);
+        // Load ref_usage theo used source
+        Map<String, RefUsage> usageMap = loadRefUsageForRollback(context, DTOs);
 
-        // Cancel tung DTO
+        // Rollback tung DTO
         for (RefUsagePoDTO dto : DTOs) {
             String key = dto.buildUsageKey();
 
             RefUsage usage = usageMap.get(key);
             if (ObjectUtils.isEmpty(usage)) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found, key);
+                throw new BusinessException(
+                        ApplicationConstants.ValidationCode.ref_usage_validate_not_found,
+                        key
+                );
             }
 
             ItemDTO item = resolveTargetItem(dto, itemMaps);
 
-            // convert rollback quantity → base
-            Map<String, Double> exchange = UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
+            Map<String, Double> exchange =
+                    UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
 
-            double cancelBaseQuantity = exchange.getOrDefault(usage.getBaseUnit(), 0.0);
-            double remain = usage.getBaseQuantity() - cancelBaseQuantity;
+            double rollbackBaseQuantity =
+                    exchange.getOrDefault(usage.getBaseUnit(), 0.0);
 
-            if (remain < -EPSILON) {
+            usage.setBaseQuantity(
+                    Optional.ofNullable(usage.getBaseQuantity()).orElse(0.0) + rollbackBaseQuantity
+            );
+
+            usage.setQuantity(
+                    Optional.ofNullable(usage.getQuantity()).orElse(0.0) +
+                            Optional.ofNullable(dto.getQuantity()).orElse(0.0)
+            );
+
+            usage.setStatus(ApplicationConstants.ENTITY_ACTIVE);
+            usage.setUpdateBy(context.getRequester());
+            usage.setModifiedDate(context.getRequestTime());
+        }
+
+        // Validate tong sau khi rollback khong vuot source
+        Map<SourceKey, Double> totalUsageBySource = new HashMap<>();
+
+        for (RefUsage usage : usageMap.values()) {
+            if (!ApplicationConstants.ENTITY_ACTIVE.equals(usage.getStatus())) {
+                continue;
+            }
+
+            SourceKey sourceKey = buildSourceKey(usage);
+
+            totalUsageBySource.merge(
+                    sourceKey,
+                    Optional.ofNullable(usage.getBaseQuantity()).orElse(0.0),
+                    Double::sum
+            );
+        }
+
+        for (Map.Entry<SourceKey, Double> entry : totalUsageBySource.entrySet()) {
+            SourceInfo source = sourceMap.get(entry.getKey());
+
+            if (ObjectUtils.isEmpty(source)) {
                 throw new BusinessException(
-                        ApplicationConstants.ValidationCode.ref_usage_validate_check_value_cancel_overflow,
-                        key,
-                        cancelBaseQuantity,
-                        usage.getBaseQuantity()
+                        ApplicationConstants.ValidationCode.ref_usage_validate_not_found_source_with_key,
+                        entry.getKey()
                 );
             }
 
-            // Update usage
-            usage.setBaseQuantity(Math.max(0, remain));
-            usage.setQuantity(usage.getQuantity() - dto.getQuantity());
-
-            usageMap.put(key, usage);
+            if (entry.getValue() > source.getBaseQuantity() + EPSILON) {
+                throw new BusinessException(
+                        ApplicationConstants.ValidationCode.ref_usage_validate_check_value_remain_quantity,
+                        entry.getKey().type(),
+                        entry.getKey().code(),
+                        source.getBaseUnit(),
+                        source.getBaseQuantity(),
+                        entry.getValue()
+                );
+            }
         }
 
         refUsageRepo.saveAll(usageMap.values());
@@ -331,7 +597,7 @@ public class RefUsagePoService {
         Set<String> usedSourceKeys = DTOs.stream().map(RefUsagePoDTO::buildUsedSourceKey).collect(Collectors.toSet());
 
         return refUsageRepo
-                .findByUsedSources(context.getCompanyId(), usedSourceKeys)
+                .findByUsedSources(context.getCompanyId(), usedSourceKeys, ApplicationConstants.ENTITY_ACTIVE)
                 .filter(u -> ObjectUtils.isNotEmpty(u.getBaseQuantity()))
                 .collect(Collectors.groupingBy(
                         u -> new SourceKey(
@@ -354,7 +620,7 @@ public class RefUsagePoService {
         Set<String> usedSourceKeys = DTOs.stream().map(RefUsagePoDTO::buildUsedSourceKey).collect(Collectors.toSet());
 
         return refUsageRepo
-                .findByUsedSources(context.getCompanyId(), usedSourceKeys)
+                .findByUsedSources(context.getCompanyId(), usedSourceKeys, ApplicationConstants.ENTITY_ACTIVE)
                 .filter(u -> ObjectUtils.isNotEmpty(u.getBaseQuantity()))
                 .collect(Collectors.toMap(
                         RefUsage::buildUsageKey,

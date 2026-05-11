@@ -2,12 +2,12 @@ package com.xdp.po.service.base;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.po.dto.PoHeaderDTO;
-import com.xdp.po.dto.ToleranceConfigDTO;
+import com.xdp.po.dto.config.ToleranceConfigDTO;
 import com.xdp.po.dto.request.RefUsageRequest;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import lombok.extern.slf4j.Slf4j;
@@ -71,8 +71,8 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
         request.setSourceTransactions(sourceTransactions);
 
         // Load tolerance config
-        Map<String, ToleranceConfigDTO> toleranceMap = loadToleranceConfig(context, sourceTransactions);
-        request.setToleranceConfigByHeader(toleranceMap);
+        Map<Long, ToleranceConfigDTO> toleranceMap = loadToleranceConfigByTransaction(sourceTransactions);
+        request.setToleranceConfigByTransId(toleranceMap);
 
         // Execute action
         Map<Long, List<InfoMessageDTO>> messages = switch (actionType) {
@@ -105,8 +105,8 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
         request.setTargetTransactions(targetTransactions);
 
         // Load tolerance config
-        Map<String, ToleranceConfigDTO> toleranceMap = loadToleranceConfig(context, sourceTransactions);
-        request.setToleranceConfigByHeader(toleranceMap);
+        Map<Long, ToleranceConfigDTO> toleranceMap = loadToleranceConfigByTransaction(sourceTransactions);
+        request.setToleranceConfigByTransId(toleranceMap);
 
         // Execute action
         return switch (actionType) {
@@ -116,43 +116,48 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
         };
     }
 
-    protected Map<String, ToleranceConfigDTO> loadToleranceConfig(
-            RequestContext context,
+    protected Map<Long, ToleranceConfigDTO> loadToleranceConfigByTransaction(
             List<SRC> sourceTransactions
     ) {
         if (ObjectUtils.isEmpty(sourceTransactions)) {
             return Collections.emptyMap();
         }
 
-        Set<String> headerCodes = sourceTransactions.stream()
-                .map(BaseTransactionDTO::getHeaderCode)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+        Map<Long, ToleranceConfigDTO> result = new HashMap<>();
 
-        if (headerCodes.isEmpty()) {
-            return Collections.emptyMap();
+        for (SRC transaction : sourceTransactions) {
+            if (transaction == null || transaction.getId() == null) {
+                continue;
+            }
+
+            ToleranceConfigDTO config = extractToleranceConfig(transaction);
+
+            if (config != null) {
+                result.put(transaction.getId(), config);
+            }
         }
 
-        String sourceType = getSourceType();
-        ApplicationConstants.BusinessType businessType = ApplicationConstants.BusinessType.fromValue(sourceType);
+        return result;
+    }
 
-        return switch (businessType) {
-            case PR -> Collections.emptyMap(); // No tolerance config for PR
-            case PO -> poHeaderRepo.getByCodes(context.getCompanyId(), headerCodes)
-                    .collect(Collectors.toMap(
-                            PoHeaderDTO::getCode,
-                            h -> new ToleranceConfigDTO(
-                                    h.getCode(),
-                                    h.getToleranceType(),
-                                    h.getToleranceRate()
-                            )
-                    ));
-            case GR -> Collections.emptyMap(); // No tolerance config for GR
-            default -> {
-                log.warn("---> Tolerance config not supported for sourceType: {}", sourceType);
-                yield Collections.emptyMap();
-            }
-        };
+    protected ToleranceConfigDTO extractToleranceConfig(BaseTransactionDTO transaction) {
+        Map<String, Object> data = transaction.getData();
+
+        if (ObjectUtils.isEmpty(data)) {
+            return null;
+        }
+
+        Map<String, Object> toleranceConfig = MapUtils.getMap(data, "toleranceConfig");
+
+        if (ObjectUtils.isEmpty(toleranceConfig)) {
+            return null;
+        }
+
+        return ToleranceConfigDTO.builder()
+                .type(MapUtils.getString(toleranceConfig, "type"))
+                .rate(MapUtils.getBigDecimal(toleranceConfig, "rate"))
+                .maxQuantity(MapUtils.getBigDecimal(toleranceConfig, "maxQuantity"))
+                .build();
     }
 
     protected boolean isRefRequiredForEmpty() {

@@ -1,0 +1,47 @@
+package com.xdp.po.job.repo;
+
+import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.job.model.JobExecutionLog;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Date;
+
+@Repository
+public interface JobExecutionLogRepo extends BaseRepo<JobExecutionLog, Long> {
+
+    @Query("""
+                SELECT l
+                FROM JobExecutionLog l
+                WHERE (:cid = 0 OR l.companyId = :cid)
+                  AND (:jobCode IS NULL OR l.jobCode = :jobCode)
+                  AND (:status IS NULL OR l.status = :status)
+                  AND (:fromDate IS NULL OR l.startTime >= :fromDate)
+                  AND (:toDate IS NULL OR l.startTime <= :toDate)
+                ORDER BY l.startTime DESC
+            """)
+    Page<JobExecutionLog> search(
+            @Param("cid") Long cid,
+            @Param("jobCode") String jobCode,
+            @Param("status") Integer status,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            Pageable pageable
+    );
+
+    @Modifying
+    @Query("""
+                DELETE FROM JobExecutionLog l
+                WHERE l.jobCode = :jobCode
+                  AND l.startTime < :beforeDate
+            """)
+    int deleteBeforeByJobCode(
+            @Param("jobCode") String jobCode,
+            @Param("beforeDate") Date beforeDate
+    );
+
+}

@@ -2,6 +2,7 @@ package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -15,24 +16,32 @@ import java.util.Date;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Loại mua hàng (Purchase Type) - cấu hình loại quy trình mua hàng")
 // Loai mua hang
 public class PurTypeDTO extends XDPBaseDTO {
 
+    @Schema(description = "Mã loại mua hàng", example = "CENTRALIZED")
     String code;
 
+    @Schema(description = "Tên loại mua hàng", example = "Mua tập trung")
     String name;
 
+    @Schema(description = "Phân loại: Tập trung/Phi tập trung", example = "CENTRALIZED")
     // Loai mua hang: Tap trung/Phi tap trung (Centralized/Decentralized)
     String type;
 
+    @Schema(description = "Thời gian chờ xử lý (giây/giờ)", example = "86400")
     // Thoi gian cho
     Long duration;
 
+    @Schema(description = "Loại giao dịch từ danh mục", example = "PURCHASE_ORDER")
     // Loai giao dich lay tu MD
     String transType;
 
+    @Schema(description = "Loại mặt hàng áp dụng", example = "MATERIAL")
     String itemType;
 
+    @Schema(description = "Diễn giải / ghi chú loại mua hàng", example = "Quy trình mua tập trung")
     String description;
 
     public PurTypeDTO(

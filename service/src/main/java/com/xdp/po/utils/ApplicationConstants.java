@@ -34,6 +34,8 @@ public class ApplicationConstants extends Constants {
         INIT, PENDING, CANCELED, REJECTED, APPROVED, ERROR
     }
 
+    public static final double EPSILON = 1e-6;
+
     @Getter
     @AllArgsConstructor
     public enum CommonStatus {

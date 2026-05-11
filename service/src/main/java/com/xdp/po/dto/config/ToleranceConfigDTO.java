@@ -1,23 +1,22 @@
-package com.xdp.po.dto;
+package com.xdp.po.dto.config;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 
-@Setter
 @Getter
-@SuperBuilder
+@Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ToleranceConfigDTO {
 
-    String headerCode;
+    String type;
 
-    String toleranceType;
+    BigDecimal rate;
 
-    BigDecimal toleranceRate;
+    BigDecimal maxQuantity;
 
 }

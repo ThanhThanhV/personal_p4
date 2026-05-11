@@ -378,7 +378,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     SUM(
                         CASE WHEN grh.createBy = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
-            
+                        
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
                 AND (
@@ -554,9 +554,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             """)
     Optional<GrHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
 
-    List<GrHeader> findByCompanyIdAndTransactionAndRefCodeIn(Long cid, String transaction, List<String> refCodes);
-    List<GrHeader> findByCompanyIdAndTransaction(Long cid, String transaction);
-
     @Transactional
     @Modifying
     @Query("""
@@ -573,4 +570,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("closeDate") Date closeDate
     );
 
+    List<GrHeader> findByCompanyIdAndTransactionAndRefCodeIn(Long cid, String transaction, List<String> refCodes);
+
+    List<GrHeader> findByCompanyIdAndTransaction(Long cid, String transaction);
 }

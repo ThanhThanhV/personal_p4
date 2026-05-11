@@ -9,6 +9,11 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,18 +27,28 @@ import java.util.Set;
 @RestController
 @RequestMapping("category")
 @RequiredArgsConstructor
+@Tag(name = "CategoryController", description = "Quản lý danh mục phân loại: tạo, nhập khẩu, cập nhật, bật/tắt và tìm kiếm theo loại.")
 public class CategoryController {
 
     @Autowired
     private CategoryService categoryService;
 
     @PostMapping
-    @Operation(summary = "Create new category")
+    @Operation(
+            summary = "Tạo mới danh mục",
+            description = "Tạo mới một danh mục phân loại theo loại của nó."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo danh mục thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @Valid @RequestBody CategoryRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu danh mục mới") @Valid @RequestBody CategoryRequest request
     ) {
         try {
             return ResponseUtils.handlerSuccess(categoryService.create(RequestContext.of(cid, uid), request));
@@ -43,14 +58,23 @@ public class CategoryController {
     }
 
     @PostMapping("/import/{type}")
-    @Operation(summary = "Create new category")
+    @Operation(
+            summary = "Nhập khẨu hàng loạt danh mục",
+            description = "Nhập khẨu hàng loạt các danh mục theo loại đó, hỗ trợ đẹp (update lên dữ liệu cũ)."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Nhập khẨu thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu nhập khẨu không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> importData(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable Type") @PathVariable("type") String type,
-            @Parameter(description = "Param Force") @RequestParam(value = "force", defaultValue = "0") boolean forceUpdate,
-            @Parameter(description = "Payload Requests") @Valid @RequestBody List<CategoryRequest> requests
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Loại danh mục", example = "CATEGORY_TYPE") @PathVariable("type") String type,
+            @Parameter(description = "Bật buộc cập nhật (0=không, 1=có)", example = "0") @RequestParam(value = "force", defaultValue = "0") boolean forceUpdate,
+            @Parameter(description = "Danh sách các danh mục cận nhập") @Valid @RequestBody List<CategoryRequest> requests
     ) {
         try {
             return ResponseUtils.handlerSuccess(categoryService.importList(RequestContext.of(cid, uid), forceUpdate, type, requests));
@@ -60,13 +84,22 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update existing category")
+    @Operation(
+            summary = "Cập nhật danh mục",
+            description = "Cập nhật thông tin một danh mục đã tồn tại."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu cập nhật không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable Long id,
-            @Parameter(description = "Payload Request") @Valid @RequestBody CategoryRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của danh mục cần cập nhật", example = "123456") @PathVariable Long id,
+            @Parameter(description = "Dữ liệu cập nhật") @Valid @RequestBody CategoryRequest request
     ) {
         try {
             return ResponseUtils.handlerSuccess(categoryService.update(RequestContext.of(cid, uid), id, request));
@@ -76,12 +109,12 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}/enable")
-    @Operation(summary = "Enable category")
+    @Operation(summary = "Kích hoạt danh mục")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(categoryService.enable(RequestContext.of(cid, uid), id));
@@ -91,12 +124,12 @@ public class CategoryController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Disable category")
+    @Operation(summary = "Vô hiệu hóa danh mục")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> disable(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(categoryService.disable(RequestContext.of(cid, uid), id));
@@ -106,12 +139,12 @@ public class CategoryController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get category by ID")
+    @Operation(summary = "Lấy danh mục theo ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> findById(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(categoryService.findById(RequestContext.of(cid, uid), id));
@@ -121,15 +154,15 @@ public class CategoryController {
     }
 
     @GetMapping("/type/{type}")
-    @Operation(summary = "Get all category by type with paging and status filter")
+    @Operation(summary = "Lấy danh sách danh mục theo loại (có phân trang)")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getConfigsByType(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable Type") @PathVariable String type,
-            @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "Param Status") @RequestParam(name = "status", defaultValue = "-1") Integer status,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Loại (Type)") @PathVariable String type,
+            @Parameter(description = "Từ khóa tìm kiếm") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
+            @Parameter(description = "Trạng thái") @RequestParam(name = "status", defaultValue = "-1") Integer status,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(categoryService.findByType(RequestContext.of(cid, uid), type, keyword, status, pageable));
@@ -139,13 +172,13 @@ public class CategoryController {
     }
 
     @PostMapping("/list/search")
-    @Operation(summary = "Get all category by type with paging and status filter")
+    @Operation(summary = "Lấy danh sách danh mục theo loại (có phân trang)")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getList(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody BasicSearch searchRequest,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu tìm kiếm") @RequestBody BasicSearch searchRequest,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(categoryService.getAll(RequestContext.of(cid, uid), searchRequest, pageable));
@@ -157,12 +190,12 @@ public class CategoryController {
     // =============== Cache Management Endpoints ===============
 
     @PostMapping("/cache/by-ids")
-    @Operation(summary = "Get BaseCategories by IDs with Redis cache")
+    @Operation(summary = "Lấy danh sách danh mục theo IDs (Redis Cache)")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getCategoriesByIds(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload CategoryIds") @RequestBody Set<Long> categoryIds
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách ID danh mục") @RequestBody Set<Long> categoryIds
     ) {
         try {
             return ResponseUtils.handlerSuccess(
@@ -174,12 +207,12 @@ public class CategoryController {
     }
 
     @GetMapping("/cache/{id}")
-    @Operation(summary = "Get BaseCategory by ID with Redis cache")
+    @Operation(summary = "Lấy danh mục theo ID (Redis Cache)")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getCategoryById(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(
@@ -191,12 +224,12 @@ public class CategoryController {
     }
 
     @PostMapping("/cache/warm-up")
-    @Operation(summary = "Warm up category cache")
+    @Operation(summary = "Làm ấm cache danh mục")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> warmUpCache(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload CategoryIds") @RequestBody Set<Long> categoryIds
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách ID danh mục") @RequestBody Set<Long> categoryIds
     ) {
         try {
             categoryService.warmUpCache(RequestContext.of(cid, uid), categoryIds);
@@ -207,11 +240,11 @@ public class CategoryController {
     }
 
     @DeleteMapping("/cache/clear")
-    @Operation(summary = "Clear category cache for company")
+    @Operation(summary = "Xóa cache danh mục theo công ty")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> clearCache(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid
     ) {
         try {
             categoryService.clearCache(RequestContext.of(cid, uid));
@@ -222,11 +255,11 @@ public class CategoryController {
     }
 
     @GetMapping("/cache/stats")
-    @Operation(summary = "Get category cache statistics")
+    @Operation(summary = "Thống kê cache danh mục")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getCacheStats(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid
     ) {
         try {
             return ResponseUtils.handlerSuccess(

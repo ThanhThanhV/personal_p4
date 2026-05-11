@@ -9,7 +9,12 @@ import com.xdp.po.service.RefUsageService;
 import com.xdp.policy.utils.Permission;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -26,18 +31,28 @@ import java.util.Set;
 @RequestMapping("ref-usage")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "RefUsageController", description = "Ref Usage Controller")
+@Tag(name = "RefUsageController", description = "Quản lý tham chiếu và kiểm tra sử dụng dữ liệu: truy vấn, xử lý, hủy và lưu theo quy tắc.")
 public class RefUsageController {
 
     final RefUsageService<BaseTransactionDTO, BaseTransactionDTO> service;
     final RefUsagePoService otherService;
 
     @PostMapping("/get-data-by-map")
+    @Operation(
+            summary = "Lấy dữ liệu theo ánh xạ tém",
+            description = "Trả về dữ liệu dựa trên các kíy ánh xạ tím kiếm."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "400", description = "Tham số không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> getDataByMap(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Yêu cầu tìm kiếm") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getDataByMap(RequestContext.of(cid, uid), request));
@@ -49,9 +64,9 @@ public class RefUsageController {
     @PostMapping("/process-check")
     @ActionMapping(action = {Permission.ADMIN, Permission.VIEW})
     ResponseEntity<?> processCheck(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.processCheck(RequestContext.of(cid, uid), request));
@@ -63,9 +78,9 @@ public class RefUsageController {
     @PutMapping("/process-save")
     @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
     ResponseEntity<?> processSave(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.processSave(RequestContext.of(cid, uid), request));
@@ -77,9 +92,9 @@ public class RefUsageController {
     @PutMapping("/process-cancel")
     @ActionMapping(action = {Permission.ADMIN, Permission.UPDATE, Permission.CANCEL})
     ResponseEntity<?> processCancel(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody RefUsageRequest<BaseTransactionDTO, BaseTransactionDTO> request
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.processCancel(RequestContext.of(cid, uid), request));
@@ -91,9 +106,9 @@ public class RefUsageController {
     @PostMapping("/process-save/other")
     @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
     ResponseEntity<?> processSaveOther(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody List<RefUsagePoDTO> DTOs
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody List<RefUsagePoDTO> DTOs
     ) {
         try {
             otherService.processSave(RequestContext.of(cid, uid), DTOs);
@@ -106,9 +121,9 @@ public class RefUsageController {
     @PutMapping("/process-cancel/other")
     @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
     ResponseEntity<?> processCancelOther(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Request") @RequestBody List<RefUsagePoDTO> DTOs
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody List<RefUsagePoDTO> DTOs
     ) {
         try {
             otherService.processCancel(RequestContext.of(cid, uid), DTOs);
@@ -118,11 +133,26 @@ public class RefUsageController {
         }
     }
 
+    @PutMapping("/process-cancel-rollback/other")
+    @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
+    ResponseEntity<?> processCancelRollbackOther(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody List<RefUsagePoDTO> DTOs
+    ) {
+        try {
+            otherService.processCancelRollback(RequestContext.of(cid, uid), DTOs);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/po-gr-inv-usages")
     @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
     ResponseEntity<?> getPoGrInvUsages(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Payload GrHeaderCodes") @RequestBody Set<String> grHeaderCodes
     ) {
         try {

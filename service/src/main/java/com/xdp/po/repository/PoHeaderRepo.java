@@ -657,8 +657,6 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("closeDate") Date closeDate
     );
 
-    List<PoHeader> findByCompanyId(@Param("companyId") Long companyId);
-
     @Query("""
             SELECT poh
             FROM PoHeader poh
@@ -694,4 +692,5 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     int updatePoHeaderOrderStatusOpenByGrCode(@Param("cid") Long cid,
                                               @Param("grCodes") Set<String> grCodes);
 
+    List<PoHeader> findByCompanyId(@Param("companyId") Long companyId);
 }

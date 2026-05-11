@@ -9,6 +9,11 @@ import com.xdp.po.service.PurOrgService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,18 +27,28 @@ import java.util.Set;
 @RestController
 @RequestMapping("org")
 @RequiredArgsConstructor
+@Tag(name = "PurOrgController", description = "Quản lý tổ chức mua: tạo, cập nhật, tìm kiếm và cấu hình tổ chức mua.")
 public class PurOrgController {
 
     @Autowired
     private PurOrgService purOrgService;
 
     @PostMapping
-    @Operation(summary = "Create new purOrg")
+    @Operation(
+            summary = "Tạo mới tổ chức mua",
+            description = "Tạo mới một tổ chức mua."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Valid @RequestBody PurOrgRequest request) {
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
+            @Parameter(description = "Dữ liệu tổ chức mới") @Valid @RequestBody PurOrgRequest request) {
         try {
             return ResponseUtils.handlerSuccess(purOrgService.create(RequestContext.of(companyId, requester), request));
         } catch (Exception ex) {
@@ -42,11 +57,20 @@ public class PurOrgController {
     }
 
     @PostMapping("/import/{type}")
-    @Operation(summary = "Import purOrg list")
+    @Operation(
+            summary = "Nhập khẩu danh sách tổ chức",
+            description = "Nhập khẩu dữ liệu tổ chức từ từp tin."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Nhập thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu từp tin không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> importData(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable("type") String type,
             @RequestParam(value = "force", defaultValue = "0") boolean forceUpdate,
             @Valid @RequestBody List<PurOrgRequest> requests) {
@@ -58,11 +82,11 @@ public class PurOrgController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update existing purOrg")
+    @Operation(summary = "Cập nhật tổ chức mua")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable Long id,
             @Valid @RequestBody PurOrgRequest request) {
         try {
@@ -73,11 +97,11 @@ public class PurOrgController {
     }
 
     @PutMapping("/{id}/enable")
-    @Operation(summary = "Enable purOrg")
+    @Operation(summary = "Kích hoạt tổ chức mua")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable Long id) {
         try {
             return ResponseUtils.handlerSuccess(purOrgService.enable(RequestContext.of(companyId, requester), id));
@@ -87,11 +111,11 @@ public class PurOrgController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Disable purOrg")
+    @Operation(summary = "Vô hiệu hóa tổ chức mua")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> disable(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable Long id) {
         try {
             return ResponseUtils.handlerSuccess(purOrgService.disable(RequestContext.of(companyId, requester), id));
@@ -101,11 +125,11 @@ public class PurOrgController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get purOrg by ID")
+    @Operation(summary = "Lấy tổ chức mua theo ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getById(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable Long id) {
         try {
             return ResponseUtils.handlerSuccess(purOrgService.findById(RequestContext.of(companyId, requester), id));
@@ -115,11 +139,11 @@ public class PurOrgController {
     }
 
     @GetMapping("/search")
-    @Operation(summary = "Search purOrgs")
+    @Operation(summary = "Tìm kiếm tổ chức mua")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @ModelAttribute BasicSearch search,
             Pageable pageable) {
         try {
@@ -130,12 +154,12 @@ public class PurOrgController {
     }
 
     @GetMapping("/get-list")
-    @Operation(summary = "Get List")
+    @Operation(summary = "Lấy danh sách phân trang")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getList(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Status") @RequestParam(name = "status", defaultValue = "-1") Integer status
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Trạng thái") @RequestParam(name = "status", defaultValue = "-1") Integer status
     ) {
         try {
             return ResponseUtils.handlerSuccess(purOrgService.getList(RequestContext.of(cid, uid), status));
@@ -145,11 +169,11 @@ public class PurOrgController {
     }
 
     @GetMapping("/get-list/by-user")
-    @Operation(summary = "Get List By User")
+    @Operation(summary = "Lấy danh sách theo người dùng")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getListByUser(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid
     ) {
         try {
             return ResponseUtils.handlerSuccess(purOrgService.getListByUser(RequestContext.of(cid, uid)));
@@ -159,12 +183,12 @@ public class PurOrgController {
     }
 
     @GetMapping("/get-list-by/{purGroupId}")
-    @Operation(summary = "Get List By PurGroup ID")
+    @Operation(summary = "Lấy danh sách theo ID nhóm mua")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getListByPurGroupId(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable Pur Group ID") @PathVariable(value = "purGroupId") Long purGroupId
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID Nhóm mua") @PathVariable(value = "purGroupId") Long purGroupId
     ) {
         try {
             return ResponseUtils.handlerSuccess(purOrgService.getListByPurGroupId(RequestContext.of(cid, uid), purGroupId));
@@ -174,11 +198,11 @@ public class PurOrgController {
     }
 
     @GetMapping("/parent/{parentId}")
-    @Operation(summary = "Get purOrgs by parent ID")
+    @Operation(summary = "Lấy tổ chức mua theo ID cha")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByParentId(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable Long parentId) {
         try {
             return ResponseUtils.handlerSuccess(purOrgService.findByParentId(RequestContext.of(companyId, requester), parentId));
@@ -188,11 +212,11 @@ public class PurOrgController {
     }
 
     @PostMapping("/bulk")
-    @Operation(summary = "Get purOrgs by IDs")
+    @Operation(summary = "Lấy tổ chức mua theo IDs")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @RequestBody Set<Long> ids) {
         try {
             return ResponseUtils.handlerSuccess(purOrgService.findByIds(RequestContext.of(companyId, requester), ids));
@@ -202,11 +226,11 @@ public class PurOrgController {
     }
 
     @PostMapping("/codes")
-    @Operation(summary = "Get purOrg codes")
+    @Operation(summary = "Lấy mã tổ chức mua")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getCodes(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @RequestParam String type,
             @RequestBody Set<String> codes) {
         try {
@@ -217,11 +241,11 @@ public class PurOrgController {
     }
 
     @PostMapping("/bycodes")
-    @Operation(summary = "Get purOrgs by codes")
+    @Operation(summary = "Lấy tổ chức mua theo mã")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByCodes(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @RequestParam String type,
             @RequestBody Set<String> codes) {
         try {

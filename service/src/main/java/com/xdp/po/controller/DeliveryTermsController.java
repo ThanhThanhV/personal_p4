@@ -9,6 +9,11 @@ import com.xdp.po.service.DeliveryTermsService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,18 +27,29 @@ import java.util.Set;
 @RestController
 @RequestMapping("delivery")
 @RequiredArgsConstructor
+@Tag(name = "DeliveryTermsController", description = "Quản lý điều khoản giao hàng: tìm kiếm, tạo, cập nhật, bật/tắt và quản lý cache.")
 public class DeliveryTermsController {
 
     @Autowired
     private DeliveryTermsService deliveryTermsService;
 
     @PostMapping("/search")
+    @Operation(
+            summary = "Tìm kiếm điều khoán giao hàng",
+            description = "Tìm kiếm điều khoán giao hàng với bộ lọc và phân trang."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tìm kiếm thành công"),
+            @ApiResponse(responseCode = "400", description = "Tham số không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody BasicSearch search,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Các điều kiện tìm kiếm") @RequestBody BasicSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(deliveryTermsService.search(RequestContext.of(cid, uid), search, pageable));
@@ -43,12 +59,21 @@ public class DeliveryTermsController {
     }
 
     @PostMapping
-    @Operation(summary = "Create new delivery terms")
+    @Operation(
+            summary = "Tạo mới điều khoán giao hàng",
+            description = "Tạo mới một điều khoán giao hàng."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Valid @RequestBody DeliveryTermsRequest request) {
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
+            @Parameter(description = "Dữ liệu điều khoán mới") @Valid @RequestBody DeliveryTermsRequest request) {
         try {
             return ResponseUtils.handlerSuccess(deliveryTermsService.create(RequestContext.of(companyId, requester), request));
         } catch (Exception ex) {
@@ -57,11 +82,11 @@ public class DeliveryTermsController {
     }
 
     @PostMapping("/import/{type}")
-    @Operation(summary = "Import delivery terms")
+    @Operation(summary = "Nhập khẩu điều khoản giao hàng")
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> importData(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable("type") String type,
             @RequestParam(value = "force", defaultValue = "0") boolean forceUpdate,
             @Valid @RequestBody List<DeliveryTermsRequest> requests) {
@@ -73,11 +98,11 @@ public class DeliveryTermsController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update existing delivery terms")
+    @Operation(summary = "Cập nhật điều khoản giao hàng")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable Long id,
             @Valid @RequestBody DeliveryTermsRequest request) {
         try {
@@ -88,11 +113,11 @@ public class DeliveryTermsController {
     }
 
     @PutMapping("/{id}/enable")
-    @Operation(summary = "Enable delivery terms")
+    @Operation(summary = "Kích hoạt điều khoản giao hàng")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable Long id) {
         try {
             return ResponseUtils.handlerSuccess(deliveryTermsService.enable(RequestContext.of(companyId, requester), id));
@@ -102,11 +127,11 @@ public class DeliveryTermsController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Disable delivery terms")
+    @Operation(summary = "Vô hiệu hóa điều khoản giao hàng")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> disable(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable Long id) {
         try {
             return ResponseUtils.handlerSuccess(deliveryTermsService.disable(RequestContext.of(companyId, requester), id));
@@ -116,11 +141,11 @@ public class DeliveryTermsController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get delivery terms by ID")
+    @Operation(summary = "Lấy điều khoản giao hàng theo ID")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> findById(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable Long id) {
         try {
             return ResponseUtils.handlerSuccess(deliveryTermsService.findById(RequestContext.of(companyId, requester), id));
@@ -130,14 +155,14 @@ public class DeliveryTermsController {
     }
 
     @GetMapping("/type/{type}")
-    @Operation(summary = "Get all delivery terms by type with paging and status filter")
+    @Operation(summary = "Lấy điều khoản giao hàng theo loại (có phân trang)")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getConfigsByType(
-            @RequestHeader("cid") Long companyId,
-            @RequestHeader("uid") String requester,
-            @Parameter(description = "Path Variable Type") @PathVariable String type,
-            @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "Param Status") @RequestParam(name = "status", defaultValue = "-1") Integer status,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
+            @Parameter(description = "Loại (Type)") @PathVariable String type,
+            @Parameter(description = "Từ khóa tìm kiếm") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
+            @Parameter(description = "Trạng thái") @RequestParam(name = "status", defaultValue = "-1") Integer status,
             Pageable pageable) {
         try {
             return ResponseUtils.handlerSuccess(deliveryTermsService.searchByType(RequestContext.of(companyId, requester), type, keyword, status, pageable));
@@ -149,11 +174,11 @@ public class DeliveryTermsController {
     // =============== Cache Management Endpoints ===============
 
     @PostMapping("/cache/by-ids")
-    @Operation(summary = "Get BaseDeliveryTerms by IDs with Redis cache")
+    @Operation(summary = "Lấy điều khoản giao hàng theo IDs (Redis Cache)")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getDeliveryTermsByIds(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @RequestBody Set<Long> deliveryTermsIds) {
         try {
             return ResponseUtils.handlerSuccess(
@@ -165,11 +190,11 @@ public class DeliveryTermsController {
     }
 
     @GetMapping("/cache/{id}")
-    @Operation(summary = "Get BaseDeliveryTerms by ID with Redis cache")
+    @Operation(summary = "Lấy điều khoản giao hàng theo ID (Redis Cache)")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getDeliveryTermsById(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @PathVariable Long id) {
         try {
             return ResponseUtils.handlerSuccess(
@@ -181,11 +206,11 @@ public class DeliveryTermsController {
     }
 
     @PostMapping("/cache/warm-up")
-    @Operation(summary = "Warm up delivery terms cache")
+    @Operation(summary = "Làm ấm cache điều khoản giao hàng")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> warmUpCache(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester,
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester,
             @RequestBody Set<Long> deliveryTermsIds) {
         try {
             deliveryTermsService.warmUpCache(RequestContext.of(companyId, requester), deliveryTermsIds);
@@ -196,11 +221,11 @@ public class DeliveryTermsController {
     }
 
     @DeleteMapping("/cache/clear")
-    @Operation(summary = "Clear delivery terms cache for company")
+    @Operation(summary = "Xóa cache điều khoản giao hàng theo công ty")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> clearCache(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester) {
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester) {
         try {
             deliveryTermsService.clearCache(RequestContext.of(companyId, requester));
             return ResponseUtils.handlerSuccess("Cache cleared successfully");
@@ -210,11 +235,11 @@ public class DeliveryTermsController {
     }
 
     @GetMapping("/cache/stats")
-    @Operation(summary = "Get delivery terms cache statistics")
+    @Operation(summary = "Thống kê cache điều khoản giao hàng")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getCacheStats(
-            @RequestHeader(value = "cid", defaultValue = "0") Long companyId,
-            @RequestHeader("uid") String requester) {
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long companyId,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String requester) {
         try {
             return ResponseUtils.handlerSuccess(
                     deliveryTermsService.getCacheStats(RequestContext.of(companyId, requester))

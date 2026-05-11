@@ -8,6 +8,7 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -25,97 +26,110 @@ import java.util.Optional;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Dòng giao dịch phiếu nhập kho (GR Transaction) - chi tiết từng mặt hàng trong phiếu nhập")
 // Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrTransactionDTO extends BaseTransactionDTO {
 
+    @Schema(description = "ID duy nhất của dòng giao dịch", example = "700001")
     Long id;
 
+    @Schema(description = "Loại giao dịch", example = "GR")
     String type;
 
+    @Schema(description = "Mã dòng giao dịch", example = "GR-2026-001_GRT_700001")
     String code;
 
-    // ID phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.gr_header)
+    @Schema(description = "ID phiếu nhập kho (GR Header)", example = "600001")
     Long headerId;
 
-    // Ma phieu nhap kho PO (Lay tu Yeu cau mua hang trong po_service.gr_header)
+    @Schema(description = "Mã phiếu nhập kho (GR Header)", example = "GR-2026-001")
     String headerCode;
 
-    // Ma yeu cau mua hang
+    @Schema(description = "Mã phiếu yêu cầu mua hàng (PR Header)", example = "PR-2026-001")
     String prHeaderCode;
 
-    // ID tham chieu Giao dich
+    @Schema(description = "ID dòng giao dịch tham chiếu (PO Transaction)", example = "800001")
     Long refId;
 
-    // Ma tham chieu Giao dich
+    @Schema(description = "Mã dòng giao dịch tham chiếu", example = "PO-2026-001_POT_800001")
     String refCode;
 
-    // Ma tham chieu cua Phieu
+    @Schema(description = "Mã chứng từ tham chiếu (PO Header)", example = "PO-2026-001")
     String refHeaderCode;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "ID mặt hàng/vật tư", example = "20001")
     Long itemId;
 
-    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     String itemCode;
 
-    // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "Tên mặt hàng/vật tư", example = "Thép cuộn cán nóng")
     String itemName;
 
-    // Tai khoan cua Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Schema(description = "Tài khoản kế toán của mặt hàng", example = "152")
     String itemAccountId;
 
+    @Schema(description = "Loại mặt hàng", example = "MATERIAL")
     String itemType;
 
+    @Schema(description = "Mã nhóm hàng hóa", example = "GG-001")
     String goodsGroupCode;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
+    @Schema(description = "ID kho/nhà máy (Site)", example = "1")
     Long siteId;
 
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
+    @Schema(description = "ID kho hàng (Warehouse)", example = "10")
     Long warehouseId;
 
+    @Schema(description = "ID tổ chức", example = "5")
     Long orgId;
 
-    // Don vi tinh
+    @Schema(description = "Đơn vị tính", example = "KG")
     String unit;
 
-    // Don vi tinh co so
+    @Schema(description = "Đơn vị tính cơ sở", example = "KG")
     String unitBase;
 
-    // Vi tri trong kho (Ke...)
+    @Schema(description = "Vị trí trong kho (kệ/ngăn...)", example = "A1-01")
     String location;
 
-    // Nha cung cap (PO)
+    @Schema(description = "Nhà cung cấp", example = "VENDOR-001")
     String supplier;
 
-    // So luong
+    @Schema(description = "Số lượng nhập kho", example = "100.0")
     Double quantity;
 
-    // So luong da dung
+    @Schema(description = "Số lượng đã dùng cho hóa đơn", example = "50.0")
     Double invoiceUsedQuantity;
 
-    // So luong da dung tai thoi diem
+    @Schema(description = "Số lượng đã dùng tại thời điểm hiện tại", example = "50.0")
     Double usedQtyAtTime;
 
-    // So luong con lai tai thoi diem
+    @Schema(description = "Số lượng còn lại tại thời điểm hiện tại", example = "50.0")
     Double remainQtyAtTime;
 
-    // Don gia
+    @Schema(description = "Đơn giá vốn", example = "25000.00")
     BigDecimal unitCost;
 
-    // Thanh tien = unitCost * quantity
+    @Schema(description = "Thành tiền (unitCost × quantity)", example = "2500000.00")
     BigDecimal totalAmount;
 
+    @Schema(description = "Diễn giải / ghi chú dòng giao dịch", example = "Nhập kho theo PO #PO-2026-001")
     String description;
 
+    @Schema(description = "Dữ liệu mở rộng (key-value)")
     Map<String, Object> data;
 
+    @Schema(description = "Key định danh dòng giao dịch", example = "GRT-KEY-001")
     String key;
 
+    @Schema(description = "Thông tin dòng PO tham chiếu")
     PoTransactionDTO poInfo;
 
+    @Schema(description = "Thông tin số lượng còn lại (tồn kho khả dụng)")
     RemainingInfoDTO remainingInfo;
 
+    @Schema(description = "Danh sách thông tin tỷ giá liên quan")
     List<InfoExchangeDTO> infoExchanges;
 
     private static RemainingInfoDTO buildRemainingInfo(GrTransactionProjection z) {

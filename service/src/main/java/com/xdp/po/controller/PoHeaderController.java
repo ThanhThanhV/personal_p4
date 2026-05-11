@@ -9,7 +9,12 @@ import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.service.PoHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -26,7 +31,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("po-header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "PoHeaderController", description = "Po Header Controller")
+@Tag(name = "PoHeaderController", description = "Quản lý header đơn mua (PO): tìm kiếm, tạo, cập nhật, phê duyệt và tham chiếu dữ liệu.")
 public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHeaderSearch> {
 
     final PoHeaderService poHeaderService;
@@ -38,12 +43,22 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     }
 
     @PostMapping("/search")
+    @Operation(
+            summary = "Tìm kiếm đơn mua (PO)",
+            description = "Trả về danh sách phân trang các đơn mua theo điều kiện tìm kiếm và bộ lọc."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tìm kiếm thành công"),
+            @ApiResponse(responseCode = "400", description = "Tham số tìm kiếm không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> search(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody PoHeaderSearch search,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Điều kiện tìm kiếm đơn mua") @RequestBody PoHeaderSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.search(RequestContext.of(cid, uid), search, pageable));
@@ -53,15 +68,25 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     }
 
     @GetMapping("/search-for-ref")
+    @Operation(
+            summary = "Tìm kiếm đơn mua để tham chiếu",
+            description = "Trả về danh sách đơn mua có sổ dư còn lại cho việc tơi kho, theo yêu cầu lọc nâng cao."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tìm kiếm thành công"),
+            @ApiResponse(responseCode = "400", description = "Tham số lọc không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> searchForRef(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Keyword") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "Param SiteID") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
-            @Parameter(description = "Param Request Status") @RequestParam(value = "orderStatus", defaultValue = "#") String orderStatus,
-            @Parameter(description = "Param Remaining Stock") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
-            @Parameter(description = "Pageable") Pageable pageable
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Từ khóa tìm kiếm (mã hoặc tên)", example = "PO-2024") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
+            @Parameter(description = "ID của kho hàng (Site)", example = "1") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
+            @Parameter(description = "Trạng thái đơn hàng (NEW, PARTIAL, CONFIRMED, ...)", example = "NEW") @RequestParam(value = "orderStatus", defaultValue = "#") String orderStatus,
+            @Parameter(description = "Chỉ tìm đơn có số dư", example = "true") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, orderStatus, remainingStock, pageable));
@@ -71,11 +96,21 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     }
 
     @PostMapping("/list-by")
+    @Operation(
+            summary = "Lấy danh sách đơn mua theo điều kiện lọc",
+            description = "Trả về danh sách đơn mua (không phân trang) theo các điều kiện lọc cụ thể."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu lọc không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getListBy(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Search") @RequestBody PoHeaderSearch search
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Điều kiện lọc đơn mua") @RequestBody PoHeaderSearch search
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.getListBy(RequestContext.of(cid, uid), search));
@@ -85,11 +120,21 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     }
 
     @PostMapping
+    @Operation(
+            summary = "Tạo mới đơn mua (PO)",
+            description = "Tạo mới một đơn mua cùng với các dòng chi tiết."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo đơn thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
     @ActionMapping(action = ApplicationPermission.CREATE)
     public ResponseEntity<?> create(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody PoHeaderDTO dto
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Dữ liệu đơn mua mới") @Valid @RequestBody PoHeaderDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.create(RequestContext.of(cid, uid), dto));
@@ -99,12 +144,22 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     }
 
     @PutMapping("/{id}")
+    @Operation(
+            summary = "Cập nhật đơn mua (PO)",
+            description = "Cập nhật thông tin một đơn mua đã tồn tại."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu cập nhật không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
-            @Parameter(description = "Payload DTO") @Valid @RequestBody PoHeaderDTO dto
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của đơn mua cần cập nhật", example = "123456") @PathVariable("id") Long id,
+            @Parameter(description = "Dữ liệu đơn mua cập nhật") @Valid @RequestBody PoHeaderDTO dto
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.update(RequestContext.of(cid, uid), id, dto));
@@ -114,11 +169,21 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     }
 
     @GetMapping("/{id}")
+    @Operation(
+            summary = "Lấy chi tiết đơn mua theo ID",
+            description = "Trả về thông tin chi tiết của một đơn mua (header và các dòng chi tiết)."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy đơn mua"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> findById(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của đơn mua cần lấy", example = "123456") @PathVariable("id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.findById(RequestContext.of(cid, uid), id));
@@ -128,12 +193,22 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     }
 
     @PutMapping("/change-status/{id}/{status}")
+    @Operation(
+            summary = "Thay đổi trạng thái đơn mua",
+            description = "Thay đổi trạng thái của một đơn mua (NEW, CONFIRMED, APPROVED, CANCELLED, ...)."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Thay đổi trạng thái thành công"),
+            @ApiResponse(responseCode = "400", description = "Trạng thái không hợp lệ hoặc không thể chuyển đổi"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> changeStatus(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
-            @Parameter(description = "Path Variable Status") @PathVariable("status") Integer status
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của đơn mua cần thay đổi trạng thái", example = "123456") @PathVariable("id") Long id,
+            @Parameter(description = "Trạng thái mới (0=NEW, 1=CONFIRMED, 2=APPROVED, ...)", example = "1") @PathVariable("status") Integer status
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.changeStatus(RequestContext.of(cid, uid), id, status));
@@ -143,11 +218,21 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     }
 
     @PostMapping("/get-by-ids")
+    @Operation(
+            summary = "Lấy danh sách đơn mua theo danh sách ID",
+            description = "Trả về danh sách các đơn mua dựa trên danh sách ID được cung cấp."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "400", description = "Danh sách ID không hợp lệ hoặc rỗng"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByIds(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload IDs") @RequestBody Set<Long> ids
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách ID của đơn mua") @RequestBody Set<Long> ids
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
@@ -157,11 +242,21 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     }
 
     @PostMapping("/clone/{id}")
+    @Operation(
+            summary = "Sao chép đơn mua",
+            description = "Tạo đơn mua mới bằng cách sao chép tất cả dữ liệu từ đơn một có sẵn."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Sao chép thành công"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy đơn mua gốc"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> clone(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của đơn mua gốc cần sao chép", example = "123456") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.clone(RequestContext.of(cid, uid), id));
@@ -173,9 +268,9 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     @PutMapping("/close-data/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> closeData(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.closeData(RequestContext.of(cid, uid), id));
@@ -187,9 +282,9 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     @PutMapping("/check-data-fm/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> checkDataFM(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.checkDataFM(RequestContext.of(cid, uid), id));
@@ -201,10 +296,10 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     @PutMapping("/start-request/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> startRequest(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Id of Locate") @RequestHeader(value = "Accept-Language", defaultValue = "vi") String locale,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Ngôn ngữ (Locale)", example = "vi") @RequestHeader(value = "Accept-Language", defaultValue = "vi") String locale,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.startRequest(RequestContext.of(cid, uid, locale), id));
@@ -216,10 +311,10 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     @PutMapping("/cancel-request")
     @ActionMapping(action = {Permission.CANCEL, Permission.ADMIN})
     ResponseEntity<?> cancelRequest(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Status") @RequestParam(value = "status", required = false) Integer status,
-            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Trạng thái") @RequestParam(value = "status", required = false) Integer status,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody WorkflowRequest request
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.cancelRequest(RequestContext.of(cid, uid), status, request));
@@ -231,10 +326,10 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     @PostMapping("/finish-request")
     @ActionMapping(action = {Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> finishRequest(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Param Status") @RequestParam(value = "status") Integer status,
-            @Parameter(description = "Payload Request") @RequestBody WorkflowRequest request
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Trạng thái") @RequestParam(value = "status") Integer status,
+            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody WorkflowRequest request
     ) {
         try {
             poHeaderService.finishRequest(RequestContext.of(cid, uid), status, request);
@@ -247,9 +342,9 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     @GetMapping("/process-instance/{id}")
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> getByProcessInstanceId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
-            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.getByProcessInstanceId(RequestContext.of(cid, uid), id));
@@ -261,9 +356,9 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     @PostMapping("/get-by-codes")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByCodes(
-            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Payload Codes") @RequestBody Set<String> codes
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách mã") @RequestBody Set<String> codes
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.getByCodes(RequestContext.of(cid, uid), codes));

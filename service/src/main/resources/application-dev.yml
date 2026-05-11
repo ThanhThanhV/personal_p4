@@ -136,7 +136,7 @@ cache:
   expireAfter: write
 
 nspace:
-  gateway-prefix: /xdp/scm-po
+#  gateway-prefix: /xdp/scm-po
   business:
     PR:
       actions:
@@ -147,6 +147,33 @@ nspace:
     GR:
       actions:
         137: APPROVED
+
+  jobs:
+    defaults:
+      enabled: true
+      timezone: Asia/Ho_Chi_Minh
+      ignore-companies: [ ]
+      lock:
+        wait-time-seconds: 0
+        lease-time-seconds: 1800
+        retry-attempts: 3
+        retry-delay-ms: 2000
+      retry:
+        enabled: true
+        max-attempts: 3
+        delay-ms: 3000
+      log:
+        retention-days: 90
+      params:
+        updateBy: system_job
+
+    configs:
+      price-list-expired:
+        cron: "0 31 18 * * *"
+      job-log-cleanup:
+        cron: "0 0 2 * * *"
+        retry:
+          enabled: false
 
   publish-handler:
     topic-sync:
