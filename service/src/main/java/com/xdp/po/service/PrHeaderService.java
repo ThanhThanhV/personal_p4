@@ -476,7 +476,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
                 data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
-                PrHeader result = workflowService.startRequestWithExtraData(
+                PrHeader result = workflowService.startRequest(
                         entity,
                         context.getCompanyId(),
                         context.getRequester(),
@@ -484,9 +484,8 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                         null,
                         workflowConfig.getWorkflowCode(),
                         entity.getName(),
-                        context.getLocale(),
-                        entity.getId(),
-                        data
+                        // data,
+                        context.getLocale()
                 );
 
                 result.setStatus(processStatus);

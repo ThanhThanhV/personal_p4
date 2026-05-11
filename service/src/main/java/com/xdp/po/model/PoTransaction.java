@@ -91,10 +91,9 @@ public class PoTransaction extends PersistableEntity<Long> {
     String orgCode;
 
     // Ngay du kien nhan hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant promiseDate;

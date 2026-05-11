@@ -73,8 +73,7 @@ subprojects {
             dependency "commons-validator:commons-validator:${commonsValidatorVersion}"
             dependency "com.google.guava:guava:${guavaVersion}"
             dependency "io.hypersistence:hypersistence-utils-hibernate-70:${utilsHibernateVersion}"
-            dependency "io.vertx:vertx-core:${vertxVersion}"
-            dependency "org.hibernate:hibernate-envers:${hibernateEnvers}"
+            dependency "com.esotericsoftware:kryo:${kryoVersion}"
         }
     }
 
@@ -101,5 +100,6 @@ subprojects {
         }
         mavenCentral()
         jcenter()
+        maven { url 'https://jcenter.bintray.com/' }
     }
 }

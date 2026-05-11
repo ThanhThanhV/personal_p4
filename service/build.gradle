@@ -30,16 +30,10 @@ dependencies {
     implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui"
     //
     implementation "org.apache.httpcomponents.client5:httpclient5"
-
-    // implementation "org.hibernate:hibernate-envers"
-    implementation 'io.hypersistence:hypersistence-utils-hibernate-70'
-    // implementation "org.awaitility:awaitility"
-    // implementation "io.vertx:vertx-core"
+    implementation "io.hypersistence:hypersistence-utils-hibernate-70"
     implementation "jakarta.validation:jakarta.validation-api"
     implementation group: 'com.lmax', name: 'disruptor', version: '3.4.4'
     runtimeOnly "org.postgresql:postgresql"
-    // implementation "org.apache.commons:commons-lang3"
-    // implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 
     // Redis and Redisson for distributed caching
     implementation "org.redisson:redisson:${redissonVersion}"
