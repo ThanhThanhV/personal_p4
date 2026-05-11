@@ -1,14 +1,12 @@
 package com.xdp.scm_po.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Setter
 @Getter
@@ -55,52 +53,47 @@ public class PoHeaderDTO extends XDPBaseDTO {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date exchangeRateEffectDate;
+    Instant exchangeRateEffectDate;
 
     // Ti gia
     Double exchangeRate;
 
     // Ngay yeu cau dat hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date orderRequestDate;
+    Instant orderRequestDate;
 
     // Ngay thuc hien dat hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date orderDate;
+    Instant orderDate;
 
     // Ngay nhan hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date deliveryDate;
+    Instant deliveryDate;
 
     // Ngay nhap hang gan nhat
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date latestGoodsReceiptDate;
+    Instant latestGoodsReceiptDate;
 
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)
     String paymentTerm;

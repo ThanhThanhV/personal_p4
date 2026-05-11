@@ -5,13 +5,11 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.po.dto.projection.PriceListHeaderProjection;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Setter
@@ -48,22 +46,20 @@ public class PriceListHeaderDTO extends XDPBaseDTO {
     String supplier;
 
     @Schema(description = "Ngày hiệu lực từ (bắt đầu)", example = "2026-01-01T00:00:00+0700")
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromEffectiveDate;
+    Instant fromEffectiveDate;
 
     @Schema(description = "Ngày hiệu lực đến (kết thúc)", example = "2026-12-31T00:00:00+0700")
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date toEffectiveDate;
+    Instant toEffectiveDate;
 
     @Schema(description = "Diễn giải / ghi chú bảng giá", example = "Bảng giá vật tư quý 2/2026")
     String description;
@@ -95,8 +91,8 @@ public class PriceListHeaderDTO extends XDPBaseDTO {
     }
 
     public PriceListHeaderDTO(Long id, String code, String name, String type, String supplier, Integer priority,
-                              Date fromEffectiveDate, Date toEffectiveDate, String description,
-                              Long companyId, Date createDate, String createBy, Date modifiedDate,
+                              Instant fromEffectiveDate, Instant toEffectiveDate, String description,
+                              Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                               String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;

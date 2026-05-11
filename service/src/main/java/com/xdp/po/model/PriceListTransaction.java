@@ -11,6 +11,8 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.time.Instant;
+
 @Entity
 @Setter
 @Getter
@@ -76,6 +78,8 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PrTransactionDTO dto, PriceListHeader header) {
+        Instant now = context.getRequestTime().toInstant();
+
         // this.setSiteId(dto.getSiteId());
         // this.setWarehouseId(dto.getWarehouseId());
         this.setItemId(dto.getItemId());
@@ -87,17 +91,20 @@ public class PriceListTransaction extends PersistableEntity<Long> {
         this.setDescription(dto.getDescription());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     private static PriceListTransaction of(RequestContext context, PriceListHeader header, PrTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
         return PriceListTransaction.builder()
                 .id(id)
@@ -115,8 +122,8 @@ public class PriceListTransaction extends PersistableEntity<Long> {
                 .unitBase(dto.getUnitBase())
                 .unitCost(dto.getUnitCost())
                 .description(dto.getDescription())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }

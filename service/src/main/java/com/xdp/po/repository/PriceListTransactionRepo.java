@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -175,8 +175,8 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
             Long cid,
             Set<String> suppliers,
             Set<Long> itemIds,
-            Date fromEffectiveDate,
-            Date toEffectiveDate,
+            Instant fromEffectiveDate,
+            Instant toEffectiveDate,
             Set<Long> ignoreIds
     );
 

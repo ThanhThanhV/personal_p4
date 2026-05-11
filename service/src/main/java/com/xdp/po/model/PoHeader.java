@@ -14,7 +14,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 
 @Entity
@@ -89,65 +89,59 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date exchangeRateEffectDate;
+    Instant exchangeRateEffectDate;
 
     // Ti gia
     @Column(nullable = false)
     Double exchangeRate;
 
     // Ngay yeu cau dat hang
-    @Temporal(TemporalType.TIMESTAMP)
+    @Column(nullable = false)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    @Column(nullable = false)
-    Date orderRequestDate;
+    Instant orderRequestDate;
 
     // Ngay thuc hien don mua hang
-    @Temporal(TemporalType.TIMESTAMP)
+    @Column(nullable = false)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    @Column(nullable = false)
-    Date orderDate;
+    Instant orderDate;
 
     // Ngay du kien nhan hang
-    @Temporal(TemporalType.TIMESTAMP)
+    @Column(nullable = false)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    @Column(nullable = false)
-    Date deliveryDate;
+    Instant deliveryDate;
 
     // Ngay nhap hang gan nhat
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date latestGoodsReceiptDate;
+    Instant latestGoodsReceiptDate;
 
     // Ngay dong yeu cau
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date closeDate;
+    Instant closeDate;
 
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)
     @Column(nullable = false)
@@ -193,6 +187,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String state;
 
     public static PoHeader create(RequestContext context, PoHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
         return PoHeader.builder()
                 .id(id)
@@ -230,8 +225,8 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .processInstanceId(dto.getProcessInstanceId())
                 .state(dto.getState())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.STATUS_NEW)
@@ -239,6 +234,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public static PoHeader clone(RequestContext context, PoHeader entity) {
+        Instant now = context.getRequestTime().toInstant();
         Long id = SnowflakeId.getInstance().nextId();
         return PoHeader.builder()
                 .id(id)
@@ -276,8 +272,8 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .processInstanceId(entity.getProcessInstanceId())
                 .state(entity.getState())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.STATUS_NEW)
@@ -285,6 +281,8 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, PoHeaderDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setCode(dto.getCode());
         this.setName(dto.getName());
         this.setType(dto.getType());
@@ -317,20 +315,24 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
         this.setDescription(dto.getDescription());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void updateRequestStatus(RequestContext context) {
-        this.setCloseDate(context.getRequestTime());
-        this.setModifiedDate(context.getRequestTime());
+        Instant now = context.getRequestTime().toInstant();
+
+        this.setCloseDate(now);
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
         this.setOrderStatus(ApplicationConstants.BusinessStatus.CLOSE.getValue());
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

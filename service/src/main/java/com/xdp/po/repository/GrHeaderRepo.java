@@ -12,7 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -70,10 +70,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromDocumentDate") Date fromDocumentDate,
-            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromDocumentDate") Instant fromDocumentDate,
+            @Param("toDocumentDate") Instant toDocumentDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("requestStatus") String requestStatus,
@@ -155,10 +155,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromDocumentDate") Date fromDocumentDate,
-            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromDocumentDate") Instant fromDocumentDate,
+            @Param("toDocumentDate") Instant toDocumentDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("requestStatus") String requestStatus,
@@ -282,10 +282,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromDocumentDate") Date fromDocumentDate,
-            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromDocumentDate") Instant fromDocumentDate,
+            @Param("toDocumentDate") Instant toDocumentDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("requestStatus") String requestStatus
@@ -340,10 +340,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("transCodes") Set<String> transCodes,
-            @Param("fromDate") Date fromDate,
-            @Param("toDate") Date toDate,
-            @Param("fromDocumentDate") Date fromDocumentDate,
-            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("fromDocumentDate") Instant fromDocumentDate,
+            @Param("toDocumentDate") Instant toDocumentDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("requestStatus") String requestStatus,
@@ -567,7 +567,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     int updateRequestStatusClose(
             @Param("cid") Long cid,
             @Param("closeHeaderCodes") Set<String> closeHeaderCodes,
-            @Param("closeDate") Date closeDate
+            @Param("closeDate") Instant closeDate
     );
 
     List<GrHeader> findByCompanyIdAndTransactionAndRefCodeIn(Long cid, String transaction, List<String> refCodes);

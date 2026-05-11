@@ -240,8 +240,8 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
                 null,
                 workflowConfig.getWorkflowCode(),
                 entity.getSupplier(),
-                null,
-                context.getLocale()
+                context.getLocale(),
+                entity.getId()
         );
 
         result.setStatus(processStatus);

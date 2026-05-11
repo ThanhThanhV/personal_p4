@@ -1,17 +1,25 @@
 package com.xdp.po.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class PurchaseRequisitionReportResponse {
-    private Date requestDate; // Ngày yêu cầu
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant requestDate; // Ngày yêu cầu
+
     private String requester; // Người yêu cầu
     private String requestOrg; // Đơn vị yêu cầu
     private String requestCode; // Mã yêu cầu
@@ -25,4 +33,5 @@ public class PurchaseRequisitionReportResponse {
     private BigDecimal amount; // thành tiền
     private String referenceCode; // po tham chiếu
     private String status; // trạng thái
+
 }

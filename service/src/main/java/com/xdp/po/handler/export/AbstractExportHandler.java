@@ -26,6 +26,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -499,10 +500,14 @@ public abstract class AbstractExportHandler<
                 wfInfo.put("processKey", processKey);
                 wfInfo.put("taskName", MapUtils.getString(task, "name"));
 
-                // close_on: number -> Date
+                // close_on: epoch milli -> Instant
                 Object closeOnObj = task.get("closeOn");
-                if (closeOnObj instanceof Number) {
-                    wfInfo.put("closeOn", DateUtils.formatDate(new Date(((Number) closeOnObj).longValue()), DateUtils.PATTERN_DATE_FORMAT_DMY));
+                if (closeOnObj instanceof Number number) {
+                    Instant closeOn = Instant.ofEpochMilli(number.longValue());
+                    wfInfo.put(
+                            "closeOn",
+                            DateUtils.formatDate(closeOn, DateUtils.PATTERN_DATE_FORMAT_DMY)
+                    );
                 } else {
                     wfInfo.put("closeOn", null);
                 }
@@ -589,13 +594,13 @@ public abstract class AbstractExportHandler<
         return map.getOrDefault(key, defaultSupplier.get());
     }
 
-    protected String safeFormatDate(Date date, String pattern) {
-        return date == null
+    protected String safeFormatDate(Instant instant, String pattern) {
+        return instant == null
                 ? StringUtils.EMPTY
-                : DateUtils.formatDate(date, pattern);
+                : DateUtils.formatDate(instant, pattern);
     }
 
-    protected String safeFormatDate(Date date) {
+    protected String safeFormatDate(Instant date) {
         return safeFormatDate(date, DateUtils.PATTERN_DATE_FORMAT_DMY);
     }
 

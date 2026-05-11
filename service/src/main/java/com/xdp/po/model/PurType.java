@@ -12,6 +12,8 @@ import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.time.Instant;
+
 @Entity
 @Data
 @RequiredArgsConstructor
@@ -49,6 +51,8 @@ public class PurType extends PersistableEntity<Long> {
     String itemType;
 
     public static PurType of(RequestContext context, PurTypeDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return PurType.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .code(dto.getCode())
@@ -59,21 +63,25 @@ public class PurType extends PersistableEntity<Long> {
                 .description(dto.getDescription())
                 .itemType(dto.getItemType())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
+                .createDate(now)
                 .createBy(context.getRequester())
-                .modifiedDate(context.getRequestTime())
+                .modifiedDate(now)
                 .updateBy(context.getRequester())
                 .status(Constants.ENTITY_ACTIVE)
                 .build();
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
     public void update(RequestContext context, PurTypeDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(dto.getName());
         this.setType(dto.getType());
         this.setDescription(dto.getDescription());
@@ -82,7 +90,7 @@ public class PurType extends PersistableEntity<Long> {
         this.setTransType(dto.getTransType());
         this.setDuration(dto.getDuration());
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setStatus(dto.getStatus() == null ? Constants.ENTITY_INACTIVE : dto.getStatus());
     }
 

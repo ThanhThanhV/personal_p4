@@ -1,17 +1,16 @@
 package com.xdp.po.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.BaseEntity;
 import jakarta.persistence.*;
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
 
+import java.time.Instant;
 import java.util.*;
 
 @Entity
@@ -25,13 +24,21 @@ import java.util.*;
 
 })
 @SuperBuilder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class Involve extends BaseEntity<Long> {
+
     @Id
-    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
     private Long companyId;
-    private Date createDate;
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant createDate;
+
     //user, org, company
     @Builder.Default
     private String involveType = "user";
@@ -46,12 +53,19 @@ public class Involve extends BaseEntity<Long> {
      * request structure: {role_code: [userId 1, userId 2]}
      * example: {"follower":["user01","user02"],"manager":["user3"]}
      */
-    public static List<Involve> of(RequestContext context,String entity, Long entityId, Map<String, List<String>> request) {
+    public static List<Involve> of(RequestContext context, String entity, Long entityId, Map<String, List<String>> request) {
         List<Involve> involves = new ArrayList<>();
         request.forEach((role, roleInvolves) -> {
             roleInvolves.forEach(involve -> {
-                involves.add(Involve.builder().createDate(new Date()).companyId(context.getCompanyId()).
-                        entityId(entityId).role(role).entity(entity).involveId(involve).build());
+                involves.add(
+                        Involve.builder()
+                                .createDate(Instant.now())
+                                .companyId(context.getCompanyId())
+                                .entityId(entityId)
+                                .role(role)
+                                .entity(entity)
+                                .involveId(involve)
+                                .build());
             });
         });
         return involves;
@@ -77,4 +91,5 @@ public class Involve extends BaseEntity<Long> {
         buffer.append(getRole());
         return buffer.toString();
     }
+
 }

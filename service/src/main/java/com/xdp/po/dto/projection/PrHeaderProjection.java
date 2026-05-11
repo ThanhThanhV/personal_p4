@@ -1,7 +1,7 @@
 package com.xdp.po.dto.projection;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 
 public interface PrHeaderProjection extends BaseInfo {
 
@@ -31,13 +31,13 @@ public interface PrHeaderProjection extends BaseInfo {
 
     String getContractNo();
 
-    Date getExchangeEffectDate();
+    Instant getExchangeEffectDate();
 
     BigDecimal getTotalAmount();
 
     BigDecimal getBaseAmount();
 
-    Date getRequestDate();
+    Instant getRequestDate();
 
     String getRequester();
 
@@ -45,11 +45,11 @@ public interface PrHeaderProjection extends BaseInfo {
 
     Long getEmpId();
 
-    Date getPromiseDate();
+    Instant getPromiseDate();
 
-    Date getDueDate();
+    Instant getDueDate();
 
-    Date getCloseDate();
+    Instant getCloseDate();
 
     String getPaymentTerm();
 

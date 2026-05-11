@@ -73,7 +73,7 @@ public class PurOrgService {
     public PurOrg update(RequestContext context, Long id, PurOrgRequest request) throws Exception {
         PurOrg purOrg = findById(context, id);
         valid(request);
-        purOrg.updateFrom(context, request);
+        purOrg.update(context, request);
         PurOrg updatedPurOrg = repo.save(purOrg);
         cacheService.putToCache(context.getCompanyId(), BasePurOrg.of(updatedPurOrg));
         entityMappingsService.updateBatch(context, request);
@@ -186,7 +186,7 @@ public class PurOrgService {
                     Optional<PurOrg> existing = repo.findByCompanyIdAndTypeAndCode(requestContext.getCompanyId(), type, request.getCode());
                     if (existing.isPresent()) {
                         PurOrg purOrg = existing.get();
-                        purOrg.updateFrom(requestContext, request);
+                        purOrg.update(requestContext, request);
                         updated.add(repo.save(purOrg));
                     } else {
                         created.add(repo.save(PurOrg.of(requestContext, request)));

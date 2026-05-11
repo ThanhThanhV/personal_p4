@@ -19,7 +19,6 @@ import com.xdp.po.utils.IdCollector;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
-import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -30,6 +29,9 @@ import org.springframework.stereotype.Component;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
@@ -74,7 +76,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
     }
 
     @Override
-    protected Date getDate(PriceListHeaderDTO header) {
+    protected Instant getDate(PriceListHeaderDTO header) {
         return null;
     }
 
@@ -98,8 +100,12 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
         }
 
         if (ObjectUtils.isNotEmpty(header.getToEffectiveDate())
-                && header.getFromEffectiveDate().after(header.getToEffectiveDate())) {
-            errors.addHeader(checkId, "fromEffectiveDate", ValidationCode.price_list_header_not_blank_to_effective_date);
+                && header.getFromEffectiveDate().isAfter(header.getToEffectiveDate())) {
+            errors.addHeader(
+                    checkId,
+                    "fromEffectiveDate",
+                    ValidationCode.price_list_header_not_blank_to_effective_date
+            );
         }
 
         // Validate nha cung cap
@@ -142,25 +148,27 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
 
         List<PriceListHeaderDTO> existingHeaderDTOs =
                 response.getPriceListDTOGroupMap()
-                        .getOrDefault(header.getSupplier(), Collections.emptyList());
+                        .getOrDefault(
+                                header.getSupplier(),
+                                Collections.emptyList()
+                        );
 
-        Date fromDate = header.getFromEffectiveDate();
-        Date toDate = header.getToEffectiveDate();
+        Instant fromDate = header.getFromEffectiveDate();
 
-        if (ObjectUtils.isEmpty(toDate)) {
-            toDate = new Date(Long.MAX_VALUE);
-        }
+        Instant toDate = ObjectUtils.isEmpty(header.getToEffectiveDate())
+                ? Instant.MAX
+                : header.getToEffectiveDate();
 
         for (PriceListHeaderDTO existing : existingHeaderDTOs) {
-            Date existingFrom = existing.getFromEffectiveDate();
-            Date existingTo = existing.getToEffectiveDate();
+            Instant existingFrom = existing.getFromEffectiveDate();
 
-            if (ObjectUtils.isEmpty(existingTo)) {
-                existingTo = new Date(Long.MAX_VALUE);
-            }
+            Instant existingTo = ObjectUtils.isEmpty(existing.getToEffectiveDate())
+                    ? Instant.MAX
+                    : existing.getToEffectiveDate();
 
             boolean overlap =
-                    !(toDate.before(existingFrom) || fromDate.after(existingTo));
+                    !(toDate.isBefore(existingFrom)
+                            || fromDate.isAfter(existingTo));
 
             if (overlap) {
                 errors.addHeader(
@@ -345,12 +353,23 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
     }
 
     @Override
-    protected void enrichReferences(RequestContext context, List<PriceListHeaderDTO> headers, IdCollector idCollector, RefTransactionResponse<PriceListTransactionDTO> response) {
+    protected void enrichReferences(
+            RequestContext context,
+            List<PriceListHeaderDTO> headers,
+            IdCollector idCollector,
+            RefTransactionResponse<PriceListTransactionDTO> response
+    ) {
         // Du lieu Vendor (Nha cung cap)
-        Map<String, VendorDTO> vendorDTOMap = executeCrmMdService.getVendorByMap(context, idCollector.getSupplierCodes());
-        response.setVendorDTOMap(ObjectUtils.isNotEmpty(vendorDTOMap) ? vendorDTOMap : Map.of());
+        Map<String, VendorDTO> vendorDTOMap = executeCrmMdService
+                .getVendorByMap(context, idCollector.getSupplierCodes());
 
-        // Du lieu Vender (Nha cung cap dang ton tai)
+        response.setVendorDTOMap(
+                ObjectUtils.isNotEmpty(vendorDTOMap)
+                        ? vendorDTOMap
+                        : Map.of()
+        );
+
+        // Du lieu Vendor (Nha cung cap dang ton tai)
         Map<String, List<PriceListHeaderDTO>> priceListDTOGroupMap =
                 priceListHeaderRepo
                         .getBySupplierCodes(
@@ -359,31 +378,38 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
                                 ApplicationConstants.STATE_ACTIVE
                         )
                         .map(PriceListHeaderDTO::toDTO)
-                        .collect(Collectors.groupingBy(PriceListHeaderDTO::getSupplier));
+                        .collect(
+                                Collectors.groupingBy(
+                                        PriceListHeaderDTO::getSupplier
+                                )
+                        );
 
         response.setPriceListDTOGroupMap(
-                ObjectUtils.isNotEmpty(priceListDTOGroupMap) ? priceListDTOGroupMap : Map.of()
+                ObjectUtils.isNotEmpty(priceListDTOGroupMap)
+                        ? priceListDTOGroupMap
+                        : Map.of()
         );
 
-        Date minDateFrom = null;
-        Date maxDateTo = null;
-        Date maxValue = getMaxDate();
+        Instant minDateFrom = null;
+        Instant maxDateTo = null;
+        Instant maxValue = getMaxDate();
+
         Set<String> suppliers = new HashSet<>();
 
         for (PriceListHeaderDTO header : headers) {
-            // min dateFrom
-            Date from = header.getFromEffectiveDate();
-            if (from != null) {
-                if (minDateFrom == null || from.before(minDateFrom)) {
-                    minDateFrom = from;
-                }
+            Instant from = header.getFromEffectiveDate();
+
+            if (from != null && (minDateFrom == null || from.isBefore(minDateFrom))) {
+                minDateFrom = from;
             }
 
-            // max dateTo (null -> MAX)
-            Date to = header.getToEffectiveDate();
-            Date effectiveTo = (to != null) ? to : maxValue;
+            Instant to = header.getToEffectiveDate();
 
-            if (maxDateTo == null || effectiveTo.after(maxDateTo)) {
+            Instant effectiveTo = to != null
+                    ? to
+                    : maxValue;
+
+            if (maxDateTo == null || Objects.requireNonNull(effectiveTo).isAfter(maxDateTo)) {
                 maxDateTo = effectiveTo;
             }
 
@@ -393,20 +419,33 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
         }
 
         // Du lieu kiem tra trung lap ma hang + nha cung cap
-        Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap = priceListTransactionRepo
-                .findCheckData(
-                        context.getCompanyId(), suppliers, idCollector.getItemIds(),
-                        minDateFrom, maxDateTo, Set.of(-1L)
-                )
-                .collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
+        Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap =
+                priceListTransactionRepo
+                        .findCheckData(
+                                context.getCompanyId(),
+                                suppliers,
+                                idCollector.getItemIds(),
+                                minDateFrom,
+                                maxDateTo,
+                                Set.of(-1L)
+                        )
+                        .collect(
+                                Collectors.groupingBy(
+                                        x -> StringUtils.buildMultiKey(
+                                                x.getSupplier(),
+                                                x.getItemCode()
+                                        )
+                                )
+                        );
+
         response.setPriceListCheckByGroupMap(priceListCheckByGroupMap);
     }
 
-    private Date getMaxDate() {
-        Calendar cal = Calendar.getInstance();
-        cal.set(9999, Calendar.DECEMBER, 31, 23, 59, 59);
-        cal.set(Calendar.MILLISECOND, 999);
-        return cal.getTime();
+    private Instant getMaxDate() {
+        return LocalDateTime
+                .of(9999, 12, 31, 23, 59, 59, 999_000_000)
+                .atZone(ZoneId.of("Asia/Ho_Chi_Minh"))
+                .toInstant();
     }
 
 }

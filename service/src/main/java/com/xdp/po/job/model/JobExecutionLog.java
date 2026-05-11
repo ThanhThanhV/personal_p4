@@ -1,5 +1,6 @@
 package com.xdp.po.job.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.job.constant.JobExecutionStatus;
@@ -10,7 +11,8 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Duration;
+import java.time.Instant;
 
 @Entity
 @Getter
@@ -55,11 +57,19 @@ public class JobExecutionLog extends PersistableEntity<Long> {
 
     String runBy;
 
-    @Temporal(TemporalType.TIMESTAMP)
-    Date startTime;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant startTime;
 
-    @Temporal(TemporalType.TIMESTAMP)
-    Date endTime;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant endTime;
 
     Long durationMs;
 
@@ -89,7 +99,7 @@ public class JobExecutionLog extends PersistableEntity<Long> {
                 .maxAttempts(maxAttempts)
                 .manual(context.isManual())
                 .runBy(context.getUid())
-                .startTime(new Date())
+                .startTime(Instant.now())
                 .params(paramsJson)
                 .totalRecords(0)
                 .successRecords(0)
@@ -104,32 +114,41 @@ public class JobExecutionLog extends PersistableEntity<Long> {
     }
 
     public void markSuccess(int totalRecords) {
-        Date now = new Date();
+
+        Instant now = Instant.now();
 
         this.status = JobExecutionStatus.SUCCESS;
         this.endTime = now;
-        this.durationMs = now.getTime() - this.startTime.getTime();
+
+        this.durationMs = Duration
+                .between(this.startTime, now)
+                .toMillis();
+
         this.totalRecords = totalRecords;
         this.successRecords = totalRecords;
         this.failedRecords = 0;
     }
 
     public void markFailed(Exception e) {
-        Date now = new Date();
+        Instant now = Instant.now();
 
         this.status = JobExecutionStatus.FAILED;
         this.endTime = now;
-        this.durationMs = now.getTime() - this.startTime.getTime();
+        this.durationMs = Duration
+                .between(this.startTime, now)
+                .toMillis();
         this.errorMessage = e.getMessage();
         this.stackTrace = JobUtils.stackTrace(e);
     }
 
     public void markSkipped(String reason) {
-        Date now = new Date();
+        Instant now = Instant.now();
 
         this.status = JobExecutionStatus.SKIPPED;
         this.endTime = now;
-        this.durationMs = now.getTime() - this.startTime.getTime();
+        this.durationMs = Duration
+                .between(this.startTime, now)
+                .toMillis();
         this.errorMessage = reason;
         this.totalRecords = 0;
         this.successRecords = 0;

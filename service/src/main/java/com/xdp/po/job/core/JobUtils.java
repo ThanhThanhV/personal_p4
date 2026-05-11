@@ -2,8 +2,9 @@ package com.xdp.po.job.core;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 public final class JobUtils {
 
@@ -17,7 +18,10 @@ public final class JobUtils {
     public static String executionId(String jobCode) {
         return normalize(jobCode)
                 + "_"
-                + new SimpleDateFormat("yyyyMMddHHmmssSSS").format(new Date());
+                + DateTimeFormatter
+                .ofPattern("yyyyMMddHHmmssSSS")
+                .withZone(ZoneId.systemDefault())
+                .format(Instant.now());
     }
 
     public static String lockKey(String jobCode) {

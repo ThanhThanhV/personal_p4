@@ -1,16 +1,25 @@
 package com.xdp.po.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
+import java.time.Instant;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class PurchaseOrderResponse {
-    private Date orderDate; // Ngày đặt hàng
+
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant orderDate; // Ngày đặt hàng
+
     private String orderCode; // Mã đơn đặt hàng
     private String orderType; // Loại đơn đặt hàng
     private String vendorName; // Tên nhà cung cấp
@@ -33,4 +42,5 @@ public class PurchaseOrderResponse {
     private BigDecimal amountAfterTaxConversion; // Thành tiền sau thuế quy đổi
 
     private String status; // Trạng thái
+
 }

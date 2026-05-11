@@ -11,14 +11,12 @@ import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -115,13 +113,12 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     @Schema(description = "Ngày dự kiến nhận hàng", example = "2026-05-15T00:00:00+0700")
     // Ngay du kien nhan hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date promiseDate;
+    Instant promiseDate;
 
     @Schema(description = "Diễn giải / ghi chú dòng yêu cầu", example = "Yêu cầu mua thép Q2")
     String description;
@@ -230,8 +227,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
                             Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
                             String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
-                            BigDecimal baseAmount, Date promiseDate, String description, String state, Map<String, Object> data,
-                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            BigDecimal baseAmount, Instant promiseDate, String description, String state, Map<String, Object> data,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
@@ -264,8 +261,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
                             Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
                             String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
-                            BigDecimal baseAmount, Date promiseDate, String description,
-                            Long companyId, Date createDate, String createBy, Date modifiedDate,
+                            BigDecimal baseAmount, Instant promiseDate, String description,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;
@@ -293,6 +290,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     }
 
     public static PrTransactionDTO create(RequestContext context, PrHeaderDTO headerDTO, PrTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._PRT_.name() + id;
         return PrTransactionDTO.builder()
@@ -314,17 +313,19 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount(headerDTO.getExchangeRate()))
                 .quantity(dto.getQuantity())
-                .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(context.getRequestTime()))
+                .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(now))
                 .description(dto.getDescription())
                 .data(dto.getData())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .isNew(true)
                 .build();
     }
 
     public void update(RequestContext context, PrHeaderDTO headerDTO, PrTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());
         this.setItemId(dto.getItemId());
@@ -343,7 +344,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.data = MapUtils.mergeData(this.data, dto.getData());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

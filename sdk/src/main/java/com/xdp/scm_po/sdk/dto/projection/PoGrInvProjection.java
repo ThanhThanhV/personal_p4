@@ -1,6 +1,6 @@
 package com.xdp.scm_po.sdk.dto.projection;
 
-import java.util.Date;
+import java.time.Instant;
 
 public interface PoGrInvProjection {
     // PO
@@ -19,7 +19,7 @@ public interface PoGrInvProjection {
     String getGrUnit();
     Double getGrBaseQuantity();
     String getGrBaseUnit();
-    Date getGrCreateDate();
+    Instant getGrCreateDate();
 
     // INV_GR
     String getInvHeaderCode();
@@ -28,5 +28,5 @@ public interface PoGrInvProjection {
     String getInvUnit();
     Double getInvBaseQuantity();
     String getInvBaseUnit();
-    Date getInvCreateDate();
+    Instant getInvCreateDate();
 }

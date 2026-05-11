@@ -11,7 +11,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Setter
@@ -53,13 +53,12 @@ public class GrHeaderDTO extends XDPBaseDTO {
     String transType;
 
     @Schema(description = "Ngày giao dịch", example = "2026-05-04T00:00:00+0700")
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date transDate;
+    Instant transDate;
 
     @Schema(description = "Loại giao dịch kho (GR/GI/...)", example = "GR")
     String transaction;
@@ -80,34 +79,36 @@ public class GrHeaderDTO extends XDPBaseDTO {
     Double exchangeRate;
 
     @Schema(description = "Ngày hiệu lực tỷ giá", example = "2026-05-04T00:00:00+0700")
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date exchangeEffectDate;
+    Instant exchangeEffectDate;
 
     @Schema(description = "Ngày chứng từ", example = "2026-05-04T00:00:00+0700")
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date documentDate;
+    Instant documentDate;
 
     @Schema(description = "Ngày hết hạn giao dịch", example = "2026-12-31T00:00:00+0700")
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date expiredDate;
+    Instant expiredDate;
 
     @Schema(description = "Ngày đóng yêu cầu", example = "2026-06-01T00:00:00+0700")
-    Date closeDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant closeDate;
 
     @Schema(description = "Trạng thái yêu cầu (OPEN/CLOSED/CANCELLED)", example = "OPEN")
     String requestStatus;
@@ -136,11 +137,11 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     public GrHeaderDTO(
             Long id, String code, String name, String type, String contractNo, String refCode, String refType,
-            String transCode, String transType, Date transDate, String period, String transaction,
+            String transCode, String transType, Instant transDate, String period, String transaction,
             Long siteId, String currency, String exchangeType, Double exchangeRate,
-            Date exchangeEffectDate, Date documentDate, Date expiredDate, Date closeDate, String requestStatus,
+            Instant exchangeEffectDate, Instant documentDate, Instant expiredDate, Instant closeDate, String requestStatus,
             BigDecimal totalAmount, String description, String responsibleId, Long processInstanceId, String state,
-            Long companyId, Date createDate, String createBy, Date modifiedDate,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
             String updateBy, Long version, Integer status
     ) {
         this.id = id;

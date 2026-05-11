@@ -278,7 +278,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 .peek(transaction -> {
                     Double updateQuantity = updateByMap.getOrDefault(transaction.getCode(), 0.0);
                     // transaction.setGrQuantityReceived(updateQuantity);
-                    transaction.setModifiedDate(new Date());
+                    transaction.setModifiedDate(new Instant());
                     transaction.setUpdateBy(context.getRequester());
                 })
                 .collect(Collectors.toList());
@@ -306,7 +306,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                     Double restoreQuantity = poTransactionByMap.getOrDefault(transaction.getId(), 0.0);
                     Double oldQuantityReceived = Optional.ofNullable(transaction.getGrQuantityReceived()).orElse(0.0);
                     transaction.setGrQuantityReceived(oldQuantityReceived - restoreQuantity);
-                    transaction.setModifiedDate(new Date());
+                    transaction.setModifiedDate(new Instant());
                     transaction.setUpdateBy(context.getRequester());
                 })
                 .collect(Collectors.toList());

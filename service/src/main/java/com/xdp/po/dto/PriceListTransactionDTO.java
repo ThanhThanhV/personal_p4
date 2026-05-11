@@ -10,7 +10,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 
@@ -79,7 +79,7 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
     public PriceListTransactionDTO(Long id, Long headerId, String headerCode,
                                    Long itemId, String itemCode, String itemName,
                                    String unit, String unitBase, Double unitCost, String description,
-                                   Long companyId, Date createDate, String createBy, Date modifiedDate,
+                                   Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                                    String updateBy, Long version, Integer status) {
         this.id = id;
         this.headerId = headerId;
@@ -104,6 +104,8 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
             PriceListHeaderDTO headerDTO,
             PriceListTransactionDTO transactionDTO
     ) {
+        Instant now = context.getRequestTime().toInstant();
+
         Long id = SnowflakeId.getInstance().nextId();
         return PriceListTransactionDTO.builder()
                 .id(Optional.ofNullable(transactionDTO.getId()).orElse(id))
@@ -122,14 +124,16 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
                 .unitCost(transactionDTO.getUnitCost())
                 .totalAmount(transactionDTO.getTotalAmount())
                 .description(transactionDTO.getDescription())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .isNew(true)
                 .build();
     }
 
     public void update(RequestContext context, PriceListTransactionDTO transactionDTO) {
+        Instant now = context.getRequestTime().toInstant();
+
         // this.setSiteId(transactionDTO.getSiteId());
         // this.setWarehouseId(transactionDTO.getWarehouseId());
         this.setItemId(transactionDTO.getItemId());
@@ -141,7 +145,7 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
         this.setDescription(transactionDTO.getDescription());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

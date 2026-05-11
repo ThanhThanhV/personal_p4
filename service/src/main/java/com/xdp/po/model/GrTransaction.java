@@ -13,6 +13,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
@@ -118,7 +119,10 @@ public class GrTransaction extends PersistableEntity<Long> {
     Map<String, Object> data;
 
     public static GrTransaction create(RequestContext context, GrHeader grHeader, GrTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         Long id = SnowflakeId.getInstance().nextId();
+
         return GrTransaction.builder()
                 .id(id)
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
@@ -140,8 +144,8 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .totalAmount(dto.getTotalAmount())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
@@ -149,6 +153,8 @@ public class GrTransaction extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, GrTransactionDTO dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
@@ -163,7 +169,7 @@ public class GrTransaction extends PersistableEntity<Long> {
         this.setDescription(dto.getDescription());
 
         // Audit
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 

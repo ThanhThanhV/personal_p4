@@ -19,6 +19,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -50,7 +51,7 @@ public class SupportService {
         return getFmHandlerRegistry().getConfigMappingData(context, dto);
     }
 
-    public void checkIsOpenPeriod(RequestContext context, ApplicationConstants.MODULE_ID moduleId, Date checkDate) {
+    public void checkIsOpenPeriod(RequestContext context, ApplicationConstants.MODULE_ID moduleId, Instant checkDate) {
         masterDataService.checkPeriodIsOpen(context, ApplicationConstants.MODULE_ID.ALL.name(), checkDate, true);
         masterDataService.checkPeriodIsOpen(context, moduleId.name(), checkDate, true);
     }

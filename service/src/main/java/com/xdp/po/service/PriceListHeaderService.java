@@ -30,6 +30,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -249,7 +250,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         }
 
         if (ObjectUtils.isNotEmpty(dto.getToEffectiveDate())
-                && dto.getFromEffectiveDate().after(dto.getToEffectiveDate())) {
+                && dto.getFromEffectiveDate().isAfter(dto.getToEffectiveDate())) {
             throw new BusinessException(ValidationCode.price_list_header_invalid_equals_effective_date);
         }
 
@@ -306,27 +307,38 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         );
     }
 
-    private void validateOverlap(RequestContext context,
-                                 String supplier,
-                                 Date fromDate,
-                                 Date toDate,
-                                 Long id) {
+    private void validateOverlap(
+            RequestContext context,
+            String supplier,
+            Instant fromDate,
+            Instant toDate,
+            Long id
+    ) {
         List<PriceListHeaderDTO> list = priceListHeaderRepo
-                .getBySupplierCodes(context.getCompanyId(), Set.of(supplier), ApplicationConstants.STATE_ACTIVE)
+                .getBySupplierCodes(
+                        context.getCompanyId(),
+                        Set.of(supplier),
+                        ApplicationConstants.STATE_ACTIVE
+                )
                 .map(PriceListHeaderDTO::toDTO)
                 .toList();
 
-        Date maxDate = new Date(Long.MAX_VALUE);
+        Instant maxDate = Instant.MAX;
 
-        Date newToDate = toDate == null ? maxDate : toDate;
+        Instant newToDate = toDate == null
+                ? maxDate
+                : toDate;
 
         boolean overlap = list.stream()
                 .filter(plh -> ObjectUtils.isEmpty(id) || !plh.getId().equals(id))
                 .anyMatch(plh -> {
-                    Date existingFrom = plh.getFromEffectiveDate();
-                    Date existingTo = plh.getToEffectiveDate() == null ? maxDate : plh.getToEffectiveDate();
+                    Instant existingFrom = plh.getFromEffectiveDate();
 
-                    return !fromDate.after(existingTo) && !newToDate.before(existingFrom);
+                    Instant existingTo = plh.getToEffectiveDate() == null
+                            ? maxDate
+                            : plh.getToEffectiveDate();
+
+                    return !fromDate.isAfter(existingTo) && !newToDate.isBefore(existingFrom);
                 });
 
         if (overlap) {

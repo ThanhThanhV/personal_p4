@@ -16,7 +16,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Date;
+import java.time.Instant;
 
 @RestController
 @RequestMapping("/jobs")
@@ -53,8 +53,8 @@ public class JobController {
             @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Param JobCode") @RequestParam(required = false) String jobCode,
             @Parameter(description = "Param Status") @RequestParam(required = false) Integer status,
-            @Parameter(description = "Param FromDate") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date fromDate,
-            @Parameter(description = "Param ToDate") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date toDate,
+            @Parameter(description = "Param FromDate") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant fromDate,
+            @Parameter(description = "Param ToDate") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant toDate,
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {

@@ -2,8 +2,6 @@ package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -11,7 +9,7 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Setter
 @Getter
@@ -28,24 +26,22 @@ public class PriceListCheckDTO {
     String itemCode;
     String itemName;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date fromEffectiveDate;
+    Instant fromEffectiveDate;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date toEffectiveDate;
+    Instant toEffectiveDate;
 
     public PriceListCheckDTO(String supplier, Long itemId, String itemCode, String itemName,
-                             Date fromEffectiveDate, Date toEffectiveDate) {
+                             Instant fromEffectiveDate, Instant toEffectiveDate) {
         this.supplier = supplier;
         this.itemId = itemId;
         this.itemCode = itemCode;

@@ -12,7 +12,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Setter
@@ -52,7 +52,7 @@ public class QuotationDTO extends XDPBaseDTO {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date expiredDate;
+    Instant expiredDate;
 
     @Schema(description = "Thời gian giao hàng (ngày)", example = "7")
     // Thoi gian giao hang
@@ -83,9 +83,9 @@ public class QuotationDTO extends XDPBaseDTO {
     List<QuotationDetailDTO> transactions = new ArrayList<>();
 
     public QuotationDTO(Long id, String code, String supplier, String currency, Double exchangeRate,
-                        Date expiredDate, Integer leadTime, String paymentTerm, BigDecimal totalAmount,
+                        Instant expiredDate, Integer leadTime, String paymentTerm, BigDecimal totalAmount,
                         String description, String responsibleId, Long processInstanceId, String state,
-                        Long companyId, Date createDate, String createBy, Date modifiedDate,
+                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                         String updateBy, Long version, Integer status) {
         this.id = id;
         this.code = code;

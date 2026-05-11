@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -66,7 +67,7 @@ public class QuotationImportHandler extends AbstractImportHandler<QuotationDTO, 
     }
 
     @Override
-    protected Date getDate(QuotationDTO header) {
+    protected Instant getDate(QuotationDTO header) {
         return null;
     }
 

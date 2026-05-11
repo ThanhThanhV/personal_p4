@@ -1,10 +1,10 @@
 package com.xdp.po.service;
 
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.Constants;
-import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.WorkflowConfigRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -46,7 +46,7 @@ public class WorkflowConfigService {
             exists.setStatus(Constants.ENTITY_ACTIVE);
             exists.setWorkflowCode(config.getWorkflowCode());
             exists.setUpdateBy(context.getRequester());
-            exists.setModifiedDate(new Date());
+            exists.setModifiedDate(Instant.now());
         } else {
             exists = WorkflowConfig.of(context, config);
         }
@@ -59,7 +59,7 @@ public class WorkflowConfigService {
         valid(config);
         exists.setWorkflowCode(config.getWorkflowCode());
         exists.setUpdateBy(context.getRequester());
-        exists.setModifiedDate(new Date());
+        exists.setModifiedDate(Instant.now());
         exists.setStatus(config.getStatus() != null ? config.getStatus() : Constants.ENTITY_ACTIVE);
         return repo.save(exists);
     }

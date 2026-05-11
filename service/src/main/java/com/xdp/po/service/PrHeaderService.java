@@ -42,6 +42,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
@@ -389,27 +390,35 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional
     public void syncCloseDataWithFM(RequestContext context) {
-        // Ngay hien tai (Chay vao luc 12h dem hom sau)
-        Date currentDate = new Date();
+        // Ngay hien tai, job chay luc 00:00 hom sau
+        ZoneId zoneId = ZoneId.systemDefault();
 
-        LocalDate local = currentDate.toInstant()
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate();
+        LocalDate yesterday = Instant.now()
+                .atZone(zoneId)
+                .toLocalDate()
+                .minusDays(1);
 
-        LocalDate minusOne = local.minusDays(1);
+        // Dau ngay cua ngay hom qua
+        Instant dueDate = yesterday
+                .atStartOfDay(zoneId)
+                .toInstant();
 
-        // Lay dueDate da duoc tru di 1 ngay
-        Date dueDate = Date.from(minusOne.atStartOfDay(ZoneId.systemDefault()).toInstant());
         log.info("---> PrHeaderService.syncCloseDataWithFM() ---> DueDate: {}", dueDate);
 
         List<PrHeader> headers = prHeaderRepo.getListByDueDate(context.getCompanyId(), dueDate).toList();
+
         log.info("---> PrHeaderService.syncCloseDataWithFM() ---> List Headers Size: {}", headers.size());
+
         if (ObjectUtils.isEmpty(headers)) {
             return;
         }
 
         headers.forEach(header -> {
-            getFmHandlerRegistry().closeData(context, ApplicationConstants.BusinessType.PR.getValue(), header.getCode());
+            getFmHandlerRegistry().closeData(
+                    context,
+                    ApplicationConstants.BusinessType.PR.getValue(),
+                    header.getCode()
+            );
             // Update state sau khi close
             header.updateRequestStatus(context);
         });
@@ -467,7 +476,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
                 data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
-                PrHeader result = workflowService.startRequest(
+                PrHeader result = workflowService.startRequestWithExtraData(
                         entity,
                         context.getCompanyId(),
                         context.getRequester(),
@@ -475,8 +484,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                         null,
                         workflowConfig.getWorkflowCode(),
                         entity.getName(),
-                        data,
-                        context.getLocale()
+                        context.getLocale(),
+                        entity.getId(),
+                        data
                 );
 
                 result.setStatus(processStatus);

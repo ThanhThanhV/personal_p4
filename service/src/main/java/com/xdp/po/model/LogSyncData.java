@@ -2,14 +2,14 @@ package com.xdp.po.model;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Entity
 @Setter
@@ -31,7 +31,6 @@ import java.util.Date;
 public class LogSyncData extends PersistableEntity<Long> {
 
     @Id
-    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     @Column(name = "id")
     Long id;
@@ -46,11 +45,11 @@ public class LogSyncData extends PersistableEntity<Long> {
 
     // Ngay bat dau
     @Column(name = "start_date", nullable = false)
-    Date startDate;
+    Instant startDate;
 
     // Ngay ket thuc
     @Column(name = "end_date", nullable = false)
-    Date endDate;
+    Instant endDate;
 
     // Thoi gian dong bo
     @Column(name = "time_sync")
@@ -76,18 +75,19 @@ public class LogSyncData extends PersistableEntity<Long> {
             String code, String method,
             String type, String state
     ) {
-        Date now = new Date();
+        Instant now = context.getRequestTime().toInstant();
 
         return LogSyncData.builder()
-                .companyId(context.getCompanyId())
+                .id(SnowflakeId.getInstance().nextId())
                 .code(code)
                 .method(method)
                 .type(type)
                 .startDate(now)
                 .state(state)
                 .status(ApplicationConstants.ENTITY_ACTIVE)
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .companyId(context.getCompanyId())
+                .createDate(now)
+                .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .build();

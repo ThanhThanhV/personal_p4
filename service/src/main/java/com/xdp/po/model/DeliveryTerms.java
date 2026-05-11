@@ -14,6 +14,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -44,14 +45,16 @@ public class DeliveryTerms extends PersistableEntity<Long> {
     }
 
     public static DeliveryTerms of(RequestContext context, String type, DeliveryTermsRequest dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return DeliveryTerms.builder()
                 .companyId(context.getCompanyId())
                 .id(SnowflakeId.getInstance().nextId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .locale(dto.getLocale())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .name(dto.getName())
                 .code(dto.getCode())
@@ -64,14 +67,16 @@ public class DeliveryTerms extends PersistableEntity<Long> {
      * Factory method để tạo DeliveryTerms từ DeliveryTermsRequest
      */
     public static DeliveryTerms of(RequestContext context, DeliveryTermsRequest dto) {
+        Instant now = context.getRequestTime().toInstant();
+
         return DeliveryTerms.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .locale(dto.getLocale())
-                .createDate(context.getRequestTime())
-                .modifiedDate(context.getRequestTime())
+                .createDate(now)
+                .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
                 .name(dto.getName())
                 .code(dto.getCode())
@@ -81,8 +86,10 @@ public class DeliveryTerms extends PersistableEntity<Long> {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setStatus(status);
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
 
@@ -90,11 +97,13 @@ public class DeliveryTerms extends PersistableEntity<Long> {
      * Cập nhật thông tin từ DeliveryTermsRequest
      */
     public void updateFrom(RequestContext context, DeliveryTermsRequest request) {
+        Instant now = context.getRequestTime().toInstant();
+
         this.setName(request.getName());
         this.setDescription(request.getDescription());
         this.setLocale(request.getLocale());
         this.setUpdateBy(context.getRequester());
-        this.setModifiedDate(context.getRequestTime());
+        this.setModifiedDate(now);
         this.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
     }
 
@@ -106,4 +115,5 @@ public class DeliveryTerms extends PersistableEntity<Long> {
                 && code != null && !code.trim().isEmpty()
                 && type != null && !type.trim().isEmpty();
     }
+
 }

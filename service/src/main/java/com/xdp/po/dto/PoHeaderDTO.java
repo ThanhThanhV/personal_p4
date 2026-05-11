@@ -4,16 +4,13 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.persistence.Column;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 @Setter
@@ -81,13 +78,12 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "Ngày hiệu lực tỷ giá", example = "2026-05-04T00:00:00+0700")
     // Ngay hieu luc ty gia
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date exchangeRateEffectDate;
+    Instant exchangeRateEffectDate;
 
     @Schema(description = "Tỷ giá", example = "24500.0")
     // Ti gia
@@ -95,53 +91,48 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "Ngày yêu cầu đặt hàng", example = "2026-05-04T00:00:00+0700")
     // Ngay yeu cau dat hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date orderRequestDate;
+    Instant orderRequestDate;
 
     @Schema(description = "Ngày thực hiện đặt hàng", example = "2026-05-05T00:00:00+0700")
     // Ngay thuc hien dat hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date orderDate;
+    Instant orderDate;
 
     @Schema(description = "Ngày giao hàng dự kiến", example = "2026-05-15T00:00:00+0700")
     // Ngay nhan hang
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date deliveryDate;
+    Instant deliveryDate;
 
     @Schema(description = "Ngày nhập hàng gần nhất", example = "2026-05-10T00:00:00+0700")
     // Ngay nhap hang gan nhat
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date latestGoodsReceiptDate;
+    Instant latestGoodsReceiptDate;
 
     @Schema(description = "Ngày đóng yêu cầu", example = "2026-06-01T00:00:00+0700")
     // Ngay dong yeu cau
-    @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
             timezone = "Asia/Ho_Chi_Minh"
     )
-    Date closeDate;
+    Instant closeDate;
 
     @Schema(description = "Điều khoản thanh toán (từ danh mục)", example = "NET30")
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)
@@ -205,12 +196,12 @@ public class PoHeaderDTO extends XDPBaseDTO {
     public PoHeaderDTO(
             Long id, String code, String name, String type, String transCode, String transType, String purchaseType,
             String priceListCode, String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
-            String currency, String exchangeType, Date exchangeRateEffectDate, Double exchangeRate,
-            Date orderRequestDate, Date orderDate, Date deliveryDate, Date latestGoodsReceiptDate, Date closeDate,
+            String currency, String exchangeType, Instant exchangeRateEffectDate, Double exchangeRate,
+            Instant orderRequestDate, Instant orderDate, Instant deliveryDate, Instant latestGoodsReceiptDate, Instant closeDate,
             String paymentTerm, String deliveryTerms, String toleranceType, BigDecimal toleranceRate,
             BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
             String requester, String orderStatus, String description, String responsibleId, Long processInstanceId, String state,
-            Long companyId, Date createDate, String createBy, Date modifiedDate, String updateBy, Long version, Integer status
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate, String updateBy, Long version, Integer status
     ) {
         this.id = id;
         this.code = code;
@@ -251,6 +242,5 @@ public class PoHeaderDTO extends XDPBaseDTO {
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
-
 
 }

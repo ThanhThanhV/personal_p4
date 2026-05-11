@@ -18,6 +18,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -123,7 +124,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
                 .name(getSource() + getType() + ApplicationConstants.Symbol.UNDERSCORE.getValue() + extractDocumentCode(header))
                 .documentCode(extractDocumentCode(header))
                 .transactionType(getSource() + getType())
-                .transactionDate(extractTransactionDate(header))
+                .transactionDate(Date.from(extractTransactionDate(header)))
                 .budgetTransactionDTOs(budgetTransactionDTOs)
                 .status(extractStatus(header))
                 //.isThrow(true)
@@ -134,7 +135,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
 
     protected abstract Collection<Long> extractOrgIds(H header, Z transactions);
 
-    protected abstract Date extractTransactionDate(H header);
+    protected abstract Instant extractTransactionDate(H header);
 
     protected abstract String extractDocumentCode(H header);
 

@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -46,7 +47,7 @@ public class MasterDataService {
         }
     }
 
-    public Boolean checkPeriodIsOpen(RequestContext context, String module, Date date, boolean isThrow) {
+    public Boolean checkPeriodIsOpen(RequestContext context, String module, Instant instant, boolean isThrow) {
         try {
             ApplicationConstants.MODULE_ID moduleType = ApplicationConstants.MODULE_ID.valueOf(module);
 
@@ -55,7 +56,7 @@ public class MasterDataService {
                     this.uri,
                     ContextPath.PERIOD_IS_OPEN.getPath(),
                     moduleType.getValue(),
-                    DateUtils.format(date, DateUtils.PATTERN_DATE_FORMAT_DMY)
+                    DateUtils.format(Date.from(instant), DateUtils.PATTERN_DATE_FORMAT_DMY)
             );
 
             JsonObject headersJson = new JsonObject(headers)

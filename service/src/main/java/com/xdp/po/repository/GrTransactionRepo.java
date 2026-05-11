@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -88,8 +88,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             @Param("suppliers") Set<String> suppliers,
             @Param("grHeaderCodes") Set<String> grHeaderCodes,
             @Param("poHeaderCodes") Set<String> poHeaderCodes,
-            @Param("fromDocumentDate") Date fromDocumentDate,
-            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromDocumentDate") Instant fromDocumentDate,
+            @Param("toDocumentDate") Instant toDocumentDate,
             @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status
     );
@@ -138,8 +138,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             @Param("suppliers") Set<String> suppliers,
             @Param("grHeaderCodes") Set<String> grHeaderCodes,
             @Param("poHeaderCodes") Set<String> poHeaderCodes,
-            @Param("fromDocumentDate") Date fromDocumentDate,
-            @Param("toDocumentDate") Date toDocumentDate,
+            @Param("fromDocumentDate") Instant fromDocumentDate,
+            @Param("toDocumentDate") Instant toDocumentDate,
             @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status
     );
