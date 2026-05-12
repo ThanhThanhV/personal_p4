@@ -1,3 +1,4 @@
+/*
 package com.xdp.po.config;
 
 import io.opentelemetry.api.OpenTelemetry;
@@ -29,7 +30,7 @@ import java.time.Duration;
 @Slf4j
 public class OpenTelemetryNativeConfig {
 
-    @Value("${spring.application.name:taskcenter-service-native}")
+    @Value("${spring.application.name:scm-po-service-native}")
     private String serviceName;
 
     @Value("${otel.exporter.jaeger.endpoint:http://localhost:14250}")
@@ -107,4 +108,4 @@ public class OpenTelemetryNativeConfig {
 
         return openTelemetry;
     }
-} 
+} */

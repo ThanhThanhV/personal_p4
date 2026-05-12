@@ -89,7 +89,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(http_server_requests_seconds_count{application=\"taskcenter-service\"}[1m])",
+          "expr": "rate(http_server_requests_seconds_count{application=\"scm-po-service\"}[1m])",
           "legendFormat": "{{method}} {{uri}}",
           "refId": "A"
         }
@@ -176,7 +176,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(http_server_requests_seconds_sum{application=\"taskcenter-service\"}[1m]) / rate(http_server_requests_seconds_count{application=\"taskcenter-service\"}[1m])",
+          "expr": "rate(http_server_requests_seconds_sum{application=\"scm-po-service\"}[1m]) / rate(http_server_requests_seconds_count{application=\"scm-po-service\"}[1m])",
           "legendFormat": "{{method}} {{uri}}",
           "refId": "A"
         }
@@ -210,7 +210,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"taskcenter-service\"} |= \"ERROR\"",
+          "expr": "{job=\"scm-po-service\"} |= \"ERROR\"",
           "refId": "A"
         }
       ],
@@ -235,7 +235,7 @@
             "type": "tempo",
             "uid": "tempo"
           },
-          "query": "service.name=\"taskcenter-service\"",
+          "query": "service.name=\"scm-po-service\"",
           "refId": "A"
         }
       ],
@@ -296,7 +296,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "process_cpu_usage{application=\"taskcenter-service\"} * 100",
+          "expr": "process_cpu_usage{application=\"scm-po-service\"} * 100",
           "refId": "A"
         }
       ],
@@ -357,7 +357,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "jvm_memory_used_bytes{application=\"taskcenter-service\",area=\"heap\"} / jvm_memory_max_bytes{application=\"taskcenter-service\",area=\"heap\"} * 100",
+          "expr": "jvm_memory_used_bytes{application=\"scm-po-service\",area=\"heap\"} / jvm_memory_max_bytes{application=\"scm-po-service\",area=\"heap\"} * 100",
           "refId": "A"
         }
       ],
@@ -379,7 +379,7 @@
   "timepicker": {},
   "timezone": "",
   "title": "TaskCenter Service Dashboard",
-  "uid": "taskcenter",
+  "uid": "scm-po",
   "version": 1,
   "weekStart": ""
 } 

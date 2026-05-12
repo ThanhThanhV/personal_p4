@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   namespace: system
-  name: taskcenter-service-config
+  name: scm-po-service-config
 data:
   application.yml: |-
     server:
@@ -15,7 +15,7 @@ data:
         date-format: ${DATE_FORMAT}
         time-zone: ${TZ}
       application:
-        name: taskcenter-service
+        name: scm-po-service
       output:
         ansi:
           enabled: always
@@ -93,7 +93,7 @@ data:
             audit_table_suffix: _log
             default_schema: logs
     nspace:
-      application: "taskcenter-service"
+      application: "scm-po-service"
       configType: '{"ar":{"type":["TASK"],"default":"TASK"}}'
       event: '{"publisher":{"type":["notice","involve"],"notice":{"channel":"notice"},"involve":{"channel":"involve"}},"receiver":{"type":[""]}}'
       service:
@@ -126,12 +126,12 @@ data:
 apiVersion: v1
 kind: Service
 metadata:
-  name: taskcenter-service
+  name: scm-po-service
   namespace: system
 spec:
   type: ClusterIP
   selector:
-    app: taskcenter-service
+    app: scm-po-service
   publishNotReadyAddresses: true
   sessionAffinity: None
   ports:
@@ -143,7 +143,7 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: taskcenter-service
+  name: scm-po-service
   namespace: system
 spec:
   progressDeadlineSeconds: 60
@@ -151,7 +151,7 @@ spec:
   revisionHistoryLimit: 10
   selector:
     matchLabels:
-      app: taskcenter-service
+      app: scm-po-service
   strategy:
     rollingUpdate:
       maxSurge: 1
@@ -160,7 +160,7 @@ spec:
   template:
     metadata:
       labels:
-        app: taskcenter-service
+        app: scm-po-service
     spec:
       containers:
         - envFrom:
@@ -168,7 +168,7 @@ spec:
                 name: general-config
             - secretRef:
                 name: db-account
-          image: registry.nspace.vn:5000/taskcenter-service:prod-1.0.0
+          image: registry.nspace.vn:5000/scm-po-service:prod-1.0.0
           imagePullPolicy: Always
           name: service
           ports:
@@ -205,7 +205,7 @@ spec:
       volumes:
         - name: file-config
           configMap:
-            name: taskcenter-service-config
+            name: scm-po-service-config
       dnsPolicy: ClusterFirst
       restartPolicy: Always
       schedulerName: default-scheduler

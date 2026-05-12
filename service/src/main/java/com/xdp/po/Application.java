@@ -12,17 +12,19 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.resilience.annotation.EnableResilientMethods;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(scanBasePackages = {"com.xdp"})
+@EnableResilientMethods
 @EnableScheduling
 @EnableStringTrim
 @GlobalException
 @EnableAsync
 @EnableJpaRepositories({"com.xdp"})
 @EntityScan(basePackages = {"com.xdp"})
-@OpenAPIDefinition(info = @Info(title = "scm-po-service", version = "0.0.1", description = "SCM PO Service"))
+@OpenAPIDefinition(info = @Info(title = "fm-service", version = "0.0.1", description = "SCM PO Service"))
 @ImportRuntimeHints(BaseRuntimeHintRegister.class)
 @EnableConfigurationProperties(ScmPoProperties.class)
 public class Application {

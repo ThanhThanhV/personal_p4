@@ -1,3 +1,4 @@
+/*
 package com.xdp.po.config;
 
 import org.springframework.context.annotation.Condition;
@@ -15,3 +16,4 @@ public class NativeImageCondition implements Condition {
         return System.getProperty("org.graalvm.nativeimage.imagecode") != null;
     }
 }
+*/

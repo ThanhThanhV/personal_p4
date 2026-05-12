@@ -10,12 +10,12 @@ clients:
 
 scrape_configs:
   # TaskCenter Service logs
-  - job_name: taskcenter-service
+  - job_name: scm-po-service
     static_configs:
       - targets:
           - localhost
         labels:
-          job: taskcenter-service
+          job: scm-po-service
           __path__: /app/logs/*.log
     pipeline_stages:
       - multiline:
