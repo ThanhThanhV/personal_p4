@@ -24,7 +24,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableAsync
 @EnableJpaRepositories({"com.xdp"})
 @EntityScan(basePackages = {"com.xdp"})
-@OpenAPIDefinition(info = @Info(title = "fm-service", version = "0.0.1", description = "SCM PO Service"))
+@OpenAPIDefinition(info = @Info(title = "scm-po-service", version = "0.0.1", description = "SCM PO Service"))
 @ImportRuntimeHints(BaseRuntimeHintRegister.class)
 @EnableConfigurationProperties(ScmPoProperties.class)
 public class Application {
