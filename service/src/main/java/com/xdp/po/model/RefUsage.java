@@ -74,7 +74,7 @@ public class RefUsage extends PersistableEntity<Long> {
     String baseUnit;
 
     public static RefUsage of(RequestContext context, RefUsagePoDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return RefUsage.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -103,7 +103,7 @@ public class RefUsage extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, RefUsagePoDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setQuantity(dto.getQuantity());
         this.setBaseQuantity(dto.getBaseQuantity());

@@ -118,7 +118,7 @@ public class RefUsageDTO extends XDPBaseDTO {
     }
 
     public static RefUsageDTO create(RequestContext context, RefUsageDTO refUsageDTO, BaseTransactionDTO baseDTO) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return RefUsageDTO.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -143,7 +143,7 @@ public class RefUsageDTO extends XDPBaseDTO {
     }
 
     public void update(RequestContext context, RefUsageDTO refUsageDTO) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.quantity = refUsageDTO.getQuantity();
         this.unit = refUsageDTO.getUnit();

@@ -155,7 +155,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     String state;
 
     public static GrHeader of(RequestContext context, GrHeaderDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
         String transType = Optional.ofNullable(dto.getTransType()).map(String::toUpperCase).orElse("UNKNOWN");
         String transaction = transType.contains("-") ? transType.split("-")[0] : transType;
@@ -195,7 +195,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, GrHeaderDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         String transType = Optional.ofNullable(dto.getTransType())
                 .map(String::toUpperCase)
@@ -232,7 +232,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setUpdateBy(context.getRequester());
@@ -240,7 +240,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void updateRequestStatus(RequestContext context) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setCloseDate(now);
         this.setModifiedDate(now);

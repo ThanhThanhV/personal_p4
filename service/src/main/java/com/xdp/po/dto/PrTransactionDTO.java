@@ -290,7 +290,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     }
 
     public static PrTransactionDTO create(RequestContext context, PrHeaderDTO headerDTO, PrTransactionDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._PRT_.name() + id;
@@ -324,7 +324,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     }
 
     public void update(RequestContext context, PrHeaderDTO headerDTO, PrTransactionDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setSiteId(dto.getSiteId());
         this.setWarehouseId(dto.getWarehouseId());

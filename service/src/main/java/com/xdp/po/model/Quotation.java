@@ -82,7 +82,7 @@ public class Quotation extends PersistableEntity<Long> implements WorkflowProces
     String state;
 
     public static Quotation create(RequestContext context, QuotationDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         Long id = SnowflakeId.getInstance().nextId();
         return Quotation.builder()
@@ -104,7 +104,7 @@ public class Quotation extends PersistableEntity<Long> implements WorkflowProces
     }
 
     public void update(RequestContext context, QuotationDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setSupplier(dto.getSupplier());
         this.setCurrency(dto.getCurrency());
@@ -119,7 +119,7 @@ public class Quotation extends PersistableEntity<Long> implements WorkflowProces
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);

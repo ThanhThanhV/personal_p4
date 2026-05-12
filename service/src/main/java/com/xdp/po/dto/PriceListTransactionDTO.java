@@ -104,7 +104,7 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
             PriceListHeaderDTO headerDTO,
             PriceListTransactionDTO transactionDTO
     ) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         Long id = SnowflakeId.getInstance().nextId();
         return PriceListTransactionDTO.builder()
@@ -132,7 +132,7 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
     }
 
     public void update(RequestContext context, PriceListTransactionDTO transactionDTO) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         // this.setSiteId(transactionDTO.getSiteId());
         // this.setWarehouseId(transactionDTO.getWarehouseId());

@@ -362,7 +362,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._GRT_.name() + id;
 
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return GrTransactionDTO.builder()
                 .id(id)
@@ -399,7 +399,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
 
     public void update(RequestContext context, GrTransactionDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
@@ -439,7 +439,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     }
 
     public void updateAudit(RequestContext context) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         // Audit
         this.setModifiedDate(now);

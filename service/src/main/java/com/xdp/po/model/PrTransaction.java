@@ -112,7 +112,7 @@ public class PrTransaction extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PrTransactionDTO dto, PrHeader prHeader) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setHeaderId(prHeader.getId());
         this.setHeaderCode(prHeader.getCode());
@@ -137,7 +137,7 @@ public class PrTransaction extends PersistableEntity<Long> {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -145,7 +145,7 @@ public class PrTransaction extends PersistableEntity<Long> {
     }
 
     private static PrTransaction of(RequestContext context, PrHeader prHeader, PrTransactionDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
 
         return PrTransaction.builder()
@@ -177,7 +177,7 @@ public class PrTransaction extends PersistableEntity<Long> {
     }
 
     public static PrTransaction clone(RequestContext context, PrHeader header, PrTransaction transaction) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
         String code = header.getCode() + ApplicationConstants.TransactionCode._PRT_.name() + id;
         return PrTransaction.builder()

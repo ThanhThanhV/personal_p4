@@ -1,5 +1,6 @@
 package com.xdp.po.model;
 
+import com.xdp.lib.annotation.IdSnowflake;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.models.PersistableEntity;
@@ -29,7 +30,7 @@ import java.time.LocalDateTime;
 public class CodeGenerator extends PersistableEntity<Long> {
 
     @Id
-    @GeneratedValue(generator = "id")
+    @IdSnowflake
     private Long id;
     @Column(nullable = false, length = 50)
     private String entity;
@@ -86,7 +87,7 @@ public class CodeGenerator extends PersistableEntity<Long> {
      */
     public static CodeGenerator createBase(RequestContext context, String entity,
                                            String pattern, String policy) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return CodeGenerator.builder()
                 .companyId(context.getCompanyId())
@@ -181,7 +182,7 @@ public class CodeGenerator extends PersistableEntity<Long> {
      * Update from request
      */
     public void updateFromRequest(RequestContext context, CodeGeneratorRequest request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setPattern(request.getPattern() != null ? request.getPattern().toUpperCase() : this.pattern);
         this.setReset(request.getReset());

@@ -119,7 +119,7 @@ public class GrTransaction extends PersistableEntity<Long> {
     Map<String, Object> data;
 
     public static GrTransaction create(RequestContext context, GrHeader grHeader, GrTransactionDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         Long id = SnowflakeId.getInstance().nextId();
 
@@ -153,7 +153,7 @@ public class GrTransaction extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, GrTransactionDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());

@@ -146,7 +146,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .taxRate(BigDecimal.valueOf(transaction.getTaxRate()))
                 .build();
 
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         Long id = SnowflakeId.getInstance().nextId();
         return PoTransaction.builder()
@@ -190,7 +190,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
                 .build();
 
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         Long id = SnowflakeId.getInstance().nextId();
         return PoTransaction.builder()
@@ -234,7 +234,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
                 .build();
 
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());

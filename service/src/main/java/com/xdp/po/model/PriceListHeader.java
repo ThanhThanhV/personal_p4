@@ -77,7 +77,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
     String description;
 
     public static PriceListHeader of(RequestContext context, PriceListHeaderDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
 
         return PriceListHeader.builder()
@@ -101,7 +101,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -109,7 +109,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PriceListHeaderDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(dto.getName());
         this.setType(dto.getType());

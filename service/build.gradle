@@ -42,7 +42,7 @@ dependencies {
     implementation "org.apache.httpcomponents.client5:httpclient5"
 
     // Hibernate Types
-    implementation "io.hypersistence:hypersistence-utils-hibernate-70"
+    implementation "io.hypersistence:hypersistence-utils-hibernate-71"
 
     // OpenAPI
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'

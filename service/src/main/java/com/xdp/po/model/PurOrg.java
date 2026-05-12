@@ -42,7 +42,7 @@ public class PurOrg extends PersistableEntity<Long> {
     private List<Long> orgs;
 
     public static PurOrg of(RequestContext context, PurOrgRequest dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return PurOrg.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -62,7 +62,7 @@ public class PurOrg extends PersistableEntity<Long> {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -70,7 +70,7 @@ public class PurOrg extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PurOrgRequest request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(request.getName());
         this.setDescription(request.getDescription());
