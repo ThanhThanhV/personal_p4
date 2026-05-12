@@ -33,7 +33,7 @@ subprojects {
     apply plugin: "io.spring.dependency-management"
     apply plugin: "java-library"
     apply plugin: 'idea'
-    apply plugin: "org.graalvm.buildtools.native"
+    // apply plugin: "org.graalvm.buildtools.native"
     sourceCompatibility = '21'
     targetCompatibility = '21'
 
@@ -50,6 +50,7 @@ subprojects {
     dependencyManagement {
         imports { mavenBom "org.springframework.boot:spring-boot-dependencies:${springBootVersion}" }
         imports { mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}" }
+        imports { mavenBom "org.keycloak.bom:keycloak-adapter-bom:${keycloakVersion}" }
 
         dependencies {
             // Lib Core
@@ -68,18 +69,22 @@ subprojects {
             // Lib Business
             dependency "com.xdp:scm-inv-sdk:${scmInvSdkVersion}"
             dependency "com.xdp:fm-sdk:${fmSdkVersion}"
-            //
+            // Lib Other
             dependency "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springDocVersion}"
+            dependency "com.esotericsoftware:kryo:${kryoVersion}"
             dependency "commons-validator:commons-validator:${commonsValidatorVersion}"
             dependency "com.google.guava:guava:${guavaVersion}"
             dependency "io.hypersistence:hypersistence-utils-hibernate-70:${utilsHibernateVersion}"
-            dependency "com.esotericsoftware:kryo:${kryoVersion}"
         }
     }
 
     dependencies {
-        compileOnly 'org.projectlombok:lombok'
-        annotationProcessor 'org.projectlombok:lombok'
+        compileOnly "org.projectlombok:lombok:${lombokVersion}"
+        annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+    }
+
+    compileJava {
+        options.compilerArgs << '-parameters'
     }
 
     configurations {
@@ -89,7 +94,9 @@ subprojects {
     }
 
     repositories {
-        mavenLocal()
+        // mavenLocal()
+        mavenCentral()
+        jcenter()
         maven {
             url "http://oss.xdp.vn/repository/maven-releases/"
             allowInsecureProtocol = true
@@ -98,8 +105,6 @@ subprojects {
                 password 'Nzp5ekwXTScGdVKThTNgL44DnUJnUNez'
             }
         }
-        mavenCentral()
-        jcenter()
         maven { url 'https://jcenter.bintray.com/' }
     }
 }

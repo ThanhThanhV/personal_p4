@@ -1,3 +1,4 @@
+/*
 package com.xdp.po.config;
 
 import io.opentelemetry.api.OpenTelemetry;
@@ -59,3 +60,4 @@ public class OpenTelemetryConfig {
                 .buildAndRegisterGlobal();
     }
 }
+*/

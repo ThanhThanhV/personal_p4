@@ -90,13 +90,13 @@
       },
       "targets": [
         {
-          "expr": "system_cpu_usage{job=\"taskcenter-service\"} * 100",
+          "expr": "system_cpu_usage{job=\"scm-po-service\"} * 100",
           "interval": "",
           "legendFormat": "System CPU Usage",
           "refId": "A"
         },
         {
-          "expr": "process_cpu_usage{job=\"taskcenter-service\"} * 100",
+          "expr": "process_cpu_usage{job=\"scm-po-service\"} * 100",
           "interval": "",
           "legendFormat": "Process CPU Usage",
           "refId": "B"
@@ -177,19 +177,19 @@
       },
       "targets": [
         {
-          "expr": "jvm_memory_used_bytes{job=\"taskcenter-service\", area=\"heap\"}",
+          "expr": "jvm_memory_used_bytes{job=\"scm-po-service\", area=\"heap\"}",
           "interval": "",
           "legendFormat": "Heap Used",
           "refId": "A"
         },
         {
-          "expr": "jvm_memory_max_bytes{job=\"taskcenter-service\", area=\"heap\"}",
+          "expr": "jvm_memory_max_bytes{job=\"scm-po-service\", area=\"heap\"}",
           "interval": "",
           "legendFormat": "Heap Max",
           "refId": "B"
         },
         {
-          "expr": "jvm_memory_used_bytes{job=\"taskcenter-service\", area=\"nonheap\"}",
+          "expr": "jvm_memory_used_bytes{job=\"scm-po-service\", area=\"nonheap\"}",
           "interval": "",
           "legendFormat": "Non-Heap Used",
           "refId": "C"
@@ -270,7 +270,7 @@
       },
       "targets": [
         {
-          "expr": "rate(http_server_requests_seconds_count{job=\"taskcenter-service\"}[5m])",
+          "expr": "rate(http_server_requests_seconds_count{job=\"scm-po-service\"}[5m])",
           "interval": "",
           "legendFormat": "{{method}} {{uri}} {{status}}",
           "refId": "A"
@@ -351,13 +351,13 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(http_server_requests_seconds_bucket{job=\"taskcenter-service\"}[5m]))",
+          "expr": "histogram_quantile(0.95, rate(http_server_requests_seconds_bucket{job=\"scm-po-service\"}[5m]))",
           "interval": "",
           "legendFormat": "95th percentile",
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.50, rate(http_server_requests_seconds_bucket{job=\"taskcenter-service\"}[5m]))",
+          "expr": "histogram_quantile(0.50, rate(http_server_requests_seconds_bucket{job=\"scm-po-service\"}[5m]))",
           "interval": "",
           "legendFormat": "50th percentile",
           "refId": "B"
@@ -369,7 +369,7 @@
   ],
   "schemaVersion": 27,
   "style": "dark",
-  "tags": ["spring-boot", "taskcenter"],
+  "tags": ["spring-boot", "scm-po"],
   "templating": {
     "list": []
   },
@@ -380,6 +380,6 @@
   "timepicker": {},
   "timezone": "",
   "title": "TaskCenter Service - Spring Boot Metrics",
-  "uid": "taskcenter-spring-boot",
+  "uid": "scm-po-spring-boot",
   "version": 1
 } 

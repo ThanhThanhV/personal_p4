@@ -8,17 +8,17 @@ rule_files:
 
 scrape_configs:
   # TaskCenter Native Service
-  - job_name: 'taskcenter-native'
+  - job_name: 'scm-po-native'
     static_configs:
-      - targets: ['taskcenter-native:8080']
+      - targets: ['scm-po-native:8080']
     metrics_path: '/actuator/prometheus'
     scrape_interval: 10s
     scrape_timeout: 5s
 
   # OpenTelemetry Prometheus Exporter from Native Service
-  - job_name: 'taskcenter-native-otel'
+  - job_name: 'scm-po-native-otel'
     static_configs:
-      - targets: ['taskcenter-native:9464']
+      - targets: ['scm-po-native:9464']
     metrics_path: '/metrics'
     scrape_interval: 10s
     scrape_timeout: 5s

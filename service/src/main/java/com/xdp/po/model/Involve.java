@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.BaseEntity;
+import com.xdp.lib.utils.SnowflakeId;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -59,6 +60,7 @@ public class Involve extends BaseEntity<Long> {
             roleInvolves.forEach(involve -> {
                 involves.add(
                         Involve.builder()
+                                .id(SnowflakeId.getInstance().nextId())
                                 .createDate(Instant.now())
                                 .companyId(context.getCompanyId())
                                 .entityId(entityId)
