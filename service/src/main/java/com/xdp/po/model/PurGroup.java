@@ -58,7 +58,7 @@ public class PurGroup extends PersistableEntity<Long> {
     private String permission = ApplicationConstants.Permission.READ_ONLY.name();
 
     public static PurGroup of(RequestContext context, PurGroupRequest dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return PurGroup.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -81,7 +81,7 @@ public class PurGroup extends PersistableEntity<Long> {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -89,7 +89,7 @@ public class PurGroup extends PersistableEntity<Long> {
     }
 
     public void updateFrom(RequestContext context, PurGroupRequest request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(request.getName());
         this.setDescription(request.getDescription());

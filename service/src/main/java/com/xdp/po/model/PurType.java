@@ -51,7 +51,7 @@ public class PurType extends PersistableEntity<Long> {
     String itemType;
 
     public static PurType of(RequestContext context, PurTypeDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return PurType.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -72,7 +72,7 @@ public class PurType extends PersistableEntity<Long> {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -80,7 +80,7 @@ public class PurType extends PersistableEntity<Long> {
     }
 
     public void update(RequestContext context, PurTypeDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(dto.getName());
         this.setType(dto.getType());

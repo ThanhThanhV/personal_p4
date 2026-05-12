@@ -45,7 +45,7 @@ public class DeliveryTerms extends PersistableEntity<Long> {
     }
 
     public static DeliveryTerms of(RequestContext context, String type, DeliveryTermsRequest dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return DeliveryTerms.builder()
                 .companyId(context.getCompanyId())
@@ -67,7 +67,7 @@ public class DeliveryTerms extends PersistableEntity<Long> {
      * Factory method để tạo DeliveryTerms từ DeliveryTermsRequest
      */
     public static DeliveryTerms of(RequestContext context, DeliveryTermsRequest dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return DeliveryTerms.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -86,7 +86,7 @@ public class DeliveryTerms extends PersistableEntity<Long> {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -97,7 +97,7 @@ public class DeliveryTerms extends PersistableEntity<Long> {
      * Cập nhật thông tin từ DeliveryTermsRequest
      */
     public void updateFrom(RequestContext context, DeliveryTermsRequest request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(request.getName());
         this.setDescription(request.getDescription());

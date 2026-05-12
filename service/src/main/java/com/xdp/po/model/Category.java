@@ -52,7 +52,7 @@ public class Category extends PersistableEntity<Long> {
     }
 
     public static Category of(RequestContext context, String type, CategoryRequest dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return Category.builder()
                 .companyId(context.getCompanyId())
@@ -75,7 +75,7 @@ public class Category extends PersistableEntity<Long> {
      * Factory method để tạo Category từ CategoryDTO
      */
     public static Category of(RequestContext context, CategoryRequest dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return Category.builder()
                 .id(SnowflakeId.getInstance().nextId())
@@ -95,7 +95,7 @@ public class Category extends PersistableEntity<Long> {
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -106,7 +106,7 @@ public class Category extends PersistableEntity<Long> {
      * Cập nhật thông tin từ CategoryDTO
      */
     public void updateFrom(RequestContext context, CategoryRequest request) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(request.getName());
         this.setDescription(request.getDescription());

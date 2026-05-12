@@ -1,5 +1,6 @@
 package com.xdp.po.model;
 
+import com.xdp.lib.annotation.IdSnowflake;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -29,7 +30,7 @@ import java.time.Instant;
 public class ItemPriceBank extends PersistableEntity<Long> {
 
     @Id
-    @GeneratedValue(generator = "id")
+    @IdSnowflake
     private Long id;
 
     // Item
@@ -52,7 +53,7 @@ public class ItemPriceBank extends PersistableEntity<Long> {
                                    BigDecimal lastCost, BigDecimal maxCost, BigDecimal minCost,
                                    String supplier, Long itemId, String unit
     ) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return ItemPriceBank.builder()
                 .id(SnowflakeId.getInstance().nextId())

@@ -3,6 +3,7 @@ package com.xdp.po.model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.annotation.IdSnowflake;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.BaseEntity;
 import com.xdp.lib.utils.SnowflakeId;
@@ -29,7 +30,7 @@ import java.util.*;
 public class Involve extends BaseEntity<Long> {
 
     @Id
-    @GeneratedValue(generator = "id")
+    @IdSnowflake
     private Long id;
     private Long companyId;
 

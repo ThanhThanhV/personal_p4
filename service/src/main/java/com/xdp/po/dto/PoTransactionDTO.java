@@ -414,7 +414,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._POT_.name() + id;
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         PoTransactionDTO transactionDTO = PoTransactionDTO.builder()
                 .id(id)
@@ -465,7 +465,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
                 .build();
 
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setRefId(dto.getRefId());
         this.setRefCode(dto.getRefCode());

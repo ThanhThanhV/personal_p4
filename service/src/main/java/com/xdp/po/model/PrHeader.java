@@ -153,7 +153,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     String state;
 
     public static PrHeader clone(RequestContext context, PrHeader entity) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
 
         return PrHeader.builder()
@@ -193,7 +193,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public static PrHeader of(RequestContext context, PrHeaderDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
 
         return PrHeader.builder()
@@ -233,7 +233,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void changeStatus(RequestContext context, Integer status) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setStatus(status);
         this.setModifiedDate(now);
@@ -241,7 +241,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void update(RequestContext context, PrHeaderDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setName(dto.getName());
         this.setType(dto.getType());
@@ -274,7 +274,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     }
 
     public void updateRequestStatus(RequestContext context) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setCloseDate(now);
         this.setModifiedDate(now);

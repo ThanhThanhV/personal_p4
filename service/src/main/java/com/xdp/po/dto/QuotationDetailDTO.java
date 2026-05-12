@@ -116,7 +116,7 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
 
     public static QuotationDetailDTO create(RequestContext context, QuotationDTO quotationDTO, QuotationDetailDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         return QuotationDetailDTO.builder()
                 .id(Optional.ofNullable(dto.getId()).orElse(id))
@@ -142,7 +142,7 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
     }
 
     public void update(RequestContext context, QuotationDetailDTO dto) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());

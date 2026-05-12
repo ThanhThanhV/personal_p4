@@ -194,7 +194,7 @@ public abstract class AbstractImportHandler<
     protected abstract void buildExtraHeader(RequestContext context, H header, RefTransactionResponse<T> response);
 
     private void buildHeader(RequestContext context, H header, RefTransactionResponse<T> response) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         // Du lieu chung
         header.setId(snowflakeId.nextId());
@@ -213,7 +213,7 @@ public abstract class AbstractImportHandler<
     protected abstract void buildExtraTransaction(RequestContext context, H header, T transaction);
 
     private void buildTransaction(RequestContext context, H header, T transaction) {
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         // Du lieu chung
         transaction.setCheckId(transaction.getId());

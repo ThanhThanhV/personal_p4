@@ -197,7 +197,7 @@ public class CodeGeneratorService {
         CodeGenerator generator = generatorRepo.findById(id)
                 .orElseThrow(() -> new BusinessException(ApplicationConstants.ValidationCode.generator_not_found));
 
-        Instant now = context.getRequestTime().toInstant();
+        Instant now = context.getRequestTime();
 
         generator.setStatus(ApplicationConstants.ENTITY_INACTIVE);
         generator.setUpdateBy(context.getRequester());
