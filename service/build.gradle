@@ -34,7 +34,7 @@ dependencies {
     // Spring Boot
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-webflux'
-    implementation 'org.springframework.boot:spring-boot-starter-quartz'
+    // implementation 'org.springframework.boot:spring-boot-starter-quartz'
     implementation "org.springframework.boot:spring-boot-kafka"
     implementation 'org.springframework.kafka:spring-kafka'
 
@@ -87,15 +87,15 @@ dependencies {
     // implementation 'com.fasterxml.jackson.core:jackson-databind'
 
     // OpenTelemetry for both JVM and Native
-    // implementation 'io.opentelemetry:opentelemetry-api:1.32.0'
-    // implementation 'io.opentelemetry:opentelemetry-sdk:1.32.0'
-    // implementation 'io.opentelemetry:opentelemetry-exporter-otlp:1.32.0'
+    implementation 'io.opentelemetry:opentelemetry-api:1.32.0'
+    implementation 'io.opentelemetry:opentelemetry-sdk:1.32.0'
+    implementation 'io.opentelemetry:opentelemetry-exporter-otlp:1.32.0'
     // implementation 'io.opentelemetry:opentelemetry-semconv:1.32.0-alpha'
-    // implementation 'io.opentelemetry.instrumentation:opentelemetry-instrumentation-annotations:1.32.0'
+    implementation 'io.opentelemetry.instrumentation:opentelemetry-instrumentation-annotations:1.32.0'
 
     // Spring Boot 3.x OTel Instrumentation
-    // implementation 'io.micrometer:micrometer-tracing-bridge-otel:1.2.0'
-    // implementation 'io.opentelemetry:opentelemetry-exporter-jaeger:1.32.0'
+    implementation 'io.micrometer:micrometer-tracing-bridge-otel:1.2.0'
+    implementation 'io.opentelemetry:opentelemetry-exporter-jaeger:1.32.0'
 
     // Hadoop shaded Woodstox (bắt buộc nếu bạn dùng Spark)
     // implementation 'org.apache.hadoop.shaded:hadoop-woodstox'
