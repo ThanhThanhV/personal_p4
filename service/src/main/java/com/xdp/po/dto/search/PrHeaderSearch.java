@@ -22,14 +22,14 @@ public class PrHeaderSearch extends BasicSearch {
     @Builder.Default
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant fromRequestDate = Instant.EPOCH;
 
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant toRequestDate;

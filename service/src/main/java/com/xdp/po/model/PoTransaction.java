@@ -93,7 +93,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     // Ngay du kien nhan hang
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant promiseDate;

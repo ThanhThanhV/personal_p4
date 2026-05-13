@@ -43,7 +43,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     // Ngay giao dich
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant transDate;
@@ -67,7 +67,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     // Ngay hieu luc ty gia
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant exchangeEffectDate;
@@ -75,7 +75,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     // Ngay chung tu
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant documentDate;
@@ -83,7 +83,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     // Ngay het han giao dich
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant expiredDate;
@@ -91,7 +91,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     // Ngay dong yeu cau
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant closeDate;

@@ -48,7 +48,7 @@ public class PriceListHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Ngày hiệu lực từ (bắt đầu)", example = "2026-01-01T00:00:00+0700")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant fromEffectiveDate;
@@ -56,7 +56,7 @@ public class PriceListHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Ngày hiệu lực đến (kết thúc)", example = "2026-12-31T00:00:00+0700")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant toEffectiveDate;
