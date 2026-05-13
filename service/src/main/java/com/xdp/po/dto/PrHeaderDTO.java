@@ -74,7 +74,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Ngày hiệu lực tỷ giá", example = "2026-05-04T00:00:00+0700")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant exchangeEffectDate;
@@ -90,7 +90,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Ngày yêu cầu mua hàng", example = "2026-05-04T00:00:00+0700")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant requestDate;
@@ -109,7 +109,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
     // Ngay co hang
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant promiseDate;
@@ -118,7 +118,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
     // Ngay het han (Dao han)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant dueDate;
@@ -127,7 +127,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
     // Ngay dong yeu cau
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant closeDate;

@@ -91,7 +91,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay hieu luc ty gia
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant exchangeRateEffectDate;
@@ -104,7 +104,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(nullable = false)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant orderRequestDate;
@@ -113,7 +113,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(nullable = false)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant orderDate;
@@ -122,7 +122,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(nullable = false)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant deliveryDate;
@@ -130,7 +130,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay nhap hang gan nhat
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant latestGoodsReceiptDate;
@@ -138,7 +138,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay dong yeu cau
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant closeDate;

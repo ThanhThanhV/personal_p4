@@ -26,7 +26,7 @@ public class LogSyncDataDTO extends XDPBaseDTO {
     // Ngay bat dau
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant startDate;
@@ -34,7 +34,7 @@ public class LogSyncDataDTO extends XDPBaseDTO {
     // Ngay ket thuc
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant endDate;

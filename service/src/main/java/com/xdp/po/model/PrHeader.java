@@ -78,7 +78,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant exchangeEffectDate;
@@ -93,7 +93,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(nullable = false)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant requestDate;
@@ -109,7 +109,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay co hang
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant promiseDate;
@@ -117,7 +117,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay het han (Dao han)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant dueDate;
@@ -125,7 +125,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Ngay dong yeu cau
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant closeDate;

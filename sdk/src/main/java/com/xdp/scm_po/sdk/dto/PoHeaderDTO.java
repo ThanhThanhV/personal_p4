@@ -55,7 +55,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Ngay hieu luc ty gia
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant exchangeRateEffectDate;
@@ -66,7 +66,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Ngay yeu cau dat hang
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant orderRequestDate;
@@ -74,7 +74,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Ngay thuc hien dat hang
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant orderDate;
@@ -82,7 +82,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Ngay nhan hang
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant deliveryDate;
@@ -90,7 +90,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Ngay nhap hang gan nhat
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant latestGoodsReceiptDate;

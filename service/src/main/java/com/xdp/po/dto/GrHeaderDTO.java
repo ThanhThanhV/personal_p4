@@ -53,7 +53,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Ngày giao dịch", example = "2026-05-04T00:00:00+0700")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant transDate;
@@ -79,7 +79,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Ngày hiệu lực tỷ giá", example = "2026-05-04T00:00:00+0700")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant exchangeEffectDate;
@@ -87,7 +87,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Ngày chứng từ", example = "2026-05-04T00:00:00+0700")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant documentDate;
@@ -95,7 +95,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Ngày hết hạn giao dịch", example = "2026-12-31T00:00:00+0700")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant expiredDate;
@@ -103,7 +103,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Ngày đóng yêu cầu", example = "2026-06-01T00:00:00+0700")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssXXX",
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant closeDate;
