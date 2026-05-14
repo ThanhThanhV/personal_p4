@@ -1,6 +1,6 @@
 package com.xdp.po.integration.fm;
 
-import com.xdp.fm.sdk.api.ShareTransactionAPI;
+import com.xdp.fm.sdk.api.SharedTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.lib.dto.RequestContext;
@@ -42,7 +42,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
     MasterDataService masterDataService;
 
     @Autowired
-    ShareTransactionAPI fmShareAPI;
+    SharedTransactionAPI fmShareAPI;
 
     protected String getApplication() {
         return application;
