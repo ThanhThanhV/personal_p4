@@ -12,7 +12,6 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.sql.*;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -112,8 +111,8 @@ public class PriceListHeaderCustomRepo extends BaseHeaderCustomRepo<PriceListHea
 
         ps.setObject(13, dto.getPriority());
         ps.setObject(14, DbSanitizer.clean(dto.getSupplier()));
-        ps.setObject(15, dto.getFromEffectiveDate(), Types.TIMESTAMP);
-        ps.setObject(16, dto.getToEffectiveDate(), Types.TIMESTAMP);
+        ps.setObject(15, Timestamp.from(dto.getFromEffectiveDate()));
+        ps.setObject(16, Timestamp.from(dto.getToEffectiveDate()));
         ps.setObject(17, DbSanitizer.clean(dto.getDescription()));
     }
 
@@ -136,8 +135,8 @@ public class PriceListHeaderCustomRepo extends BaseHeaderCustomRepo<PriceListHea
 
         ps.setObject(8, dto.getPriority());
         ps.setObject(9, DbSanitizer.clean(dto.getSupplier()));
-        ps.setObject(10, dto.getFromEffectiveDate(), Types.TIMESTAMP);
-        ps.setObject(11, dto.getToEffectiveDate(), Types.TIMESTAMP);
+        ps.setObject(10, Timestamp.from(dto.getFromEffectiveDate()));
+        ps.setObject(11, Timestamp.from(dto.getToEffectiveDate()));
         ps.setObject(12, DbSanitizer.clean(dto.getDescription()));
         ps.setObject(13, context.getCompanyId());
         ps.setObject(14, dto.getId());

@@ -106,7 +106,7 @@ public class QuotationCustomRepo extends BaseHeaderCustomRepo<QuotationDTO> {
         preparedStatement.setObject(10, dto.getSupplier());
         preparedStatement.setObject(11, dto.getCurrency());
         preparedStatement.setObject(12, dto.getExchangeRate());
-        preparedStatement.setObject(13, dto.getExpiredDate(), Types.TIMESTAMP);
+        preparedStatement.setObject(13, Timestamp.from(dto.getExpiredDate()));
         preparedStatement.setObject(14, dto.getLeadTime());
         preparedStatement.setObject(15, dto.getPaymentTerm());
         preparedStatement.setObject(16, dto.getTotalAmount());
@@ -123,7 +123,7 @@ public class QuotationCustomRepo extends BaseHeaderCustomRepo<QuotationDTO> {
         preparedStatement.setObject(5, dto.getSupplier());
         preparedStatement.setObject(6, dto.getCurrency());
         preparedStatement.setObject(7, dto.getExchangeRate());
-        preparedStatement.setObject(8, dto.getExpiredDate(), Types.TIMESTAMP);
+        preparedStatement.setObject(8, Timestamp.from(dto.getExpiredDate()));
         preparedStatement.setObject(10, dto.getLeadTime());
         preparedStatement.setObject(11, dto.getPaymentTerm());
         preparedStatement.setObject(13, dto.getTotalAmount());
