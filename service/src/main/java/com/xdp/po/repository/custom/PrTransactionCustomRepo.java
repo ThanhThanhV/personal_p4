@@ -111,7 +111,7 @@ public class PrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(20, dto.getQuantity());
         ps.setObject(21, dto.getTotalAmount());
         ps.setObject(22, dto.getBaseAmount());
-        ps.setObject(23, dto.getPromiseDate(), Types.TIMESTAMP);
+        ps.setObject(23, Timestamp.from(dto.getPromiseDate()));
         ps.setObject(24, DbSanitizer.clean(dto.getDescription()));
         ps.setString(25, DbSanitizer.toSafeJson(dto.getData()));
     }
@@ -136,7 +136,7 @@ public class PrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(13, dto.getQuantity());
         ps.setObject(14, dto.getTotalAmount());
         ps.setObject(15, dto.getBaseAmount());
-        ps.setObject(16, dto.getPromiseDate(), Types.TIMESTAMP);
+        ps.setObject(16, Timestamp.from(dto.getPromiseDate()));
         ps.setObject(17, DbSanitizer.clean(dto.getDescription()));
         ps.setString(18, DbSanitizer.toSafeJson(dto.getData()));
         ps.setObject(19, context.getCompanyId());

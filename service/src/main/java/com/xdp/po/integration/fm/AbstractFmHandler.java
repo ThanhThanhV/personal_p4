@@ -124,7 +124,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
                 .name(getSource() + getType() + ApplicationConstants.Symbol.UNDERSCORE.getValue() + extractDocumentCode(header))
                 .documentCode(extractDocumentCode(header))
                 .transactionType(getSource() + getType())
-                .transactionDate(Date.from(extractTransactionDate(header)))
+                .transactionDate(extractTransactionDate(header))
                 .budgetTransactionDTOs(budgetTransactionDTOs)
                 .status(extractStatus(header))
                 //.isThrow(true)
