@@ -13,11 +13,6 @@ import java.time.Instant;
 @NoArgsConstructor
 public class PurchaseRequisitionReportResponse {
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant requestDate; // Ngày yêu cầu
 
     private String requester; // Người yêu cầu

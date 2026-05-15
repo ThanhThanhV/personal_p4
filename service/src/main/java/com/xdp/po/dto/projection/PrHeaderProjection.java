@@ -30,26 +30,21 @@ public interface PrHeaderProjection extends BaseInfo {
     String getReferNo();
 
     String getContractNo();
-
-    Instant getExchangeEffectDate();
+Instant getExchangeEffectDate();
 
     BigDecimal getTotalAmount();
 
     BigDecimal getBaseAmount();
-
-    Instant getRequestDate();
+Instant getRequestDate();
 
     String getRequester();
 
     Long getOrgId();
 
     Long getEmpId();
-
-    Instant getPromiseDate();
-
-    Instant getDueDate();
-
-    Instant getCloseDate();
+Instant getPromiseDate();
+Instant getDueDate();
+Instant getCloseDate();
 
     String getPaymentTerm();
 

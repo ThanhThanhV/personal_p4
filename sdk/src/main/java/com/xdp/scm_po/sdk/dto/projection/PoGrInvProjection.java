@@ -18,8 +18,7 @@ public interface PoGrInvProjection {
     Double getGrQuantity();
     String getGrUnit();
     Double getGrBaseQuantity();
-    String getGrBaseUnit();
-    Instant getGrCreateDate();
+    String getGrBaseUnit();Instant getGrCreateDate();
 
     // INV_GR
     String getInvHeaderCode();
@@ -27,6 +26,5 @@ public interface PoGrInvProjection {
     Double getInvQuantity();
     String getInvUnit();
     Double getInvBaseQuantity();
-    String getInvBaseUnit();
-    Instant getInvCreateDate();
+    String getInvBaseUnit();Instant getInvCreateDate();
 }

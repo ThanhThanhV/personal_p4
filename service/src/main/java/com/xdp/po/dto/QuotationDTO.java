@@ -1,6 +1,5 @@
 package com.xdp.po.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -44,11 +43,6 @@ public class QuotationDTO extends XDPBaseDTO {
 
     @Schema(description = "Ngày hết hiệu lực báo giá", example = "2026-06-30T00:00:00+0700")
     // Ngay hieu luc
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant expiredDate;
 
     @Schema(description = "Thời gian giao hàng (ngày)", example = "7")

@@ -1,6 +1,5 @@
 package com.xdp.scm_po.sdk.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -52,48 +51,18 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Loai ty gia (Lay tu MD Category Loai ty gia)
     String exchangeType;
 
-    // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Instant exchangeRateEffectDate;
+    // Ngay hieu luc ty giaInstant exchangeRateEffectDate;
 
     // Ti gia
     Double exchangeRate;
 
-    // Ngay yeu cau dat hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Instant orderRequestDate;
+    // Ngay yeu cau dat hangInstant orderRequestDate;
 
-    // Ngay thuc hien dat hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Instant orderDate;
+    // Ngay thuc hien dat hangInstant orderDate;
 
-    // Ngay nhan hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Instant deliveryDate;
+    // Ngay nhan hangInstant deliveryDate;
 
-    // Ngay nhap hang gan nhat
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Instant latestGoodsReceiptDate;
+    // Ngay nhap hang gan nhatInstant latestGoodsReceiptDate;
 
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)
     String paymentTerm;

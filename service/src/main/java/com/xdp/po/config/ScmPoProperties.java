@@ -122,7 +122,7 @@ public class ScmPoProperties {
 
             result.enabled = over.enabled != null ? over.enabled : nvl(base.enabled, true);
             result.cron = over.cron != null ? over.cron : base.cron;
-            result.timezone = over.timezone != null ? over.timezone : nvl(base.timezone, "Asia/Ho_Chi_Minh");
+            result.timezone = over.timezone != null ? over.timezone : nvl(base.timezone, "UTC");
 
             result.ignoreCompanies = over.ignoreCompanies != null
                     ? new ArrayList<>(over.ignoreCompanies)

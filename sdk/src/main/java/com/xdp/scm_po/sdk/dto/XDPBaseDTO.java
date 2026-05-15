@@ -23,10 +23,8 @@ public class XDPBaseDTO {
     Long companyId;
 
     Long version;
-
-    Instant createDate;
-
-    Instant modifiedDate;
+Instant createDate;
+Instant modifiedDate;
 
     Integer status;
 

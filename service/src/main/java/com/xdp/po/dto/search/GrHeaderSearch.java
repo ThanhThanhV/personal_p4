@@ -1,6 +1,5 @@
 package com.xdp.po.dto.search;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -36,18 +35,9 @@ public class GrHeaderSearch extends BasicSearch {
     String requestStatus = DEFAULT_STRING;
 
     @Builder.Default
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant fromDocumentDate = Instant.EPOCH;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant toDocumentDate;
 
     public void setPoHeaderCodes(Set<String> poHeaderCodes) {

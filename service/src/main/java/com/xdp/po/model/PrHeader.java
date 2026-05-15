@@ -1,6 +1,5 @@
 package com.xdp.po.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
@@ -76,11 +75,6 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 30)
     String contractNo;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant exchangeEffectDate;
 
     // Tong tien nguyen te
@@ -91,11 +85,6 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
 
     // Ngay yeu cau co hang
     @Column(nullable = false)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant requestDate;
 
     // Nguoi yeu cau
@@ -107,27 +96,12 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     Long empId;
 
     // Ngay co hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant promiseDate;
 
     // Ngay het han (Dao han)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant dueDate;
 
     // Ngay dong yeu cau
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant closeDate;
 
     // Ky han thanh toan (Lay tu Category Ky han thanh toan)
