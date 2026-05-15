@@ -140,7 +140,7 @@ nspace:
   jobs:
     defaults:
       enabled: true
-      timezone: UTC
+      timezone: Asia/Ho_Chi_Minh
       ignore-companies: [ ]
       lock:
         wait-time-seconds: 0

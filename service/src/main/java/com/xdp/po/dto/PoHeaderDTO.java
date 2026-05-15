@@ -1,5 +1,6 @@
 package com.xdp.po.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -89,6 +90,11 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "Ngày thực hiện đặt hàng", example = "2026-05-05T00:00:00+0700")
     // Ngay thuc hien dat hang
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
     Instant orderDate;
 
     @Schema(description = "Ngày giao hàng dự kiến", example = "2026-05-15T00:00:00+0700")

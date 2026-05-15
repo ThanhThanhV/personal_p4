@@ -444,7 +444,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
     private Instant getMaxDate() {
         return LocalDateTime
                 .of(9999, 12, 31, 23, 59, 59, 999_000_000)
-                .atZone(ZoneId.of("UTC"))
+                .atZone(ZoneId.of("Asia/Ho_Chi_Minh"))
                 .toInstant();
     }
 
