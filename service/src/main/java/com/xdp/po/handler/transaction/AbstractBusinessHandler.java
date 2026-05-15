@@ -39,7 +39,7 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
     ) {
         List<Z> records = request.getTransactions();
         String type = request.getType();
-        boolean showError = request.getShowError() != null ? request.getShowError() : Boolean.FALSE;
+        boolean showError = request.isShowError();
 
         log.info("Thread={} processing batch of size={}", Thread.currentThread().getName(), records.size());
 

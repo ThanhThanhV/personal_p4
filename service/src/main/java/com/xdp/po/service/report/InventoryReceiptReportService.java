@@ -2,7 +2,7 @@ package com.xdp.po.service.report;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.scm.ItemDTO;
-import com.xdp.po.dto.md.TransactionTypeDto;
+import com.xdp.po.dto.md.TransactionTypeDTO;
 import com.xdp.po.dto.response.InventoryReceiptReportResponse;
 import com.xdp.po.dto.search.ReportSearch;
 import com.xdp.po.integration.MasterDataService;
@@ -143,7 +143,7 @@ public class InventoryReceiptReportService {
         Map<String, VendorDTO> vendorMap = executeCrmMdService.getVendorByMap(context, supplierCodes);
 
         // 5g. Transaction type
-        Map<String, TransactionTypeDto> transTypeMap = masterDataService.fetchTransactionTypeList(context);
+        Map<String, TransactionTypeDTO> transTypeMap = masterDataService.fetchTransactionTypeList(context);
         if (transTypeMap == null) transTypeMap = Collections.emptyMap();
 
         // 6. Duyệt từng dòng nhập để tạo DTO
@@ -152,7 +152,7 @@ public class InventoryReceiptReportService {
         for (GrHeader grHeader : grHeaders) {
             String trangThaiText = purchaseRequisitionReportService.mapStatus(grHeader.getStatus());
             String loaiGiaoDich = Optional.ofNullable(transTypeMap.get(grHeader.getTransCode()))
-                    .map(TransactionTypeDto::getName)
+                    .map(TransactionTypeDTO::getName)
                     .orElse(null);
             String currencyName = unitNameMap.get(grHeader.getCurrency()); // lấy tên loại tiền
 
