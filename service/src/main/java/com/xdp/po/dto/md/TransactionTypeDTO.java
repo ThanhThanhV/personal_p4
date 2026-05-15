@@ -16,7 +16,7 @@ import java.util.Map;
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class TransactionTypeDto implements Serializable {
+public class TransactionTypeDTO implements Serializable {
 
     private Long id;
     private String name;
@@ -26,12 +26,12 @@ public class TransactionTypeDto implements Serializable {
     private String debitAccount;
     private Integer status;
 
-    public static List<TransactionTypeDto> of(List<Map<String, Object>> raws) {
-        return raws.stream().map(TransactionTypeDto::of).toList();
+    public static List<TransactionTypeDTO> of(List<Map<String, Object>> raws) {
+        return raws.stream().map(TransactionTypeDTO::of).toList();
     }
 
-    public static TransactionTypeDto of(Map<String, Object> raw) {
-        return new JsonObject(raw).mapTo(TransactionTypeDto.class);
+    public static TransactionTypeDTO of(Map<String, Object> raw) {
+        return new JsonObject(raw).mapTo(TransactionTypeDTO.class);
 
     }
 

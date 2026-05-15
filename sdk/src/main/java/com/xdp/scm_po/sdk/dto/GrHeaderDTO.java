@@ -1,5 +1,6 @@
 package com.xdp.scm_po.sdk.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -40,7 +41,12 @@ public class GrHeaderDTO extends XDPBaseDTO {
     String transType;
 
     // Ngay giao dich
-Instant transDate;
+    @JsonFormat(
+            shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            timezone = "Asia/Ho_Chi_Minh"
+    )
+    Instant transDate;
 
     String transaction;
 
