@@ -87,7 +87,7 @@ public class JobLogCleanupService {
 
     private String resolveTimezone(ScmPoProperties.JobConfig jobConfig) {
         if (jobConfig.getTimezone() == null || jobConfig.getTimezone().isBlank()) {
-            return "UTC";
+            return "Asia/Ho_Chi_Minh";
         }
         return jobConfig.getTimezone();
     }

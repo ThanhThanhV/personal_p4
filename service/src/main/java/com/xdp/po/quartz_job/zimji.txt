@@ -57,13 +57,13 @@ nspace:
     log-cleanup:
       enabled: true
       cron: "0 0 2 * * ?"
-      timezone: UTC
+      timezone: Asia/Ho_Chi_Minh
       default-retention-days: 90
   quartz-jobs:
     price-list-expired:
       enabled: true
       cron: "0 45 13 * * ?"
-      timezone: UTC
+      timezone: Asia/Ho_Chi_Minh
       companies: [ 137, 1997 ]
       retry:
         enabled: true

@@ -64,9 +64,9 @@ public class JsonObjectConfig {
                 .enable(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS)
                 /*
                  * Fix Instant bị +7h khi serialize.
-                 * Luôn dùng UTC, frontend tự convert sang timezone hiển thị.
+                 * Luôn dùng Asia/Ho_Chi_Minh, frontend tự convert sang timezone hiển thị.
                  */
-                .defaultTimeZone(TimeZone.getTimeZone("UTC"))
+                .defaultTimeZone(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"))
 
                 .build();
 
@@ -135,9 +135,9 @@ public class JsonObjectConfig {
                         .with(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS)
         );
         /*
-         * Fix Instant bị +7h — luôn dùng UTC.
+         * Fix Instant bị +7h — luôn dùng Asia/Ho_Chi_Minh.
          */
-        mapper.setTimeZone(TimeZone.getTimeZone("UTC"));
+        mapper.setTimeZone(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
         /*
          * Ignore null response field.
          */

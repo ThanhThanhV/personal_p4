@@ -14,7 +14,7 @@ ANSI_STATUS: never
 #ROUTE_CONTEXT: http://api.gateway.svc.cluster.local:8082/xdp
 ROUTE_CONTEXT: https://api.pvcollege.edu.vn/xdp
 DATE_FORMAT: yyyy-MM-dd'T'HH:mm:ssZ
-TZ: "UTC"
+TZ: "Asia/Ho_Chi_Minh"
 
 server:
   port: 8091
@@ -155,7 +155,7 @@ nspace:
   jobs:
     defaults:
       enabled: true
-      timezone: UTC
+      timezone: Asia/Ho_Chi_Minh
       ignore-companies: [ ]
       lock:
         wait-time-seconds: 0
