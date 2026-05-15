@@ -1,6 +1,5 @@
 package com.xdp.scm_po.sdk.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -41,12 +40,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     String transType;
 
     // Ngay giao dich
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Instant transDate;
+Instant transDate;
 
     String transaction;
 
@@ -64,37 +58,13 @@ public class GrHeaderDTO extends XDPBaseDTO {
     // Ty gia
     Double exchangeRate;
 
-    // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Instant exchangeEffectDate;
+    // Ngay hieu luc ty giaInstant exchangeEffectDate;
 
-    // Ngay chung tu
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Instant documentDate;
+    // Ngay chung tuInstant documentDate;
 
-    // Ngay het han giao dich
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Instant expiredDate;
+    // Ngay het han giao dichInstant expiredDate;
 
-    // Ngay dong yeu cau
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
-    Instant closeDate;
+    // Ngay dong yeu cauInstant closeDate;
 
     // Trang thai yeu cau
     String requestStatus;

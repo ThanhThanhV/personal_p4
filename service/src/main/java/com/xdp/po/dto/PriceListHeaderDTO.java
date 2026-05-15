@@ -1,6 +1,5 @@
 package com.xdp.po.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.po.dto.projection.PriceListHeaderProjection;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
@@ -46,19 +45,9 @@ public class PriceListHeaderDTO extends XDPBaseDTO {
     String supplier;
 
     @Schema(description = "Ngày hiệu lực từ (bắt đầu)", example = "2026-01-01T00:00:00+0700")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant fromEffectiveDate;
 
     @Schema(description = "Ngày hiệu lực đến (kết thúc)", example = "2026-12-31T00:00:00+0700")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant toEffectiveDate;
 
     @Schema(description = "Diễn giải / ghi chú bảng giá", example = "Bảng giá vật tư quý 2/2026")

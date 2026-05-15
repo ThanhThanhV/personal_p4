@@ -6,12 +6,10 @@ public interface BaseInfo {
 
     /* Info Audit */
     Long getCompanyId();
-
-    Instant getCreateDate();
+Instant getCreateDate();
 
     String getCreateBy();
-
-    Instant getModifiedDate();
+Instant getModifiedDate();
 
     String getUpdateBy();
 

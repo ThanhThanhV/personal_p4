@@ -14,11 +14,6 @@ import java.time.Instant;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ExecutePurchaseReportResponse {
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant orderDate;                   // Ngày đặt hàng
 
     private String purchaseCode;              // Mã mua hàng
