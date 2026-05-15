@@ -17,10 +17,10 @@ public class PrTransactionSearch extends BasicSearch {
     Long headerId;
 
     @Builder.Default
-    Long itemId = -1L;
+    Long itemId = DEFAULT_LONG;
 
     @Builder.Default
-    String type = "#";
+    String type = DEFAULT_STRING;
 
     Instant fromRequestDate;
 

@@ -47,6 +47,10 @@ publishing {
     }
 }
 
-compileJava {
-    options.compilerArgs += ['-parameters']
+tasks.withType(JavaCompile) {
+    options.compilerArgs << "-parameters"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
