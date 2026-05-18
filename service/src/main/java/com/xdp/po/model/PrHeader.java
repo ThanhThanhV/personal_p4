@@ -75,6 +75,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(length = 30)
     String contractNo;
 
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeEffectDate;
 
     // Tong tien nguyen te
@@ -84,7 +85,7 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     BigDecimal baseAmount;
 
     // Ngay yeu cau co hang
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant requestDate;
 
     // Nguoi yeu cau
@@ -96,12 +97,15 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     Long empId;
 
     // Ngay co hang
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant promiseDate;
 
     // Ngay het han (Dao han)
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant dueDate;
 
     // Ngay dong yeu cau
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant closeDate;
 
     // Ky han thanh toan (Lay tu Category Ky han thanh toan)

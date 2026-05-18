@@ -52,6 +52,7 @@ public class Quotation extends PersistableEntity<Long> implements WorkflowProces
     Double exchangeRate;
 
     // Ngay hieu luc
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant expiredDate;
 
     // Thoi gian giao hang

@@ -88,6 +88,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     String exchangeType;
 
     // Ngay hieu luc ty gia
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeRateEffectDate;
 
     // Ti gia
@@ -95,21 +96,23 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     Double exchangeRate;
 
     // Ngay yeu cau dat hang
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant orderRequestDate;
 
     // Ngay thuc hien don mua hang
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant orderDate;
 
     // Ngay du kien nhan hang
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant deliveryDate;
 
     // Ngay nhap hang gan nhat
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant latestGoodsReceiptDate;
 
     // Ngay dong yeu cau
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant closeDate;
 
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)

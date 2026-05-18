@@ -58,8 +58,10 @@ public class PriceListHeader extends PersistableEntity<Long> {
     @Builder.Default
     Integer priority = 0;
 
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant fromEffectiveDate;
 
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant toEffectiveDate;
 
     @Column(columnDefinition = "TEXT")

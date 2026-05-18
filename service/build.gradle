@@ -1,14 +1,5 @@
 apply plugin: "org.springframework.boot"
 
-/*
-dependencyManagement {
-    imports {
-        mavenBom("io.opentelemetry:opentelemetry-bom:${openTelemetryVersion}")
-        mavenBom("io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:${openTelemetryAlphaVersion}")
-    }
-}
-*/
-
 compileJava { options.encoding = "UTF-8" }
 
 dependencies {
@@ -26,9 +17,9 @@ dependencies {
     implementation "com.xdp:user-share"
     implementation "com.xdp:workflow-sdk"
     // Lib Business
-    implementation "com.xdp:fm-sdk"
     implementation "com.xdp:scm-inv-sdk"
-
+    implementation "com.xdp:fm-sdk"
+    //
     implementation project(":sdk")
 
     // Spring Boot
@@ -47,60 +38,16 @@ dependencies {
     // OpenAPI
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'
 
-    // Spark
-    // implementation 'org.apache.spark:spark-core_2.13:3.5.0'
-    /*
-    implementation('org.apache.spark:spark-sql_2.13:3.5.0') {
-        exclude group: 'org.codehaus.janino', module: 'janino'
-        exclude group: 'org.codehaus.janino', module: 'commons-compiler'
-    }
-    implementation 'org.apache.spark:spark-mllib_2.13:3.5.0'
-    */
-
-    // Janino
-    // implementation 'org.codehaus.janino:commons-compiler:3.0.8'
-    // implementation 'org.codehaus.janino:janino:3.0.8'
-
-    // Hibernate
-    // implementation 'com.vladmihalcea:hibernate-types-60:2.21.1'
-    // implementation "org.hibernate:hibernate-envers"
-
-    // Swagger UI
-    // implementation "org.webjars:swagger-ui"
-
-    // Core POI (Khong build Native Image duoc voi thu vien Apache POI...)
-    // implementation 'org.apache.poi:poi:5.2.3'
-    // POI OOXML (XSSF/SXSSF)
-    // implementation 'org.apache.poi:poi-ooxml:5.2.3'
-    // XMLBeans, bat buoc cho POI OOXML
-    // implementation 'org.apache.xmlbeans:xmlbeans:5.1.1'
-
-    // Utils
-    // implementation 'commons-io:commons-io:2.15.1'
-    // implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.12.3'
-    // implementation 'org.awaitility:awaitility'
-    // implementation 'io.vertx:vertx-core'
-    // implementation 'jakarta.validation:jakarta.validation-api'
-    // implementation 'com.lmax:disruptor:3.4.4'
-    // implementation 'org.springframework:spring-mock:2.0.8'
-    // implementation 'org.springframework.boot:spring-boot-starter-json'
-    // implementation 'com.fasterxml.jackson.core:jackson-databind'
-
     // OpenTelemetry for both JVM and Native
-    implementation 'io.opentelemetry:opentelemetry-api:1.32.0'
-    implementation 'io.opentelemetry:opentelemetry-sdk:1.32.0'
-    implementation 'io.opentelemetry:opentelemetry-exporter-otlp:1.32.0'
+    implementation "io.opentelemetry:opentelemetry-api:${opentelemetryVersion}"
+    implementation "io.opentelemetry:opentelemetry-sdk:${opentelemetryVersion}"
+    implementation "io.opentelemetry:opentelemetry-exporter-otlp:${opentelemetryVersion}"
     // implementation 'io.opentelemetry:opentelemetry-semconv:1.32.0-alpha'
-    implementation 'io.opentelemetry.instrumentation:opentelemetry-instrumentation-annotations:1.32.0'
+    implementation "io.opentelemetry.instrumentation:opentelemetry-instrumentation-annotations:${opentelemetryVersion}"
+    implementation "io.opentelemetry:opentelemetry-exporter-jaeger:${opentelemetryVersion}"
 
     // Spring Boot 3.x OTel Instrumentation
-    implementation 'io.micrometer:micrometer-tracing-bridge-otel:1.2.0'
-    implementation 'io.opentelemetry:opentelemetry-exporter-jaeger:1.32.0'
-
-    // Hadoop shaded Woodstox (bắt buộc nếu bạn dùng Spark)
-    // implementation 'org.apache.hadoop.shaded:hadoop-woodstox'
-
-    // implementation 'ch.qos.logback:logback-classic:1.4.14'
+    implementation "io.micrometer:micrometer-tracing-bridge-otel:${micrometerVersion}"
 
     // JDBC
     runtimeOnly 'org.postgresql:postgresql'

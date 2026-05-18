@@ -6,11 +6,15 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
-import jakarta.persistence.*;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
@@ -25,14 +29,18 @@ import java.time.Instant;
         @Index(name = "workflow_config_uniq", columnList = "companyId, entity, type", unique = true)
 })
 @JsonIgnoreProperties(ignoreUnknown = true)
+@FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class WorkflowConfig extends PersistableEntity<Long> {
 
     @Id
     @IdSnowflake
-    private Long id;
-    private String entity;
-    private String type;
-    private String workflowCode;
+    Long id;
+
+    String entity;
+
+    String type;
+
+    String workflowCode;
 
     public static WorkflowConfig of(RequestContext context, WorkflowConfig config) {
         Instant now = context.getRequestTime();
