@@ -90,6 +90,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     String orgCode;
 
     // Ngay du kien nhan hang
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant promiseDate;
 
     // Don vi tinh

@@ -70,7 +70,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     String transType;
 
     // Ngay giao dich
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant transDate;
 
     @Column(length = 15)
@@ -97,16 +97,19 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     Double exchangeRate;
 
     // Ngay hieu luc ty gia
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeEffectDate;
 
     // Ngay chung tu
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant documentDate;
 
     // Ngay het han giao dich
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant expiredDate;
 
     // Ngay dong yeu cau
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant closeDate;
 
     // Trang thai yeu cau

@@ -6,10 +6,7 @@ import com.xdp.lib.annotation.IdSnowflake;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.BaseEntity;
 import com.xdp.lib.utils.SnowflakeId;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -35,6 +32,8 @@ public class Involve extends BaseEntity<Long> {
     @IdSnowflake
     private Long id;
     private Long companyId;
+
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant createDate;
 
     //user, org, company

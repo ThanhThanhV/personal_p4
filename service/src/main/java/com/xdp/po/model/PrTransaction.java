@@ -85,6 +85,7 @@ public class PrTransaction extends PersistableEntity<Long> {
     BigDecimal baseAmount;
 
     // Ngay du kien nhan hang
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant promiseDate;
 
     @Column(columnDefinition = "text")
