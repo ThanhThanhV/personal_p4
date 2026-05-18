@@ -78,11 +78,6 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "Ngày hiệu lực tỷ giá", example = "2026-05-04T00:00:00+0700")
     // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant exchangeRateEffectDate;
 
     @Schema(description = "Tỷ giá", example = "24500.0")
@@ -91,47 +86,27 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "Ngày yêu cầu đặt hàng", example = "2026-05-04T00:00:00+0700")
     // Ngay yeu cau dat hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant orderRequestDate;
 
     @Schema(description = "Ngày thực hiện đặt hàng", example = "2026-05-05T00:00:00+0700")
     // Ngay thuc hien dat hang
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
+            pattern = "yyyy-MM-dd",
             timezone = "Asia/Ho_Chi_Minh"
     )
     Instant orderDate;
 
     @Schema(description = "Ngày giao hàng dự kiến", example = "2026-05-15T00:00:00+0700")
     // Ngay nhan hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant deliveryDate;
 
     @Schema(description = "Ngày nhập hàng gần nhất", example = "2026-05-10T00:00:00+0700")
     // Ngay nhap hang gan nhat
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant latestGoodsReceiptDate;
 
     @Schema(description = "Ngày đóng yêu cầu", example = "2026-06-01T00:00:00+0700")
     // Ngay dong yeu cau
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant closeDate;
 
     @Schema(description = "Điều khoản thanh toán (từ danh mục)", example = "NET30")

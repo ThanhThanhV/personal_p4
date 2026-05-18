@@ -1,6 +1,5 @@
 package com.xdp.po.dto.search;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -20,18 +19,8 @@ public class PrHeaderSearch extends BasicSearch {
     String supplier = DEFAULT_STRING;
 
     @Builder.Default
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant fromRequestDate = Instant.EPOCH;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant toRequestDate;
 
     @Builder.Default

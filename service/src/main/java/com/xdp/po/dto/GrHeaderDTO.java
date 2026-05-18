@@ -1,6 +1,5 @@
 package com.xdp.po.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -51,11 +50,6 @@ public class GrHeaderDTO extends XDPBaseDTO {
     String transType;
 
     @Schema(description = "Ngày giao dịch", example = "2026-05-04T00:00:00+0700")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant transDate;
 
     @Schema(description = "Loại giao dịch kho (GR/GI/...)", example = "GR")
@@ -77,35 +71,15 @@ public class GrHeaderDTO extends XDPBaseDTO {
     Double exchangeRate;
 
     @Schema(description = "Ngày hiệu lực tỷ giá", example = "2026-05-04T00:00:00+0700")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant exchangeEffectDate;
 
     @Schema(description = "Ngày chứng từ", example = "2026-05-04T00:00:00+0700")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant documentDate;
 
     @Schema(description = "Ngày hết hạn giao dịch", example = "2026-12-31T00:00:00+0700")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant expiredDate;
 
     @Schema(description = "Ngày đóng yêu cầu", example = "2026-06-01T00:00:00+0700")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant closeDate;
 
     @Schema(description = "Trạng thái yêu cầu (OPEN/CLOSED/CANCELLED)", example = "OPEN")

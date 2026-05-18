@@ -18,10 +18,8 @@ public interface PriceListHeaderProjection extends BaseInfo {
     String getSupplier();
 
     Integer getPriority();
-
-    Instant getFromEffectiveDate();
-
-    Instant getToEffectiveDate();
+Instant getFromEffectiveDate();
+Instant getToEffectiveDate();
 
     String getDescription();
 

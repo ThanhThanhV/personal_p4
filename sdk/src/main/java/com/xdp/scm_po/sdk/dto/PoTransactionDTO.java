@@ -73,7 +73,8 @@ public class PoTransactionDTO {
     String taxType;
 
     // Ty gia thue
-    double taxRate;
+    @Builder.Default
+    double taxRate = 0.0;
 
     // Gia thue
     BigDecimal taxAmount;

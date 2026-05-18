@@ -1,6 +1,5 @@
 package com.xdp.po.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
@@ -113,11 +112,6 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     @Schema(description = "Ngày dự kiến nhận hàng", example = "2026-05-15T00:00:00+0700")
     // Ngay du kien nhan hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant promiseDate;
 
     @Schema(description = "Diễn giải / ghi chú dòng yêu cầu", example = "Yêu cầu mua thép Q2")
