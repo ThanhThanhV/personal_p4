@@ -49,6 +49,7 @@ public class ItemPriceBank extends PersistableEntity<Long> {
 
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant lastUpdate;
+
     private Long companyId;
 
     public static ItemPriceBank of(RequestContext context, Long poId,
