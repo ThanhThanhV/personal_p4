@@ -71,7 +71,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     String transType;
 
     // Ngay giao dich
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
@@ -108,10 +108,11 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeEffectDate;
 
     // Ngay chung tu
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
@@ -125,6 +126,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant expiredDate;
 
     // Ngay dong yeu cau
@@ -133,6 +135,7 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant closeDate;
 
     // Trang thai yeu cau

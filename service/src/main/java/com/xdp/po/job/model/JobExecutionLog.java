@@ -62,6 +62,7 @@ public class JobExecutionLog extends PersistableEntity<Long> {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant startTime;
 
     @JsonFormat(
@@ -69,6 +70,7 @@ public class JobExecutionLog extends PersistableEntity<Long> {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant endTime;
 
     Long durationMs;

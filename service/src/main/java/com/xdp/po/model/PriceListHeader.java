@@ -64,6 +64,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant fromEffectiveDate;
 
     @JsonFormat(
@@ -71,6 +72,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant toEffectiveDate;
 
     @Column(columnDefinition = "TEXT")

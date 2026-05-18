@@ -94,6 +94,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeRateEffectDate;
 
     // Ti gia
@@ -101,7 +102,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     Double exchangeRate;
 
     // Ngay yeu cau dat hang
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
@@ -110,7 +111,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     Instant orderRequestDate;
 
     // Ngay thuc hien don mua hang
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
@@ -119,7 +120,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     Instant orderDate;
 
     // Ngay du kien nhan hang
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
@@ -133,6 +134,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant latestGoodsReceiptDate;
 
     // Ngay dong yeu cau
@@ -141,6 +143,7 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant closeDate;
 
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)

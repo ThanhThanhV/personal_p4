@@ -58,6 +58,7 @@ public class Quotation extends PersistableEntity<Long> implements WorkflowProces
             pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
             timezone = "Asia/Ho_Chi_Minh"
     )
+    @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant expiredDate;
 
     // Thoi gian giao hang
