@@ -87,12 +87,16 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
             value = """
                     SELECT pg.*
                     FROM {h-schema}pur_group pg
-                    JOIN {h-schema}involve i ON i.entity_id = pg.id
-                        AND i.entity = 'PurGroup'
                     WHERE pg.company_id = :cid
                         AND pg.status = 1
-                        AND i.company_id = :cid
-                        AND i.involve_id = :uid
+                        AND EXISTS (
+                            SELECT 1
+                            FROM {h-schema}involve i
+                            WHERE i.company_id = :cid
+                                AND i.entity = 'PurGroup'
+                                AND i.entity_id = pg.id
+                                AND i.involve_id = :uid
+                        )
                     ORDER BY pg.create_date DESC
                     """,
             nativeQuery = true)
