@@ -11,6 +11,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.time.Instant;
 import java.util.*;
@@ -58,6 +59,11 @@ public class Involve extends BaseEntity<Long> {
      */
     public static List<Involve> of(RequestContext context, String entity, Long entityId, Map<String, List<String>> request) {
         List<Involve> involves = new ArrayList<>();
+
+        if (ObjectUtils.isEmpty(request)) {
+            return new ArrayList<>();
+        }
+
         request.forEach((role, roleInvolves) -> {
             roleInvolves.forEach(involve -> {
                 involves.add(
