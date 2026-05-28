@@ -3,6 +3,7 @@ package com.xdp.po.repository.custom;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_inv.sdk.utils.DbSanitizer;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
@@ -110,7 +111,7 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(19, dto.getWarehouseId());
         ps.setObject(20, dto.getOrgId());
         ps.setObject(21, DbSanitizer.clean(dto.getOrgCode()));
-        ps.setObject(22, Timestamp.from(dto.getPromiseDate()));
+        ps.setObject(22, DateUtils.toTimestamp(dto.getPromiseDate()));
         ps.setObject(23, DbSanitizer.clean(dto.getUnit()));
         ps.setObject(24, dto.getQuantity());
         ps.setObject(25, dto.getUsedQtyAtTime());
@@ -139,7 +140,7 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(9, dto.getWarehouseId());
         ps.setObject(10, dto.getOrgId());
         ps.setObject(11, DbSanitizer.clean(dto.getOrgCode()));
-        ps.setObject(12, Timestamp.from(dto.getPromiseDate()));
+        ps.setObject(12, DateUtils.toTimestamp(dto.getPromiseDate()));
         ps.setObject(13, DbSanitizer.clean(dto.getUnit()));
         ps.setObject(14, dto.getQuantity());
         ps.setObject(15, dto.getUsedQtyAtTime());

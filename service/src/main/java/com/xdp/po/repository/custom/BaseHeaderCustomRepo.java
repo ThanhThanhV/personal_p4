@@ -3,6 +3,7 @@ package com.xdp.po.repository.custom;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MessageContext;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -99,7 +100,7 @@ public abstract class BaseHeaderCustomRepo<T extends XDPBaseDTO> extends Abstrac
             /*
              * Instant -> TIMESTAMP
              */
-            case Instant v -> ps.setTimestamp(index, Timestamp.from(v));
+            case Instant v -> ps.setTimestamp(index, DateUtils.toTimestamp(v));
             /*
              * LocalDateTime -> TIMESTAMP
              */
