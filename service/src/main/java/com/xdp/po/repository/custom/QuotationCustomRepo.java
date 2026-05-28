@@ -3,6 +3,7 @@ package com.xdp.po.repository.custom;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.QuotationDTO;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -10,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.sql.*;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -106,7 +106,7 @@ public class QuotationCustomRepo extends BaseHeaderCustomRepo<QuotationDTO> {
         preparedStatement.setObject(10, dto.getSupplier());
         preparedStatement.setObject(11, dto.getCurrency());
         preparedStatement.setObject(12, dto.getExchangeRate());
-        preparedStatement.setObject(13, Timestamp.from(dto.getExpiredDate()));
+        preparedStatement.setObject(13, DateUtils.toTimestamp(dto.getExpiredDate()));
         preparedStatement.setObject(14, dto.getLeadTime());
         preparedStatement.setObject(15, dto.getPaymentTerm());
         preparedStatement.setObject(16, dto.getTotalAmount());
@@ -123,7 +123,7 @@ public class QuotationCustomRepo extends BaseHeaderCustomRepo<QuotationDTO> {
         preparedStatement.setObject(5, dto.getSupplier());
         preparedStatement.setObject(6, dto.getCurrency());
         preparedStatement.setObject(7, dto.getExchangeRate());
-        preparedStatement.setObject(8, Timestamp.from(dto.getExpiredDate()));
+        preparedStatement.setObject(8, DateUtils.toTimestamp(dto.getExpiredDate()));
         preparedStatement.setObject(10, dto.getLeadTime());
         preparedStatement.setObject(11, dto.getPaymentTerm());
         preparedStatement.setObject(13, dto.getTotalAmount());

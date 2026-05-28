@@ -3,6 +3,7 @@ package com.xdp.po.repository.custom;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_inv.sdk.utils.DbSanitizer;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
@@ -111,8 +112,8 @@ public class PriceListHeaderCustomRepo extends BaseHeaderCustomRepo<PriceListHea
 
         ps.setObject(13, dto.getPriority());
         ps.setObject(14, DbSanitizer.clean(dto.getSupplier()));
-        ps.setObject(15, Timestamp.from(dto.getFromEffectiveDate()));
-        ps.setObject(16, Timestamp.from(dto.getToEffectiveDate()));
+        ps.setObject(15, DateUtils.toTimestamp(dto.getFromEffectiveDate()));
+        ps.setObject(16, DateUtils.toTimestamp(dto.getToEffectiveDate()));
         ps.setObject(17, DbSanitizer.clean(dto.getDescription()));
     }
 
@@ -135,8 +136,8 @@ public class PriceListHeaderCustomRepo extends BaseHeaderCustomRepo<PriceListHea
 
         ps.setObject(8, dto.getPriority());
         ps.setObject(9, DbSanitizer.clean(dto.getSupplier()));
-        ps.setObject(10, Timestamp.from(dto.getFromEffectiveDate()));
-        ps.setObject(11, Timestamp.from(dto.getToEffectiveDate()));
+        ps.setObject(10, DateUtils.toTimestamp(dto.getFromEffectiveDate()));
+        ps.setObject(11, DateUtils.toTimestamp(dto.getToEffectiveDate()));
         ps.setObject(12, DbSanitizer.clean(dto.getDescription()));
         ps.setObject(13, context.getCompanyId());
         ps.setObject(14, dto.getId());
