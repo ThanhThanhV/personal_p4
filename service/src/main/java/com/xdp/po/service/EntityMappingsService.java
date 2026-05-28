@@ -8,6 +8,7 @@ import com.xdp.po.repository.EntityMappingsRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +27,7 @@ public class EntityMappingsService {
     public void updateBatch(RequestContext context, PurGroupRequest request) {
         deleteBySource(context, request.getId(), ApplicationConstants.Mapping.PUR_ORG.name(), ApplicationConstants.Mapping.ORG.name());
         List<EntityMapping> results;
-        if (!request.getOrgs().isEmpty()) {
+        if (ObjectUtils.isNotEmpty(request.getOrgs())) {
             results = repo.saveAll(EntityMapping.of(context, request));
             log.info("Created {} entity mappings", results.size());
         }

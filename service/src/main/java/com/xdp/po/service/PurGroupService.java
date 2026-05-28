@@ -15,7 +15,6 @@ import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.model.EntityMapping;
 import com.xdp.po.model.Involve;
 import com.xdp.po.model.PurGroup;
-import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurGroupRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
@@ -71,7 +70,9 @@ public class PurGroupService {
         PurGroup purGroup = repo.save(PurGroup.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
         entityMappingsService.createBatch(context, EntityMapping.of(context, request));
-        involveService.saveAll(Involve.of(context, PurGroup.class.getSimpleName(), purGroup.getId(), request.getInvolves()));
+        if (ObjectUtils.isNotEmpty(request.getInvolves())) {
+            involveService.saveAll(Involve.of(context, PurGroup.class.getSimpleName(), purGroup.getId(), request.getInvolves()));
+        }
         sendMd(context, purGroup, ApplicationConstants.CMD_CREATE);
         return purGroup;
     }
