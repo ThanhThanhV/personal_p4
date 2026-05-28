@@ -514,7 +514,7 @@ public class GrHeaderService
             fmCreated = true;
 
             // 5.3 Gui Workflow (Co the fail)
-            GrHeader result = workflowService.startRequest(
+            /*GrHeader result = workflowService.startRequest(
                     entity,
                     context.getCompanyId(),
                     context.getRequester(),
@@ -524,12 +524,12 @@ public class GrHeaderService
                     entity.getName(),
                     context.getLocale(),
                     entity.getId()
-            );
+            );*/
             workflowStarted = true;
 
             // 6. Update status
-            result.setStatus(ApplicationConstants.STATUS_PENDING);
-            grHeaderRepo.save(result);
+            entity.setStatus(ApplicationConstants.STATUS_PENDING);
+            grHeaderRepo.save(entity);
 
             if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
                 // 8. Update Remain
@@ -617,9 +617,9 @@ public class GrHeaderService
             }
 
             // 4. Workflow cancel
-            GrHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
-            result.setStatus(processStatus);
-            grHeaderRepo.save(result);
+            // GrHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
+            entity.setStatus(processStatus);
+            grHeaderRepo.save(entity);
 
             // 5. FM Handler (success)
             return getFmHandlerRegistry().changeStatusData(

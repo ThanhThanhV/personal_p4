@@ -476,7 +476,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
                 data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
-                PrHeader result = workflowService.startRequest(
+                /*PrHeader result = workflowService.startRequest(
                         entity,
                         context.getCompanyId(),
                         context.getRequester(),
@@ -486,10 +486,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                         entity.getName(),
                         // data,
                         context.getLocale()
-                );
+                );*/
 
-                result.setStatus(processStatus);
-                prHeaderRepo.save(result);
+                entity.setStatus(processStatus);
+                prHeaderRepo.save(entity);
 
             } catch (Exception workflowEx) {
                 // ---- 3) startRequest loi -> rollback createData
@@ -532,9 +532,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             }
 
             // 3. Workflow cancel
-            PrHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
-            result.setStatus(processStatus);
-            prHeaderRepo.save(result);
+            // PrHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
+            entity.setStatus(processStatus);
+            prHeaderRepo.save(entity);
 
             // 4. FM Handler (success)
             return getFmHandlerRegistry().changeStatusData(
