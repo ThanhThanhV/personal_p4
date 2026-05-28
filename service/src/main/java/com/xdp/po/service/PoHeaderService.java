@@ -498,7 +498,7 @@ public class PoHeaderService
             fmCreated = true;
 
             // 5.3 Gui Workflow (Co the fail)
-            PoHeader result = workflowService.startRequest(
+            /*PoHeader result = workflowService.startRequest(
                     entity,
                     context.getCompanyId(),
                     context.getRequester(),
@@ -508,12 +508,12 @@ public class PoHeaderService
                     entity.getName(),
                     context.getLocale(),
                     entity.getId()
-            );
+            );*/
             workflowStarted = true;
 
             // 6. Update status
-            result.setStatus(processStatus);
-            poHeaderRepo.save(result);
+            entity.setStatus(processStatus);
+            poHeaderRepo.save(entity);
 
             // 7. Update status PR
             int countUpdateStatus = prHeaderRepo.updateRequestStatusPartialByRefUsage(context.getCompanyId(), entity.getCode());
@@ -601,9 +601,9 @@ public class PoHeaderService
             handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), ActionType.CANCEL, false);
 
             // 4. Workflow cancel
-            PoHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
-            result.setStatus(processStatus);
-            poHeaderRepo.save(result);
+            // PoHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
+            entity.setStatus(processStatus);
+            poHeaderRepo.save(entity);
 
             // 5. Update status PR ---> (Cap nhap trang thai ve moi neu no duoc huy bo)
             int countUpdateStatus = prHeaderRepo.updateRequestStatusOpenByRefUsage(context.getCompanyId(), entity.getCode());
