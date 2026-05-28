@@ -589,7 +589,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             }
 
             // 5. Gui thong bao den nguoi tao
-            notifyForPrWithCreateBy(context, entity);
+            // notifyForPrWithCreateBy(context, entity);
         } catch (Exception e) {
             log.error("---> PrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
