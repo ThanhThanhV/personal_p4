@@ -32,7 +32,7 @@ import java.time.Instant;
 public class LogSyncData extends PersistableEntity<Long> {
 
     @Id
-    @IdSnowflake
+    // @IdSnowflake
     @Column(name = "id")
     Long id;
 
