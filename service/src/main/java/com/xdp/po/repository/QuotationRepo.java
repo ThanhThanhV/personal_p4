@@ -24,7 +24,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
                 qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
-                qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
+                qt.description, qt.responsibleId,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
             )
@@ -42,30 +42,21 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
               AND ('#' IN :suppliers OR qt.supplier IN :suppliers)
               AND (-1 IN :statuses OR qt.status IN :statuses)
               AND (
-                 (:statusWork = -1)
-                 OR
-                 (
-                     :statusWork <> -1
-                     AND (
-                         (:statusWork = 0 AND qt.createBy = :uid)
-                         OR (
-                             :statusWork IN (1, 2)
-                             AND EXISTS (
-                                 SELECT 1
-                                 FROM WorkflowActivity wa
-                                 JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                                 WHERE wa.companyId = :cid
-                                   AND wa.workflowProcessInstanceId = qt.processInstanceId
-                                   AND wt.responsibleId = :uid
-                                   AND (
-                                       (:statusWork = 1 AND wt.status = 0)
-                                       OR (:statusWork = 2 AND wt.status IN (1, 3))
-                                   )
-                             )
-                         )
-                     )
-                 )
-             )
+               	:statusWork = -1
+               	OR (:statusWork = 0 AND qt.createBy = :uid)
+               	OR (
+               		EXISTS (
+               			SELECT 1
+               			FROM WorkflowTask wt
+               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+               			WHERE wt.rootId = qt.id
+               				AND wi.involveType = 'user'
+               				AND wi.role = 'responsible'
+               				AND wi.involveId = :uid
+               				AND wt.status IN :statusTask
+               		 )
+               	 )
+              )
             ORDER BY qt.createDate DESC
             """)
     Page<QuotationDTO> search(
@@ -84,7 +75,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
                 qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
-                qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
+                qt.description, qt.responsibleId,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
             )
@@ -102,30 +93,21 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
               AND ('#' IN :suppliers OR qt.supplier IN :suppliers)
               AND (-1 IN :statuses OR qt.status IN :statuses)
               AND (
-                 (:statusWork = -1)
-                 OR
-                 (
-                     :statusWork <> -1
-                     AND (
-                         (:statusWork = 0 AND qt.createBy = :uid)
-                         OR (
-                             :statusWork IN (1, 2)
-                             AND EXISTS (
-                                 SELECT 1
-                                 FROM WorkflowActivity wa
-                                 JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                                 WHERE wa.companyId = :cid
-                                   AND wa.workflowProcessInstanceId = qt.processInstanceId
-                                   AND wt.responsibleId = :uid
-                                   AND (
-                                       (:statusWork = 1 AND wt.status = 0)
-                                       OR (:statusWork = 2 AND wt.status IN (1, 3))
-                                   )
-                             )
-                         )
-                     )
-                 )
-             )
+               	:statusWork = -1
+               	OR (:statusWork = 0 AND qt.createBy = :uid)
+               	OR (
+               		EXISTS (
+               			SELECT 1
+               			FROM WorkflowTask wt
+               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+               			WHERE wt.rootId = qt.id
+               				AND wi.involveType = 'user'
+               				AND wi.role = 'responsible'
+               				AND wi.involveId = :uid
+               				AND wt.status IN :statusTask
+               		 )
+               	 )
+               )
             ORDER BY qt.createDate DESC
             """)
     Stream<QuotationDTO> list(
@@ -141,44 +123,52 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
 
     @Query("""
                 SELECT
-                    COUNT(
-                       (qt.createBy = :uid)
-                       OR (EXISTS (
-                                    SELECT 1
-                                    FROM WorkflowActivity wa
-                                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                                    WHERE wa.companyId = :cid
-                                        AND wa.workflowProcessInstanceId = qt.processInstanceId
-                                        AND wt.responsibleId = :uid)
-                       )) AS countAll,
+                    COUNT(qt.id) AS countAll,
                     SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = qt.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status = 0
-                        ) THEN 1 ELSE 0 END
+                        CASE WHEN
+                            EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                WHERE wt.rootId = qt.id
+                                    AND wi.involveType = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involveId = :uid
+                                    AND wt.status = 0
+                            )
+                        THEN 1 ELSE 0 END
                     ) AS countPending,
                     SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = qt.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status IN (1, 3)
-                        ) THEN 1 ELSE 0 END
+                        CASE WHEN
+                            EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                WHERE wt.rootId = qt.id
+                                    AND wi.involveType = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involveId = :uid
+                                    AND wt.status IN (1, 3)
+                            )
+                        THEN 1 ELSE 0 END
                     ) AS countApproved,
                     SUM(
                         CASE WHEN qt.createBy = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
-                        
                 FROM Quotation qt
                 WHERE qt.companyId = :cid
+                    AND (
+                        (qt.createBy = :uid)
+                        OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = qt.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                        )
+                    )
             """)
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
@@ -189,7 +179,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
                 qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
-                qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
+                qt.description, qt.responsibleId,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
             )
@@ -225,7 +215,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
                 qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
-                qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
+                qt.description, qt.responsibleId,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
             )
@@ -242,7 +232,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
                 qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
-                qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
+                qt.description, qt.responsibleId,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
             )
@@ -259,7 +249,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
                 qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
-                qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
+                qt.description, qt.responsibleId,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
             )
@@ -276,7 +266,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             SELECT NEW com.xdp.po.dto.QuotationDTO(
                 qt.id, qt.code, qt.supplier, qt.currency, qt.exchangeRate,
                 qt.expiredDate, qt.leadTime, qt.paymentTerm, qt.totalAmount,
-                qt.description, qt.responsibleId, qt.processInstanceId, qt.state,
+                qt.description, qt.responsibleId,
                 qt.companyId, qt.createDate, qt.createBy, qt.modifiedDate,
                 qt.updateBy, qt.version, qt.status
             )
@@ -288,17 +278,6 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
             @Param("cid") Long cid,
             @Param("codes") Set<String> codes
     );
-
-    @Query("""
-            SELECT qt
-            FROM Quotation qt
-            WHERE qt.companyId = :cid
-              AND (qt.processInstanceId = :processInstanceId
-                   OR (:processInstanceId = 0L AND qt.id = :id))
-              AND (qt.id = :id
-                   OR (:id = 0 AND qt.processInstanceId = :processInstanceId))
-            """)
-    Optional<Quotation> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
 
     @Transactional
     @Modifying

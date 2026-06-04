@@ -8,8 +8,29 @@ import org.apache.commons.lang3.ObjectUtils;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public class MapUtils extends com.xdp.lib.utils.MapUtils {
+
+    private static final Pattern CAMEL_CASE_PATTERN = Pattern.compile("(?=\\p{Upper})");
+
+    public static Map<String, Object> processMapperData(
+            Map<String, Object> data
+    ) {
+        Map<String, Object> result = new HashMap<>();
+
+        data.forEach((key, value) -> {
+            String column = CAMEL_CASE_PATTERN
+                    .splitAsStream(key)
+                    .map(String::toLowerCase)
+                    .collect(Collectors.joining("_"));
+
+            result.put(column, value);
+        });
+
+        return result;
+    }
 
     public static Map<String, Object> mergeData(
             Map<String, Object> existingData,

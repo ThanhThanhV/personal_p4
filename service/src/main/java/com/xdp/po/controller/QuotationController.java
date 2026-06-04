@@ -12,8 +12,6 @@ import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -243,21 +241,6 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
         try {
             quotationService.finishRequest(RequestContext.of(cid, uid), status, request);
             return ResponseUtils.handlerSuccess();
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @GetMapping("/process-instance/{id}")
-    @Operation(summary = "Lấy dữ liệu theo ID tiến trình")
-    @ActionMapping(action = Permission.VIEW)
-    ResponseEntity<?> getByProcessInstanceId(
-            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
-    ) {
-        try {
-            return ResponseUtils.handlerSuccess(quotationService.getByProcessInstanceId(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

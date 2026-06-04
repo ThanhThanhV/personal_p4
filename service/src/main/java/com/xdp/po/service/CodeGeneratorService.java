@@ -28,6 +28,7 @@ import java.util.Optional;
  * Fixed CodeGeneratorService with clear field semantics
  * No more confusion between code, type, pattern fields
  */
+@Deprecated
 @Service
 @RequiredArgsConstructor
 @Slf4j

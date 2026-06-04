@@ -13,18 +13,18 @@ import com.xdp.po.handler.import_data.ImportHandlerFactory;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.model.Quotation;
-import com.xdp.po.model.WorkflowConfig;
-import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.QuotationDetailRepo;
 import com.xdp.po.repository.QuotationRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -48,8 +48,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
     final QuotationDetailRepo quotationDetailRepo;
 
     final SupportService supportService;
-    final WorkflowConfigService workflowConfigService;
-    final WorkflowService<Quotation> workflowService;
+    final WorkflowService workflowService;
 
     final ExecuteCrmMdService executeCrmMdService;
 
@@ -134,8 +133,10 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
     @Override
     @Transactional(readOnly = true)
     public QuotationDTO getById(RequestContext context, Long id) {
-        return quotationRepo.getById(context.getCompanyId(), id)
+        QuotationDTO dto = quotationRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(QuotationDTO.class, id));
+        dto.buildConfigWorkflow();
+        return dto;
     }
 
     @Override
@@ -208,7 +209,7 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
         return getImportHandlerFactory().importData(context, request);
     }
 
-    @Transactional
+    /*@Transactional
     public Quotation startRequest(RequestContext context, Long id) {
         Integer processStatus = ApplicationConstants.STATUS_PENDING;
 
@@ -248,9 +249,85 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
         quotationRepo.save(result);
 
         return result;
-    }
+    }*/
 
     @Transactional
+    public Quotation startRequest(RequestContext context, Long id) {
+        Integer processStatus = ApplicationConstants.STATUS_PENDING;
+
+        // 1. Lay entity
+        Quotation entity = quotationRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(Quotation.class, id));
+
+        // 2.1 Validate
+        ValidateUtils.validateStatus(entity.getStatus());
+
+        // 2.2 Validate ton tai transaction khong?
+        validateHasTransaction(context, id);
+
+        // 3. Lay ten entityName
+        String entityName = StringUtils.toEntityName(Quotation.class);
+
+        boolean workflowStarted = false;
+
+        // 4. Start Workflow
+        try {
+            Map<String, Object> variables = MapUtils.processMapperData(
+                    JsonObject.mapFrom(entity).getMap()
+            );
+
+            workflowService.startRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.QUOTATION.name(),
+                    entity.getCode() + " - " + entity.getSupplier(),
+                    variables
+            );
+
+            workflowStarted = true;
+        } catch (Exception ex) {
+            log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 5. Update status
+        try {
+            entity.setStatus(processStatus);
+            quotationRepo.save(entity);
+        } catch (Exception ex) {
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Update Quotation Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        return entity;
+    }
+
+    private void rollbackWorkflow(
+            RequestContext context,
+            Quotation entity,
+            String entityName,
+            boolean workflowStarted
+    ) {
+        if (!workflowStarted) {
+            return;
+        }
+
+        try {
+            workflowService.cancelRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.QUOTATION.name()
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback Workflow FAILED: {}", ex.getMessage(), ex);
+        }
+    }
+
+    /*@Transactional
     public Quotation cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
@@ -273,45 +350,89 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
         }
 
         // 3. Workflow cancel
-        Quotation result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
-        result.setStatus(processStatus);
-        quotationRepo.save(result);
+        String entityName = StringUtils.toEntityName(Quotation.class);
 
-        return result;
+        workflowService.cancelRequest(
+                context,
+                entity.getId(),
+                entityName,
+                ApplicationConstants.WorkflowRootType.QUOTATION.name()
+        );
+
+        entity.setStatus(processStatus);
+        quotationRepo.save(entity);
+
+        return entity;
+    }*/
+
+    @Transactional
+    public Quotation cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
+
+        // Validate trang thai
+        ValidateUtils.validateStatusCancel(processStatus);
+
+        // 1. Lay entity
+        Quotation entity = quotationRepo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
+                .orElseThrow(() -> new EntityNotFoundException(Quotation.class, rootId));
+
+        Integer prevStatus = entity.getStatus();
+
+        // 2. Neu NEW → update truc tiep khong can qua workflow
+        if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
+            try {
+                entity.setStatus(processStatus);
+                quotationRepo.save(entity);
+                return null;
+            } catch (Exception ex) {
+                log.error("---> Cancel Quotation NEW FAILED: {}", ex.getMessage(), ex);
+                throw new BusinessException(ex.getMessage());
+            }
+        }
+
+        String entityName = StringUtils.toEntityName(Quotation.class);
+
+        // 3. Workflow cancel
+        try {
+            workflowService.cancelRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.QUOTATION.name()
+            );
+        } catch (Exception ex) {
+            log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 4. Update status
+        try {
+            entity.setStatus(processStatus);
+            quotationRepo.save(entity);
+        } catch (Exception ex) {
+            log.error("---> Update Quotation Cancel Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        return entity;
     }
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
-        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
-        Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
 
-        validateFinishRequestInput(rootId, processInstanceId);
+        ValidateUtils.validateInput(rootId);
 
         // 1. Lay entity
         Quotation entity = quotationRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(Quotation.class, rootId));
 
         // 2. Update status & state
         entity.setStatus(status);
-        if (!ObjectUtils.isEmpty(state)) {
-            entity.setState(state);
-        }
-
         quotationRepo.save(entity);
-    }
-
-    @Transactional(readOnly = true)
-    public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
-        Quotation entity = quotationRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
-                .orElseThrow(() -> new EntityNotFoundException(Quotation.class, processId));
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("id", entity.getId());
-
-        return result;
     }
 
     private void validate(QuotationDTO dto) {
@@ -356,12 +477,6 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
 
         if (!exists) {
             throw new BusinessException(ApplicationConstants.ValidationCode.quotation_not_blank_detail);
-        }
-    }
-
-    private void validateFinishRequestInput(Long rootId, Long processInstanceId) {
-        if (rootId == 0L && processInstanceId == 0L) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
         }
     }
 

@@ -339,19 +339,6 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
         }
     }
 
-    @GetMapping("/process-instance/{id}")
-    @ActionMapping(action = Permission.VIEW)
-    ResponseEntity<?> getByProcessInstanceId(
-            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
-    ) {
-        try {
-            return ResponseUtils.handlerSuccess(poHeaderService.getByProcessInstanceId(RequestContext.of(cid, uid), id));
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
 
     @PostMapping("/get-by-codes")
     @ActionMapping(action = ApplicationPermission.VIEW)

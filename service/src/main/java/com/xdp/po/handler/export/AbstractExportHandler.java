@@ -20,6 +20,7 @@ import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import com.xdp.storage.share.dto.*;
 import com.xdp.storage.share.external.AttachmentShareApi;
 import com.xdp.storage.share.external.AttachmentShareV2Api;
+import com.xdp.workflow.sdk.service.WorkflowApi;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -58,6 +59,9 @@ public abstract class AbstractExportHandler<
     @Autowired
     protected AttachmentShareV2Api attachmentShareV2Api;
 
+    @Autowired
+    protected WorkflowApi workflowApi;
+
     @Override
     public ExportResult process(RequestContext context, ExportRequest request) {
         if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getIds())) {
@@ -95,7 +99,7 @@ public abstract class AbstractExportHandler<
             bindInfoBusinessHeader(context, fillHeader, header, response);
 
             // Bind Business Workflow
-            bindInfoBusinessWorkflow(context, fillHeader, getProcessInstanceId(header));
+            bindInfoBusinessWorkflow(context, fillHeader, getHeaderId(header), getEntityName(), getRootType());
 
             int count = 1;
             for (T transaction : getTransactions(header)) {
@@ -385,7 +389,9 @@ public abstract class AbstractExportHandler<
 
     protected abstract Long getSiteId(H header);
 
-    protected abstract Long getProcessInstanceId(H header);
+    protected abstract String getEntityName();
+
+    protected abstract String getRootType();
 
     protected abstract List<H> getHeaders(RequestContext context, Set<Long> ids);
 
@@ -414,14 +420,17 @@ public abstract class AbstractExportHandler<
     protected void bindInfoBusinessWorkflow(
             RequestContext context,
             Map<String, Object> data,
-            Long processInstanceId
+            Long id,
+            String entityName,
+            String rootType
     ) {
-        if (ObjectUtils.isEmpty(processInstanceId)) {
+        if (ObjectUtils.isEmpty(id)) {
             return;
         }
 
         // Call workflow service
-        Map<String, Object> workflow = executeWorkflowService.getWorkflowProcessInstanceDTO(context, processInstanceId);
+        List<Map<String, Object>> workflowApiHistoryByApps = workflowApi.getHistoryByApp(context, id, entityName, rootType);
+        Map<String, Object> workflow = ObjectUtils.isNotEmpty(workflowApiHistoryByApps) ? workflowApiHistoryByApps.getLast() : null;
 
         if (ObjectUtils.isEmpty(workflow)) {
             return;
@@ -430,11 +439,11 @@ public abstract class AbstractExportHandler<
         List<Map<String, Object>> workflowInfos = new ArrayList<>();
 
         // process_key
-        String processKey = MapUtils.getString(workflow, "processKey");
+        // String processKey = MapUtils.getString(workflow, "processKey");
 
         // business_code
-        Map<String, Object> wfData = (Map<String, Object>) workflow.get("data");
-        String businessCode = extractBusinessCode(wfData);
+        // Map<String, Object> wfData = (Map<String, Object>) workflow.get("data");
+        // String businessCode = extractBusinessCode(wfData);
 
         // Collect responsibleIds
         Set<String> responsibleIds = new HashSet<>();
@@ -496,8 +505,8 @@ public abstract class AbstractExportHandler<
             for (Map<String, Object> task : tasks) {
                 Map<String, Object> wfInfo = new HashMap<>();
 
-                wfInfo.put("businessCode", businessCode);
-                wfInfo.put("processKey", processKey);
+                // wfInfo.put("businessCode", businessCode);
+                // wfInfo.put("processKey", processKey);
                 wfInfo.put("taskName", MapUtils.getString(task, "name"));
 
                 // close_on: epoch milli -> Instant

@@ -20,10 +20,4 @@ public class WorkflowRequest {
     @Schema(description = "ID gốc của chứng từ (Root Document ID)", example = "634326112554496")
     Long rootId;
 
-    @Schema(description = "ID tiến trình phê duyệt (Process Instance ID)", example = "123456789")
-    Long processInstanceId;
-
-    @Schema(description = "Trạng thái sau khi xử lý (APPROVED/REJECTED/CANCELLED)", example = "APPROVED")
-    String state;
-
 }

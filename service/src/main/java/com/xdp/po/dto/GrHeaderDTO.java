@@ -1,6 +1,7 @@
 package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -9,7 +10,9 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -94,11 +97,9 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "ID người phụ trách", example = "d5ef284b-0b3d-40ff-9891-755c87e2a5d3")
     String responsibleId;
 
-    @Schema(description = "ID tiến trình phê duyệt (Process Instance)", example = "123456789")
-    Long processInstanceId;
-
-    @Schema(description = "Trạng thái quy trình (OPEN/APPROVED/REJECTED)", example = "OPEN")
-    String state;
+    @Schema(description = "Workflow Config")
+    @Builder.Default
+    Map<String, Object> workflowConfig = new HashMap<>();
 
     @Schema(description = "Danh sách dòng chi tiết phiếu nhập kho")
     List<GrTransactionDTO> transactions;
@@ -107,12 +108,22 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Tự động đồng bộ tồn kho sau khi lưu", example = "false")
     boolean syncAuto = false;
 
+    public void buildConfigWorkflow() {
+        if (workflowConfig == null) {
+            workflowConfig = new HashMap<>();
+        }
+        workflowConfig.put("refApp", ApplicationConstants.Application.SCM_PO_SERVICE.getValue());
+        workflowConfig.put("refEntity", ApplicationConstants.Entity.gr_header.getValue());
+        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.GR.name());
+        workflowConfig.put("refId", getId());
+    }
+
     public GrHeaderDTO(
             Long id, String code, String name, String type, String contractNo, String refCode, String refType,
             String transCode, String transType, Instant transDate, String period, String transaction,
             Long siteId, String currency, String exchangeType, Double exchangeRate,
             Instant exchangeEffectDate, Instant documentDate, Instant expiredDate, Instant closeDate, String requestStatus,
-            BigDecimal totalAmount, String description, String responsibleId, Long processInstanceId, String state,
+            BigDecimal totalAmount, String description, String responsibleId,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
             String updateBy, Long version, Integer status
     ) {
@@ -140,8 +151,6 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.totalAmount = totalAmount;
         this.description = description;
         this.responsibleId = responsibleId;
-        this.processInstanceId = processInstanceId;
-        this.state = state;
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);

@@ -14,7 +14,6 @@ import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.LogSyncData;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
-import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
@@ -30,6 +29,7 @@ import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -57,8 +57,6 @@ public class PoHeaderService
         extends BaseRefUsageService<PrTransactionDTO, PoTransactionDTO>
         implements IBaseHeaderService<PoHeaderDTO, PoHeaderSearch> {
 
-    // final ScmPoProperties scmPoProperties;
-
     final PrHeaderRepo prHeaderRepo;
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
@@ -68,8 +66,7 @@ public class PoHeaderService
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
-    final WorkflowConfigService workflowConfigService;
-    final WorkflowService<PoHeader> workflowService;
+    final WorkflowService workflowService;
     final ItemPriceBankService itemPriceBankService;
 
     final UserService userService;
@@ -175,8 +172,10 @@ public class PoHeaderService
     @Override
     @Transactional(readOnly = true)
     public PoHeaderDTO getById(RequestContext context, Long id) {
-        return poHeaderRepo.getById(context.getCompanyId(), id)
+        PoHeaderDTO dto = poHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, id));
+        dto.buildConfigWorkflow();
+        return dto;
     }
 
     @Override
@@ -437,7 +436,7 @@ public class PoHeaderService
         return getFmHandlerRegistry().checkData(context, BusinessType.PO.getValue(), id);
     }
 
-    @Transactional
+   /* @Transactional
     public FMResponse startRequest(RequestContext context, Long id) {
         int processStatus = ApplicationConstants.STATUS_PENDING;
 
@@ -469,13 +468,6 @@ public class PoHeaderService
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_supplier);
         }
 
-        // 4. Lay thong tin cau hinh workflow
-        String entityName = StringUtils.toEntityName(PoHeader.class);
-        WorkflowConfig workflowConfig = workflowConfigService.findByEntityAndType(context, entityName, null);
-
-        log.info("---> PoHeaderService.startRequest() ---> workflowCode: {}, entityName: {}",
-                workflowConfig.getWorkflowCode(), entityName);
-
         FMResponse fmResponse;
 
         // Flags de rollback
@@ -498,17 +490,16 @@ public class PoHeaderService
             fmCreated = true;
 
             // 5.3 Gui Workflow (Co the fail)
-            /*PoHeader result = workflowService.startRequest(
-                    entity,
-                    context.getCompanyId(),
-                    context.getRequester(),
+            String entityName = StringUtils.toEntityName(PoHeader.class);
+            Map<String, Object> variables = MapUtils.processMapperData(JsonObject.mapFrom(entity).getMap());
+            workflowService.startRequest(
+                    context,
+                    entity.getId(),
                     entityName,
-                    null,
-                    workflowConfig.getWorkflowCode(),
+                    ApplicationConstants.WorkflowRootType.PO.name(),
                     entity.getName(),
-                    context.getLocale(),
-                    entity.getId()
-            );*/
+                    variables
+            );
             workflowStarted = true;
 
             // 6. Update status
@@ -572,9 +563,227 @@ public class PoHeaderService
                 }
             }
         }
-    }
+    }*/
 
     @Transactional
+    public FMResponse startRequest(RequestContext context, Long id) {
+        int processStatus = ApplicationConstants.STATUS_PENDING;
+
+        PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
+
+        supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
+
+        ValidateUtils.validateStatus(entity.getStatus());
+
+        List<PoTransaction> poTransactions = poTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), id)
+                .toList();
+
+        if (ObjectUtils.isEmpty(poTransactions)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_transaction);
+        }
+
+        Set<String> refHeaderCodes = poTransactions.stream()
+                .map(PoTransaction::getRefHeaderCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (ObjectUtils.isEmpty(entity.getSupplier())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_supplier);
+        }
+
+        String entityName = StringUtils.toEntityName(PoHeader.class);
+
+        FMResponse fmResponse;
+
+        boolean workflowStarted;
+        boolean refUsageCreated;
+        boolean fmCreated;
+
+        // 1. Start Workflow
+        try {
+            Map<String, Object> variables = MapUtils.processMapperData(
+                    JsonObject.mapFrom(entity).getMap()
+            );
+
+            workflowService.startRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.PO.name(),
+                    entity.getName(),
+                    variables
+            );
+
+            workflowStarted = true;
+        } catch (Exception ex) {
+            log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 2. Save RefUsage
+        try {
+            handleRefUsage(
+                    context,
+                    entity.getTransType(),
+                    entity.getCode(),
+                    entity.getId(),
+                    BaseRefUsageService.ActionType.SAVE,
+                    false
+            );
+
+            refUsageCreated = true;
+        } catch (Exception ex) {
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Save RefUsage FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 3. Create FM
+        try {
+            fmResponse = getFmHandlerRegistry().createData(
+                    context,
+                    BusinessType.PO.getValue(),
+                    id,
+                    processStatus
+            );
+
+            fmCreated = true;
+        } catch (Exception ex) {
+            rollbackRefUsage(context, entity, refUsageCreated);
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Create FM FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 4. Update PO status
+        try {
+            entity.setStatus(processStatus);
+            poHeaderRepo.save(entity);
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Update PO Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 5. Update PR status
+        try {
+            int countUpdateStatus = prHeaderRepo.updateRequestStatusPartialByRefUsage(
+                    context.getCompanyId(),
+                    entity.getCode()
+            );
+
+            log.warn(
+                    "---> PoHeaderService.startRequest() ---> Count Update Status PR: {}",
+                    countUpdateStatus
+            );
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Update PR Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 6. Update Remain
+        try {
+            if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
+                int countUpdateRemain = poTransactionRepo.updateUsedRemainQtyAtTime(
+                        context.getCompanyId(),
+                        refHeaderCodes
+                );
+
+                log.warn(
+                        "---> PoHeaderService.startRequest() ---> Update Remain Count: {}, by HeaderCodes: {}",
+                        countUpdateRemain,
+                        String.join(", ", refHeaderCodes)
+                );
+            }
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Update Remain FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        return fmResponse;
+    }
+
+    private void rollbackFm(
+            RequestContext context,
+            Long id,
+            boolean fmCreated
+    ) {
+        if (!fmCreated) {
+            return;
+        }
+
+        try {
+            getFmHandlerRegistry().deleteData(
+                    context,
+                    BusinessType.PO.getValue(),
+                    id
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback FM FAILED: {}", ex.getMessage(), ex);
+        }
+    }
+
+    private void rollbackRefUsage(
+            RequestContext context,
+            PoHeader entity,
+            boolean refUsageCreated
+    ) {
+        if (!refUsageCreated) {
+            return;
+        }
+
+        try {
+            handleRefUsage(
+                    context,
+                    entity.getTransType(),
+                    entity.getCode(),
+                    entity.getId(),
+                    BaseRefUsageService.ActionType.CANCEL,
+                    false
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback RefUsage FAILED: {}", ex.getMessage(), ex);
+        }
+    }
+
+    private void rollbackWorkflow(
+            RequestContext context,
+            PoHeader entity,
+            String entityName,
+            boolean workflowStarted
+    ) {
+        if (!workflowStarted) {
+            return;
+        }
+
+        try {
+            workflowService.cancelRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.PO.name()
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback Workflow FAILED: {}", ex.getMessage(), ex);
+        }
+    }
+
+    /*@Transactional
     public FMResponse cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
@@ -601,7 +810,9 @@ public class PoHeaderService
             handleRefUsage(context, entity.getTransType(), entity.getCode(), entity.getId(), ActionType.CANCEL, false);
 
             // 4. Workflow cancel
-            // PoHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
+            String entityName = StringUtils.toEntityName(PoHeader.class);
+            workflowService.cancelRequest(context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PO.name());
+
             entity.setStatus(processStatus);
             poHeaderRepo.save(entity);
 
@@ -620,19 +831,113 @@ public class PoHeaderService
             log.error("---> PoHeaderService.cancelRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
         }
+    }*/
+
+    @Transactional
+    public FMResponse cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
+
+        // Validate trang thai
+        ValidateUtils.validateStatusCancel(processStatus);
+
+        // 1. Lay entity
+        PoHeader entity = poHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
+
+        Integer prevStatus = entity.getStatus();
+
+        // 2. Neu NEW → update truc tiep khong can qua workflow
+        if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
+            try {
+                entity.setStatus(processStatus);
+                poHeaderRepo.save(entity);
+                return null;
+            } catch (Exception ex) {
+                log.error("---> Cancel PO NEW FAILED: {}", ex.getMessage(), ex);
+                throw new BusinessException(ex.getMessage());
+            }
+        }
+
+        String entityName = StringUtils.toEntityName(PoHeader.class);
+
+        // 3. Workflow cancel
+        try {
+            workflowService.cancelRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.PO.name()
+            );
+        } catch (Exception ex) {
+            log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 4. Update PO status
+        try {
+            entity.setStatus(processStatus);
+            poHeaderRepo.save(entity);
+        } catch (Exception ex) {
+            log.error("---> Update PO Cancel Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 5. Update status PR
+        try {
+            int countUpdateStatus = prHeaderRepo.updateRequestStatusOpenByRefUsage(
+                    context.getCompanyId(),
+                    entity.getCode()
+            );
+
+            log.warn(
+                    "---> PoHeaderService.cancelRequest() ---> Count Update Status Open PR: {}",
+                    countUpdateStatus
+            );
+        } catch (Exception ex) {
+            log.error("---> Update PR Open Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 6. Cancel RefUsage
+        try {
+            handleRefUsage(
+                    context,
+                    entity.getTransType(),
+                    entity.getCode(),
+                    entity.getId(),
+                    ActionType.CANCEL,
+                    false
+            );
+        } catch (Exception ex) {
+            log.error("---> Cancel RefUsage FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 7. FM Handler change status
+        try {
+            return getFmHandlerRegistry().changeStatusData(
+                    context,
+                    BusinessType.PO.getValue(),
+                    rootId,
+                    processStatus
+            );
+        } catch (Exception ex) {
+            log.error("---> FM Change Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
     }
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
-        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
-        Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
 
-        ValidateUtils.validateInput(rootId, processInstanceId);
+        ValidateUtils.validateInput(rootId);
 
         // 1. Lay entity
         PoHeader entity = poHeaderRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
 
         Integer prevStatus = entity.getStatus();
@@ -643,9 +948,6 @@ public class PoHeaderService
 
             // 3. Update status & state
             entity.setStatus(status);
-            if (!ObjectUtils.isEmpty(state)) {
-                entity.setState(state);
-            }
 
             boolean hasError = false;
             if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
@@ -707,18 +1009,6 @@ public class PoHeaderService
             log.error("---> PoHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
         }
-    }
-
-    @Transactional(readOnly = true)
-    public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
-        PoHeader entity = poHeaderRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
-                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, processId));
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("id", entity.getId());
-
-        return result;
     }
 
     private void validate(RequestContext context, PoHeaderDTO dto) {
@@ -794,17 +1084,6 @@ public class PoHeaderService
         return supportService.generateCode(context, ApplicationConstants.EntityType.po_header);
     }
 
-    private void validateHasTransaction(RequestContext context, Long headerId) {
-        boolean exists = poTransactionRepo
-                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
-                .findAny()
-                .isPresent();
-
-        if (!exists) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_transaction);
-        }
-    }
-
     private void processItemPriceBank(RequestContext context, PoHeader header, List<PoTransactionDTO> transactionDTOs) {
         Map<String, Map<Long, ItemPriceBankDTO>> req = new HashMap<>();
         Map<Long, ItemPriceBankDTO> itemPriceBankMap = new HashMap<>();
@@ -859,22 +1138,6 @@ public class PoHeaderService
             return stream.toList();
         }
     }
-
-    /*public Map<String, Double> getRefUsageRemainMap(RequestContext context, Set<String> refHeaderCodes) {
-        if (ObjectUtils.isEmpty(refHeaderCodes)) {
-            return Collections.emptyMap();
-        }
-
-        try (Stream<RefUsageWithSummaryDTO> stream =
-                     refUsageRepo.getRefUsageSummaryWithPR(context.getCompanyId(), refHeaderCodes)) {
-
-            return stream.collect(Collectors.toMap(
-                    dto -> StringUtils.buildMultiKey(dto.getSourceCode()),
-                    dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(0D),
-                    Double::sum
-            ));
-        }
-    }*/
 
     public Set<String> getCloseHeaderCodesByRefUsage(
             RequestContext context,

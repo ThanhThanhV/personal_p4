@@ -16,6 +16,7 @@ import java.util.Optional;
  * Fixed CodeGenerator repository with clear query methods
  * Eliminates confusion in field usage
  */
+@Deprecated
 @Repository
 public interface CodeGeneratorRepo extends JpaRepository<CodeGenerator, Long> {
     

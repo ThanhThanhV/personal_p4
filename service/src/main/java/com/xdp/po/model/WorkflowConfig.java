@@ -19,6 +19,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
 
+@Deprecated
 @Entity
 @Data
 @SuperBuilder

@@ -12,7 +12,6 @@ import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
-import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.base.BaseTransactionService;
 import com.xdp.po.service.support.SupportService;
@@ -53,15 +52,10 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PoTransactionService extends BaseTransactionService<PoTransactionDTO> {
 
-    // final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
-    // final PrHeaderRepo prHeaderRepo;
-    // final PrTransactionRepo prTransactionRepo;
-    final GrTransactionRepo grTransactionRepo;
 
     final SupportService supportService;
     final PrHeaderService prHeaderService;
-    // final PrTransactionService prTransactionService;
     final PoHeaderService poHeaderService;
 
     final TransactionProcessor transactionProcessor;

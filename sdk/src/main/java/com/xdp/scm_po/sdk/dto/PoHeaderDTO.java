@@ -95,8 +95,4 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     String responsibleId;
 
-    Long processInstanceId;
-
-    String state;
-
 }

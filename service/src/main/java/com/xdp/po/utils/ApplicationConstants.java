@@ -61,6 +61,7 @@ public class ApplicationConstants extends Constants {
 
     @Getter
     public enum Application {
+        SCM_PO_SERVICE("scm-po-service"),
         MD_SERVICE("md-service"),
         FM_SERVICE("fm-service");
 
@@ -557,6 +558,10 @@ public class ApplicationConstants extends Constants {
         public Long v() {
             return this.value;
         }
+    }
+
+    public enum WorkflowRootType {
+        PR, PO, GR, QUOTATION
     }
 
     @Getter

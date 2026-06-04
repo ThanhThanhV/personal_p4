@@ -51,7 +51,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.description, prh.responsibleId,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -86,7 +86,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.description, prh.responsibleId,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -107,7 +107,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.description, prh.responsibleId,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -128,7 +128,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.description, prh.responsibleId,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -149,7 +149,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.description, prh.responsibleId,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -194,8 +194,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.request_status,
                         prh.description,
                         prh.responsible_id,
-                        prh.process_instance_id,
-                        prh.state,
                         prh.company_id,
                         prh.create_date,
                         prh.create_by,
@@ -344,7 +342,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.description, prh.responsibleId,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -365,22 +363,20 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND ('#' IN :creators OR prh.createBy IN :creators)
               AND (-1 IN :statuses OR prh.status IN :statuses)
               AND (
-                 (:statusWork = 0 AND prh.createBy = :uid)
-                 OR (
-                    :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = prh.processInstanceId
-                            AND wt.responsibleId = :uid
-                            AND (
-                                (:statusWork = 1 AND wt.status = 0)
-                                OR (:statusWork = 2 AND wt.status IN (1, 3))
-                            )
-                    )
-                )
+               	:statusWork = -1
+               	OR (:statusWork = 0 AND prh.createBy = :uid)
+               	OR (
+               		EXISTS (
+               			SELECT 1
+               			FROM WorkflowTask wt
+               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+               			WHERE wt.rootId = prh.id
+               				AND wi.involveType = 'user'
+               				AND wi.role = 'responsible'
+               				AND wi.involveId = :uid
+               				AND wt.status IN :statusTask
+               		 )
+               	 )
               )
             ORDER BY prh.createDate DESC
             """)
@@ -431,8 +427,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.request_status        AS requestStatus,
                         prh.description           AS description,
                         prh.responsible_id        AS responsibleId,
-                        prh.process_instance_id   AS processInstanceId,
-                        prh.state                 AS state,
                         prh.company_id            AS companyId,
                         prh.create_date           AS createDate,
                         prh.create_by             AS createBy,
@@ -461,11 +455,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
                             OR EXISTS (
                                 SELECT 1
-                                FROM {h-schema}workflow_activity wa
-                                JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
-                                WHERE wa.company_id = :cid
-                                    AND wa.workflow_process_instance_id = prh.process_instance_id
-                                    AND wt.responsible_id = :uid
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                WHERE wt.root_id = prh.id
+                                    AND wi.involve_type = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involve_id = :uid
                             )
 
                             OR EXISTS (
@@ -555,7 +550,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                prh.description, prh.responsibleId, prh.processInstanceId, prh.state,
+                prh.description, prh.responsibleId,
                 prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
                 prh.updateBy, prh.version, prh.status
             )
@@ -579,20 +574,17 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 :statusWork = -1
                 OR (:statusWork = 0 AND prh.createBy = :uid)
                 OR (
-                    :statusWork IN (1, 2)
-                    AND EXISTS (
+                    EXISTS (
                         SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = prh.processInstanceId
-                            AND wt.responsibleId = :uid
-                            AND (
-                                (:statusWork = 1 AND wt.status = 0)
-                                OR (:statusWork = 2 AND wt.status IN (1, 3))
-                            )
-                    )
-                )
+                        FROM WorkflowTask wt
+                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                        WHERE wt.rootId = prh.id
+                            AND wi.involveType = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involveId = :uid
+                            AND wt.status IN :statusTask
+                     )
+                 )
               )
             ORDER BY prh.createDate DESC
             """)
@@ -642,8 +634,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.request_status        AS requestStatus,
                         prh.description           AS description,
                         prh.responsible_id        AS responsibleId,
-                        prh.process_instance_id   AS processInstanceId,
-                        prh.state                 AS state,
                         prh.company_id            AS companyId,
                         prh.create_date           AS createDate,
                         prh.create_by             AS createBy,
@@ -672,11 +662,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
 
                             OR EXISTS (
                                 SELECT 1
-                                FROM {h-schema}workflow_activity wa
-                                JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
-                                WHERE wa.company_id = :cid
-                                    AND wa.workflow_process_instance_id = prh.process_instance_id
-                                    AND wt.responsible_id = :uid
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                WHERE wt.root_id = prh.id
+                                    AND wi.involve_type = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involve_id = :uid
                             )
 
                             OR EXISTS (
@@ -724,29 +715,35 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     COUNT(prh.id) AS countAll,
 
                     SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM {h-schema}workflow_activity wa
-                            JOIN {h-schema}workflow_task wt
-                              ON wt.workflow_activity_id = wa.id
-                            WHERE wa.company_id = :cid
-                              AND wa.workflow_process_instance_id = prh.process_instance_id
-                              AND wt.responsible_id = :uid
-                              AND wt.status = 0
-                        ) THEN 1 ELSE 0 END
+                        CASE
+                            WHEN EXISTS (
+                                SELECT 1
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                WHERE wt.root_id = prh.id
+                                    AND wi.involve_type = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involve_id = :uid
+                                    AND wt.status = 0
+                            )
+                            THEN 1 ELSE 0
+                        END
                     ) AS countPending,
 
                     SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM {h-schema}workflow_activity wa
-                            JOIN {h-schema}workflow_task wt
-                              ON wt.workflow_activity_id = wa.id
-                            WHERE wa.company_id = :cid
-                              AND wa.workflow_process_instance_id = prh.process_instance_id
-                              AND wt.responsible_id = :uid
-                              AND wt.status IN (1, 3)
-                        ) THEN 1 ELSE 0 END
+                        CASE
+                            WHEN EXISTS (
+                                SELECT 1
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                WHERE wt.root_id = prh.id
+                                    AND wi.involve_type = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involve_id = :uid
+                                    AND wt.status IN (1, 3)
+                            )
+                            THEN 1 ELSE 0
+                        END
                     ) AS countApproved,
 
                     SUM(
@@ -759,11 +756,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.create_by = :uid
                         OR EXISTS (
                             SELECT 1
-                            FROM {h-schema}workflow_activity wa
-                            JOIN {h-schema}workflow_task wt ON wt.workflow_activity_id = wa.id
-                            WHERE wa.company_id = :cid
-                                AND wa.workflow_process_instance_id = prh.process_instance_id
-                                AND wt.responsible_id = :uid
+                            FROM {h-schema}workflow_task wt
+                            INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                            WHERE wt.root_id = prh.id
+                                AND wi.involve_type = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involve_id = :uid
                         )
                         OR EXISTS (
                              SELECT 1
@@ -792,17 +790,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid
     );
-
-    @Query("""
-            SELECT prh
-            FROM PrHeader prh
-            WHERE prh.companyId = :cid
-              AND (prh.processInstanceId = :processInstanceId
-                   OR (:processInstanceId = 0L AND prh.id = :id))
-              AND (prh.id = :id
-                   OR (:id = 0 AND prh.processInstanceId = :processInstanceId))
-            """)
-    Optional<PrHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
 
     @Transactional
     @Modifying

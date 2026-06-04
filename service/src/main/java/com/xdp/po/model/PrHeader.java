@@ -7,7 +7,6 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -36,7 +35,7 @@ import java.util.Optional;
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 // Yeu cau mua hang (Purchase Requisition Header)
-public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess {
+public class PrHeader extends PersistableEntity<Long> {
 
     @Id
     Long id;
@@ -149,12 +148,6 @@ public class PrHeader extends PersistableEntity<Long> implements WorkflowProcess
     // Nguoi phu trach
     @Column(name = "responsible_id")
     String responsibleId;
-
-    @Column(name = "process_instance_id")
-    Long processInstanceId;
-
-    @Column(name = "state")
-    String state;
 
     public static PrHeader clone(RequestContext context, PrHeader entity) {
         Instant now = context.getRequestTime();

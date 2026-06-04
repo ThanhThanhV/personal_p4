@@ -21,6 +21,7 @@ import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
@@ -29,6 +30,7 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -66,8 +68,7 @@ public class GrHeaderService
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
-    final WorkflowConfigService workflowConfigService;
-    final WorkflowService<GrHeader> workflowService;
+    final WorkflowService workflowService;
     final TransactionTypeSharedService transactionTypeSharedService;
     final InventoryProcess inventoryProcess;
 
@@ -154,8 +155,10 @@ public class GrHeaderService
     @Override
     @Transactional(readOnly = true)
     public GrHeaderDTO getById(RequestContext context, Long id) {
-        return grHeaderRepo.getById(context.getCompanyId(), id)
+        GrHeaderDTO dto = grHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, id));
+        dto.buildConfigWorkflow();
+        return dto;
     }
 
     @Override
@@ -450,7 +453,7 @@ public class GrHeaderService
         }
     }
 
-    @Transactional
+    /*@Transactional
     public FMResponse startRequest(RequestContext context, Long id) {
         int processStatus = ApplicationConstants.STATUS_PENDING;
 
@@ -514,7 +517,7 @@ public class GrHeaderService
             fmCreated = true;
 
             // 5.3 Gui Workflow (Co the fail)
-            /*GrHeader result = workflowService.startRequest(
+            *//*GrHeader result = workflowService.startRequest(
                     entity,
                     context.getCompanyId(),
                     context.getRequester(),
@@ -524,7 +527,7 @@ public class GrHeaderService
                     entity.getName(),
                     context.getLocale(),
                     entity.getId()
-            );*/
+            );*//*
             workflowStarted = true;
 
             // 6. Update status
@@ -586,9 +589,220 @@ public class GrHeaderService
                 }
             }
         }
-    }
+    }*/
 
     @Transactional
+    public FMResponse startRequest(RequestContext context, Long id) {
+        int processStatus = ApplicationConstants.STATUS_PENDING;
+
+        // 1. Lay entity
+        GrHeader entity = grHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, id));
+
+        // 2. Kiem tra chan ky
+        supportService.checkIsOpenPeriod(
+                context,
+                ApplicationConstants.MODULE_ID.PO,
+                entity.getTransDate()
+        );
+
+        // 3. Validate
+        ValidateUtils.validateStatus(entity.getStatus());
+
+        List<GrTransaction> grTransactions = grTransactionRepo
+                .findByCompanyIdAndHeaderId(context.getCompanyId(), id)
+                .toList();
+
+        if (ObjectUtils.isEmpty(grTransactions)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_blank_transaction);
+        }
+
+        Set<String> refHeaderCodes = grTransactions.stream()
+                .map(GrTransaction::getRefHeaderCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        validateHasTransaction(context, id);
+
+        // 4. Kiem tra cau hinh quy trinh
+        String entityName = StringUtils.toEntityName(GrHeader.class);
+
+        FMResponse fmResponse;
+
+        boolean workflowStarted;
+        boolean refUsageCreated = false;
+        boolean fmCreated;
+
+        // 5.1 Start Workflow
+        try {
+            Map<String, Object> variables = MapUtils.processMapperData(
+                    JsonObject.mapFrom(entity).getMap()
+            );
+
+            workflowService.startRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    WorkflowRootType.GR.name(),
+                    entity.getName(),
+                    variables
+            );
+
+            workflowStarted = true;
+        } catch (Exception ex) {
+            log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 5.2 Save RefUsage
+        try {
+            if (canHandleRefUsage(entity)) {
+                handleRefUsage(
+                        context,
+                        entity.getTransType(),
+                        entity.getCode(),
+                        entity.getId(),
+                        BaseRefUsageService.ActionType.SAVE,
+                        false
+                );
+
+                refUsageCreated = true;
+            }
+        } catch (Exception ex) {
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Save RefUsage FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 5.3 FM createData
+        try {
+            fmResponse = getFmHandlerRegistry().createData(
+                    context,
+                    BusinessType.GR.getValue(),
+                    id,
+                    processStatus
+            );
+
+            fmCreated = true;
+        } catch (Exception ex) {
+            rollbackRefUsage(context, entity, refUsageCreated);
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Create FM FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 6. Update status
+        try {
+            entity.setStatus(ApplicationConstants.STATUS_PENDING);
+            grHeaderRepo.save(entity);
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Update GR Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 7. Update Remain
+        try {
+            if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
+                int countUpdateRemain = grTransactionRepo.updateUsedRemainQtyAtTime(
+                        context.getCompanyId(),
+                        refHeaderCodes
+                );
+
+                log.warn(
+                        "---> GrHeaderService.startRequest() ---> Update Remain Count: {}, by HeaderCodes: {}",
+                        countUpdateRemain,
+                        String.join(", ", refHeaderCodes)
+                );
+            }
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Update Remain FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        return fmResponse;
+    }
+
+    private boolean canHandleRefUsage(GrHeader entity) {
+        return !Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType())
+                && ObjectUtils.isEmpty(entity.getRefCode());
+    }
+
+    private void rollbackFm(
+            RequestContext context,
+            Long id,
+            boolean fmCreated
+    ) {
+        if (!fmCreated) {
+            return;
+        }
+
+        try {
+            getFmHandlerRegistry().deleteData(
+                    context,
+                    BusinessType.GR.getValue(),
+                    id
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback FM FAILED: {}", ex.getMessage(), ex);
+        }
+    }
+
+    private void rollbackRefUsage(
+            RequestContext context,
+            GrHeader entity,
+            boolean refUsageCreated
+    ) {
+        if (!refUsageCreated) {
+            return;
+        }
+
+        try {
+            handleRefUsage(
+                    context,
+                    entity.getTransType(),
+                    entity.getCode(),
+                    entity.getId(),
+                    BaseRefUsageService.ActionType.CANCEL,
+                    false
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback RefUsage FAILED: {}", ex.getMessage(), ex);
+        }
+    }
+
+    private void rollbackWorkflow(
+            RequestContext context,
+            GrHeader entity,
+            String entityName,
+            boolean workflowStarted
+    ) {
+        if (!workflowStarted) {
+            return;
+        }
+
+        try {
+            workflowService.cancelRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    WorkflowRootType.GR.name()
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback Workflow FAILED: {}", ex.getMessage(), ex);
+        }
+    }
+
+    /*@Transactional
     public FMResponse cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
@@ -632,19 +846,96 @@ public class GrHeaderService
             log.error("---> GrHeaderService.cancelRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
         }
+    }*/
+
+    @Transactional
+    public FMResponse cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
+
+        ValidateUtils.validateStatusCancel(processStatus);
+
+        GrHeader entity = grHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
+                .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, rootId));
+
+        Integer prevStatus = entity.getStatus();
+
+        // NEW -> cancel trực tiếp
+        if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
+            try {
+                entity.setStatus(processStatus);
+                grHeaderRepo.save(entity);
+                return null;
+            } catch (Exception ex) {
+                log.error("---> Cancel GR NEW FAILED: {}", ex.getMessage(), ex);
+                throw new BusinessException(ex.getMessage());
+            }
+        }
+
+        String entityName = StringUtils.toEntityName(GrHeader.class);
+
+        // 1. Workflow cancel
+        try {
+            workflowService.cancelRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    WorkflowRootType.GR.name()
+            );
+        } catch (Exception ex) {
+            log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 2. RefUsage cancel
+        try {
+            if (canHandleRefUsage(entity)) {
+                handleRefUsage(
+                        context,
+                        entity.getTransType(),
+                        entity.getCode(),
+                        entity.getId(),
+                        ActionType.CANCEL,
+                        false
+                );
+            }
+        } catch (Exception ex) {
+            log.error("---> Cancel RefUsage FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 3. Update status
+        try {
+            entity.setStatus(processStatus);
+            grHeaderRepo.save(entity);
+        } catch (Exception ex) {
+            log.error("---> Update GR Cancel Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 4. FM change status
+        try {
+            return getFmHandlerRegistry().changeStatusData(
+                    context,
+                    BusinessType.GR.getValue(),
+                    rootId,
+                    processStatus
+            );
+        } catch (Exception ex) {
+            log.error("---> FM Change Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
     }
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
-        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
-        Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
 
-        ValidateUtils.validateInput(rootId, processInstanceId);
+        ValidateUtils.validateInput(rootId);
 
         // 1. Lay entity
-        GrHeader entity = grHeaderRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
+        GrHeader entity = grHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
 
         Integer prevStatus = entity.getStatus();
@@ -655,9 +946,6 @@ public class GrHeaderService
 
             // 3. Update status & state
             entity.setStatus(status);
-            if (!ObjectUtils.isEmpty(state)) {
-                entity.setState(state);
-            }
 
             boolean hasError = false;
             if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
@@ -725,18 +1013,6 @@ public class GrHeaderService
             log.error("---> GrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
         }
-    }
-
-    @Transactional(readOnly = true)
-    public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
-        GrHeader entity = grHeaderRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
-                .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, processId));
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("id", entity.getId());
-
-        return result;
     }
 
     private void validateAndBindTransactionType(RequestContext context, GrHeaderDTO dto) {
