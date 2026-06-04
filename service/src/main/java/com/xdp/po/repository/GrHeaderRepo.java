@@ -58,7 +58,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                				AND wi.involveType = 'user'
                				AND wi.role = 'responsible'
                				AND wi.involveId = :uid
-               				AND wt.status IN :statusTask
+               				AND wt.status IN :statusWork
                		 )
                	 )
                )
@@ -277,7 +277,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                 AND wi.involveType = 'user'
                                 AND wi.role = 'responsible'
                                 AND wi.involveId = :uid
-                                AND wt.status IN :statusTask
+                                AND wt.status IN :statusWork
                         )
                     )
                 )
@@ -334,7 +334,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                				AND wi.involveType = 'user'
                				AND wi.role = 'responsible'
                				AND wi.involveId = :uid
-               				AND wt.status IN :statusTask
+               				AND wt.status IN :statusWork
                		 )
                	 )
                )
