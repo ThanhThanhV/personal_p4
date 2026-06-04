@@ -62,7 +62,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                				AND wi.involveType = 'user'
                				AND wi.role = 'responsible'
                				AND wi.involveId = :uid
-               				AND wt.status IN :statusTask
+               				AND wt.status IN :statusWork
                		 )
                	 )
               )
@@ -387,7 +387,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                				AND wi.involveType = 'user'
                				AND wi.role = 'responsible'
                				AND wi.involveId = :uid
-               				AND wt.status IN :statusTask
+               				AND wt.status IN :statusWork
                		)
                	)
               )
