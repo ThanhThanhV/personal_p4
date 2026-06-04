@@ -2,6 +2,7 @@ package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.po.dto.projection.PrHeaderProjection;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -12,7 +13,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -125,11 +128,9 @@ public class PrHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     String responsibleId;
 
-    @Schema(description = "ID tiến trình phê duyệt (Process Instance)", example = "123456789")
-    Long processInstanceId;
-
-    @Schema(description = "Trạng thái quy trình (OPEN/APPROVED/REJECTED)", example = "OPEN")
-    String state;
+    @Schema(description = "Workflow Config")
+    @Builder.Default
+    Map<String, Object> workflowConfig = new HashMap<>();
 
     @Builder.Default
     @Schema(description = "Danh sách dòng chi tiết yêu cầu mua hàng")
@@ -138,6 +139,16 @@ public class PrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Danh sách dòng chi tiết (alternative field)")
     List<PrTransactionDTO> prTransactionDTOs;
 
+    public void buildConfigWorkflow() {
+        if (workflowConfig == null) {
+            workflowConfig = new HashMap<>();
+        }
+        workflowConfig.put("refApp", ApplicationConstants.Application.SCM_PO_SERVICE.getValue());
+        workflowConfig.put("refEntity", ApplicationConstants.Entity.pr_header.getValue());
+        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.PR.name());
+        workflowConfig.put("refId", getId());
+    }
+
     public PrHeaderDTO(Long id, String code, String name, String type, String transCode, String transType,
                        String purchaseType, String currency, Double exchangeRate, String exchangeType,
                        String referType, String referNo, String contractNo,
@@ -145,7 +156,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
                        BigDecimal baseAmount, Instant requestDate, String requester,
                        Long orgId, Long empId, Instant promiseDate, Instant dueDate, Instant closeDate,
                        String paymentTerm, Double paymentTermDay, String requestStatus,
-                       String description, String responsibleId, Long processInstanceId, String state,
+                       String description, String responsibleId,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status) {
         this.id = id;
@@ -176,8 +187,6 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.paymentTermDay = paymentTermDay;
         this.description = description;
         this.responsibleId = responsibleId;
-        this.processInstanceId = processInstanceId;
-        this.state = state;
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
@@ -210,8 +219,6 @@ public class PrHeaderDTO extends XDPBaseDTO {
                 .requestStatus(p.getRequestStatus())
                 .description(p.getDescription())
                 .responsibleId(p.getResponsibleId())
-                .processInstanceId(p.getProcessInstanceId())
-                .state(p.getState())
                 .companyId(p.getCompanyId())
                 .createDate(p.getCreateDate())
                 .createBy(p.getCreateBy())

@@ -2,6 +2,7 @@ package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -11,7 +12,9 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -152,21 +155,29 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     String responsibleId;
 
-    @Schema(description = "ID tiến trình phê duyệt (Process Instance)", example = "123456789")
-    Long processInstanceId;
-
-    @Schema(description = "Trạng thái quy trình (OPEN/APPROVED/REJECTED)", example = "OPEN")
-    String state;
-
     @Schema(description = "Tên người tạo", example = "Nguyễn Văn A")
     String createByName;
 
     @Schema(description = "Tên người cập nhật gần nhất", example = "Trần Thị B")
     String updateByName;
 
+    @Schema(description = "Workflow Config")
+    @Builder.Default
+    Map<String, Object> workflowConfig = new HashMap<>();
+
     @Builder.Default
     @Schema(description = "Danh sách dòng chi tiết đơn đặt hàng")
     List<PoTransactionDTO> transactions = new ArrayList<>();
+
+    public void buildConfigWorkflow() {
+        if (workflowConfig == null) {
+            workflowConfig = new HashMap<>();
+        }
+        workflowConfig.put("refApp", ApplicationConstants.Application.SCM_PO_SERVICE.getValue());
+        workflowConfig.put("refEntity", ApplicationConstants.Entity.pr_header.getValue());
+        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.PR.name());
+        workflowConfig.put("refId", getId());
+    }
 
     public PoHeaderDTO(
             Long id, String code, String name, String type, String transCode, String transType, String purchaseType,
@@ -175,7 +186,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
             Instant orderRequestDate, Instant orderDate, Instant deliveryDate, Instant latestGoodsReceiptDate, Instant closeDate,
             String paymentTerm, String deliveryTerms, String toleranceType, BigDecimal toleranceRate,
             BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
-            String requester, String orderStatus, String description, String responsibleId, Long processInstanceId, String state,
+            String requester, String orderStatus, String description, String responsibleId,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate, String updateBy, Long version, Integer status
     ) {
         this.id = id;
@@ -211,8 +222,6 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.orderStatus = orderStatus;
         this.description = description;
         this.responsibleId = responsibleId;
-        this.processInstanceId = processInstanceId;
-        this.state = state;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);

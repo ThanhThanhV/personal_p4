@@ -6,6 +6,7 @@ import com.xdp.md.sdk.shared.OrgSharedService;
 import com.xdp.po.dto.*;
 import com.xdp.po.handler.export.AbstractExportHandler;
 import com.xdp.po.handler.export.ExportResponse;
+import com.xdp.po.model.PoHeader;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.DeliveryTermsService;
@@ -20,10 +21,10 @@ import com.xdp.po.utils.MoneyUtils;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TaxDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TermDTO;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -48,7 +49,7 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
 
     final ExecuteCrmMdService executeCrmMdService;
     final ExecuteErpMdService executeErpMdService;
-    final OrgSharedService orgSharedService;
+    // final OrgSharedService orgSharedService;
 
     @Override
     public ApplicationConstants.BusinessType getType() {
@@ -71,8 +72,13 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     }
 
     @Override
-    protected Long getProcessInstanceId(PoHeaderDTO header) {
-        return header.getProcessInstanceId();
+    protected String getEntityName() {
+        return StringUtils.toEntityName(PoHeader.class);
+    }
+
+    @Override
+    protected String getRootType() {
+        return ApplicationConstants.WorkflowRootType.PO.name();
     }
 
     @Override

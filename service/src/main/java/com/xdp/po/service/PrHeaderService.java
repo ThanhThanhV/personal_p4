@@ -18,19 +18,17 @@ import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
-import com.xdp.po.model.WorkflowConfig;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.external.ExecuteWorkflowService;
 import com.xdp.po.service.support.SupportService;
-import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.KeyMapper;
-import com.xdp.po.utils.BeanMapUtils;
-import com.xdp.po.utils.MoneyUtils;
-import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
+import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -60,10 +58,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final PrTransactionRepo prTransactionRepo;
 
     final SupportService supportService;
-    final WorkflowConfigService workflowConfigService;
-    final WorkflowService<PrHeader> workflowService;
+    final WorkflowService workflowService;
+    final WorkflowApi workflowApi;
 
-    final ExecuteWorkflowService executeWorkflowService;
+    // final ExecuteWorkflowService executeWorkflowService;
 
     protected PrTransactionService getPrTransactionService() {
         return StaticContextAccessor.getBean(PrTransactionService.class);
@@ -143,8 +141,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     @Override
     @Transactional(readOnly = true)
     public PrHeaderDTO getById(RequestContext context, Long id) {
-        return prHeaderRepo.getById(context.getCompanyId(), id)
+        PrHeaderDTO dto = prHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeaderDTO.class, id));
+        dto.buildConfigWorkflow();
+        return dto;
     }
 
     @Override
@@ -312,24 +312,6 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         return new PageImpl<>(results, pageable, page.getTotalElements());
     }
 
-    /*@Transactional
-    public void calculateTotalAmount(RequestContext context, PrHeader header, Set<Long> ignoreTransactionIds) {
-        if (ObjectUtils.isEmpty(header)) {
-            return;
-        }
-
-        BigDecimal totalAmount = prTransactionRepo
-                .getPrTransactionBy(context.getCompanyId(), header.getId(), ignoreTransactionIds)
-                .map(PrTransaction::getTotalAmount)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-
-        header.setTotalAmount(totalAmount);
-        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
-        prHeaderRepo.save(header);
-    }*/
-
     @Transactional
     public PrHeader clone(RequestContext context, Long id) {
         PrHeader entity = findById(context, id);
@@ -431,7 +413,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         return getFmHandlerRegistry().checkData(context, ApplicationConstants.BusinessType.PR.getValue(), id);
     }
 
-    @Transactional
+    /*@Transactional
     public FMResponse startRequest(RequestContext context, Long id) {
         Integer processStatus = ApplicationConstants.STATUS_PENDING;
 
@@ -476,7 +458,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
                 data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
-                /*PrHeader result = workflowService.startRequest(
+                *//*PrHeader result = workflowService.startRequest(
                         entity,
                         context.getCompanyId(),
                         context.getRequester(),
@@ -486,7 +468,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                         entity.getName(),
                         // data,
                         context.getLocale()
-                );*/
+                );*//*
 
                 entity.setStatus(processStatus);
                 prHeaderRepo.save(entity);
@@ -506,9 +488,136 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             log.error("---> PrHeaderService.startRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e.getMessage());
         }
-    }
+    }*/
 
     @Transactional
+    public FMResponse startRequest(RequestContext context, Long id) {
+        Integer processStatus = ApplicationConstants.STATUS_PENDING;
+
+        // 1. Lay entity
+        PrHeader entity = prHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
+
+        // 2. Kiem tra chan ky
+        supportService.checkIsOpenPeriod(
+                context,
+                ApplicationConstants.MODULE_ID.PO,
+                entity.getRequestDate()
+        );
+
+        // 3.1. Validate
+        ValidateUtils.validateStatus(entity.getStatus());
+
+        // 3.2. Validate ton tai transaction khong?
+        validateHasTransaction(context, id);
+
+        // 4. Lay ten entityName
+        String entityName = StringUtils.toEntityName(PrHeader.class);
+
+        FMResponse fmResponse;
+
+        boolean workflowStarted = false;
+        boolean fmCreated = false;
+
+        // 1. Start Workflow
+        try {
+            Map<String, Object> variables = MapUtils.processMapperData(
+                    JsonObject.mapFrom(entity).getMap()
+            );
+            variables.put("root_id", entity.getId());
+            variables.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
+            variables.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
+
+            workflowService.startRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.PR.name(),
+                    entity.getName(),
+                    variables
+            );
+
+            workflowStarted = true;
+        } catch (Exception ex) {
+            log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 2. FM createData
+        try {
+            fmResponse = getFmHandlerRegistry().createData(
+                    context,
+                    ApplicationConstants.BusinessType.PR.getValue(),
+                    id,
+                    processStatus
+            );
+
+            fmCreated = true;
+        } catch (Exception ex) {
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Create FM FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 3. Update PR status
+        try {
+            entity.setStatus(processStatus);
+            prHeaderRepo.save(entity);
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackWorkflow(context, entity, entityName, workflowStarted);
+
+            log.error("---> Update PR Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        return fmResponse;
+    }
+
+    private void rollbackFm(
+            RequestContext context,
+            Long id,
+            boolean fmCreated
+    ) {
+        if (!fmCreated) {
+            return;
+        }
+
+        try {
+            getFmHandlerRegistry().deleteData(
+                    context,
+                    ApplicationConstants.BusinessType.PR.getValue(),
+                    id
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback FM FAILED: {}", ex.getMessage(), ex);
+        }
+    }
+
+    private void rollbackWorkflow(
+            RequestContext context,
+            PrHeader entity,
+            String entityName,
+            boolean workflowStarted
+    ) {
+        if (!workflowStarted) {
+            return;
+        }
+
+        try {
+            workflowService.cancelRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.PR.name()
+            );
+        } catch (Exception ex) {
+            log.error("---> Rollback Workflow FAILED: {}", ex.getMessage(), ex);
+        }
+    }
+
+    /*@Transactional
     public FMResponse cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
@@ -533,6 +642,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
             // 3. Workflow cancel
             // PrHeader result = workflowService.cancelRequest(entity, context.getCompanyId(), context.getRequester());
+
             entity.setStatus(processStatus);
             prHeaderRepo.save(entity);
 
@@ -547,19 +657,80 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             log.error("---> PrHeaderService.cancelRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
         }
+    }*/
+
+    @Transactional
+    public FMResponse cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
+
+        ValidateUtils.validateStatusCancel(processStatus);
+
+        PrHeader entity = prHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
+                .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, rootId));
+
+        Integer prevStatus = entity.getStatus();
+
+        // 1. Neu NEW → update truc tiep khong can qua workflow
+        if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
+            try {
+                entity.setStatus(processStatus);
+                prHeaderRepo.save(entity);
+                return null;
+            } catch (Exception ex) {
+                log.error("---> Cancel PR NEW FAILED: {}", ex.getMessage(), ex);
+                throw new BusinessException(ex.getMessage());
+            }
+        }
+
+        String entityName = StringUtils.toEntityName(PrHeader.class);
+
+        // 2. Workflow cancel
+        try {
+            workflowService.cancelRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.PR.name()
+            );
+        } catch (Exception ex) {
+            log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 3. Update PR status
+        try {
+            entity.setStatus(processStatus);
+            prHeaderRepo.save(entity);
+        } catch (Exception ex) {
+            log.error("---> Update PR Cancel Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 4. FM Handler change status
+        try {
+            return getFmHandlerRegistry().changeStatusData(
+                    context,
+                    ApplicationConstants.BusinessType.PR.getValue(),
+                    rootId,
+                    processStatus
+            );
+        } catch (Exception ex) {
+            log.error("---> FM Change Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
     }
 
     @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
-        String state = Optional.ofNullable(request.getState()).orElse(StringUtils.EMPTY);
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
-        Long processInstanceId = Optional.ofNullable(request.getProcessInstanceId()).orElse(0L);
 
-        validateFinishRequestInput(rootId, processInstanceId);
+        ValidateUtils.validateInput(rootId);
 
         // 1. Lay entity
         PrHeader entity = prHeaderRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), rootId, processInstanceId)
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, rootId));
 
         // Integer prevStatus = entity.getStatus();
@@ -570,10 +741,6 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
             // 3. Update status & state
             entity.setStatus(status);
-            if (!ObjectUtils.isEmpty(state)) {
-                entity.setState(state);
-            }
-
             prHeaderRepo.save(entity);
 
             // 4. Success → FM Handler
@@ -594,18 +761,6 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             log.error("---> PrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
         }
-    }
-
-    @Transactional(readOnly = true)
-    public Map<String, Object> getByProcessInstanceId(RequestContext context, Long processId) {
-        PrHeader entity = prHeaderRepo
-                .findByCompanyIdAndIdOrProcessInstanceId(context.getCompanyId(), 0L, processId)
-                .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, processId));
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("id", entity.getId());
-
-        return result;
     }
 
     private void validate(PrHeaderDTO dto) {
@@ -664,12 +819,6 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         }
     }
 
-    private void validateFinishRequestInput(Long rootId, Long processInstanceId) {
-        if (rootId == 0L && processInstanceId == 0L) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
-        }
-    }
-
     @Transactional(readOnly = true)
     public void testNotify(RequestContext context, Long id) {
         PrHeader entity = prHeaderRepo
@@ -687,7 +836,11 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
         data.put("created_by", entity.getCreateBy());
 
-        Map<String, Object> workflow = executeWorkflowService.getWorkflowProcessInstanceDTO(context, entity.getProcessInstanceId());
+        String entityName = StringUtils.toEntityName(PrHeader.class);
+        List<Map<String, Object>> workflowApiHistoryByApps = workflowApi.getHistoryByApp(
+                context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PR.name()
+        );
+        Map<String, Object> workflow = ObjectUtils.isNotEmpty(workflowApiHistoryByApps) ? workflowApiHistoryByApps.getLast() : null;
         String lastApproved = getLatestResponsibleId(workflow);
         data.put("last_approved", lastApproved);
 

@@ -7,6 +7,7 @@ import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.handler.export.AbstractExportHandler;
 import com.xdp.po.handler.export.ExportResponse;
+import com.xdp.po.model.PrHeader;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
@@ -33,8 +34,8 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
 
-    final ExecuteCrmMdService executeCrmMdService;
-    final ExecuteErpMdService executeErpMdService;
+    // final ExecuteCrmMdService executeCrmMdService;
+    // final ExecuteErpMdService executeErpMdService;
 
     @Override
     public ApplicationConstants.BusinessType getType() {
@@ -57,8 +58,13 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
     }
 
     @Override
-    protected Long getProcessInstanceId(PrHeaderDTO header) {
-        return header.getProcessInstanceId();
+    protected String getEntityName() {
+        return StringUtils.toEntityName(PrHeader.class);
+    }
+
+    @Override
+    protected String getRootType() {
+        return ApplicationConstants.WorkflowRootType.PR.name();
     }
 
     @Override
@@ -196,5 +202,5 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
         // EMPLOYEE
         response.setEmployeeMap(referenceLoader.getEmployeeMap(context, idCollector));
     }
-    
+
 }

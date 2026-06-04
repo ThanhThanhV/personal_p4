@@ -63,8 +63,8 @@ public class ValidateUtils {
     }
 
 
-    public static void validateInput(Long rootId, Long processInstanceId) {
-        if (rootId == 0L && processInstanceId == 0L) {
+    public static void validateInput(Long rootId) {
+        if (rootId == 0L || ObjectUtils.isEmpty(rootId)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
         }
     }

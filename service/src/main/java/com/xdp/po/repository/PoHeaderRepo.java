@@ -30,8 +30,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
@@ -51,22 +51,20 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
               AND (
-               (:statusWork = 0 AND poh.createBy = :uid)
-                OR (
-                    :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = poh.processInstanceId
-                            AND wt.responsibleId = :uid
-                            AND (
-                                (:statusWork = 1 AND wt.status = 0)
-                                OR (:statusWork = 2 AND wt.status IN (1, 3))
-                            )
-                    )
-                )
+               	:statusWork = -1
+               	OR (:statusWork = 0 AND poh.createBy = :uid)
+               	OR (
+               		EXISTS (
+               			SELECT 1
+               			FROM WorkflowTask wt
+               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+               			WHERE wt.rootId = poh.id
+               				AND wi.involveType = 'user'
+               				AND wi.role = 'responsible'
+               				AND wi.involveId = :uid
+               				AND wt.status IN :statusTask
+               		 )
+               	 )
               )
             ORDER BY poh.createDate DESC
             """)
@@ -94,8 +92,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
@@ -137,13 +135,15 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 )
                 OR (poh.requester = :uid)
                 OR (poh.createBy = :uid)
-                OR (EXISTS (
-                    SELECT 1
-                    FROM WorkflowActivity wa
-                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                    WHERE wa.companyId = :cid
-                        AND wa.workflowProcessInstanceId = poh.processInstanceId
-                        AND wt.responsibleId = :uid
+                OR (
+                    EXISTS (
+                        SELECT 1
+                        FROM WorkflowTask wt
+                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                        WHERE wt.rootId = poh.id
+                            AND wi.involveType = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involveId = :uid
                     )
                 )
               )
@@ -276,8 +276,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
@@ -319,13 +319,15 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 )
                 OR (poh.requester = :uid)
                 OR (poh.createBy = :uid)
-                OR (EXISTS (
-                    SELECT 1
-                    FROM WorkflowActivity wa
-                    JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                    WHERE wa.companyId = :cid
-                        AND wa.workflowProcessInstanceId = poh.processInstanceId
-                        AND wt.responsibleId = :uid
+                OR (
+                    EXISTS (
+                        SELECT 1
+                        FROM WorkflowTask wt
+                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                        WHERE wt.rootId = poh.id
+                            AND wi.involveType = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involveId = :uid
                     )
                 )
               )
@@ -353,8 +355,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
@@ -374,22 +376,20 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
               AND (
-               (:statusWork = 0 AND poh.createBy = :uid)
-                OR (
-                    :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = poh.processInstanceId
-                            AND wt.responsibleId = :uid
-                            AND (
-                                (:statusWork = 1 AND wt.status = 0)
-                                OR (:statusWork = 2 AND wt.status IN (1, 3))
-                            )
-                    )
-                )
+               	:statusWork = -1
+               	OR (:statusWork = 0 AND poh.createBy = :uid)
+               	OR (
+               		EXISTS (
+               			SELECT 1
+               			FROM WorkflowTask wt
+               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+               			WHERE wt.rootId = poh.id
+               				AND wi.involveType = 'user'
+               				AND wi.role = 'responsible'
+               				AND wi.involveId = :uid
+               				AND wt.status IN :statusTask
+               		)
+               	)
               )
             ORDER BY poh.createDate DESC
             """)
@@ -412,31 +412,36 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 SELECT
                     COUNT(poh.id) AS countAll,
                     SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = poh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status = 0
-                        ) THEN 1 ELSE 0 END
+                        CASE WHEN
+                            EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                WHERE wt.rootId = poh.id
+                                    AND wi.involveType = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involveId = :uid
+                                    AND wt.status = 0
+                            )
+                        THEN 1 ELSE 0 END
                     ) AS countPending,
                     SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = poh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status IN (1, 3)
-                        ) THEN 1 ELSE 0 END
+                        CASE WHEN
+                            EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                WHERE wt.rootId = poh.id
+                                    AND wi.involveType = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involveId = :uid
+                                    AND wt.status IN (1, 3)
+                            )
+                        THEN 1 ELSE 0 END
                     ) AS countApproved,
                     SUM(
                         CASE WHEN poh.createBy = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
-                        
                 FROM PoHeader poh
                 WHERE poh.companyId = :cid
                     AND (
@@ -462,14 +467,14 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         )
                         OR (poh.requester = :uid)
                         OR (poh.createBy = :uid)
-                        OR (EXISTS (
+                        OR EXISTS (
                             SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = poh.processInstanceId
-                                AND wt.responsibleId = :uid
-                            )
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = poh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
                         )
                     )
             """)
@@ -485,17 +490,6 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     Stream<PoHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
 
     @Query("""
-            SELECT poh
-            FROM PoHeader poh
-            WHERE poh.companyId = :cid
-              AND (poh.processInstanceId = :processInstanceId
-                   OR (:processInstanceId = 0L AND poh.id = :id))
-              AND (poh.id = :id
-                   OR (:id = 0 AND poh.processInstanceId = :processInstanceId))
-            """)
-    Optional<PoHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
-
-    @Query("""
             SELECT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType, pt.type,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
@@ -503,8 +497,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
@@ -558,8 +552,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
@@ -583,8 +577,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
@@ -605,8 +599,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh
@@ -627,8 +621,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId, poh.processInstanceId,
-                poh.state, poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
             FROM PoHeader poh

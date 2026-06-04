@@ -7,7 +7,6 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -38,7 +37,7 @@ import java.util.Optional;
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 // Phieu dat hang
-public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess {
+public class PoHeader extends PersistableEntity<Long> {
 
     @Id
     Long id;
@@ -183,12 +182,6 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(name = "responsible_id")
     String responsibleId;
 
-    @Column(name = "process_instance_id")
-    Long processInstanceId;
-
-    @Column(name = "state")
-    String state;
-
     public static PoHeader create(RequestContext context, PoHeaderDTO dto) {
         Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
@@ -225,8 +218,6 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .orderStatus(Optional.ofNullable(dto.getOrderStatus()).orElse(ApplicationConstants.BusinessStatus.OPEN.getValue()))
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
-                .processInstanceId(dto.getProcessInstanceId())
-                .state(dto.getState())
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -272,8 +263,6 @@ public class PoHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .orderStatus(ApplicationConstants.BusinessStatus.OPEN.getValue())
                 .description(entity.getDescription())
                 .responsibleId(entity.getResponsibleId())
-                .processInstanceId(entity.getProcessInstanceId())
-                .state(entity.getState())
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+@Deprecated
 @Repository
 public interface WorkflowConfigRepo extends BaseRepo<WorkflowConfig, Long> {
     Optional<WorkflowConfig> findByCompanyIdAndEntityAndType(Long companyId, String entity, String type);

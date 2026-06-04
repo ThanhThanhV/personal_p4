@@ -27,7 +27,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -46,23 +46,22 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
                AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
-               AND ((:statusWork = 0 AND grh.createBy = :uid)
-                OR (
-                    :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = grh.processInstanceId
-                            AND wt.responsibleId = :uid
-                            AND (
-                                (:statusWork = 1 AND wt.status = 0)
-                                OR (:statusWork = 2 AND wt.status IN (1, 3))
-                            )
-                    )
-                )
-              )
+               AND (
+               	:statusWork = -1
+               	OR (:statusWork = 0 AND grh.createBy = :uid)
+               	OR (
+               		EXISTS (
+               			SELECT 1
+               			FROM WorkflowTask wt
+               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+               			WHERE wt.rootId = grh.id
+               				AND wi.involveType = 'user'
+               				AND wi.role = 'responsible'
+               				AND wi.involveId = :uid
+               				AND wt.status IN :statusTask
+               		 )
+               	 )
+               )
             ORDER BY grh.createDate DESC
             """)
     Page<GrHeaderDTO> searchWithTask(
@@ -87,7 +86,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -139,13 +138,16 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         )
                     )
                     OR (grh.createBy = :uid)
-                    OR (EXISTS (
-                        SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = grh.processInstanceId
-                            AND wt.responsibleId = :uid)
+                    OR (
+                        EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = grh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                        )
                     )
                 )
             ORDER BY grh.createDate DESC
@@ -171,7 +173,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                     grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
                     grh.expiredDate, grh.closeDate, grh.requestStatus,
-                    grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                    grh.totalAmount, grh.description, grh.responsibleId,
                     grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                     grh.updateBy, grh.version, grh.status
                 )
@@ -214,7 +216,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -266,13 +268,17 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         )
                     )
                     OR (grh.createBy = :uid)
-                    OR (EXISTS (
-                        SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = grh.processInstanceId
-                            AND wt.responsibleId = :uid)
+                    OR (
+                        EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = grh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND wt.status IN :statusTask
+                        )
                     )
                 )
             ORDER BY grh.createDate DESC
@@ -297,7 +303,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -316,23 +322,22 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND ('#' IN :creators OR grh.createBy IN :creators)
                AND (-1 IN :statuses OR grh.status IN :statuses)
                AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
-               AND ((:statusWork = 0 AND grh.createBy = :uid)
-                OR (
-                    :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = grh.processInstanceId
-                            AND wt.responsibleId = :uid
-                            AND (
-                                (:statusWork = 1 AND wt.status = 0)
-                                OR (:statusWork = 2 AND wt.status IN (1, 3))
-                            )
-                    )
-                )
-              )
+               AND (
+               	:statusWork = -1
+               	OR (:statusWork = 0 AND grh.createBy = :uid)
+               	OR (
+               		EXISTS (
+               			SELECT 1
+               			FROM WorkflowTask wt
+               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+               			WHERE wt.rootId = grh.id
+               				AND wi.involveType = 'user'
+               				AND wi.role = 'responsible'
+               				AND wi.involveId = :uid
+               				AND wt.status IN :statusTask
+               		 )
+               	 )
+               )
             ORDER BY grh.createDate DESC
             """)
     Stream<GrHeaderDTO> listWithTask(
@@ -354,31 +359,36 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 SELECT
                     COUNT(grh.id) AS countAll,
                     SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = grh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status = 0
-                        ) THEN 1 ELSE 0 END
+                        CASE WHEN
+                            EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                WHERE wt.rootId = grh.id
+                                    AND wi.involveType = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involveId = :uid
+                                    AND wt.status = 0
+                            )
+                        THEN 1 ELSE 0 END
                     ) AS countPending,
                     SUM(
-                        CASE WHEN EXISTS (
-                            SELECT 1
-                            FROM WorkflowActivity wa
-                            JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                            WHERE wa.companyId = :cid
-                                AND wa.workflowProcessInstanceId = grh.processInstanceId
-                                AND wt.responsibleId = :uid
-                                AND wt.status IN (1, 3)
-                        ) THEN 1 ELSE 0 END
+                        CASE WHEN
+                            EXISTS (
+                                SELECT 1
+                                FROM WorkflowTask wt
+                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                WHERE wt.rootId = grh.id
+                                    AND wi.involveType = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involveId = :uid
+                                    AND wt.status IN (1, 3)
+                            )
+                        THEN 1 ELSE 0 END
                     ) AS countApproved,
                     SUM(
                         CASE WHEN grh.createBy = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
-                        
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
                 AND (
@@ -414,13 +424,14 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         )
                     )
                     OR (grh.createBy = :uid)
-                    OR (EXISTS (
+                    OR EXISTS (
                         SELECT 1
-                        FROM WorkflowActivity wa
-                        JOIN WorkflowTask wt ON wt.workflowActivityId = wa.id
-                        WHERE wa.companyId = :cid
-                            AND wa.workflowProcessInstanceId = grh.processInstanceId
-                            AND wt.responsibleId = :uid)
+                        FROM WorkflowTask wt
+                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                        WHERE wt.rootId = grh.id
+                            AND wi.involveType = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involveId = :uid
                     )
                 )
             """)
@@ -443,7 +454,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -474,7 +485,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                     grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
                     grh.expiredDate, grh.closeDate, grh.requestStatus,
-                    grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                    grh.totalAmount, grh.description, grh.responsibleId,
                     grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                     grh.updateBy, grh.version, grh.status
                 )
@@ -500,7 +511,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -516,7 +527,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -532,7 +543,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction, grh.siteId,
                 grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId, grh.processInstanceId, grh.state,
+                grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
                 grh.updateBy, grh.version, grh.status
             )
@@ -542,17 +553,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 AND (grh.status IN (1, 2, 5))
             """)
     Stream<GrHeaderDTO> getByCodes(Long cid, Set<String> codes);
-
-    @Query("""
-            SELECT grh
-            FROM GrHeader grh
-            WHERE grh.companyId = :cid
-              AND (grh.processInstanceId = :processInstanceId
-                   OR (:processInstanceId = 0L AND grh.id = :id))
-              AND (grh.id = :id
-                   OR (:id = 0 AND grh.processInstanceId = :processInstanceId))
-            """)
-    Optional<GrHeader> findByCompanyIdAndIdOrProcessInstanceId(Long cid, Long id, Long processInstanceId);
 
     @Transactional
     @Modifying
@@ -573,4 +573,5 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     List<GrHeader> findByCompanyIdAndTransactionAndRefCodeIn(Long cid, String transaction, List<String> refCodes);
 
     List<GrHeader> findByCompanyIdAndTransaction(Long cid, String transaction);
+
 }

@@ -13,6 +13,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.Map;
 
+@Deprecated
 @Slf4j
 @Service
 public class ExecuteWorkflowService extends AbstractExternalService {

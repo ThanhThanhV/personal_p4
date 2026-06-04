@@ -7,7 +7,6 @@ import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.workflow.sdk.model.WorkflowProcess;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -41,7 +40,7 @@ import java.util.Optional;
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Phieu nhap kho tu PO (Goods Receipt Header)
-public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess {
+public class GrHeader extends PersistableEntity<Long> {
 
     @Id
     Long id;
@@ -151,12 +150,6 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
     @Column(name = "responsible_id")
     String responsibleId;
 
-    @Column(name = "process_instance_id")
-    Long processInstanceId;
-
-    @Column(name = "state")
-    String state;
-
     public static GrHeader of(RequestContext context, GrHeaderDTO dto) {
         Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
@@ -186,8 +179,6 @@ public class GrHeader extends PersistableEntity<Long> implements WorkflowProcess
                 .description(dto.getDescription())
                 .requestStatus(ApplicationConstants.BusinessStatus.OPEN.getValue())
                 .responsibleId(dto.getResponsibleId())
-                .processInstanceId(dto.getProcessInstanceId())
-                .state(dto.getState())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
