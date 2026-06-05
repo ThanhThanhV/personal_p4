@@ -2,7 +2,7 @@ package com.xdp.po.service.report;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.PurTypeDTO;
-import com.xdp.po.dto.response.ExecutePurchaseReportResponse;
+import com.xdp.po.dto.response.report.ExecutePurchaseReportResponse;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;

@@ -4,6 +4,7 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.request.PoRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.service.PoHeaderService;
@@ -11,8 +12,6 @@ import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -163,6 +162,55 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.update(RequestContext.of(cid, uid), id, dto));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("create")
+    @Operation(
+            summary = "Tạo mới đơn mua (PO)",
+            description = "Tạo mới một đơn mua cùng với các dòng chi tiết."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo đơn thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
+    @ActionMapping(action = ApplicationPermission.CREATE)
+    public ResponseEntity<?> createV2(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @Valid @RequestBody PoRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poHeaderService.createV2(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("update/{id}")
+    @Operation(
+            summary = "Cập nhật đơn mua (PO)",
+            description = "Cập nhật thông tin một đơn mua đã tồn tại."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu cập nhật không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> updateV2(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
+            @Parameter(description = "Payload Request") @Valid @RequestBody PoRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poHeaderService.updateV2(RequestContext.of(cid, uid), id, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

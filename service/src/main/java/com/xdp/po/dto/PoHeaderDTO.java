@@ -2,6 +2,8 @@ package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -179,6 +181,20 @@ public class PoHeaderDTO extends XDPBaseDTO {
         workflowConfig.put("refId", getId());
     }
 
+    public void init(RequestContext context) {
+        Instant now = context.getRequestTime();
+
+        this.setId(SnowflakeId.getInstance().nextId());
+
+        // Audit
+        this.setCreateDate(now);
+        this.setCreateBy(context.getRequester());
+        this.setModifiedDate(now);
+        this.setUpdateBy(context.getRequester());
+        this.setStatus(ApplicationConstants.STATUS_NEW);
+        this.setNew(true);
+    }
+
     public PoHeaderDTO(
             Long id, String code, String name, String type, String transCode, String transType, String purchaseType,
             String priceListCode, String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
@@ -225,6 +241,40 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public void update(RequestContext context, PoHeaderDTO dto) {
+        Instant now = context.getRequestTime();
+
+        this.setCode(dto.getCode());
+        this.setName(dto.getName());
+        this.setType(dto.getType());
+        this.setTransCode(dto.getTransCode());
+        this.setTransType(dto.getTransType());
+        this.setPriceListCode(dto.getPriceListCode());
+        this.setSupplier(dto.getSupplier());
+        this.setContractNo(dto.getContractNo());
+        this.setAddress(dto.getAddress());
+        this.setPurOrgId(dto.getPurOrgId());
+        this.setPurGroupId(dto.getPurGroupId());
+        this.setCurrency(dto.getCurrency());
+        this.setExchangeType(dto.getExchangeType());
+        this.setExchangeRateEffectDate(dto.getExchangeRateEffectDate());
+        this.setExchangeRate(dto.getExchangeRate());
+        this.setOrderRequestDate(dto.getOrderRequestDate());
+        this.setOrderDate(dto.getOrderDate());
+        this.setDeliveryDate(dto.getDeliveryDate());
+        this.setLatestGoodsReceiptDate(dto.getLatestGoodsReceiptDate());
+        this.setPaymentTerm(dto.getPaymentTerm());
+        this.setToleranceType(dto.getToleranceType());
+        this.setToleranceRate(dto.getToleranceRate());
+        this.setDeliveryTerms(dto.getDeliveryTerms());
+        this.setRequester(dto.getRequester());
+        this.setDescription(dto.getDescription());
+
+        // Audit
+        this.setModifiedDate(now);
+        this.setUpdateBy(context.getRequester());
     }
 
 }

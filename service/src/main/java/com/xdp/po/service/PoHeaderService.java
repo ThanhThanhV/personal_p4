@@ -7,8 +7,11 @@ import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.*;
 import com.xdp.po.dto.projection.TaskCountResponse;
+import com.xdp.po.dto.request.PoRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
+import com.xdp.po.dto.response.PoResponse;
 import com.xdp.po.dto.search.PoHeaderSearch;
+import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.LogSyncData;
@@ -24,6 +27,7 @@ import com.xdp.po.utils.ApplicationConstants.ItemType;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
@@ -72,6 +76,10 @@ public class PoHeaderService
     final UserService userService;
 
     final ItemClient itemClient;
+
+    protected TransactionProcessor getTransactionProcessor() {
+        return StaticContextAccessor.getBean(TransactionProcessor.class);
+    }
 
     protected PoTransactionService getPoTransactionService() {
         return StaticContextAccessor.getBean(PoTransactionService.class);
@@ -341,6 +349,50 @@ public class PoHeaderService
         supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getOrderDate());
 
         return poHeaderRepo.save(entity);
+    }
+
+    @Transactional
+    public PoResponse createV2(RequestContext context, PoRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+
+        PoHeaderDTO dto = request.getHeader();
+        dto.init(context);
+        dto.setCode(generateCode(context, dto));
+
+        validate(context, dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
+                context,
+                ApplicationConstants.BusinessType.PO.getValue(),
+                dto,
+                request.getItem()
+        );
+
+        return new PoResponse().buildInfoResponse(dto, infoMessages);
+    }
+
+    @Transactional
+    public PoResponse updateV2(RequestContext context, Long id, PoRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+
+        PoHeaderDTO exists = getById(context, id);
+        PoHeaderDTO dto = request.getHeader();
+
+        validate(context, dto, exists);
+        exists.update(context, dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
+                context,
+                ApplicationConstants.BusinessType.PO.getValue(),
+                exists,
+                request.getItem()
+        );
+
+        return new PoResponse().buildInfoResponse(exists, infoMessages);
     }
 
     @Transactional
@@ -1027,6 +1079,17 @@ public class PoHeaderService
         }
     }
 
+    private void validate(RequestContext context, PoHeaderDTO dto, PoHeaderDTO exists) {
+        validateRequired(dto);
+        validatePriceList(context, dto);
+
+        if (ObjectUtils.isNotEmpty(exists)) {
+            if (!Objects.equals(dto.getCode(), exists.getCode())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_change_code);
+            }
+        }
+    }
+
     private void validateRequired(PoHeaderDTO dto) {
         if (ObjectUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_type);
@@ -1084,7 +1147,8 @@ public class PoHeaderService
         return supportService.generateCode(context, ApplicationConstants.EntityType.po_header);
     }
 
-    private void processItemPriceBank(RequestContext context, PoHeader header, List<PoTransactionDTO> transactionDTOs) {
+    private void processItemPriceBank(RequestContext context, PoHeader
+            header, List<PoTransactionDTO> transactionDTOs) {
         Map<String, Map<Long, ItemPriceBankDTO>> req = new HashMap<>();
         Map<Long, ItemPriceBankDTO> itemPriceBankMap = new HashMap<>();
 

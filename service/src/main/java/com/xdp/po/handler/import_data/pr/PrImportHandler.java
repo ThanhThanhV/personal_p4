@@ -195,7 +195,7 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
         }
         if (ObjectUtils.isNotEmpty(unitInfo)
                 && Objects.equals(unitInfo.getCode(), header.getCurrency())
-                && Boolean.TRUE.equals(unitInfo.isBase())) {
+                && unitInfo.isBase()) {
             header.setExchangeRate(1.0);
         }
     }

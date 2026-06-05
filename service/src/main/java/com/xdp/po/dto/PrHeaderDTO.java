@@ -1,6 +1,8 @@
 package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.projection.PrHeaderProjection;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
@@ -149,6 +151,20 @@ public class PrHeaderDTO extends XDPBaseDTO {
         workflowConfig.put("refId", getId());
     }
 
+    public void init(RequestContext context) {
+        Instant now = context.getRequestTime();
+
+        this.setId(SnowflakeId.getInstance().nextId());
+
+        // Audit
+        this.setCreateDate(now);
+        this.setCreateBy(context.getRequester());
+        this.setModifiedDate(now);
+        this.setUpdateBy(context.getRequester());
+        this.setStatus(ApplicationConstants.STATUS_NEW);
+        this.setNew(true);
+    }
+
     public PrHeaderDTO(Long id, String code, String name, String type, String transCode, String transType,
                        String purchaseType, String currency, Double exchangeRate, String exchangeType,
                        String referType, String referNo, String contractNo,
@@ -227,6 +243,35 @@ public class PrHeaderDTO extends XDPBaseDTO {
                 .version(p.getVersion())
                 .status(p.getStatus())
                 .build();
+    }
+
+    public void update(RequestContext context, PrHeaderDTO dto) {
+        Instant now = context.getRequestTime();
+
+        this.setName(dto.getName());
+        this.setType(dto.getType());
+        this.setTransCode(dto.getTransCode());
+        this.setTransType(dto.getTransType());
+        this.setCurrency(dto.getCurrency());
+        this.setExchangeRate(dto.getExchangeRate());
+        this.setExchangeEffectDate(dto.getExchangeEffectDate());
+        this.setDueDate(dto.getDueDate());
+        this.setRequestDate(dto.getRequestDate());
+        this.setReferNo(dto.getReferNo());
+        this.setContractNo(dto.getContractNo());
+        this.setExchangeType(dto.getExchangeType());
+        this.setReferType(dto.getReferType());
+        this.setRequester(dto.getRequester());
+        this.setOrgId(dto.getOrgId());
+        this.setEmpId(dto.getEmpId());
+        this.setPromiseDate(dto.getPromiseDate());
+        this.setPaymentTerm(dto.getPaymentTerm());
+        this.setPaymentTermDay(dto.getPaymentTermDay());
+        this.setDescription(dto.getDescription());
+
+        // Audit
+        this.setModifiedDate(now);
+        this.setUpdateBy(context.getRequester());
     }
 
     public Instant getDueDate() {

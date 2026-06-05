@@ -42,20 +42,24 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
               AND ('#' IN :suppliers OR qt.supplier IN :suppliers)
               AND (-1 IN :statuses OR qt.status IN :statuses)
               AND (
-               	:statusWork = -1
-               	OR (:statusWork = 0 AND qt.createBy = :uid)
-               	OR (
-               		EXISTS (
-               			SELECT 1
-               			FROM WorkflowTask wt
-               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-               			WHERE wt.rootId = qt.id
-               				AND wi.involveType = 'user'
-               				AND wi.role = 'responsible'
-               				AND wi.involveId = :uid
-               				AND wt.status IN :statusWork
-               		 )
-               	 )
+                :statusWork = -1
+                OR (:statusWork = 0 AND qt.createBy = :uid)
+                OR (
+                   :statusWork IN (1, 2)
+                    AND EXISTS (
+                        SELECT 1
+                        FROM WorkflowTask wt
+                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                        WHERE wt.rootId = qt.id
+                            AND wi.involveType = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involveId = :uid
+                            AND (
+                               (:statusWork = 1 AND wt.status IN (0, 1))
+                               OR (:statusWork = 2 AND wt.status IN (2, 3))
+                           )
+                    )
+                 )
               )
             ORDER BY qt.createDate DESC
             """)
@@ -93,21 +97,25 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
               AND ('#' IN :suppliers OR qt.supplier IN :suppliers)
               AND (-1 IN :statuses OR qt.status IN :statuses)
               AND (
-               	:statusWork = -1
-               	OR (:statusWork = 0 AND qt.createBy = :uid)
-               	OR (
-               		EXISTS (
-               			SELECT 1
-               			FROM WorkflowTask wt
-               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-               			WHERE wt.rootId = qt.id
-               				AND wi.involveType = 'user'
-               				AND wi.role = 'responsible'
-               				AND wi.involveId = :uid
-               				AND wt.status IN :statusWork
-               		 )
-               	 )
-               )
+                :statusWork = -1
+                OR (:statusWork = 0 AND qt.createBy = :uid)
+                OR (
+                   :statusWork IN (1, 2)
+                    AND EXISTS (
+                        SELECT 1
+                        FROM WorkflowTask wt
+                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                        WHERE wt.rootId = qt.id
+                            AND wi.involveType = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involveId = :uid
+                            AND (
+                               (:statusWork = 1 AND wt.status IN (0, 1))
+                               OR (:statusWork = 2 AND wt.status IN (2, 3))
+                           )
+                    )
+                 )
+              )
             ORDER BY qt.createDate DESC
             """)
     Stream<QuotationDTO> list(
@@ -134,7 +142,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
                                     AND wi.involveType = 'user'
                                     AND wi.role = 'responsible'
                                     AND wi.involveId = :uid
-                                    AND wt.status = 0
+                                    AND wt.status IN (0, 1)
                             )
                         THEN 1 ELSE 0 END
                     ) AS countPending,
@@ -148,7 +156,7 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
                                     AND wi.involveType = 'user'
                                     AND wi.role = 'responsible'
                                     AND wi.involveId = :uid
-                                    AND wt.status IN (1, 3)
+                                    AND wt.status IN (2, 3)
                             )
                         THEN 1 ELSE 0 END
                     ) AS countApproved,

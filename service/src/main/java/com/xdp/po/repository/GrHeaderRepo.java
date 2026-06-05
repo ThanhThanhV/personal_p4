@@ -47,21 +47,25 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (-1 IN :statuses OR grh.status IN :statuses)
                AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
                AND (
-               	:statusWork = -1
-               	OR (:statusWork = 0 AND grh.createBy = :uid)
-               	OR (
-               		EXISTS (
-               			SELECT 1
-               			FROM WorkflowTask wt
-               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-               			WHERE wt.rootId = grh.id
-               				AND wi.involveType = 'user'
-               				AND wi.role = 'responsible'
-               				AND wi.involveId = :uid
-               				AND wt.status IN :statusWork
-               		 )
-               	 )
-               )
+                :statusWork = -1
+                OR (:statusWork = 0 AND grh.createBy = :uid)
+                OR (
+                   :statusWork IN (1, 2)
+                    AND EXISTS (
+                        SELECT 1
+                        FROM WorkflowTask wt
+                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                        WHERE wt.rootId = grh.id
+                            AND wi.involveType = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involveId = :uid
+                            AND (
+                               (:statusWork = 1 AND wt.status IN (0, 1))
+                               OR (:statusWork = 2 AND wt.status IN (2, 3))
+                           )
+                    )
+                 )
+                )
             ORDER BY grh.createDate DESC
             """)
     Page<GrHeaderDTO> searchWithTask(
@@ -277,7 +281,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                 AND wi.involveType = 'user'
                                 AND wi.role = 'responsible'
                                 AND wi.involveId = :uid
-                                AND wt.status IN :statusWork
                         )
                     )
                 )
@@ -323,21 +326,25 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                AND (-1 IN :statuses OR grh.status IN :statuses)
                AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
                AND (
-               	:statusWork = -1
-               	OR (:statusWork = 0 AND grh.createBy = :uid)
-               	OR (
-               		EXISTS (
-               			SELECT 1
-               			FROM WorkflowTask wt
-               			INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-               			WHERE wt.rootId = grh.id
-               				AND wi.involveType = 'user'
-               				AND wi.role = 'responsible'
-               				AND wi.involveId = :uid
-               				AND wt.status IN :statusWork
-               		 )
-               	 )
-               )
+                :statusWork = -1
+                OR (:statusWork = 0 AND grh.createBy = :uid)
+                OR (
+                   :statusWork IN (1, 2)
+                    AND EXISTS (
+                        SELECT 1
+                        FROM WorkflowTask wt
+                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                        WHERE wt.rootId = grh.id
+                            AND wi.involveType = 'user'
+                            AND wi.role = 'responsible'
+                            AND wi.involveId = :uid
+                            AND (
+                               (:statusWork = 1 AND wt.status IN (0, 1))
+                               OR (:statusWork = 2 AND wt.status IN (2, 3))
+                           )
+                    )
+                 )
+              )
             ORDER BY grh.createDate DESC
             """)
     Stream<GrHeaderDTO> listWithTask(
@@ -368,7 +375,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                     AND wi.involveType = 'user'
                                     AND wi.role = 'responsible'
                                     AND wi.involveId = :uid
-                                    AND wt.status = 0
+                                    AND wt.status IN (0, 1)
                             )
                         THEN 1 ELSE 0 END
                     ) AS countPending,
@@ -382,7 +389,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                     AND wi.involveType = 'user'
                                     AND wi.role = 'responsible'
                                     AND wi.involveId = :uid
-                                    AND wt.status IN (1, 3)
+                                    AND wt.status IN (2, 3)
                             )
                         THEN 1 ELSE 0 END
                     ) AS countApproved,
