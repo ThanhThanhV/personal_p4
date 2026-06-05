@@ -1,4 +1,4 @@
-package com.xdp.po.dto.search;
+package com.xdp.po.dto.search.report;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
