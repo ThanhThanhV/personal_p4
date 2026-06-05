@@ -4,6 +4,7 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.request.GrRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.service.GrHeaderService;
@@ -122,6 +123,16 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     }
 
     @PutMapping("/{id}")
+    @Operation(
+            summary = "Cập nhật phiếu nhập kho (GR)",
+            description = "Cập nhật thông tin một phiếu nhập kho đã tồn tại."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu cập nhật không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -131,6 +142,55 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(grHeaderService.update(RequestContext.of(cid, uid), id, dto));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("create")
+    @Operation(
+            summary = "Tạo mới phiếu nhập kho (GR)",
+            description = "Tạo mới phiếu nhập kho cùng với các dòng giao dịch đi kèm."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo phiếu thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
+    @ActionMapping(action = ApplicationPermission.CREATE)
+    public ResponseEntity<?> createV2(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @Valid @RequestBody GrRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.createV2(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("update/{id}")
+    @Operation(
+            summary = "Cập nhật phiếu nhập kho (GR)",
+            description = "Cập nhật thông tin một phiếu nhập kho đã tồn tại."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu cập nhật không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền CẬP NHẬT"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống hoặc lỗi logic nghiệp vụ")
+    })
+    @ActionMapping(action = ApplicationPermission.UPDATE)
+    public ResponseEntity<?> updateV2(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
+            @Parameter(description = "Payload Request") @Valid @RequestBody GrRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.updateV2(RequestContext.of(cid, uid), id, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

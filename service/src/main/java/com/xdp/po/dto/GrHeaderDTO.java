@@ -1,6 +1,8 @@
 package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -13,6 +15,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Setter
 @Getter
@@ -118,6 +121,20 @@ public class GrHeaderDTO extends XDPBaseDTO {
         workflowConfig.put("refId", getId());
     }
 
+    public void init(RequestContext context) {
+        Instant now = context.getRequestTime();
+
+        this.setId(SnowflakeId.getInstance().nextId());
+
+        // Audit
+        this.setCreateDate(now);
+        this.setCreateBy(context.getRequester());
+        this.setModifiedDate(now);
+        this.setUpdateBy(context.getRequester());
+        this.setStatus(ApplicationConstants.STATUS_NEW);
+        this.setNew(true);
+    }
+
     public GrHeaderDTO(
             Long id, String code, String name, String type, String contractNo, String refCode, String refType,
             String transCode, String transType, Instant transDate, String period, String transaction,
@@ -154,6 +171,42 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    public void update(RequestContext context, GrHeaderDTO dto) {
+        Instant now = context.getRequestTime();
+
+        String transType = Optional.ofNullable(dto.getTransType())
+                .map(String::toUpperCase)
+                .orElse("UNKNOWN");
+
+        String transaction = transType.contains("-")
+                ? transType.split("-")[0]
+                : transType;
+
+        this.code = dto.getCode();
+        this.name = dto.getName();
+        this.contractNo = dto.getContractNo();
+        this.refCode = dto.getRefCode();
+        this.refType = dto.getRefType();
+        this.transCode = dto.getTransCode();
+        this.transType = transType;
+        this.transDate = dto.getTransDate();
+        this.transaction = transaction;
+        this.type = dto.getType();
+        this.period = dto.getPeriod();
+        this.siteId = dto.getSiteId();
+        this.currency = dto.getCurrency();
+        this.exchangeType = dto.getExchangeType();
+        this.exchangeRate = dto.getExchangeRate();
+        this.exchangeEffectDate = dto.getExchangeEffectDate();
+        this.documentDate = dto.getDocumentDate();
+        this.expiredDate = dto.getExpiredDate();
+        this.description = dto.getDescription();
+
+        // Audit
+        this.setUpdateBy(context.getRequester());
+        this.setModifiedDate(now);
     }
 
 }

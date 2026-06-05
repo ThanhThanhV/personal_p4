@@ -7,13 +7,16 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.projection.TaskCountResponse;
+import com.xdp.po.dto.request.PrRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
+import com.xdp.po.dto.response.PrResponse;
 import com.xdp.po.dto.search.PrHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.handler.notice.NoticeFactory;
 import com.xdp.po.handler.notice.NoticeRequest;
+import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PrHeader;
@@ -21,10 +24,10 @@ import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
-import com.xdp.po.service.external.ExecuteWorkflowService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.KeyMapper;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -62,6 +65,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final WorkflowApi workflowApi;
 
     // final ExecuteWorkflowService executeWorkflowService;
+
+    protected TransactionProcessor getTransactionProcessor() {
+        return StaticContextAccessor.getBean(TransactionProcessor.class);
+    }
 
     protected PrTransactionService getPrTransactionService() {
         return StaticContextAccessor.getBean(PrTransactionService.class);
@@ -181,6 +188,50 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getRequestDate());
 
         return prHeaderRepo.save(entity);
+    }
+
+    @Transactional
+    public PrResponse createV2(RequestContext context, PrRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+
+        PrHeaderDTO dto = request.getHeader();
+        dto.init(context);
+        dto.setCode(generateCode(context, dto));
+
+        validate(dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
+                context,
+                ApplicationConstants.BusinessType.PR.getValue(),
+                dto,
+                request.getItem()
+        );
+
+        return new PrResponse().buildInfoResponse(dto, infoMessages);
+    }
+
+    @Transactional
+    public PrResponse updateV2(RequestContext context, Long id, PrRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+
+        PrHeaderDTO exists = getById(context, id);
+        PrHeaderDTO dto = request.getHeader();
+
+        validate(dto, exists);
+        exists.update(context, dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
+                context,
+                ApplicationConstants.BusinessType.PR.getValue(),
+                exists,
+                request.getItem()
+        );
+
+        return new PrResponse().buildInfoResponse(exists, infoMessages);
     }
 
     @Transactional
@@ -772,6 +823,16 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
         if (ObjectUtils.isNotEmpty(entity)) {
             if (!Objects.equals(dto.getCode(), entity.getCode())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_change_code);
+            }
+        }
+    }
+
+    private void validate(PrHeaderDTO dto, PrHeaderDTO exits) {
+        validateRequired(dto);
+
+        if (ObjectUtils.isNotEmpty(exits)) {
+            if (!Objects.equals(dto.getCode(), exits.getCode())) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_change_code);
             }
         }

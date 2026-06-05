@@ -10,8 +10,11 @@ import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.*;
 import com.xdp.po.dto.projection.RefUsageCloseProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
+import com.xdp.po.dto.request.GrRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
+import com.xdp.po.dto.response.GrResponse;
 import com.xdp.po.dto.search.GrHeaderSearch;
+import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.integration.InventoryProcess;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
@@ -26,6 +29,7 @@ import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
@@ -74,6 +78,10 @@ public class GrHeaderService
 
     final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+
+    protected TransactionProcessor getTransactionProcessor() {
+        return StaticContextAccessor.getBean(TransactionProcessor.class);
+    }
 
     protected FmHandlerRegistry getFmHandlerRegistry() {
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
@@ -311,6 +319,50 @@ public class GrHeaderService
         supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getTransDate());
 
         return grHeaderRepo.save(entity);
+    }
+
+    @Transactional
+    public GrResponse createV2(RequestContext context, GrRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+
+        GrHeaderDTO dto = request.getHeader();
+        dto.init(context);
+        dto.setCode(generateCode(context, dto));
+
+        validate(dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
+                context,
+                ApplicationConstants.BusinessType.GR.getValue(),
+                dto,
+                request.getItem()
+        );
+
+        return new GrResponse().buildInfoResponse(dto, infoMessages);
+    }
+
+    @Transactional
+    public GrResponse updateV2(RequestContext context, Long id, GrRequest request) {
+        if (ObjectUtils.isEmpty(request) || ObjectUtils.isEmpty(request.getHeader())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+
+        GrHeaderDTO exists = getById(context, id);
+        GrHeaderDTO dto = request.getHeader();
+
+        validate(dto, exists);
+        exists.update(context, dto);
+
+        Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
+                context,
+                ApplicationConstants.BusinessType.GR.getValue(),
+                exists,
+                request.getItem()
+        );
+
+        return new GrResponse().buildInfoResponse(exists, infoMessages);
     }
 
     @Transactional
@@ -1051,6 +1103,24 @@ public class GrHeaderService
             // Loai tra hang NCC khong duoc phep thay doi ma tham chieu
             if (Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType())
                     && !Objects.equals(dto.getRefCode(), entity.getRefCode())) {
+                throw new BusinessException(ValidationCode.gr_header_not_change_ref_code);
+            }
+        }
+    }
+
+    private void validate(GrHeaderDTO dto, GrHeaderDTO exists) {
+        validateRequired(dto);
+
+        if (ObjectUtils.isNotEmpty(exists)) {
+            if (!Objects.equals(dto.getCode(), exists.getCode())) {
+                throw new BusinessException(ValidationCode.gr_header_not_change_code);
+            }
+            if (!Objects.equals(dto.getTransCode(), exists.getTransCode())) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_change_trans_code);
+            }
+            // Loai tra hang NCC khong duoc phep thay doi ma tham chieu
+            if (Objects.equals(BusinessType.GI_RET.getValue(), exists.getTransType())
+                    && !Objects.equals(dto.getRefCode(), exists.getRefCode())) {
                 throw new BusinessException(ValidationCode.gr_header_not_change_ref_code);
             }
         }
