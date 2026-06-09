@@ -228,13 +228,13 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
             @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
     })
     @ActionMapping(action = ApplicationPermission.VIEW)
-    public ResponseEntity<?> findById(
+    public ResponseEntity<?> getById(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "ID của đơn mua cần lấy", example = "123456") @PathVariable("id") Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poHeaderService.findById(RequestContext.of(cid, uid), id));
+            return ResponseUtils.handlerSuccess(poHeaderService.getById(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
