@@ -104,7 +104,7 @@ public class GrHeaderService
     @Transactional(readOnly = true)
     public List<GrHeaderDTO> getList(RequestContext context, GrHeaderSearch search) {
         return grHeaderRepo.getList(
-                        context.getCompanyId(), search.getKeyword(), search.getSiteId(),
+                        context.getCompanyId(), search.getKeyword(),
                         search.getIgnoreTransTypes(), search.getStatus()
                 )
                 .toList();
@@ -219,16 +219,14 @@ public class GrHeaderService
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> searchForRef(
             RequestContext context, String keyword,
-            Long siteId, String transaction, boolean remainingStock,
+            String transaction, boolean remainingStock,
             Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        siteId = Optional.ofNullable(siteId).orElse(-1L);
 
         return grHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
-                siteId,
                 transaction,
                 remainingStock,
                 pageable
@@ -1127,9 +1125,6 @@ public class GrHeaderService
     }
 
     private void validateRequired(GrHeaderDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
-            throw new BusinessException(ValidationCode.gr_header_not_blank_site_id);
-        }
         if (ObjectUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ValidationCode.gr_header_not_blank_type);
         }

@@ -35,7 +35,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.xdp.po.utils.ApplicationConstants.*;
-import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
 @Slf4j
 @Service
@@ -43,7 +42,6 @@ import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PrTransactionService {
 
-    // final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
 
     final SupportService supportService;
@@ -54,16 +52,25 @@ public class PrTransactionService {
     final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
-    @Transactional
+    /*@Transactional
     public PrTransaction create(RequestContext context, Long prHeaderId, PrTransactionDTO dto) {
         PrHeader prHeader = prHeaderService.findById(context, prHeaderId);
         dto.setCode(generateCode(context, prHeader));
         validate(dto);
         PrTransaction entity = PrTransaction.create(context, prHeader, dto);
         return prTransactionRepo.save(entity);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
+    public PrTransaction update(RequestContext context, Long id, PrTransactionDTO dto) {
+        PrTransaction entity = findById(context, id);
+        PrHeader prHeader = prHeaderService.findById(context, entity.getHeaderId());
+        validate(dto);
+        entity.update(context, dto, prHeader);
+        return prTransactionRepo.save(entity);
+    }*/
+
+    /*@Transactional
     public List<PrTransaction> createBatch(RequestContext context, Long prHeaderId, List<PrTransactionDTO> DTOs) {
         PrHeader prHeader = prHeaderService.findById(context, prHeaderId);
 
@@ -79,7 +86,7 @@ public class PrTransactionService {
                 .toList();
 
         return prTransactionRepo.saveAll(entities);
-    }
+    }*/
 
     public InfoResponse processSaveV2(
             RequestContext context, Long headerId,
@@ -107,24 +114,15 @@ public class PrTransactionService {
         return response;
     }
 
-    @Transactional
-    public PrTransaction update(RequestContext context, Long id, PrTransactionDTO dto) {
-        PrTransaction entity = findById(context, id);
-        PrHeader prHeader = prHeaderService.findById(context, entity.getHeaderId());
-        validate(dto);
-        entity.update(context, dto, prHeader);
-        return prTransactionRepo.save(entity);
-    }
-
-    @Transactional
+    /*@Transactional
     public PrTransaction disable(RequestContext context, Long id) {
         return changeStatus(context, id, ENTITY_INACTIVE);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public PrTransaction enable(RequestContext context, Long id) {
         return changeStatus(context, id, ENTITY_ACTIVE);
-    }
+    }*/
 
     @Transactional
     public PrTransaction changeStatus(RequestContext context, Long id, Integer status) {
@@ -254,30 +252,6 @@ public class PrTransactionService {
         });
     }
 
-    private void validateConfirm(
-            boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
-            Long id, PrTransactionDTO dto
-    ) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "item",
-                    ValidationCode.pr_transaction_not_blank_item_id
-            );
-        }
-        if (ObjectUtils.isEmpty(dto.getUnit())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "unit",
-                    ValidationCode.pr_transaction_not_blank_unit
-            );
-        }
-        if (ObjectUtils.isEmpty(dto.getQuantity())) {
-            handleInfoMessages(
-                    showError, infoMessages, id, "quantity",
-                    ValidationCode.pr_transaction_not_blank_quantity
-            );
-        }
-    }
-
     private void validate(PrTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
             throw new BusinessException(ValidationCode.pr_transaction_not_blank_item_id);
@@ -287,12 +261,12 @@ public class PrTransactionService {
         }
     }
 
-    public String generateCode(RequestContext context, PrHeader header) {
+    /*public String generateCode(RequestContext context, PrHeader header) {
         return supportService.generateCode(
                 context,
                 EntityType.pr_transaction,
                 Map.of(GenCodeType.PR_HEADER.getValue(), header.getCode())
         );
-    }
+    }*/
 
 }

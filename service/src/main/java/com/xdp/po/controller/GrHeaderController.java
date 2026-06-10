@@ -72,13 +72,12 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Từ khóa tìm kiếm") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "ID Kho (Site)") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
             @Parameter(description = "Loại giao dịch") @RequestParam(value = "transaction", defaultValue = "GR") String transaction,
             @Parameter(description = "Tồn kho khả dụng") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, transaction, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(grHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, transaction, remainingStock, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

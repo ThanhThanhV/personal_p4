@@ -9,9 +9,7 @@ import com.xdp.po.dto.projection.PoTransactionProjection;
 import com.xdp.po.dto.projection.PoTransactionRefProjection;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
-import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
-import com.xdp.po.model.PrHeader;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.base.BaseTransactionService;
 import com.xdp.po.service.support.SupportService;
@@ -55,7 +53,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     final PoTransactionRepo poTransactionRepo;
 
     final SupportService supportService;
-    final PrHeaderService prHeaderService;
+    // final PrHeaderService prHeaderService;
     final PoHeaderService poHeaderService;
 
     final TransactionProcessor transactionProcessor;
@@ -188,24 +186,24 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         return response;
     }
 
-    @Transactional
+    /*@Transactional
     public PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
         validate(context, null, dto);
         PoHeader poHeader = poHeaderService.findById(context, poHeaderId);
         dto.setCode(generateCode(context, poHeader));
         PoTransaction entity = PoTransaction.create(context, poHeader, dto);
         return poTransactionRepo.save(entity);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public PoTransaction update(RequestContext context, Long id, PoTransactionDTO dto) {
         PoTransaction entity = getById(context, id);
         validate(context, entity, dto);
         entity.update(context, dto);
         return poTransactionRepo.save(entity);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public void delete(RequestContext context, Long id) {
         PoTransaction entity = getById(context, id);
         PoHeader poHeader = poHeaderService.findById(context, entity.getHeaderId());
@@ -216,7 +214,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         }
 
         poTransactionRepo.delete(entity);
-    }
+    }*/
 
     @Transactional(readOnly = true)
     public PoTransaction getById(RequestContext context, Long id) {
@@ -468,7 +466,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         }
     }
 
-    private void validate(RequestContext context, PoTransaction entity, PoTransactionDTO dto) {
+    /*private void validate(RequestContext context, PoTransaction entity, PoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
             throw new BusinessException(ValidationCode.po_transaction_not_blank_pr_header_id);
         } else {
@@ -498,13 +496,13 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         }
 
         validateBase(dto);
-    }
+    }*/
 
-    private void validate(PoTransactionDTO dto) {
+    /*private void validate(PoTransactionDTO dto) {
         validateBase(dto);
-    }
+    }*/
 
-    private void validateBase(PoTransactionDTO dto) {
+    /*private void validateBase(PoTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemId())) {
             throw new BusinessException(ValidationCode.po_transaction_not_blank_item_id);
         }
@@ -520,15 +518,15 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         if (ObjectUtils.isEmpty(dto.getQuantity())) {
             throw new BusinessException(ValidationCode.po_transaction_not_blank_quantity);
         }
-    }
+    }*/
 
-    public String generateCode(RequestContext context, PoHeader header) {
+    /*public String generateCode(RequestContext context, PoHeader header) {
         return supportService.generateCode(
                 context,
                 ApplicationConstants.EntityType.po_transaction,
                 Map.of(ApplicationConstants.GenCodeType.PO_HEADER.getValue(), header.getCode())
         );
-    }
+    }*/
 
     private void bindItemData(
             RequestContext context,

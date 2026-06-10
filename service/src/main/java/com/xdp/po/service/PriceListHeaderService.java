@@ -161,15 +161,15 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         return priceListHeaderRepo.save(entity);
     }
 
-    @Transactional
+    /*@Transactional
     public PriceListHeader disable(RequestContext context, Long id) {
         return changeStatus(context, id, ENTITY_INACTIVE);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public PriceListHeader enable(RequestContext context, Long id) {
         return changeStatus(context, id, ENTITY_ACTIVE);
-    }
+    }*/
 
     @Transactional
     public PriceListHeader changeStatus(RequestContext context, Long id, Integer status) {

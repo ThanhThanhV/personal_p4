@@ -159,7 +159,7 @@ public class PoTransactionController {
         }
     }
 
-    @PostMapping("/by-header/{poHeaderId}")
+    /*@PostMapping("/by-header/{poHeaderId}")
     @Operation(
             summary = "Tạo mới dòng giao dịch đơn mua",
             description = "Tạo mới một dòng giao dịch (transaction line) trong đơn mua."
@@ -182,9 +182,9 @@ public class PoTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
-    @PutMapping("/{id}")
+    /*@PutMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> update(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -197,9 +197,9 @@ public class PoTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
-    @DeleteMapping("/{id}")
+    /*@DeleteMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> delete(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -212,7 +212,7 @@ public class PoTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
     @GetMapping("/{id}")
     @ActionMapping(action = ApplicationPermission.VIEW)

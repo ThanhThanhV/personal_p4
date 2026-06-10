@@ -129,7 +129,7 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
         }
     }
 
-    @DeleteMapping("/{id}")
+    /*@DeleteMapping("/{id}")
     @Operation(summary = "Vô hiệu hóa báo giá theo ID")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> delete(
@@ -142,9 +142,9 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
-    @PutMapping("/{id}/enable")
+    /*@PutMapping("/{id}/enable")
     @Operation(summary = "Kích hoạt báo giá theo ID")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
@@ -157,7 +157,7 @@ public class PriceListHeaderController extends BaseHeaderController<PriceListHea
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
     @PutMapping("/change-status/{id}/{status}")
     @Operation(summary = "Thay đổi trạng thái báo giá theo ID")
