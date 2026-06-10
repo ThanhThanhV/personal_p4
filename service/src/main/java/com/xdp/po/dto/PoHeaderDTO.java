@@ -176,8 +176,8 @@ public class PoHeaderDTO extends XDPBaseDTO {
             workflowConfig = new HashMap<>();
         }
         workflowConfig.put("refApp", ApplicationConstants.Application.SCM_PO_SERVICE.getValue());
-        workflowConfig.put("refEntity", ApplicationConstants.Entity.pr_header.getValue());
-        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.PR.name());
+        workflowConfig.put("refEntity", ApplicationConstants.Entity.po_header.getValue());
+        workflowConfig.put("refType", ApplicationConstants.WorkflowRootType.PO.name());
         workflowConfig.put("refId", getId());
     }
 
