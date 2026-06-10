@@ -61,9 +61,6 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Loại giao dịch kho (GR/GI/...)", example = "GR")
     String transaction;
 
-    @Schema(description = "ID kho/nhà máy (Site)", example = "1")
-    Long siteId;
-
     @Schema(description = "Kỳ hạch toán", example = "2026-05")
     String period;
 
@@ -107,9 +104,9 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Danh sách dòng chi tiết phiếu nhập kho")
     List<GrTransactionDTO> transactions;
 
-    @Builder.Default
     @Schema(description = "Tự động đồng bộ tồn kho sau khi lưu", example = "false")
-    boolean syncAuto = false;
+    @Builder.Default
+    Boolean syncAuto = false;
 
     public void buildConfigWorkflow() {
         if (workflowConfig == null) {
@@ -138,7 +135,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     public GrHeaderDTO(
             Long id, String code, String name, String type, String contractNo, String refCode, String refType,
             String transCode, String transType, Instant transDate, String period, String transaction,
-            Long siteId, String currency, String exchangeType, Double exchangeRate,
+            String currency, String exchangeType, Double exchangeRate,
             Instant exchangeEffectDate, Instant documentDate, Instant expiredDate, Instant closeDate, String requestStatus,
             BigDecimal totalAmount, String description, String responsibleId,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
@@ -156,7 +153,6 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.transDate = transDate;
         this.period = period;
         this.transaction = transaction;
-        this.siteId = siteId;
         this.currency = currency;
         this.exchangeType = exchangeType;
         this.exchangeRate = exchangeRate;
@@ -195,7 +191,6 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.transaction = transaction;
         this.type = dto.getType();
         this.period = dto.getPeriod();
-        this.siteId = dto.getSiteId();
         this.currency = dto.getCurrency();
         this.exchangeType = dto.getExchangeType();
         this.exchangeRate = dto.getExchangeRate();

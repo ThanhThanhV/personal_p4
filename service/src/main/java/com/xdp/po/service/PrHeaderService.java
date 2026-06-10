@@ -64,8 +64,6 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final WorkflowService workflowService;
     final WorkflowApi workflowApi;
 
-    // final ExecuteWorkflowService executeWorkflowService;
-
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
     }
@@ -234,15 +232,15 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         return new PrResponse().buildInfoResponse(exists, infoMessages);
     }
 
-    @Transactional
+    /*@Transactional
     public PrHeader disable(RequestContext context, Long id) {
         return changeStatus(context, id, ApplicationConstants.ENTITY_INACTIVE);
-    }
+    }*/
 
-    @Transactional
+    /*@Transactional
     public PrHeader enable(RequestContext context, Long id) {
         return changeStatus(context, id, ApplicationConstants.ENTITY_ACTIVE);
-    }
+    }*/
 
     @Transactional
     public PrHeader changeStatus(RequestContext context, Long id, Integer status) {
@@ -567,8 +565,8 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
         FMResponse fmResponse;
 
-        boolean workflowStarted = false;
-        boolean fmCreated = false;
+        boolean workflowStarted;
+        boolean fmCreated;
 
         // 1. Start Workflow
         try {

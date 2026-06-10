@@ -184,7 +184,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .build();
     }
 
-    public static PoTransaction create(RequestContext context, PoHeader poHeader, PoTransactionDTO dto) {
+    /*public static PoTransaction create(RequestContext context, PoHeader poHeader, PoTransactionDTO dto) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
                 .quantity(BigDecimal.valueOf(dto.getQuantity()))
@@ -226,9 +226,9 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .build();
-    }
+    }*/
 
-    public void update(RequestContext context, PoTransactionDTO dto) {
+    /*public void update(RequestContext context, PoTransactionDTO dto) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
                 .quantity(BigDecimal.valueOf(dto.getQuantity()))
@@ -258,6 +258,6 @@ public class PoTransaction extends PersistableEntity<Long> {
         // Audit
         this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
-    }
+    }*/
 
 }

@@ -186,7 +186,7 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
         }
     }
 
-    @DeleteMapping("/{id}")
+    /*@DeleteMapping("/{id}")
     @Operation(
             summary = "Vô hiệu hóa đề xuất mua",
             description = "Vô hiệu hóa (xóa lôgic) một đề xuất mua."
@@ -208,9 +208,9 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
-    @PutMapping("/{id}/enable")
+    /*@PutMapping("/{id}/enable")
     @Operation(summary = "Kích hoạt phiếu yêu cầu mua sắm")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
@@ -223,7 +223,7 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
     @PostMapping("/search")
     @Operation(summary = "Tìm kiếm phiếu yêu cầu mua sắm (có phân trang)")

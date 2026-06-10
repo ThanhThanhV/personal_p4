@@ -60,7 +60,7 @@ public class PrTransactionController {
         }
     }
 
-    @PostMapping("/header/{prHeaderId}")
+    /*@PostMapping("/header/{prHeaderId}")
     @Operation(
             summary = "Tạo mới dòng đề xuất mua",
             description = "Tạo mới một dòng giao dịch (transaction line) trong đề xuất mua."
@@ -83,34 +83,9 @@ public class PrTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
-    @PostMapping("/batch/{prHeaderId}")
-    @Operation(
-            summary = "Tạo hàng loạt dòng đề xuất mua",
-            description = "Tạo nhiều dòng giao dịch cùng một lúc cho một đề xuất mua."
-    )
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Tạo hàng loạt thành công"),
-            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
-            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
-            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
-    })
-    @ActionMapping(action = ApplicationPermission.CREATE)
-    public ResponseEntity<?> createBatch(
-            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "ID của đề xuất (PR Header)", example = "123456") @PathVariable(value = "prHeaderId") Long prHeaderId,
-            @Parameter(description = "Danh sách các dòng giao dịch cận tạo") @Valid @RequestBody List<PrTransactionDTO> requests
-    ) {
-        try {
-            return ResponseUtils.handlerSuccess(prTransactionService.createBatch(RequestContext.of(cid, uid), prHeaderId, requests));
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @PutMapping("/{id}")
+    /*@PutMapping("/{id}")
     @Operation(
             summary = "Cập nhật dòng đề xuất mua",
             description = "Cập nhật thông tin một dòng giao dịch đề xuất đã tồn tại."
@@ -133,7 +108,32 @@ public class PrTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
+
+    /*@PostMapping("/batch/{prHeaderId}")
+    @Operation(
+            summary = "Tạo hàng loạt dòng đề xuất mua",
+            description = "Tạo nhiều dòng giao dịch cùng một lúc cho một đề xuất mua."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tạo hàng loạt thành công"),
+            @ApiResponse(responseCode = "400", description = "Dữ liệu đầu vào không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền TẠO MỚI"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    @ActionMapping(action = ApplicationPermission.CREATE)
+    public ResponseEntity<?> createBatch(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của đề xuất (PR Header)", example = "123456") @PathVariable(value = "prHeaderId") Long prHeaderId,
+            @Parameter(description = "Danh sách các dòng giao dịch cận tạo") @Valid @RequestBody List<PrTransactionDTO> requests
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(prTransactionService.createBatch(RequestContext.of(cid, uid), prHeaderId, requests));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }*/
 
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết yêu cầu mua sắm theo ID")
@@ -180,7 +180,7 @@ public class PrTransactionController {
         }
     }
 
-    @DeleteMapping("/{id}")
+    /*@DeleteMapping("/{id}")
     @Operation(summary = "Vô hiệu hóa chi tiết yêu cầu mua sắm")
     @ActionMapping(action = ApplicationPermission.DELETE)
     public ResponseEntity<?> delete(
@@ -193,9 +193,9 @@ public class PrTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
-    @PutMapping("/{id}/enable")
+    /*@PutMapping("/{id}/enable")
     @Operation(summary = "Kích hoạt chi tiết yêu cầu mua sắm")
     @ActionMapping(action = ApplicationPermission.UPDATE)
     public ResponseEntity<?> enable(
@@ -208,7 +208,7 @@ public class PrTransactionController {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
-    }
+    }*/
 
     @PostMapping("/search")
     @Operation(summary = "Tìm kiếm chi tiết yêu cầu mua sắm (có phân trang)")
