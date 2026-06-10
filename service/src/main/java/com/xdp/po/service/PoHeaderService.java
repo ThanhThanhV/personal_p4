@@ -24,6 +24,7 @@ import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.integration.SapPoProcess;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
@@ -75,6 +76,7 @@ public class PoHeaderService
     final SupportService supportService;
     final WorkflowService workflowService;
     final ItemPriceBankService itemPriceBankService;
+    final SapPoProcess sapPoProcess;   // CRM→SAP PO push (publishes on approval)
 
     final UserService userService;
 
@@ -402,7 +404,11 @@ public class PoHeaderService
     public PoHeader changeStatus(RequestContext context, Long id, Integer status) {
         PoHeader entity = findById(context, id);
         entity.changeStatus(context, status);
-        return poHeaderRepo.save(entity);
+        PoHeader saved = poHeaderRepo.save(entity);
+        if (STATUS_APPROVED.equals(status)) {     // CRM→SAP: publish the PO to the SAP connector on approval
+            sapPoProcess.syncOnApproval(context, saved);
+        }
+        return saved;
     }
 
     @Transactional(readOnly = true)
