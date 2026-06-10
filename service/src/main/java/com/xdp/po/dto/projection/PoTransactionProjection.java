@@ -4,7 +4,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 public interface PoTransactionProjection extends BaseTransactionInfo, BaseInfo, RefInfo, RemainingInfo {
-Instant getPromiseDate();
+
+    Instant getPromiseDate();
 
     String getTaxType();
 
