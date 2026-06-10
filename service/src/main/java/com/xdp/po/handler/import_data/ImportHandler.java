@@ -10,6 +10,6 @@ public interface ImportHandler<H> {
 
     ApplicationConstants.BusinessType getType();
 
-    ImportResult importData(RequestContext context, List<H> headers);
+    ImportResult importData(RequestContext context, List<H> headers, boolean autoCode);
 
 }

@@ -104,7 +104,7 @@ public abstract class AbstractImportHandler<
     }
 
     @Override
-    public ImportResult importData(RequestContext context, List<H> headers) {
+    public ImportResult importData(RequestContext context, List<H> headers, boolean autoCode) {
         ImportErrors errors = new ImportErrors();
         int successCount = 0;
 
@@ -112,6 +112,11 @@ public abstract class AbstractImportHandler<
 
         for (H header : headers) {
             validateHeader(header, response, errors);
+
+            if (!autoCode && ObjectUtils.isEmpty(header.getCode())) {
+                errors.addHeader(getCheckId(header), "code", ApplicationConstants.ValidationCode.not_blank_code);
+            }
+
             if (errors.getHeaders().containsKey(getCheckId(header))) {
                 continue;
             }
@@ -145,7 +150,7 @@ public abstract class AbstractImportHandler<
         // Lan thu nhat: Sinh 10 ma, 1,2,3..., 10, goi MD truoc ma nghiep vu co loi thi MD khong co doan code rollback Code
         // Lan thu 2: Sinh 10 ma no lai la: 11,12,13..., 20
         // ---> Vi the phai goi cuoi de map lai du lieu
-        Map<Integer, String> genCodeByMap = generateCodeByMap(context, headers.size());
+        Map<Integer, String> genCodeByMap = resolveGenCodeMap(context, headers, autoCode);
 
         // Map du lieu header voi transaction
         processBindData(headers, genCodeByMap, response);
@@ -158,22 +163,51 @@ public abstract class AbstractImportHandler<
 
     protected abstract Map<Integer, String> generateCodeByMap(RequestContext context, Integer count);
 
+    // Chi sinh code cho cac header dang trong code, va chi khi autoCode = true
+    private Map<Integer, String> resolveGenCodeMap(RequestContext context, List<H> headers, boolean autoCode) {
+        Map<Integer, String> genCodeByMap = new HashMap<>();
+        if (!autoCode) {
+            return genCodeByMap;
+        }
+
+        List<Integer> needCodeIndexes = new ArrayList<>();
+        for (int i = 0; i < headers.size(); i++) {
+            if (ObjectUtils.isEmpty(headers.get(i).getCode())) {
+                needCodeIndexes.add(i + 1);
+            }
+        }
+
+        if (needCodeIndexes.isEmpty()) {
+            return genCodeByMap;
+        }
+
+        Map<Integer, String> generated = generateCodeByMap(context, needCodeIndexes.size());
+        for (int i = 0; i < needCodeIndexes.size(); i++) {
+            genCodeByMap.put(needCodeIndexes.get(i), generated.get(i + 1));
+        }
+
+        return genCodeByMap;
+    }
+
     protected void processBindData(List<H> headers, Map<Integer, String> genCodeByMap, RefTransactionResponse<T> response) {
         for (int i = 0; i < headers.size(); i++) {
             H header = headers.get(i);
 
-            String code = genCodeByMap.get(i + 1);
-            if (ObjectUtils.isEmpty(code)) {
-                throw new BusinessException(
-                        ApplicationConstants.ValidationCode.not_found_config_generate_code,
-                        "Index=" + (i + 1)
-                );
+            if (ObjectUtils.isEmpty(header.getCode())) {
+                String code = genCodeByMap.get(i + 1);
+                if (ObjectUtils.isEmpty(code)) {
+                    throw new BusinessException(
+                            ApplicationConstants.ValidationCode.not_found_config_generate_code,
+                            "Index=" + (i + 1)
+                    );
+                }
+                header.setCode(code);
             }
-            header.setCode(code);
+
             response.getHeaderIds().add(header.getId());
 
             for (T transaction : getTransactions(header)) {
-                transaction.setHeaderCode(code);
+                transaction.setHeaderCode(header.getCode());
                 response.getTransactionDTOMap().put(transaction.getId(), transaction);
             }
         }

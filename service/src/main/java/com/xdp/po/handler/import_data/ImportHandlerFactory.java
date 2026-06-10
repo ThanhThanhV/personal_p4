@@ -34,7 +34,7 @@ public class ImportHandlerFactory<H extends XDPBaseDTO> {
         if (ObjectUtils.isEmpty(handler)) {
             throw new BusinessException("---> Unsupported transaction type: " + type);
         }
-        return handler.importData(context, request.getHeaders());
+        return handler.importData(context, request.getHeaders(), request.isAutoCode());
     }
 
 }

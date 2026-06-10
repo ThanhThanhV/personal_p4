@@ -2,6 +2,7 @@ package com.xdp.po.handler.import_data.dto;
 
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -19,6 +20,8 @@ public class ImportRequest<H extends XDPBaseDTO> {
 
     String type; // PR, PO, GR
 
-    List<H> headers;
+    @Builder.Default
+    boolean autoCode = true; // true: tu dong sinh code khi code dang trong; false: khong tu sinh, bat buoc nhap code
 
+    List<H> headers;
 }
