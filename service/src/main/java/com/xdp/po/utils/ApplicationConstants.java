@@ -709,6 +709,7 @@ public class ApplicationConstants extends Constants {
         pr_transaction_not_blank_unit_cost("4103", "pr_transaction.validate.not_blank.unit_cost", "pr_transaction.validate.not_blank.unit_cost"),
         // PO Header
         po_header_not_found("5000", "po_header.validate.not_found", "po_header.validate.not_found"),
+        po_header_validate_not_found_check_period("5001", "po_header.validate.not_found.check_period", "po_header.validate.not_found.check_period"),
         po_header_not_blank_transaction("5100", "po_header.validate.not_blank.transaction", "po_header.validate.not_blank.transaction"),
         po_header_not_blank_type("5101", "po_header.validate.not_blank.type", "po_header.validate.not_blank.type"),
         po_header_not_blank_trans_code("5102", "po_header.validate.not_blank.trans_code", "po_header.validate.not_blank.trans_code"),
@@ -729,6 +730,8 @@ public class ApplicationConstants extends Constants {
         po_transaction_not_found_item_id("6101", "po_transaction.validate.not_found.item_id", "po_transaction.validate.not_found.item_id"),
         po_transaction_not_found_quantity_exchange("6102", "po_transaction.validate.not_found.quantity.exchange", "po_transaction.validate.not_found.quantity.exchange"),
         po_transaction_not_found_org("6103", "po_transaction.validate.not_found.org", "po_transaction.validate.not_found.org"),
+        po_transaction_not_found_unit("6104", "po_transaction.validate.not_found.unit", "po_transaction.validate.not_found.unit"),
+        po_transaction_not_found_warehouse("6105", "po_transaction.validate.not_found.warehouse", "po_transaction.validate.not_found.warehouse"),
         po_transaction_not_blank_po_header_id("6201", "po_transaction.validate.not_blank.po_header_id", "po_transaction.validate.not_blank.po_header_id"),
         po_transaction_not_blank_pr_header_id("6202", "po_transaction.validate.not_blank.po_header_id", "po_transaction.validate.not_blank.po_header_id"),
         po_transaction_not_blank_item_id("6203", "po_transaction.validate.not_blank.item_id", "po_transaction.validate.not_blank.item_id"),

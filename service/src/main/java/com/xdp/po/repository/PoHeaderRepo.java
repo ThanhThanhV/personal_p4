@@ -695,4 +695,28 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                                               @Param("grCodes") Set<String> grCodes);
 
     List<PoHeader> findByCompanyId(@Param("companyId") Long companyId);
+
+    @Transactional
+    @Modifying
+    @Query(
+            value = """
+                    WITH transaction_summary AS (
+                        SELECT
+                            header_id,
+                            SUM(total_amount) AS sum_total_amount
+                        FROM {h-schema}po_transaction
+                        WHERE company_id = :cid
+                            AND header_id IN (:headerIds)
+                        GROUP BY header_id
+                    )
+                    UPDATE {h-schema}po_header h
+                    SET total_amount = t.sum_total_amount
+                    FROM transaction_summary t
+                    WHERE h.id = t.header_id
+                      and h.company_id = :cid
+                      AND h.id IN (:headerIds)
+                    """,
+            nativeQuery = true
+    )
+    void updateTotalAmount(@Param("cid") Long cid, @Param("headerIds") Set<Long> headerIds);
 }

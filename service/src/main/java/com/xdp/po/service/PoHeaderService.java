@@ -11,6 +11,9 @@ import com.xdp.po.dto.request.PoRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.response.PoResponse;
 import com.xdp.po.dto.search.PoHeaderSearch;
+import com.xdp.po.handler.import_data.ImportHandlerFactory;
+import com.xdp.po.handler.import_data.dto.ImportRequest;
+import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
@@ -1284,6 +1287,15 @@ public class PoHeaderService
     public List<PoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
         return poHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
                 .toList();
+    }
+
+    private ImportHandlerFactory<PoHeaderDTO> getImportHandlerFactory() {
+        return StaticContextAccessor.getBean(ImportHandlerFactory.class);
+    }
+
+    @Transactional
+    public ImportResult importData(RequestContext context, ImportRequest<PoHeaderDTO> request) {
+        return getImportHandlerFactory().importData(context, request);
     }
 
 }

@@ -29,6 +29,9 @@ import java.util.Map;
 // Phieu dat hang
 public class PoHeaderDTO extends XDPBaseDTO {
 
+    @Schema(description = "ID kiểm tra trùng lặp", example = "100001")
+    Long checkId;
+
     @Schema(description = "Số chứng từ đơn đặt hàng", example = "PO-2026-001")
     String code;
 
