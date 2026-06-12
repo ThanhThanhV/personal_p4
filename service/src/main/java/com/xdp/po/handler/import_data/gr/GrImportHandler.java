@@ -1,0 +1,268 @@
+package com.xdp.po.handler.import_data.gr;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.po.dto.AmountTransactionDTO;
+import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
+import com.xdp.po.handler.import_data.AbstractImportHandler;
+import com.xdp.po.handler.import_data.dto.ImportErrors;
+import com.xdp.po.repository.GrHeaderRepo;
+import com.xdp.po.repository.custom.GrHeaderCustomRepo;
+import com.xdp.po.repository.custom.GrTransactionCustomRepo;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.po.utils.IdCollector;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
+import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
+import com.xdp.scm_inv.sdk.utils.DateUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.datasource.DataSourceUtils;
+import org.springframework.stereotype.Component;
+
+import javax.sql.DataSource;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+@Slf4j
+@Component
+public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransactionDTO> {
+
+    @Autowired
+    private GrHeaderRepo grHeaderRepo;
+
+    @Autowired
+    private GrHeaderCustomRepo grHeaderCustomRepo;
+
+    @Autowired
+    private GrTransactionCustomRepo grTransactionCustomRepo;
+
+    @Override
+    public ApplicationConstants.BusinessType getType() {
+        return ApplicationConstants.BusinessType.GR;
+    }
+
+    @Override
+    protected Map<Integer, String> generateCodeByMap(RequestContext context, Integer count) {
+        return supportService.generateCodeByMap(context, ApplicationConstants.EntityType.gr_header, count);
+    }
+
+    @Override
+    protected void setCheckId(GrHeaderDTO header) {
+        header.setCheckId(header.getId());
+    }
+
+    @Override
+    protected Long getCheckId(GrHeaderDTO header) {
+        return header.getCheckId();
+    }
+
+    @Override
+    protected Instant getDate(GrHeaderDTO header) {
+        return header.getDocumentDate();
+    }
+
+    @Override
+    protected List<GrTransactionDTO> getTransactions(GrHeaderDTO header) {
+        return ObjectUtils.isNotEmpty(header.getTransactions()) ? header.getTransactions() : new CopyOnWriteArrayList<>();
+    }
+
+    @Override
+    protected void validateHeader(GrHeaderDTO header, RefTransactionResponse<GrTransactionDTO> response, ImportErrors errors) {
+        Long checkId = header.getCheckId();
+
+        if (ObjectUtils.isEmpty(header.getType())) {
+            errors.addHeader(checkId, "type", ValidationCode.gr_header_not_blank_type);
+        }
+        if (ObjectUtils.isEmpty(header.getTransCode())) {
+            errors.addHeader(checkId, "transCode", ValidationCode.gr_header_not_blank_trans_code);
+        }
+        if (ObjectUtils.isEmpty(header.getCurrency())) {
+            errors.addHeader(checkId, "currency", ValidationCode.gr_header_not_blank_currency);
+        }
+        if (ObjectUtils.isEmpty(header.getExchangeRate())) {
+            errors.addHeader(checkId, "exchangeRate", ValidationCode.gr_header_not_blank_exchange_rate);
+        }
+
+        // Validate Ngay
+        validateHeaderDate(header, response, errors);
+    }
+
+    private void validateHeaderDate(GrHeaderDTO header,
+                                     RefTransactionResponse<GrTransactionDTO> response,
+                                     ImportErrors errors
+    ) {
+        Long checkId = header.getCheckId();
+        Instant documentDate = header.getDocumentDate();
+
+        if (ObjectUtils.isEmpty(documentDate)) {
+            errors.addHeader(checkId, "documentDate", ValidationCode.gr_header_not_blank_document_date);
+            return;
+        }
+
+        String formatDate = DateUtils.formatDate(documentDate, DateUtils.PATTERN_DATE_FORMAT_DMY);
+
+        // Check dong / mo ky
+        CheckPeriodDTO checkPeriodDTO = response.getCheckPeriodDTOMap().get(formatDate);
+        if (ObjectUtils.isEmpty(checkPeriodDTO)) {
+            errors.addHeader(checkId, "period", ValidationCode.gr_header_validate_not_found_check_period);
+        } else if (!checkPeriodDTO.isOpen()) {
+            errors.addHeader(checkId, "period", ValidationCode.data_has_closed_period);
+        }
+    }
+
+    @Override
+    protected void validateTransaction(GrHeaderDTO header,
+                                        GrTransactionDTO transaction,
+                                        RefTransactionResponse<GrTransactionDTO> response,
+                                        ImportErrors errors
+    ) {
+        Long itemId = transaction.getItemId();
+        Long checkId = transaction.getCheckId();
+
+        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+        if (ObjectUtils.isEmpty(itemDTO.getId())) {
+            errors.addTransaction(checkId, "item", ValidationCode.gr_transaction_not_found_item_id);
+            return;
+        }
+        if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
+            transaction.setItemCode(itemDTO.getCode());
+        }
+        if (ObjectUtils.isNotEmpty(itemDTO.getName())) {
+            transaction.setItemName(itemDTO.getName());
+        }
+        if (ObjectUtils.isNotEmpty(itemDTO.getUnit())) {
+            transaction.setUnitBase(itemDTO.getUnit());
+        }
+
+        // Don vi tinh
+        Set<String> units = new HashSet<>();
+        units.add(itemDTO.getUnit());
+
+        List<ItemExchangeDTO> exchanges = itemDTO.getExchanges();
+        if (ObjectUtils.isNotEmpty(exchanges)) {
+            exchanges.forEach(e -> {
+                units.add(e.getFromUnit());
+                units.add(e.getToUnit());
+            });
+        }
+        if (!units.contains(transaction.getUnit())) {
+            errors.addTransaction(checkId, "unit", ValidationCode.gr_transaction_not_found_unit);
+            return;
+        }
+
+        if (ObjectUtils.isEmpty(transaction.getUnitCost())) {
+            errors.addTransaction(checkId, "unitCost", ValidationCode.gr_transaction_not_blank_unit_cost);
+            return;
+        }
+
+        if (ObjectUtils.isEmpty(transaction.getQuantity())) {
+            errors.addTransaction(checkId, "quantity", ValidationCode.gr_transaction_not_blank_quantity);
+            return;
+        }
+
+        if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseId());
+            if (ObjectUtils.isEmpty(warehouseDTO)) {
+                errors.addTransaction(checkId, "warehouse", ValidationCode.gr_transaction_not_found_warehouse);
+            }
+        }
+    }
+
+    @Override
+    protected void buildExtraHeader(RequestContext context, GrHeaderDTO header, RefTransactionResponse<GrTransactionDTO> response) {
+        header.setRequestStatus(ApplicationConstants.BusinessStatus.OPEN.getValue());
+
+        // Loai giao dich (Lay tu MD transactionType field Type) va Loai phan nhom
+        String transType = Optional.ofNullable(header.getTransType())
+                .map(String::toUpperCase)
+                .orElse("UNKNOWN");
+        header.setTransType(transType);
+        header.setTransaction(transType.contains("-") ? transType.split("-")[0] : transType);
+    }
+
+    @Override
+    protected void buildExtraTransaction(RequestContext context, GrHeaderDTO header, GrTransactionDTO transaction) {
+        BigDecimal quantity = Optional.ofNullable(transaction.getQuantity())
+                .map(BigDecimal::valueOf)
+                .orElse(BigDecimal.ZERO);
+
+        BigDecimal unitCost = Optional.ofNullable(transaction.getUnitCost())
+                .orElse(BigDecimal.ZERO);
+
+        transaction.setUnitCost(unitCost);
+
+        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
+                .unitCost(unitCost)
+                .quantity(quantity)
+                .taxType(transaction.getTaxType())
+                .taxRate(Optional.ofNullable(transaction.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .build();
+
+        transaction.setTaxAmount(amountTransactionDTO.getTaxAmount());
+        transaction.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
+        transaction.setTotalAmount(amountTransactionDTO.getTotalAmount());
+
+        String code = header.getCode() + ApplicationConstants.TransactionCode._GRT_.name() + transaction.getId();
+        transaction.setCode(code);
+    }
+
+    @Override
+    protected void processBusinessTransaction(RequestContext context, GrHeaderDTO header, GrTransactionDTO transaction, RefTransactionResponse<GrTransactionDTO> response, ImportErrors errors) {
+        // Gan du lieu Giao dich
+        // response.getTransactionDTOMap().put(transaction.getId(), transaction);
+    }
+
+    @Override
+    protected void saveBatchAll(RequestContext context, List<GrHeaderDTO> headers, RefTransactionResponse<GrTransactionDTO> response) {
+        List<GrTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
+
+        DataSource dataSource = null;
+        Connection connection = null;
+        try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
+            connection.setAutoCommit(false);
+
+            // Luu du lieu Giao dich
+            grTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
+
+            // Luu du lieu Phieu
+            grHeaderCustomRepo.processSaveAll(connection, context, headers);
+
+            connection.commit();
+        } catch (Exception e) {
+            log.error("---> {}.calculate() ---> Catch: {}", GrImportHandler.class.getSimpleName(), e.getMessage(), e);
+            throw new BusinessException("1997", e.getMessage());
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
+
+        // Cap nhat tong tien GrHeader
+        grHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+    }
+
+    @Override
+    protected void collectAllId(IdCollector idCollector, GrHeaderDTO header) {
+
+    }
+
+    @Override
+    protected void collectAllId(IdCollector idCollector, GrTransactionDTO transaction) {
+
+    }
+
+    @Override
+    protected void enrichReferences(RequestContext context, List<GrHeaderDTO> headers, IdCollector idCollector, RefTransactionResponse<GrTransactionDTO> response) {
+
+    }
+
+}

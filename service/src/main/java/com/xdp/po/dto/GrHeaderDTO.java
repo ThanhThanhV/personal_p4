@@ -28,6 +28,9 @@ import java.util.Optional;
 // Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrHeaderDTO extends XDPBaseDTO {
 
+    @Schema(description = "ID kiểm tra trùng lặp", example = "100001")
+    Long checkId;
+
     @Schema(description = "Số chứng từ phiếu nhập kho", example = "GR-2026-001")
     String code;
 
@@ -96,6 +99,12 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "ID người phụ trách", example = "d5ef284b-0b3d-40ff-9891-755c87e2a5d3")
     String responsibleId;
+
+    @Schema(description = "Mã nhà cung cấp (Vendor)", example = "VENDOR-001")
+    String vendorCode;
+
+    @Schema(description = "Người nhận hàng", example = "100001")
+    Long receiver;
 
     @Schema(description = "Workflow Config")
     @Builder.Default
@@ -198,6 +207,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.documentDate = dto.getDocumentDate();
         this.expiredDate = dto.getExpiredDate();
         this.description = dto.getDescription();
+        this.vendorCode = dto.getVendorCode();
+        this.receiver = dto.getReceiver();
 
         // Audit
         this.setUpdateBy(context.getRequester());

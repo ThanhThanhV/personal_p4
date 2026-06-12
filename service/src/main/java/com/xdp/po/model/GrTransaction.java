@@ -5,6 +5,7 @@ import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.dto.AmountTransactionDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
@@ -108,6 +109,18 @@ public class GrTransaction extends PersistableEntity<Long> {
     // Don gia
     BigDecimal unitCost;
 
+    // Loai thue
+    String taxType;
+
+    // Ty gia thue
+    Double taxRate;
+
+    // Gia thue
+    BigDecimal taxAmount;
+
+    // Tong gia sau thue
+    BigDecimal totalAmountAfterTax;
+
     // Thanh tien = unitCost * quantity
     BigDecimal totalAmount;
 
@@ -122,6 +135,13 @@ public class GrTransaction extends PersistableEntity<Long> {
         Instant now = context.getRequestTime();
 
         Long id = SnowflakeId.getInstance().nextId();
+
+        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
+                .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
+                .quantity(Optional.ofNullable(dto.getQuantity()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .taxType(dto.getTaxType())
+                .taxRate(Optional.ofNullable(dto.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .build();
 
         return GrTransaction.builder()
                 .id(id)
@@ -141,7 +161,11 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .location(dto.getLocation())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
-                .totalAmount(dto.getTotalAmount())
+                .taxType(dto.getTaxType())
+                .taxRate(dto.getTaxRate())
+                .taxAmount(amountTransactionDTO.getTaxAmount())
+                .totalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax())
+                .totalAmount(amountTransactionDTO.getTotalAmount())
                 .description(dto.getDescription())
                 .companyId(context.getCompanyId())
                 .createDate(now)
@@ -155,6 +179,13 @@ public class GrTransaction extends PersistableEntity<Long> {
     public void update(RequestContext context, GrTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
+        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
+                .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
+                .quantity(Optional.ofNullable(dto.getQuantity()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .taxType(dto.getTaxType())
+                .taxRate(Optional.ofNullable(dto.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .build();
+
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
@@ -165,7 +196,11 @@ public class GrTransaction extends PersistableEntity<Long> {
         this.setLocation(dto.getLocation());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
-        this.setTotalAmount(dto.getTotalAmount());
+        this.setTaxType(dto.getTaxType());
+        this.setTaxRate(dto.getTaxRate());
+        this.setTaxAmount(amountTransactionDTO.getTaxAmount());
+        this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
+        this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
 
         // Audit

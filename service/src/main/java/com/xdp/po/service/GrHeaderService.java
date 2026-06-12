@@ -14,6 +14,9 @@ import com.xdp.po.dto.request.GrRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.response.GrResponse;
 import com.xdp.po.dto.search.GrHeaderSearch;
+import com.xdp.po.handler.import_data.ImportHandlerFactory;
+import com.xdp.po.handler.import_data.dto.ImportRequest;
+import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.integration.InventoryProcess;
 import com.xdp.po.integration.fm.FMResponse;
@@ -1540,6 +1543,15 @@ public class GrHeaderService
     @Override
     protected boolean isRefRequiredForEmpty() {
         return true;
+    }
+
+    private ImportHandlerFactory<GrHeaderDTO> getImportHandlerFactory() {
+        return StaticContextAccessor.getBean(ImportHandlerFactory.class);
+    }
+
+    @Transactional
+    public ImportResult importData(RequestContext context, ImportRequest<GrHeaderDTO> request) {
+        return getImportHandlerFactory().importData(context, request);
     }
 
 }

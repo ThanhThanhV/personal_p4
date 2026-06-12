@@ -148,6 +148,12 @@ public class GrHeader extends PersistableEntity<Long> {
     @Column(name = "responsible_id")
     String responsibleId;
 
+    // Ma nha cung cap (Vendor)
+    String vendorCode;
+
+    // Nguoi nhan hang
+    Long receiver;
+
     public static GrHeader of(RequestContext context, GrHeaderDTO dto) {
         Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
@@ -176,6 +182,8 @@ public class GrHeader extends PersistableEntity<Long> {
                 .description(dto.getDescription())
                 .requestStatus(ApplicationConstants.BusinessStatus.OPEN.getValue())
                 .responsibleId(dto.getResponsibleId())
+                .vendorCode(dto.getVendorCode())
+                .receiver(dto.getReceiver())
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
@@ -215,6 +223,8 @@ public class GrHeader extends PersistableEntity<Long> {
         this.expiredDate = dto.getExpiredDate();
         // this.totalAmount = dto.getTotalAmount();
         this.description = dto.getDescription();
+        this.vendorCode = dto.getVendorCode();
+        this.receiver = dto.getReceiver();
 
         // Audit
         this.setUpdateBy(context.getRequester());

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.projection.GrTransactionProjection;
+import com.xdp.po.dto.AmountTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
@@ -110,6 +111,18 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     @Schema(description = "Đơn giá vốn", example = "25000.00")
     BigDecimal unitCost;
+
+    @Schema(description = "Loại thuế", example = "VAT")
+    String taxType;
+
+    @Schema(description = "Tỷ lệ thuế (%)", example = "10.0")
+    Double taxRate;
+
+    @Schema(description = "Tiền thuế", example = "250000.00")
+    BigDecimal taxAmount;
+
+    @Schema(description = "Tổng tiền sau thuế", example = "2750000.00")
+    BigDecimal totalAmountAfterTax;
 
     @Schema(description = "Thành tiền (unitCost × quantity)", example = "2500000.00")
     BigDecimal totalAmount;
@@ -364,6 +377,13 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
         Instant now = context.getRequestTime();
 
+        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
+                .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
+                .quantity(Optional.ofNullable(dto.getQuantity()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .taxType(dto.getTaxType())
+                .taxRate(Optional.ofNullable(dto.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .build();
+
         return GrTransactionDTO.builder()
                 .id(id)
                 .code(code)
@@ -384,7 +404,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .usedQtyAtTime(dto.getUsedQtyAtTime())
                 .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
-                .totalAmount(dto.getTotalAmount())
+                .taxType(dto.getTaxType())
+                .taxRate(dto.getTaxRate())
+                .taxAmount(amountTransactionDTO.getTaxAmount())
+                .totalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax())
+                .totalAmount(amountTransactionDTO.getTotalAmount())
                 .description(dto.getDescription())
                 .data(dto.getData())
                 .companyId(context.getCompanyId())
@@ -401,6 +425,13 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     public void update(RequestContext context, GrTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
+        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
+                .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
+                .quantity(Optional.ofNullable(dto.getQuantity()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .taxType(dto.getTaxType())
+                .taxRate(Optional.ofNullable(dto.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .build();
+
         this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
@@ -413,7 +444,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
         this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
-        this.setTotalAmount(dto.getTotalAmount());
+        this.setTaxType(dto.getTaxType());
+        this.setTaxRate(dto.getTaxRate());
+        this.setTaxAmount(amountTransactionDTO.getTaxAmount());
+        this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
+        this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
 
         // Cap nhap Data
