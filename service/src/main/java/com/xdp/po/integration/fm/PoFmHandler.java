@@ -21,6 +21,7 @@ import lombok.experimental.FieldDefaults;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -93,8 +94,8 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
             BudgetTransactionDTO dto = BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
                     .transactionType(getSource() + ApplicationConstants.BusinessType.PO.getValue())
-                    .amountBeforeTax(transaction.getTotalAmount())
-                    .amountAfterTax(transaction.getTotalAmountAfterTax())
+                    .amountBeforeTax(Optional.ofNullable(transaction.getTotalAmount()).orElse(BigDecimal.ZERO))
+                    .amountAfterTax(Optional.ofNullable(transaction.getTotalAmountAfterTax()).orElse(BigDecimal.ZERO))
                     .unit(header.getCurrency())
                     .conversionField(conversionField)
                     .build();

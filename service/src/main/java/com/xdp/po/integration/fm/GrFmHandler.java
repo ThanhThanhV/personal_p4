@@ -95,11 +95,13 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
             boolean hasReturn = ApplicationConstants.BusinessType.GI_RET.getValue().equalsIgnoreCase(header.getTransType());
             BigDecimal factor = hasReturn ? BigDecimal.ONE.negate() : BigDecimal.ONE;
 
+            BigDecimal totalAmount = Optional.ofNullable(transaction.getTotalAmount()).orElse(BigDecimal.ZERO);
+
             BudgetTransactionDTO dto = BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
                     .transactionType(getSource() + ApplicationConstants.BusinessType.GR.getValue())
-                    .amountBeforeTax(transaction.getTotalAmount().multiply(factor))
-                    .amountAfterTax(transaction.getTotalAmount().multiply(factor))
+                    .amountBeforeTax(totalAmount.multiply(factor))
+                    .amountAfterTax(totalAmount.multiply(factor))
                     .unit(header.getCurrency())
                     .conversionField(conversionField)
                     .build();
