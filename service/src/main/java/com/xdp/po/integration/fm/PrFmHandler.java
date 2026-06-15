@@ -21,6 +21,7 @@ import lombok.experimental.FieldDefaults;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -90,10 +91,12 @@ public class PrFmHandler extends AbstractFmHandler<PrHeaderDTO, List<PrTransacti
 
             Map<String, Object> conversionField = defaultConversionFields(header, item, org);
 
+            BigDecimal baseAmount = Optional.ofNullable(transaction.getBaseAmount()).orElse(BigDecimal.ZERO);
+
             return BudgetTransactionDTO.builder()
                     .integrationKey(safeIntegrationKey(transaction.getCode(), transaction.getId()))
-                    .amountBeforeTax(transaction.getBaseAmount())
-                    .amountAfterTax(transaction.getBaseAmount())
+                    .amountBeforeTax(baseAmount)
+                    .amountAfterTax(baseAmount)
                     .unit(header.getCurrency())
                     .conversionField(conversionField)
                     .build();
