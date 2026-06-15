@@ -21,4 +21,8 @@ variables:
 
   KUBE_NAMESPACE: scm
   KUBE_DEPLOYMENT: scm-po-service
- 
+
+  #Build BETA
+  BETA_TAG: 4.0.0
+  BETA_BUILD: jdk
+  BETA_APPLICATION: application-prod.yml
