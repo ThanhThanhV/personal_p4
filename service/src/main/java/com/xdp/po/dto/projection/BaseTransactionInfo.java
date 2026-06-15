@@ -38,6 +38,14 @@ public interface BaseTransactionInfo {
 
     BigDecimal getUnitCost();
 
+    String getTaxType();
+
+    Double getTaxRate();
+
+    BigDecimal getTaxAmount();
+
+    BigDecimal getTotalAmountAfterTax();
+
     BigDecimal getTotalAmount();
 
     String getDescription();

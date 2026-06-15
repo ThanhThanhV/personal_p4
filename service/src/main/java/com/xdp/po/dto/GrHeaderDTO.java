@@ -148,7 +148,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
             Instant exchangeEffectDate, Instant documentDate, Instant expiredDate, Instant closeDate, String requestStatus,
             BigDecimal totalAmount, String description, String responsibleId,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
-            String updateBy, Long version, Integer status
+            String updateBy, Long version, Integer status, String vendorCode, Long receiver
     ) {
         this.id = id;
         this.code = code;
@@ -173,6 +173,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.totalAmount = totalAmount;
         this.description = description;
         this.responsibleId = responsibleId;
+        this.receiver = receiver;
+        this.vendorCode = vendorCode;
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);

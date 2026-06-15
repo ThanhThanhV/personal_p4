@@ -29,7 +29,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status
+                grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid
@@ -92,7 +92,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status
+                grh.updateBy, grh.version, grh.status, grh.vendorCode,grh.receiver
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid
@@ -179,7 +179,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     grh.expiredDate, grh.closeDate, grh.requestStatus,
                     grh.totalAmount, grh.description, grh.responsibleId,
                     grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                    grh.updateBy, grh.version, grh.status
+                    grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver
                 )
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
@@ -220,7 +220,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status
+                grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid
@@ -306,7 +306,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status
+                grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid
@@ -461,7 +461,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status
+                grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver
             )
             FROM GrHeader grh
             JOIN GrTransaction grt ON grt.headerId = grh.id
@@ -490,7 +490,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     grh.expiredDate, grh.closeDate, grh.requestStatus,
                     grh.totalAmount, grh.description, grh.responsibleId,
                     grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                    grh.updateBy, grh.version, grh.status
+                    grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver
                 )
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
@@ -516,7 +516,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status
+                grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid
@@ -532,7 +532,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status
+                grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid
@@ -548,7 +548,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status
+                grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid

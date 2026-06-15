@@ -214,6 +214,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .usedQtyAtTime(z.getUsedQtyAtTime())
                 .remainQtyAtTime(z.getRemainQtyAtTime())
                 .unitCost(z.getUnitCost())
+                .taxType(z.getTaxType())
+                .taxRate(z.getTaxRate())
+                .taxAmount(z.getTaxAmount())
+                .totalAmountAfterTax(z.getTotalAmountAfterTax())
                 .totalAmount(z.getTotalAmount())
                 .description(z.getDescription())
                 // Info Audit
@@ -235,7 +239,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
             String unit, String location, Double quantity, BigDecimal unitCost,
             BigDecimal totalAmount, String description,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
-            String updateBy, Long version, Integer status, RemainingInfoDTO remainingInfo
+            String updateBy, Long version, Integer status,
+            String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+            RemainingInfoDTO remainingInfo
     ) {
         this.id = id;
         this.code = code;
@@ -256,6 +262,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;
+        this.taxType = taxType;
+        this.taxRate = taxRate;
+        this.taxAmount = taxAmount;
+        this.totalAmountAfterTax = totalAmountAfterTax;
         this.remainingInfo = remainingInfo;
 
         // Info Audit
@@ -268,7 +278,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             String unit, String location, Double quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
-                            String updateBy, Long version, Integer status) {
+                            String updateBy, Long version, Integer status,
+                            String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -288,6 +299,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;
+        this.taxType = taxType;
+        this.taxRate = taxRate;
+        this.taxAmount = taxAmount;
+        this.totalAmountAfterTax = totalAmountAfterTax;
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -299,7 +314,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
-                            String updateBy, Long version, Integer status) {
+                            String updateBy, Long version, Integer status, String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax  ) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -320,6 +335,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.unitCost = unitCost;
         this.totalAmount = totalAmount;
         this.description = description;
+        this.taxAmount = taxAmount;
+        this.totalAmountAfterTax = totalAmountAfterTax;
+        this.taxRate = taxRate;
+        this.taxType = taxType;
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -332,7 +351,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             String unit, String poUnit, String poTaxType, Long poOrgId, String location,
                             Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
-                            String updateBy, Long version, Integer status) {
+                            String updateBy, Long version, Integer status,
+                            String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
         // Pr Info
         PrTransactionDTO prInfo = PrTransactionDTO.builder().build();
         prInfo.setHeaderCode(prHeaderCode);
@@ -366,6 +386,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.totalAmount = totalAmount;
         this.description = description;
         this.poInfo = poInfo;
+        this.taxType = taxType;
+        this.taxRate = taxRate;
+        this.taxAmount = taxAmount;
+        this.totalAmountAfterTax = totalAmountAfterTax;
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
