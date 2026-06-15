@@ -239,7 +239,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             WHERE company_id = :cid
                               AND header_id = :headerId
                         ),
-                                       
+                    
                         /* 2) So luong Draft cua tat ca GR status=5 chi ref lien quan */
                         draft_other AS (
                             SELECT
@@ -257,7 +257,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                                 )
                             GROUP BY grt.ref_id
                         ),
-                                       
+                    
                         /* 3) So luong Draft cua chinh GR hien tai */
                         draft_this AS (
                             SELECT
@@ -276,7 +276,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                                 )
                             GROUP BY grt.ref_id, grt.header_id
                         ),
-                                       
+                    
                         /* 4) Tong USED cua PO → GR chi ref lien quan */
                         used_other AS (
                             SELECT
@@ -292,7 +292,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                                 )
                             GROUP BY ru.source_trans_id
                         ),
-                                       
+                    
                         /* 5) Tong Used thuoc GR hien tai */
                         used_this AS (
                             SELECT
@@ -309,7 +309,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                                 )
                             GROUP BY ru.source_trans_id, ru.target_trans_id
                         ),
-                                       
+                    
                         /* 6) Tong PO Quantity chi ref lien quan */
                         po_total AS (
                             SELECT
@@ -329,22 +329,22 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         grt.code AS code,
                         grt.header_id AS headerId,
                         grt.header_code AS headerCode,
-                                       
+                    
                         grt.ref_id AS refId,
                         grt.ref_code AS refCode,
                         grt.ref_header_code AS refHeaderCode,
-                                       
+                    
                         grt.item_id AS itemId,
                         grt.item_code AS itemCode,
                         grt.item_name AS itemName,
-                                       
+                    
                         grt.site_id AS siteId,
                         grt.warehouse_id AS warehouseId,
                         grt.org_id AS orgId,
-                                       
+                    
                         grt.unit AS unit,
                         grt.location AS location,
-                                       
+                    
                         grt.quantity AS quantity,
                         grt.used_qty_at_time AS usedQtyAtTime,
                         grt.remain_qty_at_time AS remainQtyAtTime,
@@ -354,9 +354,9 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         grt.tax_amount AS taxAmount,
                         grt.total_amount_after_tax AS totalAmountAfterTax,
                         grt.total_amount AS totalAmount,
-
+                    
                         grt.description AS description,
-                                       
+                    
                         grt.company_id AS companyId,
                         grt.create_date AS createDate,
                         grt.create_by AS createBy,
@@ -364,7 +364,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         grt.update_by AS updateBy,
                         grt.version AS version,
                         grt.status AS status,
-                                       
+                    
                         /* ---- Remaining Info ---- */                   
                         /* Tong quantity cua PO */
                         COALESCE(po.total_quantity, 0) AS totalQuantity,
@@ -376,7 +376,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         COALESCE(u_t.used_quantity, 0) AS usedQuantity,
                         /* Used tong cua GR khac */
                         COALESCE(u_o.other_used_quantity, 0) AS otherUsedQuantity
-
+                    
                     FROM {h-schema}gr_transaction grt
                     LEFT JOIN po_total po
                            ON po.ref_id = grt.ref_id
@@ -390,10 +390,10 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                     LEFT JOIN used_this u_t
                            ON u_t.ref_id = grt.ref_id
                           AND u_t.grt_id = grt.id
-                                       
+                    
                     WHERE grt.company_id = :cid
                       AND grt.header_id = :headerId;
-                      """,
+                    """,
             nativeQuery = true
     )
     Stream<GrTransactionProjection> findByHeaderId(
@@ -697,6 +697,22 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
 
+    @Modifying
+    @Transactional
+    @Query("""
+                UPDATE GrTransaction t
+                SET t.status = :status
+                WHERE t.companyId = :companyId
+                   AND t.headerId = :headerId
+            """)
+    int updateStatus(
+            @Param("companyId") Long companyId,
+            @Param("headerId") Long headerId,
+            @Param("status") Integer status
+    );
+
     List<GrTransaction> findByHeaderIdIn(Set<Long> headerIds);
+
     List<GrTransaction> findByCompanyIdAndRefHeaderCodeIn(Long companyId, Set<String> refHeaderCodes);
+
 }

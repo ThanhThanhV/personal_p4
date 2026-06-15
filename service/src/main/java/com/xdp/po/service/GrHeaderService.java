@@ -314,6 +314,10 @@ public class GrHeaderService
     public GrHeader update(RequestContext context, Long id, GrHeaderDTO dto) {
         GrHeader entity = findById(context, id);
         validate(dto, entity);
+
+        // Validate du lieu
+        validateAndBindTransactionType(context, dto);
+
         entity.update(context, dto);
 
         // Kiem tra chan ky
@@ -333,6 +337,8 @@ public class GrHeaderService
         dto.setCode(generateCode(context, dto));
 
         validate(dto);
+        // Validate du lieu
+        validateAndBindTransactionType(context, dto);
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
@@ -354,6 +360,9 @@ public class GrHeaderService
         GrHeaderDTO dto = request.getHeader();
 
         validate(dto, exists);
+        // Validate du lieu
+        validateAndBindTransactionType(context, dto);
+
         exists.update(context, dto);
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
@@ -750,6 +759,7 @@ public class GrHeaderService
         try {
             entity.setStatus(ApplicationConstants.STATUS_PENDING);
             grHeaderRepo.save(entity);
+            grTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             rollbackFm(context, id, fmCreated);
             rollbackRefUsage(context, entity, refUsageCreated);
@@ -919,6 +929,7 @@ public class GrHeaderService
             try {
                 entity.setStatus(processStatus);
                 grHeaderRepo.save(entity);
+                grTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
                 return null;
             } catch (Exception ex) {
                 log.error("---> Cancel GR NEW FAILED: {}", ex.getMessage(), ex);
@@ -962,6 +973,7 @@ public class GrHeaderService
         try {
             entity.setStatus(processStatus);
             grHeaderRepo.save(entity);
+            grTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             log.error("---> Update GR Cancel Status FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
