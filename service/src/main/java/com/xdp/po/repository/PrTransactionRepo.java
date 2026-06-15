@@ -4,8 +4,10 @@ import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.projection.PrTransactionProjection;
 import com.xdp.po.model.PrTransaction;
+import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -376,6 +378,20 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             @Param("cid") Long cid,
             @Param("sourceCodes") Set<String> sourceCodes,
             @Param("sourceTransIds") Set<Long> sourceTransIds
+    );
+
+    @Modifying
+    @Transactional
+    @Query("""
+                UPDATE PrTransaction t
+                SET t.status = :status
+                WHERE t.companyId = :companyId
+                   AND t.headerId = :headerId
+            """)
+    int updateStatus(
+            @Param("companyId") Long companyId,
+            @Param("headerId") Long headerId,
+            @Param("status") Integer status
     );
 
 }

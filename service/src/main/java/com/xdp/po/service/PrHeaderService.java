@@ -613,6 +613,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         try {
             entity.setStatus(processStatus);
             prHeaderRepo.save(entity);
+            prTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             rollbackFm(context, id, fmCreated);
             rollbackWorkflow(context, entity, entityName, workflowStarted);
@@ -726,6 +727,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             try {
                 entity.setStatus(processStatus);
                 prHeaderRepo.save(entity);
+                prTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
                 return null;
             } catch (Exception ex) {
                 log.error("---> Cancel PR NEW FAILED: {}", ex.getMessage(), ex);
@@ -752,6 +754,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         try {
             entity.setStatus(processStatus);
             prHeaderRepo.save(entity);
+            prTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             log.error("---> Update PR Cancel Status FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());

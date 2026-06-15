@@ -718,6 +718,7 @@ public class PoHeaderService
         try {
             entity.setStatus(processStatus);
             poHeaderRepo.save(entity);
+            poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             rollbackFm(context, id, fmCreated);
             rollbackRefUsage(context, entity, refUsageCreated);
@@ -908,6 +909,7 @@ public class PoHeaderService
             try {
                 entity.setStatus(processStatus);
                 poHeaderRepo.save(entity);
+                poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
                 return null;
             } catch (Exception ex) {
                 log.error("---> Cancel PO NEW FAILED: {}", ex.getMessage(), ex);
@@ -934,6 +936,7 @@ public class PoHeaderService
         try {
             entity.setStatus(processStatus);
             poHeaderRepo.save(entity);
+            poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             log.error("---> Update PO Cancel Status FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
