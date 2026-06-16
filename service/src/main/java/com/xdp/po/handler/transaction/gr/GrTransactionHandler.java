@@ -162,7 +162,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
             grHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu PrHeader
-            grHeaderCustomRepo.updateAmount(connection, context, grHeaderDTO);
+            grHeaderCustomRepo.processSaveAll(connection, context, List.of(grHeaderDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);

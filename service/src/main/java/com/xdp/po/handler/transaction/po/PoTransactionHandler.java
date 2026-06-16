@@ -160,7 +160,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             // Tinh tong
             calculateTotals(poHeaderDTO, transactionDTOs);
             // Luu PrHeader
-            poHeaderCustomRepo.updateAmount(connection, context, poHeaderDTO);
+            poHeaderCustomRepo.processSaveAll(connection, context, List.of(poHeaderDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
