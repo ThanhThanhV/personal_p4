@@ -107,7 +107,7 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
             TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
             headerDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu PrHeader
-            prHeaderCustomRepo.updateAmount(connection, context, headerDTO);
+            prHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
