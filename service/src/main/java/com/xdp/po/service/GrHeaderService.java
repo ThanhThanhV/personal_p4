@@ -1060,6 +1060,7 @@ public class GrHeaderService
             }
 
             grHeaderRepo.save(entity);
+            grTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), status);
 
             if (!hasError) {
                 // 4. Success → FM Handler

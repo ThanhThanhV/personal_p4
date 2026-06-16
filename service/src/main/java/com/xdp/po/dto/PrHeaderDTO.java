@@ -162,6 +162,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
         this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
         this.setStatus(ApplicationConstants.STATUS_NEW);
+        this.setVersion(0L);
         this.setNew(true);
     }
 
