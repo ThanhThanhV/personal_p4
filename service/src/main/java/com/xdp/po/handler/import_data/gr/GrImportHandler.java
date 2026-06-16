@@ -8,7 +8,9 @@ import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.import_data.AbstractImportHandler;
 import com.xdp.po.handler.import_data.dto.ImportErrors;
+import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.GrHeaderRepo;
+import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.custom.GrHeaderCustomRepo;
 import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -44,6 +46,9 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
 
     @Autowired
     private GrTransactionCustomRepo grTransactionCustomRepo;
+
+    @Autowired
+    private PoTransactionRepo poTransactionRepo;
 
     @Override
     public ApplicationConstants.BusinessType getType() {
@@ -257,12 +262,47 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
 
     @Override
     protected void collectAllId(IdCollector idCollector, GrTransactionDTO transaction) {
-
+        // Thu thap refHeaderCode (PO header code) de query PO transaction
+        idCollector.addRefCode(transaction.getRefHeaderCode());
     }
 
     @Override
     protected void enrichReferences(RequestContext context, List<GrHeaderDTO> headers, IdCollector idCollector, RefTransactionResponse<GrTransactionDTO> response) {
+        Set<String> refHeaderCodes = idCollector.getRefCodes();
+        if (ObjectUtils.isEmpty(refHeaderCodes)) {
+            return;
+        }
 
+        // Lay danh sach PO transaction theo headerCode (= refHeaderCode cua GR transaction)
+        List<PoTransaction> poTransactions = poTransactionRepo
+                .findByHeaderCodeInAndCompanyId(refHeaderCodes, context.getCompanyId());
+
+        if (ObjectUtils.isEmpty(poTransactions)) {
+            return;
+        }
+
+        // Build map: "headerCode|itemId" -> PoTransaction, lay phan tu dau tien khi trung key
+        Map<String, PoTransaction> poTransactionLookup = new LinkedHashMap<>();
+        for (PoTransaction pot : poTransactions) {
+            if (pot.getHeaderCode() == null || pot.getItemId() == null) continue;
+            String key = pot.getHeaderCode() + "|" + pot.getItemId();
+            poTransactionLookup.putIfAbsent(key, pot);
+        }
+
+        // Set refId va refCode vao tung GR transaction
+        for (GrHeaderDTO header : headers) {
+            for (GrTransactionDTO transaction : getTransactions(header)) {
+                String refHeaderCode = transaction.getRefHeaderCode();
+                Long itemId = transaction.getItemId();
+                if (ObjectUtils.isEmpty(refHeaderCode) || ObjectUtils.isEmpty(itemId)) continue;
+
+                PoTransaction matched = poTransactionLookup.get(refHeaderCode + "|" + itemId);
+                if (matched != null) {
+                    transaction.setRefId(matched.getId());
+                    transaction.setRefCode(matched.getCode());
+                }
+            }
+        }
     }
 
 }

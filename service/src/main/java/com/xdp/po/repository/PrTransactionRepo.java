@@ -363,6 +363,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     List<PrTransaction> findByHeaderCodeIn(List<String> headerCodes);
 
+    List<PrTransaction> findByCompanyIdAndHeaderCodeIn(Long companyId, Set<String> headerCodes);
+
     @Query("""
             SELECT prh.code
             FROM PrHeader prh
