@@ -794,6 +794,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             // 3. Update status & state
             entity.setStatus(status);
             prHeaderRepo.save(entity);
+            prTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), status);
 
             // 4. Success → FM Handler
             try {

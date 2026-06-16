@@ -1049,6 +1049,7 @@ public class PoHeaderService
             }
 
             poHeaderRepo.save(entity);
+            poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), status);
 
             if (!hasError) {
                 // 3. Success → FM Handler
