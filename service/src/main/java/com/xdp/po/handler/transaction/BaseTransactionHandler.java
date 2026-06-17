@@ -83,7 +83,12 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         Set<Long> deleteIds = request.getDeleteIds();
 
         Map<Long, List<InfoMessageDTO>> infoMessages = new ConcurrentHashMap<>();
-        if (ObjectUtils.isEmpty(records) && ObjectUtils.isEmpty(deleteIds)) return infoMessages;
+        if (ObjectUtils.isEmpty(records) && ObjectUtils.isEmpty(deleteIds)) {
+            if (ObjectUtils.isNotEmpty(header)) {
+                updateHeader(context, header);
+            }
+            return infoMessages;
+        }
 
         // 1, Gom danh sach ID (itemId, warehouseId, siteId...)
         IdCollector idCollector = collectAllIds(records);
@@ -218,6 +223,11 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
     // Luu du lieu theo batch
     protected void persistAll(RequestContext context, H header, RefTransactionResponse<Z> refResponse, Set<Long> deleteIds) {
         System.out.println("---> BaseTransactionHandler.persistAll()");
+    }
+
+    // Cap nhap Header
+    protected void updateHeader(RequestContext context, H header) {
+        System.out.println("---> BaseTransactionHandler.updateHeader()");
     }
 
     /**
