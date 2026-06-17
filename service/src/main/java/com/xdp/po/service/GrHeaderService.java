@@ -333,12 +333,13 @@ public class GrHeaderService
         }
 
         GrHeaderDTO dto = request.getHeader();
-        dto.init(context);
-        dto.setCode(generateCode(context, dto));
 
         validate(dto);
         // Validate du lieu
         validateAndBindTransactionType(context, dto);
+
+        dto.init(context);
+        dto.setCode(generateCode(context, dto));
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
