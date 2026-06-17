@@ -142,6 +142,12 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.setNew(true);
     }
 
+    public void processTransaction() {
+        String transType = Optional.ofNullable(this.getTransType()).map(String::toUpperCase).orElse("UNKNOWN");
+        String transaction = transType.contains("-") ? transType.split("-")[0] : transType;
+        this.setTransaction(transaction);
+    }
+
     public GrHeaderDTO(
             Long id, String code, String name, String type, String contractNo, String refCode, String refType,
             String transCode, String transType, Instant transDate, String period, String transaction,

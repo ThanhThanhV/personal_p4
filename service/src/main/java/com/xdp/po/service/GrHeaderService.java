@@ -340,6 +340,7 @@ public class GrHeaderService
 
         dto.init(context);
         dto.setCode(generateCode(context, dto));
+        dto.processTransaction();
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
