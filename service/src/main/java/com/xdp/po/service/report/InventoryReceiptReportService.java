@@ -17,6 +17,7 @@ import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ public class InventoryReceiptReportService {
     final ExecuteCrmMdService executeCrmMdService;
     final MasterDataService masterDataService;
     final PurchaseRequisitionReportService purchaseRequisitionReportService;
+    final com.xdp.scm_inv.sdk.client.ItemClient itemClient;
 
     public List<InventoryReceiptReportResponse> report(RequestContext context, ReportSearch request) {
         Long companyId = context.getCompanyId();
@@ -100,6 +102,14 @@ public class InventoryReceiptReportService {
         grTransactions.forEach(t -> itemIds.add(t.getItemId()));
         giTransactions.forEach(t -> itemIds.add(t.getItemId()));
         Map<Long, ItemDTO> itemMap = purchaseRequisitionReportService.fetchItems(companyId, itemIds);
+        Map<Long, com.xdp.scm_inv.sdk.dto.ItemDTO> scmItemMap = Collections.emptyMap();
+        if (!itemIds.isEmpty()) {
+            try {
+                scmItemMap = itemClient.getMapByIds(context, itemIds);
+            } catch (Exception e) {
+                log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
+            }
+        }
 
         // 5b. Warehouse
         Set<Long> warehouseIds = new HashSet<>();
@@ -161,6 +171,7 @@ public class InventoryReceiptReportService {
                     .toList();
 
             for (GrTransaction grt : currentGrTrans) {
+                com.xdp.scm_inv.sdk.dto.ItemDTO scmItem = scmItemMap.get(grt.getItemId());
 
                 // Lấy danh sách po_transactions match với ref_code của dòng này
                 // Giống INNER JOIN trong SQL: nếu không có match thì bỏ dòng này
@@ -198,7 +209,7 @@ public class InventoryReceiptReportService {
                                 grHeader, grt,
                                 null, null, null, null,
                                 vendorName, currencyName, trangThaiText, loaiGiaoDich, poCode,
-                                itemMap, warehouseMap, unitNameMap);
+                                itemMap, scmItem, warehouseMap, unitNameMap);
                         result.add(dto);
                     } else {
                         // Có phiếu trả → mỗi phiếu trả tạo 1 dòng (giống LEFT JOIN tra_ncc trong SQL)
@@ -212,7 +223,7 @@ public class InventoryReceiptReportService {
                                     tra.getTotalAmount(),
                                     maDonTra,
                                     vendorName, currencyName, trangThaiText, loaiGiaoDich, poCode,
-                                    itemMap, warehouseMap, unitNameMap);
+                                    itemMap, scmItem, warehouseMap, unitNameMap);
                             result.add(dto);
                         }
                     }
@@ -237,6 +248,7 @@ public class InventoryReceiptReportService {
                                                     String loaiGiaoDich,
                                                     String poCode,
                                                     Map<Long, ItemDTO> itemMap,
+                                                    com.xdp.scm_inv.sdk.dto.ItemDTO scmItem,
                                                     Map<Long, WarehouseDTO> warehouseMap,
                                                     Map<String, String> unitNameMap) {
         InventoryReceiptReportResponse dto = new InventoryReceiptReportResponse();
@@ -260,6 +272,39 @@ public class InventoryReceiptReportService {
         dto.setPurchaseUnitPrice(dgNhap);
         dto.setPurchaseQuantity(slNhap);
         dto.setPurchaseTotalAmount(ttNhap);
+
+        BigDecimal convertedPurchaseQuantity = BigDecimal.ZERO;
+        BigDecimal convertedPurchaseUnitPrice = BigDecimal.ZERO;
+        String standardUnitOfMeasure = null;
+
+        if (scmItem != null) {
+            String baseUnitCode = scmItem.getUnit();
+            if (baseUnitCode != null) {
+                standardUnitOfMeasure = unitNameMap.getOrDefault(baseUnitCode, baseUnitCode);
+                Double grtQty = grt.getQuantity();
+                if (grtQty != null) {
+                    try {
+                        Map<String, Double> exchange = UnitConverter.convertAll(scmItem, grt.getUnit(), grtQty);
+                        Double baseQty = exchange.get(baseUnitCode);
+                        if (baseQty != null) {
+                            convertedPurchaseQuantity = BigDecimal.valueOf(baseQty);
+                        }
+                    } catch (Exception e) {
+                        log.error("Lỗi khi quy đổi số lượng nhập kho cho item {}", grt.getItemCode(), e);
+                    }
+                }
+            }
+        }
+
+        dto.setStandardUnitOfMeasure(standardUnitOfMeasure);
+        dto.setConvertedPurchaseQuantity(convertedPurchaseQuantity);
+
+        if (convertedPurchaseQuantity.compareTo(BigDecimal.ZERO) > 0) {
+            convertedPurchaseUnitPrice = ttNhap.divide(convertedPurchaseQuantity, 4, java.math.RoundingMode.HALF_UP);
+        }
+        dto.setConvertedPurchaseUnitPrice(convertedPurchaseUnitPrice);
+
+        dto.setDocumentDate(grHeader.getDocumentDate());
 
         // Thông tin trả
         dto.setReturnUnitPrice(donGiaTra != null ? donGiaTra : BigDecimal.ZERO);
