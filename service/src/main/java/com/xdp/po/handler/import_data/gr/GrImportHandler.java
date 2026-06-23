@@ -252,7 +252,9 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
         }
 
         // Cap nhat tong tien GrHeader
-        grHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+        if (ObjectUtils.isNotEmpty(response.getHeaderIds())) {
+            grHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+        }
     }
 
     @Override
