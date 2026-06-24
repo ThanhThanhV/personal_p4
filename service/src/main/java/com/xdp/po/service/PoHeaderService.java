@@ -673,6 +673,9 @@ public class PoHeaderService
             Map<String, Object> variables = MapUtils.processMapperData(
                     JsonObject.mapFrom(entity).getMap()
             );
+            variables.put("root_id", entity.getId());
+            variables.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
+            variables.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
             workflowService.startRequest(
                     context,
