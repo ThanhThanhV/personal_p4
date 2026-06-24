@@ -28,7 +28,7 @@ import java.util.Set;
  * <p><b>⚠ UNVERIFIED — could not compile here</b> (this machine has no gradle-wrapper jar and no Nexus
  * creds for the SDK artifacts). Getter names below are best-effort from the {@code PoHeader}/{@code
  * PoTransactionDTO} fields; <b>confirm + compile-check before merge</b>, especially the {@code TODO}
- * fields (companyCode/picPurchase/fixExchangeRate/incoterm*/pol/pod/paymentMethod/valuationType/itemNo).
+ * fields (companyCode/picPurchase/fixExchangeRate/incoterm/incotermVersion/pol/pod/paymentMethod/valuationType/itemNo).
  * The payload keys MUST stay aligned with the connector's {@code PoSyncEvent} contract.
  *
  * <p>UPDATE (UPDATE_PURCHASE_ORDER) is intentionally NOT hooked yet: it needs the SAP EBELN written back
