@@ -251,7 +251,9 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
         }
 
         // Luu PrHeader
-        prHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+        if (ObjectUtils.isNotEmpty(response.getHeaderIds())) {
+            prHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+        }
     }
 
     @Override

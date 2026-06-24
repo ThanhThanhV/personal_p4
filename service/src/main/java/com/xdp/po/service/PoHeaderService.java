@@ -17,6 +17,7 @@ import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.handler.notice.NoticeFactory;
 import com.xdp.po.handler.notice.NoticeRequest;
 import com.xdp.po.handler.transaction.TransactionProcessor;
+import com.xdp.po.integration.SapPoProcess;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.LogSyncData;
@@ -79,6 +80,7 @@ public class PoHeaderService
     final UserService userService;
     final WorkflowService workflowService;
 
+    final SapPoProcess sapPoProcess;   // CRM→SAP PO push (publishes on approval)
     final WorkflowApi workflowApi;
     final ItemClient itemClient;
 
@@ -408,7 +410,11 @@ public class PoHeaderService
     public PoHeader changeStatus(RequestContext context, Long id, Integer status) {
         PoHeader entity = findById(context, id);
         entity.changeStatus(context, status);
-        return poHeaderRepo.save(entity);
+        PoHeader saved = poHeaderRepo.save(entity);
+        if (STATUS_APPROVED.equals(status)) {     // CRM→SAP: publish the PO to the SAP connector on approval
+            sapPoProcess.syncOnApproval(context, saved);
+        }
+        return saved;
     }
 
     @Transactional(readOnly = true)

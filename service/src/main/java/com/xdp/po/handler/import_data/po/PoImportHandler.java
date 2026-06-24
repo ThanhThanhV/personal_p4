@@ -277,7 +277,9 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
         }
 
         // Cap nhat tong tien PoHeader
-        poHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+        if (ObjectUtils.isNotEmpty(response.getHeaderIds())) {
+            poHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+        }
     }
 
     @Override
