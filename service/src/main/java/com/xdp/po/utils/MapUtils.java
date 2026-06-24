@@ -15,6 +15,33 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
 
     private static final Pattern CAMEL_CASE_PATTERN = Pattern.compile("(?=\\p{Upper})");
 
+    @SuppressWarnings("unchecked")
+    public static String getLatestResponsibleId(Map<String, Object> data) {
+        if (data == null) return null;
+
+        Object activitiesObj = data.get("activities");
+        if (!(activitiesObj instanceof List)) return null;
+
+        List<Map<String, Object>> activities =
+                (List<Map<String, Object>>) activitiesObj;
+
+        if (activities.isEmpty()) return null;
+
+        Object tasksObj = activities.getFirst().get("tasks");
+        if (!(tasksObj instanceof List)) return null;
+
+        List<Map<String, Object>> tasks =
+                (List<Map<String, Object>>) tasksObj;
+
+        return tasks.stream()
+                .filter(t -> t.get("closeOn") instanceof Number)
+                .max(Comparator.comparing(
+                        t -> ((Number) t.get("closeOn")).longValue()
+                ))
+                .map(t -> (String) t.get("responsibleId"))
+                .orElse(null);
+    }
+
     public static Map<String, Object> processMapperData(
             Map<String, Object> data
     ) {
