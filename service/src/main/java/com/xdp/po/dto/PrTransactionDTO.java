@@ -313,6 +313,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .createDate(now)
                 .modifiedDate(now)
                 .status(Constants.ENTITY_ACTIVE)
+                .version(0L)
                 .isNew(true)
                 .build();
     }

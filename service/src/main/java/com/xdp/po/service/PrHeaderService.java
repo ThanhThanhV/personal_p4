@@ -613,6 +613,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         try {
             entity.setStatus(processStatus);
             prHeaderRepo.save(entity);
+            prTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             rollbackFm(context, id, fmCreated);
             rollbackWorkflow(context, entity, entityName, workflowStarted);
@@ -726,6 +727,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             try {
                 entity.setStatus(processStatus);
                 prHeaderRepo.save(entity);
+                prTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
                 return null;
             } catch (Exception ex) {
                 log.error("---> Cancel PR NEW FAILED: {}", ex.getMessage(), ex);
@@ -752,6 +754,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         try {
             entity.setStatus(processStatus);
             prHeaderRepo.save(entity);
+            prTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             log.error("---> Update PR Cancel Status FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
@@ -791,6 +794,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             // 3. Update status & state
             entity.setStatus(status);
             prHeaderRepo.save(entity);
+            prTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), status);
 
             // 4. Success → FM Handler
             try {
@@ -805,7 +809,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             }
 
             // 5. Gui thong bao den nguoi tao
-            // notifyForPrWithCreateBy(context, entity);
+            notifyForPrWithCreateBy(context, entity);
         } catch (Exception e) {
             log.error("---> PrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
@@ -900,7 +904,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PR.name()
         );
         Map<String, Object> workflow = ObjectUtils.isNotEmpty(workflowApiHistoryByApps) ? workflowApiHistoryByApps.getLast() : null;
-        String lastApproved = getLatestResponsibleId(workflow);
+        String lastApproved = MapUtils.getLatestResponsibleId(workflow);
         data.put("last_approved", lastApproved);
 
         Set<String> involves = Stream.of(entity.getCreateBy(), lastApproved)
@@ -918,33 +922,6 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 request,
                 Set.of(KeyMapper.web.getKey(), KeyMapper.email.getKey())
         );
-    }
-
-    @SuppressWarnings("unchecked")
-    public static String getLatestResponsibleId(Map<String, Object> data) {
-        if (data == null) return null;
-
-        Object activitiesObj = data.get("activities");
-        if (!(activitiesObj instanceof List)) return null;
-
-        List<Map<String, Object>> activities =
-                (List<Map<String, Object>>) activitiesObj;
-
-        if (activities.isEmpty()) return null;
-
-        Object tasksObj = activities.getFirst().get("tasks");
-        if (!(tasksObj instanceof List)) return null;
-
-        List<Map<String, Object>> tasks =
-                (List<Map<String, Object>>) tasksObj;
-
-        return tasks.stream()
-                .filter(t -> t.get("closeOn") instanceof Number)
-                .max(Comparator.comparing(
-                        t -> ((Number) t.get("closeOn")).longValue()
-                ))
-                .map(t -> (String) t.get("responsibleId"))
-                .orElse(null);
     }
 
 }

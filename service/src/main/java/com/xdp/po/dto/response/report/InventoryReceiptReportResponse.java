@@ -57,4 +57,12 @@ public class InventoryReceiptReportResponse {
 
     private String referencePoCode;        // Mã PO tham chiếu (PO header)
 
+    String standardUnitOfMeasure;          // ĐVT Tiêu chuẩn(cơ sở)
+
+    BigDecimal convertedPurchaseQuantity;   // Số lượng nhập quy đổi (DVT tiêu chuẩn)
+
+    BigDecimal convertedPurchaseUnitPrice;  // Đơn giá nhập quy đổi (DVT tiêu chuẩn)
+
+    Instant documentDate;                  // Ngày nhập kho (bổ sung)
+
 }

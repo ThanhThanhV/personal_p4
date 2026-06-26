@@ -52,11 +52,6 @@ public class Quotation extends PersistableEntity<Long> {
     Double exchangeRate;
 
     // Ngay hieu luc
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant expiredDate;
 

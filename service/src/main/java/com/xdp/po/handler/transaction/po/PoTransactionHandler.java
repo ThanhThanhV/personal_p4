@@ -160,7 +160,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             // Tinh tong
             calculateTotals(poHeaderDTO, transactionDTOs);
             // Luu PrHeader
-            poHeaderCustomRepo.updateAmount(connection, context, poHeaderDTO);
+            poHeaderCustomRepo.processSaveAll(connection, context, List.of(poHeaderDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
@@ -168,6 +168,27 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             connection.commit();
         } catch (Exception e) {
             log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
+            throw new BusinessException("1997", e.getMessage());
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
+    }
+
+    // Cap nhap Header
+    protected void updateHeader(RequestContext context, PoHeaderDTO headerDTO) {
+        DataSource dataSource = null;
+        Connection connection = null;
+        try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
+            connection.setAutoCommit(false);
+
+            // Luu PoHeader
+            poHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
+
+            connection.commit();
+        } catch (Exception e) {
+            log.error("---> {}.updateHeader() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
             throw new BusinessException("1997", e.getMessage());
         } finally {
             DataSourceUtils.releaseConnection(connection, dataSource);

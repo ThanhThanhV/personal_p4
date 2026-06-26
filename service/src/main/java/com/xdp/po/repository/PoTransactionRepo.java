@@ -141,7 +141,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                     pot.data::jsonb -> 'toleranceConfig' ->> 'maxQuantity',
                                     ''
                                 )::double precision,
-
+                    
                                 CASE
                                     WHEN COALESCE(
                                         NULLIF(
@@ -152,7 +152,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                         'limited'
                                     ) = 'unlimited'
                                         THEN NULL
-
+                    
                                     WHEN COALESCE(
                                         NULLIF(
                                             pot.data::jsonb -> 'toleranceConfig' ->> 'type',
@@ -174,47 +174,47 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                                     ) / 100
                                                 )
                                             )
-
+                    
                                     ELSE pot.quantity
                                 END
                             ) AS max_allowed_quantity,
                             pot.data
-                            
+                    
                         FROM {h-schema}po_transaction pot
                         JOIN {h-schema}po_header poh
                           ON poh.id = pot.header_id
                          AND poh.company_id = pot.company_id
-
+                    
                         LEFT JOIN LATERAL (
                             SELECT
                                 SUM(grt.quantity) AS draft_quantity
-
+                    
                             FROM {h-schema}gr_transaction grt
-
+                    
                             JOIN {h-schema}gr_header grh
                               ON grh.id = grt.header_id
                              AND grh.company_id = grt.company_id
-
+                    
                             WHERE grt.company_id = :cid
                               AND grt.ref_id = pot.id
                               AND grh.status = 5
-
+                    
                         ) g ON TRUE
-
+                    
                         LEFT JOIN LATERAL (
                             SELECT
                                 SUM(ru.quantity) AS used_quantity
-
+                    
                             FROM {h-schema}ref_usage ru
-
+                    
                             WHERE ru.company_id = :cid
                               AND ru.source_type = 'PO'
                               AND ru.target_type = 'GR'
                               AND ru.status = 1
                               AND ru.source_trans_id = pot.id
-
+                    
                         ) r ON TRUE
-
+                    
                         WHERE pot.company_id = :cid
                           AND pot.header_id = :headerId
                           AND (-1 IN (:itemIds) OR pot.item_id IN (:itemIds))
@@ -222,7 +222,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
                           AND (:status = -1 OR pot.status = :status)
                     )
-
+                    
                     SELECT
                         pl.id                       AS id,
                         pl.item_id                  AS itemId,
@@ -262,7 +262,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
             countQuery = """
                     WITH po_line AS (
-
+                    
                         SELECT
                             pot.id,
                             pot.quantity AS total_quantity,
@@ -289,7 +289,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                     pot.data::jsonb -> 'toleranceConfig' ->> 'maxQuantity',
                                     ''
                                 )::double precision,
-
+                    
                                 CASE
                                     WHEN COALESCE(
                                         NULLIF(
@@ -300,7 +300,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                         'limited'
                                     ) = 'unlimited'
                                         THEN NULL
-
+                    
                                     WHEN COALESCE(
                                         NULLIF(
                                             pot.data::jsonb -> 'toleranceConfig' ->> 'type',
@@ -322,45 +322,45 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                                     ) / 100
                                                 )
                                             )
-
+                    
                                     ELSE pot.quantity
-
+                    
                                 END
                             ) AS max_allowed_quantity
-
+                    
                         FROM {h-schema}po_transaction pot
                         JOIN {h-schema}po_header poh
                           ON poh.id = pot.header_id
                          AND poh.company_id = pot.company_id
-
+                    
                         LEFT JOIN LATERAL (
                             SELECT
                                 SUM(grt.quantity) AS draft_quantity
-
+                    
                             FROM {h-schema}gr_transaction grt
                             JOIN {h-schema}gr_header grh
                               ON grh.id = grt.header_id
                              AND grh.company_id = grt.company_id
-                             
+                    
                             WHERE grt.company_id = :cid
                               AND grt.ref_id = pot.id
                               AND grh.status = 5
                         ) g ON TRUE
-
+                    
                         LEFT JOIN LATERAL (
                             SELECT
                                 SUM(ru.quantity) AS used_quantity
-
+                    
                             FROM {h-schema}ref_usage ru
-
+                    
                             WHERE ru.company_id = :cid
                               AND ru.source_type = 'PO'
                               AND ru.target_type = 'GR'
                               AND ru.status = 1
                               AND ru.source_trans_id = pot.id
-
+                    
                         ) r ON TRUE
-
+                    
                         WHERE pot.company_id = :cid
                           AND pot.header_id = :headerId
                           AND (-1 IN (:itemIds) OR pot.item_id IN (:itemIds))
@@ -368,7 +368,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
                           AND (:status = -1 OR pot.status = :status)
                     )
-
+                    
                     SELECT COUNT(1)
                     FROM po_line pl
                     WHERE (
@@ -383,7 +383,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                         - pl.draft_quantity
                                         - pl.used_quantity
                                     ) > 0
-
+                    
                             END
                         )
                     )
@@ -416,7 +416,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
                           AND (:status = -1 OR pot.status = :status)
                     ),
-
+                    
                     /* === 2) Tổng quantity của PO === */
                     po_total AS (
                         SELECT 
@@ -426,7 +426,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         WHERE pot.id IN (SELECT id FROM base_po)
                         GROUP BY pot.id
                     ),
-
+                    
                     /* === 3) Tổng draft GR status=5 theo ref PO === */
                     draft_total AS (
                         SELECT 
@@ -439,7 +439,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND grt.ref_id IN (SELECT id FROM base_po)
                         GROUP BY grt.ref_id
                     ),
-
+                    
                     /* === 4) Draft thuộc GR khác === */
                     draft_other AS (
                         SELECT 
@@ -453,7 +453,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND grt.header_id <> :headerId
                         GROUP BY grt.ref_id
                     ),
-
+                    
                     /* === 5) Tổng usage PO → GR === */
                     used_total AS (
                         SELECT 
@@ -465,7 +465,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND ru.source_trans_id IN (SELECT id FROM base_po)
                         GROUP BY ru.source_trans_id
                     ),
-
+                    
                     /* === 6) Usage thuộc GR khác === */
                     used_other AS (
                         SELECT 
@@ -481,39 +481,39 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           )
                         GROUP BY ru.source_trans_id
                     )
-
+                    
                     SELECT 
                         pot.id AS id,
                         pot.code AS code,
                         pot.header_id AS headerId,
                         pot.header_code AS headerCode,
-                              
+                    
                         pot.ref_id AS refId,
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
-                              
+                    
                         pot.item_id AS itemId,
                         pot.item_code AS itemCode,
                         pot.item_name AS itemName,
-                              
+                    
                         pot.site_id AS siteId,
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
                         pot.promise_date AS promiseDate,
-                              
+                    
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
-                              
+                    
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-                              
+                    
                         pot.description AS description,
-                              
+                    
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
                         pot.create_by AS createBy,
@@ -521,28 +521,28 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.update_by AS updateBy,
                         pot.version AS version,
                         pot.status AS status,
-
+                    
                         /* Remaining Info */
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,
                         COALESCE(d_t.total_draft, 0) AS draftQuantity,
                         COALESCE(u_t.total_used, 0) AS usedQuantity,
-
+                    
                         GREATEST(COALESCE(d_o.other_draft, 0), 0) AS otherDraftQuantity,
                         GREATEST(COALESCE(u_o.other_used, 0), 0) AS otherUsedQuantity,
-
+                    
                         /* remaining = PO - (totalDraft + totalUsed) */
                         COALESCE(p_t.total_quantity, 0)
                         - COALESCE(d_t.total_draft, 0)
                         - COALESCE(u_t.total_used, 0)
                             AS remainingQuantity
-
+                    
                     FROM {h-schema}po_transaction pot
                     LEFT JOIN po_total p_t ON p_t.ref_id = pot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = pot.id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = pot.id
                     LEFT JOIN used_total u_t ON u_t.ref_id = pot.id
                     LEFT JOIN used_other u_o ON u_o.ref_id = pot.id
-
+                    
                     WHERE pot.company_id = :cid
                       AND pot.header_id = :headerId
                       AND (:itemId = -1 OR pot.item_id = :itemId)
@@ -645,7 +645,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             WHERE company_id = :cid
                               AND header_id = :headerId
                         ),
-
+                    
                         /* 2) So luong Draft cua tat ca PO status=5 chi ref lien quan */
                         draft_other AS (
                             SELECT
@@ -662,7 +662,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 )
                             GROUP BY pot.ref_id
                         ),
-
+                    
                         /* 3) So luong Draft cua chinh PO hien tai */
                         draft_this AS (
                             SELECT
@@ -681,7 +681,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 )
                             GROUP BY pot.ref_id, pot.header_id
                         ),
-
+                    
                         /* 4) Tong USED cua PR → PO chi ref liên quan */
                         used_other AS (
                             SELECT
@@ -697,7 +697,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 )
                             GROUP BY ru.source_trans_id
                         ),
-
+                    
                         /* 5) Tong Used thuoc PO hien tai */
                         used_this AS (
                             SELECT
@@ -714,7 +714,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 )
                             GROUP BY ru.source_trans_id, ru.target_trans_id
                         ),
-
+                    
                         /* 6) Tong PR Quantity chi ref lien quan */
                         pr_total AS (
                             SELECT
@@ -728,35 +728,35 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 )
                             GROUP BY prt.id
                         )
-
+                    
                     SELECT
                         /* ---- PO Transaction ---- */
                         pot.id AS id,
                         pot.code AS code,
                         pot.header_id AS headerId,
                         pot.header_code AS headerCode,
-                        
+                    
                         pot.ref_id AS refId,
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
-                        
+                    
                         pot.item_id AS itemId,
                         pot.item_code AS itemCode,
                         pot.item_name AS itemName,
-                        
+                    
                         pot.site_id AS siteId,
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
                         pot.promise_date AS promiseDate,
-                        
+                    
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.used_qty_at_time AS usedQtyAtTime,
                         pot.remain_qty_at_time AS remainQtyAtTime,
-                        
+                    
                         pot.unit_cost AS unitCost,
-                        
+                    
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
                         pot.tax_amount AS taxAmount,
@@ -764,7 +764,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.total_amount AS totalAmount,
                         pot.description AS description,
                         pot.data AS data,
-                        
+                    
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
                         pot.create_by AS createBy,
@@ -772,7 +772,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.update_by AS updateBy,
                         pot.version AS version,
                         pot.status AS status,
-
+                    
                         /* ---- Remaining Info ---- */
                         /* Tong quantity cua PR */
                         COALESCE(pr.total_quantity, 0) AS totalQuantity,
@@ -784,14 +784,14 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         COALESCE(u_t.used_quantity, 0) AS usedQuantity,
                         /* Used tong cua PO khac */
                         COALESCE(u_o.other_used_quantity, 0) AS otherUsedQuantity
-
+                    
                     FROM {h-schema}po_transaction pot
                     LEFT JOIN pr_total pr ON pr.ref_id = pot.ref_id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = pot.ref_id
                     LEFT JOIN draft_this d_t ON d_t.ref_id = pot.ref_id AND d_t.header_id = pot.header_id
                     LEFT JOIN used_other u_o ON u_o.ref_id = pot.ref_id
                     LEFT JOIN used_this u_t ON u_t.ref_id = pot.ref_id AND u_t.pot_id = pot.id
-
+                    
                     WHERE pot.company_id = :cid
                       AND pot.header_id = :headerId
                     """,
@@ -861,11 +861,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND pot.header_id IN (:headerIds)
                           AND pot.status = 1
                     ),
-
+                    
                     po_with_tolerance AS (
                         SELECT
                             pot.id AS ref_id,
-
+                    
                             COALESCE(
                                 NULLIF(
                                     COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
@@ -875,7 +875,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 poh.tolerance_type,
                                 'limited'
                             ) AS tolerance_type,
-
+                    
                             COALESCE(
                                 NULLIF(
                                     COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
@@ -885,7 +885,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 poh.tolerance_rate,
                                 0
                             ) AS tolerance_rate,
-
+                    
                             COALESCE(
                                 NULLIF(
                                     COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
@@ -903,7 +903,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                         'limited'
                                     ) = 'unlimited'
                                         THEN NULL
-
+                    
                                     WHEN COALESCE(
                                         NULLIF(
                                             COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
@@ -926,7 +926,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                                 ) / 100
                                             )
                                         )
-
+                    
                                     WHEN COALESCE(
                                         NULLIF(
                                             COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
@@ -949,11 +949,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                                 ) / 100
                                             )
                                         )
-
+                    
                                     ELSE pot.quantity
                                 END
                             ) AS max_allowed_quantity
-
+                    
                         FROM {h-schema}po_transaction pot
                         JOIN {h-schema}po_header poh
                           ON poh.id = pot.header_id
@@ -961,7 +961,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         JOIN base_po bp
                           ON bp.id = pot.id
                     ),
-
+                    
                     po_total AS (
                         SELECT
                             pot.id AS ref_id,
@@ -970,7 +970,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         JOIN base_po bp ON bp.id = pot.id
                         GROUP BY pot.id
                     ),
-
+                    
                     draft_total AS (
                         SELECT
                             grt.ref_id AS ref_id,
@@ -984,7 +984,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         WHERE grh.status = 5
                         GROUP BY grt.ref_id
                     ),
-
+                    
                     used_total AS (
                         SELECT
                             ru.source_trans_id AS ref_id,
@@ -998,40 +998,40 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND ru.status = 1
                         GROUP BY ru.source_trans_id
                     )
-
+                    
                     SELECT
                         pot.id AS id,
                         pot.code AS code,
                         pot.header_id AS headerId,
                         pot.header_code AS headerCode,
-
+                    
                         pot.ref_id AS refId,
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
-
+                    
                         pot.item_id AS itemId,
                         pot.item_code AS itemCode,
                         pot.item_name AS itemName,
-
+                    
                         pot.site_id AS siteId,
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
                         pot.promise_date AS promiseDate,
-
+                    
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
-
+                    
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-
+                    
                         pot.description AS description,
                         CAST(pot.data AS text) AS data,
-
+                    
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
                         pot.create_by AS createBy,
@@ -1039,23 +1039,23 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.update_by AS updateBy,
                         pot.version AS version,
                         pot.status AS status,
-
+                    
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,
                         COALESCE(d_t.total_draft, 0) AS draftQuantity,
                         COALESCE(u_t.total_used, 0) AS usedQuantity,
-
+                    
                         pwt.tolerance_type AS toleranceType,
                         pwt.tolerance_rate AS toleranceRate,
                         pwt.max_allowed_quantity AS maxAllowedQuantity
-
+                    
                     FROM {h-schema}po_transaction pot
                     JOIN base_po bp ON bp.id = pot.id
                     JOIN po_with_tolerance pwt ON pwt.ref_id = pot.id
-
+                    
                     LEFT JOIN po_total p_t ON p_t.ref_id = pot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = pot.id
                     LEFT JOIN used_total u_t ON u_t.ref_id = pot.id
-
+                    
                     WHERE (
                         :remainingStock = FALSE
                         OR (
@@ -1070,7 +1070,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             END
                         )
                     )
-
+                    
                     ORDER BY pot.id
                     """,
             nativeQuery = true
@@ -1096,11 +1096,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND (-1 IN (:transactionIds) OR pot.id IN (:transactionIds))
                           AND pot.status = 1
                     ),
-
+                    
                     po_with_tolerance AS MATERIALIZED (
                         SELECT
                             pot.id AS ref_id,
-
+                    
                             COALESCE(
                                 NULLIF(
                                     COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
@@ -1110,7 +1110,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 poh.tolerance_type,
                                 'limited'
                             ) AS tolerance_type,
-
+                    
                             COALESCE(
                                 NULLIF(
                                     COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
@@ -1120,7 +1120,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 poh.tolerance_rate,
                                 0
                             ) AS tolerance_rate,
-
+                    
                             COALESCE(
                                 NULLIF(
                                     COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
@@ -1138,7 +1138,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                         'limited'
                                     ) = 'unlimited'
                                         THEN NULL
-
+                    
                                     WHEN COALESCE(
                                         NULLIF(
                                             COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
@@ -1161,7 +1161,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                                 ) / 100
                                             )
                                         )
-
+                    
                                     WHEN COALESCE(
                                         NULLIF(
                                             COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb)
@@ -1184,11 +1184,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                                 ) / 100
                                             )
                                         )
-
+                    
                                     ELSE pot.quantity
                                 END
                             ) AS max_allowed_quantity
-
+                    
                         FROM {h-schema}po_transaction pot
                         JOIN {h-schema}po_header poh
                           ON poh.id = pot.header_id
@@ -1196,7 +1196,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         JOIN base_po bp
                           ON bp.id = pot.id
                     ),
-
+                    
                     po_total AS MATERIALIZED (
                         SELECT
                             pot.id AS ref_id,
@@ -1205,7 +1205,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         JOIN base_po bp ON bp.id = pot.id
                         GROUP BY pot.id
                     ),
-
+                    
                     draft_total AS MATERIALIZED (
                         SELECT
                             grt.ref_id AS ref_id,
@@ -1219,7 +1219,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         WHERE grh.status = 5
                         GROUP BY grt.ref_id
                     ),
-
+                    
                     draft_other AS MATERIALIZED (
                         SELECT
                             grt.ref_id AS ref_id,
@@ -1233,7 +1233,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         WHERE grh.status = 5
                         GROUP BY grt.ref_id
                     ),
-
+                    
                     used_total AS MATERIALIZED (
                         SELECT
                             ru.source_trans_id AS ref_id,
@@ -1247,7 +1247,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND ru.status = 1
                         GROUP BY ru.source_trans_id
                     ),
-
+                    
                     used_other AS MATERIALIZED (
                         SELECT
                             ru.source_trans_id AS ref_id,
@@ -1261,40 +1261,40 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND ru.status = 1
                         GROUP BY ru.source_trans_id
                     )
-
+                    
                     SELECT
                         pot.id AS id,
                         pot.code AS code,
                         pot.header_id AS headerId,
                         pot.header_code AS headerCode,
-
+                    
                         pot.ref_id AS refId,
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
-
+                    
                         pot.item_id AS itemId,
                         pot.item_code AS itemCode,
                         pot.item_name AS itemName,
-
+                    
                         pot.site_id AS siteId,
                         pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
                         pot.promise_date AS promiseDate,
-
+                    
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
-
+                    
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
                         pot.tax_amount AS taxAmount,
                         pot.total_amount_after_tax AS totalAmountAfterTax,
                         pot.total_amount AS totalAmount,
-
+                    
                         pot.description AS description,
                         CAST(pot.data AS text) AS data,
-
+                    
                         pot.company_id AS companyId,
                         pot.create_date AS createDate,
                         pot.create_by AS createBy,
@@ -1302,14 +1302,14 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.update_by AS updateBy,
                         pot.version AS version,
                         pot.status AS status,
-
+                    
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,
                         COALESCE(d_t.total_draft, 0) AS draftQuantity,
                         COALESCE(u_t.total_used, 0) AS usedQuantity,
-
+                    
                         GREATEST(COALESCE(d_o.other_draft, 0), 0) AS otherDraftQuantity,
                         GREATEST(COALESCE(u_o.other_used, 0), 0) AS otherUsedQuantity,
-
+                    
                         CASE
                             WHEN pwt.tolerance_type = 'unlimited' THEN NULL
                             ELSE
@@ -1317,21 +1317,21 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                 - COALESCE(d_t.total_draft, 0)
                                 - COALESCE(u_t.total_used, 0)
                         END AS remainingQuantity,
-
+                    
                         pwt.tolerance_type AS toleranceType,
                         pwt.tolerance_rate AS toleranceRate,
                         pwt.max_allowed_quantity AS maxAllowedQuantity
-
+                    
                     FROM {h-schema}po_transaction pot
                     JOIN base_po bp ON bp.id = pot.id
                     JOIN po_with_tolerance pwt ON pwt.ref_id = pot.id
-
+                    
                     LEFT JOIN po_total p_t ON p_t.ref_id = pot.id
                     LEFT JOIN draft_total d_t ON d_t.ref_id = pot.id
                     LEFT JOIN draft_other d_o ON d_o.ref_id = pot.id
                     LEFT JOIN used_total u_t ON u_t.ref_id = pot.id
                     LEFT JOIN used_other u_o ON u_o.ref_id = pot.id
-
+                    
                     WHERE (
                         :remainingStock = FALSE
                         OR (
@@ -1346,7 +1346,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             END
                         )
                     )
-
+                    
                     ORDER BY pot.id
                     """,
             nativeQuery = true
@@ -1496,9 +1496,24 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("refHeaderCodes") Set<String> refHeaderCodes
     );
 
+    @Modifying
+    @Transactional
+    @Query("""
+                UPDATE PoTransaction t
+                SET t.status = :status
+                WHERE t.companyId = :companyId
+                   AND t.headerId = :headerId
+            """)
+    int updateStatus(
+            @Param("companyId") Long companyId,
+            @Param("headerId") Long headerId,
+            @Param("status") Integer status
+    );
+
     Stream<PoTransaction> findByCompanyIdAndRefCodeIn(Long cid, Set<String> refCodes);
 
     List<PoTransaction> findByHeaderIdInAndCompanyId(Collection<Long> headerIds, Long companyId);
 
     List<PoTransaction> findByHeaderCodeInAndCompanyId(Collection<String> headerCodes, Long companyId);
+
 }

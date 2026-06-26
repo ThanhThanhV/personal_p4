@@ -14,27 +14,30 @@ import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.handler.import_data.dto.ImportResult;
+import com.xdp.po.handler.notice.NoticeFactory;
+import com.xdp.po.handler.notice.NoticeRequest;
 import com.xdp.po.handler.transaction.TransactionProcessor;
+import com.xdp.po.integration.SapPoProcess;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.LogSyncData;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
+import com.xdp.po.model.PrHeader;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
-import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
-import com.xdp.po.utils.MapUtils;
-import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.user.share.UserService;
+import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
@@ -73,11 +76,12 @@ public class PoHeaderService
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
-    final WorkflowService workflowService;
     final ItemPriceBankService itemPriceBankService;
-
     final UserService userService;
+    final WorkflowService workflowService;
 
+    final SapPoProcess sapPoProcess;   // CRM→SAP PO push (publishes on approval)
+    final WorkflowApi workflowApi;
     final ItemClient itemClient;
 
     protected TransactionProcessor getTransactionProcessor() {
@@ -90,6 +94,10 @@ public class PoHeaderService
 
     protected FmHandlerRegistry getFmHandlerRegistry() {
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
+    }
+
+    private NoticeFactory getNoticeFactory() {
+        return StaticContextAccessor.getBean(NoticeFactory.class);
     }
 
     @Override
@@ -402,7 +410,11 @@ public class PoHeaderService
     public PoHeader changeStatus(RequestContext context, Long id, Integer status) {
         PoHeader entity = findById(context, id);
         entity.changeStatus(context, status);
-        return poHeaderRepo.save(entity);
+        PoHeader saved = poHeaderRepo.save(entity);
+        if (STATUS_APPROVED.equals(status)) {     // CRM→SAP: publish the PO to the SAP connector on approval
+            sapPoProcess.syncOnApproval(context, saved);
+        }
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -661,6 +673,9 @@ public class PoHeaderService
             Map<String, Object> variables = MapUtils.processMapperData(
                     JsonObject.mapFrom(entity).getMap()
             );
+            variables.put("root_id", entity.getId());
+            variables.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
+            variables.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
             workflowService.startRequest(
                     context,
@@ -718,6 +733,7 @@ public class PoHeaderService
         try {
             entity.setStatus(processStatus);
             poHeaderRepo.save(entity);
+            poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             rollbackFm(context, id, fmCreated);
             rollbackRefUsage(context, entity, refUsageCreated);
@@ -908,6 +924,7 @@ public class PoHeaderService
             try {
                 entity.setStatus(processStatus);
                 poHeaderRepo.save(entity);
+                poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
                 return null;
             } catch (Exception ex) {
                 log.error("---> Cancel PO NEW FAILED: {}", ex.getMessage(), ex);
@@ -934,6 +951,7 @@ public class PoHeaderService
         try {
             entity.setStatus(processStatus);
             poHeaderRepo.save(entity);
+            poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             log.error("---> Update PO Cancel Status FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
@@ -1046,6 +1064,7 @@ public class PoHeaderService
             }
 
             poHeaderRepo.save(entity);
+            poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), status);
 
             if (!hasError) {
                 // 3. Success → FM Handler
@@ -1056,6 +1075,9 @@ public class PoHeaderService
                             rootId,
                             status
                     );
+
+                    // 4. Gui thong bao den nguoi tao
+                    notifyForPoWithCreateBy(context, entity);
                 } catch (Exception e) {
                     log.error("---> PoHeaderService.finishRequest() ---> FM changeStatusData() ---> Error: {}", e.getMessage());
                 }
@@ -1296,6 +1318,48 @@ public class PoHeaderService
     @Transactional
     public ImportResult importData(RequestContext context, ImportRequest<PoHeaderDTO> request) {
         return getImportHandlerFactory().importData(context, request);
+    }
+
+    @Transactional(readOnly = true)
+    public void testNotify(RequestContext context, Long id) {
+        PoHeader entity = poHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
+        // Send
+        notifyForPoWithCreateBy(context, entity);
+    }
+
+    @Transactional(readOnly = true)
+    public void notifyForPoWithCreateBy(RequestContext context, PoHeader entity) {
+        Map<String, Object> data = BeanMapUtils.toSnakeCaseMap(entity);
+        data.put("root_id", entity.getId());
+        data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
+        data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
+        data.put("created_by", entity.getCreateBy());
+
+        String entityName = StringUtils.toEntityName(PrHeader.class);
+        List<Map<String, Object>> workflowApiHistoryByApps = workflowApi.getHistoryByApp(
+                context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PR.name()
+        );
+        Map<String, Object> workflow = ObjectUtils.isNotEmpty(workflowApiHistoryByApps) ? workflowApiHistoryByApps.getLast() : null;
+        String lastApproved = MapUtils.getLatestResponsibleId(workflow);
+        data.put("last_approved", lastApproved);
+
+        Set<String> involves = Stream.of(entity.getCreateBy(), lastApproved)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        // Build du lieu
+        NoticeRequest request = NoticeRequest.build(
+                ApplicationConstants.Entity.po_header.getValue(), "WF_TASK", "close", data, involves
+        );
+
+        // Gui thong bao
+        getNoticeFactory().send(
+                context,
+                request,
+                Set.of(ApplicationConstants.KeyMapper.web.getKey(), ApplicationConstants.KeyMapper.email.getKey())
+        );
     }
 
 }

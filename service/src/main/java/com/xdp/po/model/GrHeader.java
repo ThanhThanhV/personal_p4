@@ -71,11 +71,7 @@ public class GrHeader extends PersistableEntity<Long> {
 
     // Ngay giao dich
     @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
+
     Instant transDate;
 
     @Column(length = 15)
@@ -100,38 +96,18 @@ public class GrHeader extends PersistableEntity<Long> {
     Double exchangeRate;
 
     // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeEffectDate;
 
     // Ngay chung tu
     @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant documentDate;
 
     // Ngay het han giao dich
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant expiredDate;
 
     // Ngay dong yeu cau
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant closeDate;
 

@@ -75,11 +75,6 @@ public class PrHeader extends PersistableEntity<Long> {
     @Column(length = 30)
     String contractNo;
 
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeEffectDate;
 
@@ -91,11 +86,6 @@ public class PrHeader extends PersistableEntity<Long> {
 
     // Ngay yeu cau co hang
     @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant requestDate;
 
     // Nguoi yeu cau
@@ -107,29 +97,14 @@ public class PrHeader extends PersistableEntity<Long> {
     Long empId;
 
     // Ngay co hang
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant promiseDate;
 
     // Ngay het han (Dao han)
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant dueDate;
 
     // Ngay dong yeu cau
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant closeDate;
 

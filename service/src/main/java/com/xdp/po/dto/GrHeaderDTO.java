@@ -138,7 +138,14 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
         this.setStatus(ApplicationConstants.STATUS_NEW);
+        this.setVersion(0L);
         this.setNew(true);
+    }
+
+    public void processTransaction() {
+        String transType = Optional.ofNullable(this.getTransType()).map(String::toUpperCase).orElse("UNKNOWN");
+        String transaction = transType.contains("-") ? transType.split("-")[0] : transType;
+        this.setTransaction(transaction);
     }
 
     public GrHeaderDTO(

@@ -314,7 +314,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
                             String unit, String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
-                            String updateBy, Long version, Integer status, String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax  ) {
+                            String updateBy, Long version, Integer status, String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -441,6 +441,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
+                .version(0L)
                 .isNew(true)
                 .build();
     }

@@ -3,6 +3,9 @@ package com.xdp.po.handler.transaction.pr;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.po.dto.PrHeaderDTO;
+import com.xdp.po.dto.PrTransactionDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
 import com.xdp.po.handler.transaction.BusinessHandler;
 import com.xdp.po.repository.PrTransactionRepo;
@@ -12,9 +15,6 @@ import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
-import com.xdp.po.dto.PrHeaderDTO;
-import com.xdp.po.dto.PrTransactionDTO;
-import com.xdp.po.dto.response.RefTransactionResponse;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -107,7 +107,7 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
             TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
             headerDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu PrHeader
-            prHeaderCustomRepo.updateAmount(connection, context, headerDTO);
+            prHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
@@ -115,6 +115,27 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
             connection.commit();
         } catch (Exception e) {
             log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
+            throw new BusinessException("1997", e.getMessage());
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
+    }
+
+    // Cap nhap Header
+    protected void updateHeader(RequestContext context, PrHeaderDTO headerDTO) {
+        DataSource dataSource = null;
+        Connection connection = null;
+        try {
+            dataSource = getDataSource(context);
+            connection = DataSourceUtils.getConnection(dataSource);
+            connection.setAutoCommit(false);
+
+            // Luu PrHeader
+            prHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
+
+            connection.commit();
+        } catch (Exception e) {
+            log.error("---> {}.updateHeader() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
             throw new BusinessException("1997", e.getMessage());
         } finally {
             DataSourceUtils.releaseConnection(connection, dataSource);

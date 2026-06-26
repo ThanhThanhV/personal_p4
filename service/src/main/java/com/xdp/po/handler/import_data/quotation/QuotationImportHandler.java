@@ -211,7 +211,9 @@ public class QuotationImportHandler extends AbstractImportHandler<QuotationDTO, 
         }
 
         // Luu PrHeader
-        quotationRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+        if (ObjectUtils.isNotEmpty(response.getHeaderIds())) {
+            quotationRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+        }
     }
 
     @Override

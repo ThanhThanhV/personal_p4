@@ -88,11 +88,6 @@ public class PoHeader extends PersistableEntity<Long> {
     String exchangeType;
 
     // Ngay hieu luc ty gia
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant exchangeRateEffectDate;
 
@@ -102,46 +97,21 @@ public class PoHeader extends PersistableEntity<Long> {
 
     // Ngay yeu cau dat hang
     @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant orderRequestDate;
 
     // Ngay thuc hien don mua hang
     @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant orderDate;
 
     // Ngay du kien nhan hang
     @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant deliveryDate;
 
     // Ngay nhap hang gan nhat
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant latestGoodsReceiptDate;
 
     // Ngay dong yeu cau
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")
     Instant closeDate;
 
