@@ -41,11 +41,6 @@ public class GrHeaderDTO extends XDPBaseDTO {
     String transType;
 
     // Ngay giao dich
-    @JsonFormat(
-            shape = JsonFormat.Shape.STRING,
-            pattern = "yyyy-MM-dd'T'HH:mm:ssZ",
-            timezone = "Asia/Ho_Chi_Minh"
-    )
     Instant transDate;
 
     String transaction;
