@@ -251,7 +251,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                       AND iv.entity = 'PurGroup'
                                       AND pg.status = 1
                                       AND 'decentralized' = ANY(pg.purchase_types)
-                                      AND ('#' IN (:types) OR pg.code IN (:types))
                                       AND (
                                             iv.role = 'admin'
                                             OR (
@@ -284,19 +283,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                   AND iv.entity = 'PurGroup'
                                   AND pg.status = 1
                                   AND 'centralized' = ANY(pg.purchase_types)
-                                  AND ('#' IN (:types) OR pg.code IN (:types))
-                            )
-                            /* Nhóm trong types phải có ít nhất 1 nhóm mua sắm tập trung */
-                            AND (
-                                '#' IN (:types)
-                                OR EXISTS (
-                                    SELECT 1
-                                    FROM {h-schema}pur_group pgx2
-                                    WHERE pgx2.company_id = :cid
-                                      AND pgx2.status = 1
-                                      AND pgx2.code IN (:types)
-                                      AND 'centralized' = ANY(pgx2.purchase_types)
-                                )
                             )
                             /* Loc theo org cua Group */
                             AND prh.org_id IN (
@@ -311,7 +297,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                   AND iv2.entity = 'PurGroup'
                                   AND pg2.status = 1
                                   AND 'centralized' = ANY(pg2.purchase_types)
-                                  AND ('#' IN (:types) OR pg2.code IN (:types))
                             )
                         )
                     )
@@ -499,7 +484,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     AND pg.status = 1
                                     AND i.entity = 'PurGroup'
                                     AND i.involve_id = :uid
-                                    AND ('#' IN (:types) OR pg.code IN (:types))
                                     AND (
                                         i.role = 'admin'
                                         OR (
