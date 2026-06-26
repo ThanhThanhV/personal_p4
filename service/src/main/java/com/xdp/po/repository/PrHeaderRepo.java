@@ -47,7 +47,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.purchaseType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -56,7 +56,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
-            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             INNER JOIN PrTransaction prt ON prt.headerId = prh.id
             LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
             LEFT JOIN PoTransaction pot ON pot.refId = prt.id
@@ -82,7 +81,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.purchaseType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -91,7 +90,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
-            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             WHERE prh.companyId = :cid
               AND prh.id = (:id)
             """)
@@ -103,7 +101,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.purchaseType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -112,7 +110,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
-            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             WHERE prh.companyId = :cid
               AND prh.code = (:code)
             """)
@@ -124,7 +121,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.purchaseType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -133,7 +130,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
-            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             WHERE prh.companyId = :cid
               AND prh.id IN (:ids)
             """)
@@ -145,7 +141,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PrHeaderDTO(
                 prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
+                prh.purchaseType, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
                 prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
                 prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
                 prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
@@ -154,7 +150,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 prh.updateBy, prh.version, prh.status
             )
             FROM PrHeader prh
-            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
             WHERE prh.companyId = :cid
               AND prh.code IN (:codes)
             """)
@@ -172,7 +167,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.type,
                         prh.trans_code,
                         prh.trans_type,
-                        pt.type AS purchaseType,
+                        prh.purchase_type AS purchaseType,
                         prh.currency,
                         prh.exchange_rate,
                         prh.exchange_type,
@@ -202,16 +197,13 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.version,
                         prh.status
                     FROM {h-schema}pr_header prh
-                    LEFT JOIN {h-schema}pur_type pt
-                           ON pt.code = prh.type
-                          AND pt.company_id = prh.company_id
                     WHERE prh.company_id = :cid
                     AND (
                         LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
                         LIKE CONCAT('%', LOWER(:keyword), '%')
                         OR :keyword = '#'
                     )
-                    AND ('#' IN (:types) OR prh.type IN (:types))
+                    AND ('#' IN :types OR prh.type IN :types)
                     AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
                     AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
                     AND prh.status = 1
@@ -242,9 +234,9 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     )
                     /* Phan quyen */
                     AND (
-                        /* Phi tap trung */
+                        /* Bộ phận tự thực hiện */
                         (
-                            pt.type = 'decentralized'
+                            prh.purchase_type = 'decentralized'
                             AND (
                                 /* Phan quyen theo group */
                                 EXISTS (
@@ -259,6 +251,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                       AND iv.entity = 'PurGroup'
                                       AND pg.status = 1
                                       AND 'decentralized' = ANY(pg.purchase_types)
+                                      AND ('#' IN (:types) OR pg.code IN (:types))
                                       AND (
                                             iv.role = 'admin'
                                             OR (
@@ -266,7 +259,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                                 AND (
                                                     (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
                                                     OR pg.permission = 'READ_GROUP'
-                                                )
+                                                 )
                                             )
                                       )
                                       AND prh.org_id = ANY(po.orgs)
@@ -274,13 +267,13 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                 OR prh.create_by = :uid
                             )
                         )
-
+                    
                         OR
-
-                        /* Tap trung */
+                    
+                        /* Mua sắm tập trung */
                         (
-                            pt.type = 'centralized'
-                            /* Nhom phai co centralized */
+                            prh.purchase_type = 'centralized'
+                            /* Nhóm phải có hình thức mua sắm tập trung */
                             AND EXISTS (
                                 SELECT 1
                                 FROM {h-schema}involve iv
@@ -291,16 +284,18 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                   AND iv.entity = 'PurGroup'
                                   AND pg.status = 1
                                   AND 'centralized' = ANY(pg.purchase_types)
+                                  AND ('#' IN (:types) OR pg.code IN (:types))
                             )
-                            /* PurType phai co it nhat 1 centralized */
+                            /* Nhóm trong types phải có ít nhất 1 nhóm mua sắm tập trung */
                             AND (
                                 '#' IN (:types)
                                 OR EXISTS (
                                     SELECT 1
-                                    FROM {h-schema}pur_type ptx
-                                    WHERE ptx.company_id = :cid
-                                      AND ptx.code IN (:types)
-                                      AND ptx.type = 'centralized'
+                                    FROM {h-schema}pur_group pgx2
+                                    WHERE pgx2.company_id = :cid
+                                      AND pgx2.status = 1
+                                      AND pgx2.code IN (:types)
+                                      AND 'centralized' = ANY(pgx2.purchase_types)
                                 )
                             )
                             /* Loc theo org cua Group */
@@ -316,10 +311,11 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                   AND iv2.entity = 'PurGroup'
                                   AND pg2.status = 1
                                   AND 'centralized' = ANY(pg2.purchase_types)
+                                  AND ('#' IN (:types) OR pg2.code IN (:types))
                             )
                         )
                     )
-
+                    
                     ORDER BY prh.create_date DESC
                     """,
             nativeQuery = true
@@ -335,71 +331,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             Pageable pageable
     );
 
-    @Query("""
-            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
-                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                prh.description, prh.responsibleId,
-                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
-                prh.updateBy, prh.version, prh.status
-            )
-            FROM PrHeader prh
-            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
-            WHERE prh.companyId = :cid
-              AND (
-                    LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
-                    OR :keyword = '#'
-                  )
-              AND ('#' IN :types OR prh.type IN :types)
-              AND (:code = '#' OR prh.code LIKE %:code%)
-              AND (:name = '#' OR prh.name LIKE %:name%)
-              AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
-              AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-              AND ('#' = :requestStatus OR prh.requestStatus = :requestStatus)
-              AND ('#' IN :creators OR prh.createBy IN :creators)
-              AND (-1 IN :statuses OR prh.status IN :statuses)
-              AND (
-                :statusWork = -1
-                OR (:statusWork = 0 AND prh.createBy = :uid)
-                OR (
-                   :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowTask wt
-                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                        WHERE wt.rootId = prh.id
-                            AND wi.involveType = 'user'
-                            AND wi.role = 'responsible'
-                            AND wi.involveId = :uid
-                            AND (
-                               (:statusWork = 1 AND wt.status IN (0, 1))
-                               OR (:statusWork = 2 AND wt.status IN (2, 3))
-                           )
-                    )
-                 )
-              )
-            ORDER BY prh.createDate DESC
-            """)
-    Page<PrHeaderDTO> searchWithTask(
-            @Param("cid") Long cid,
-            @Param("uid") String uid,
-            @Param("keyword") String keyword,
-            @Param("types") Set<String> types,
-            @Param("code") String code,
-            @Param("name") String name,
-            @Param("fromRequestDate") Instant fromRequestDate,
-            @Param("toRequestDate") Instant toRequestDate,
-            @Param("requestStatus") String requestStatus,
-            @Param("creators") Set<String> creators,
-            @Param("statuses") Set<Integer> statuses,
-            @Param("statusWork") Integer statusWork,
-            Pageable pageable
-    );
-
     @Query(
             value = """
                     SELECT
@@ -409,7 +340,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.type                  AS type,
                         prh.trans_code            AS transCode,
                         prh.trans_type            AS transType,
-                        pt.type                   AS purchaseType,
+                        prh.purchase_type         AS purchaseType,
                         prh.currency              AS currency,
                         prh.exchange_rate         AS exchangeRate,
                         prh.exchange_type         AS exchangeType,
@@ -439,14 +370,106 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.version               AS version,
                         prh.status                AS status
                     FROM {h-schema}pr_header prh
-                    LEFT JOIN {h-schema}pur_type pt ON pt.code = prh.type AND pt.company_id = prh.company_id
                     WHERE prh.company_id = :cid
                       AND (
                             LOWER(COALESCE(prh.code, '') || COALESCE(prh.name, ''))
                             LIKE CONCAT('%', LOWER(:keyword), '%')
                             OR :keyword = '#'
                           )
-                      AND ('#' IN (:types) OR prh.type IN (:types))
+                      AND ('#' IN :types OR prh.type IN :types)
+                      AND (:code = '#' OR prh.code LIKE %:code%)
+                      AND (:name = '#' OR prh.name LIKE %:name%)
+                      AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
+                      AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
+                      AND ('#' = :requestStatus OR prh.request_status = :requestStatus)
+                      AND ('#' IN (:creators) OR prh.create_by IN (:creators))
+                      AND (-1 IN (:statuses) OR prh.status IN (:statuses))
+                      AND (
+                        :statusWork = -1
+                        OR (:statusWork = 0 AND prh.create_by = :uid)
+                        OR (
+                           :statusWork IN (1, 2)
+                            AND EXISTS (
+                                SELECT 1
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                WHERE wt.root_id = prh.id
+                                    AND wi.involve_type = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involve_id = :uid
+                                    AND (
+                                       (:statusWork = 1 AND wt.status IN (0, 1))
+                                       OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                   )
+                            )
+                         )
+                      )
+                    ORDER BY prh.create_date DESC
+                    """,
+            nativeQuery = true
+    )
+    Page<PrHeaderProjection> searchWithTask(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("fromRequestDate") Instant fromRequestDate,
+            @Param("toRequestDate") Instant toRequestDate,
+            @Param("requestStatus") String requestStatus,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("statusWork") Integer statusWork,
+            Pageable pageable
+    );
+
+    @Query(
+            value = """
+                    SELECT
+                        prh.id                    AS id,
+                        prh.code                  AS code,
+                        prh.name                  AS name,
+                        prh.type                  AS type,
+                        prh.trans_code            AS transCode,
+                        prh.trans_type            AS transType,
+                        prh.purchase_type         AS purchaseType,
+                        prh.currency              AS currency,
+                        prh.exchange_rate         AS exchangeRate,
+                        prh.exchange_type         AS exchangeType,
+                        prh.refer_type            AS referType,
+                        prh.refer_no              AS referNo,
+                        prh.contract_no           AS contractNo,
+                        prh.exchange_effect_date  AS exchangeEffectDate,
+                        prh.total_amount          AS totalAmount,
+                        prh.base_amount           AS baseAmount,
+                        prh.request_date          AS requestDate,
+                        prh.requester             AS requester,
+                        prh.org_id                AS orgId,
+                        prh.emp_id                AS empId,
+                        prh.promise_date          AS promiseDate,
+                        prh.due_date              AS dueDate,
+                        prh.close_date            AS closeDate,
+                        prh.payment_term          AS paymentTerm,
+                        prh.payment_term_day      AS paymentTermDay,
+                        prh.request_status        AS requestStatus,
+                        prh.description           AS description,
+                        prh.responsible_id        AS responsibleId,
+                        prh.company_id            AS companyId,
+                        prh.create_date           AS createDate,
+                        prh.create_by             AS createBy,
+                        prh.modified_date         AS modifiedDate,
+                        prh.update_by             AS updateBy,
+                        prh.version               AS version,
+                        prh.status                AS status
+                    FROM {h-schema}pr_header prh
+                    WHERE prh.company_id = :cid
+                      AND (
+                            LOWER(COALESCE(prh.code, '') || COALESCE(prh.name, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND ('#' IN :types OR prh.type IN :types)
                       AND (:code = '#' OR prh.code LIKE %:code%)
                       AND (:name = '#' OR prh.name LIKE %:name%)
                       AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
@@ -456,7 +479,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                       AND (-1 IN (:statuses) OR prh.status IN (:statuses))
                       AND (
                             prh.create_by = :uid
-
+                    
                             OR EXISTS (
                                 SELECT 1
                                 FROM {h-schema}workflow_task wt
@@ -466,7 +489,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     AND wi.role = 'responsible'
                                     AND wi.involve_id = :uid
                             )
-
+                    
                             OR EXISTS (
                                  SELECT 1
                                  FROM {h-schema}involve i
@@ -476,6 +499,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     AND pg.status = 1
                                     AND i.entity = 'PurGroup'
                                     AND i.involve_id = :uid
+                                    AND ('#' IN (:types) OR pg.code IN (:types))
                                     AND (
                                         i.role = 'admin'
                                         OR (
@@ -547,70 +571,6 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             Pageable pageable
     );
 
-    @Query("""
-            SELECT NEW com.xdp.po.dto.PrHeaderDTO(
-                prh.id, prh.code, prh.name, prh.type, prh.transCode, prh.transType,
-                pt.type, prh.currency, prh.exchangeRate, prh.exchangeType, prh.referType,
-                prh.referNo, prh.contractNo, prh.exchangeEffectDate, prh.totalAmount, prh.baseAmount,
-                prh.requestDate, prh.requester, prh.orgId, prh.empId, prh.promiseDate,
-                prh.dueDate, prh.closeDate, prh.paymentTerm, prh.paymentTermDay, prh.requestStatus,
-                prh.description, prh.responsibleId,
-                prh.companyId, prh.createDate, prh.createBy, prh.modifiedDate,
-                prh.updateBy, prh.version, prh.status
-            )
-            FROM PrHeader prh
-            LEFT JOIN PurType pt ON pt.code = prh.type AND pt.companyId = prh.companyId
-            WHERE prh.companyId = :cid
-              AND (
-                    LOWER(CONCAT(COALESCE(prh.code, ''), COALESCE(prh.name, '')))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
-                    OR :keyword = '#'
-                  )
-              AND ('#' IN :types OR prh.type IN :types)
-              AND (:code = '#' OR prh.code LIKE %:code%)
-              AND (:name = '#' OR prh.name LIKE %:name%)
-              AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
-              AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
-              AND ('#' = :requestStatus OR prh.requestStatus = :requestStatus)
-              AND ('#' IN :creators OR prh.createBy IN :creators)
-              AND (-1 IN :statuses OR prh.status IN :statuses)
-              AND (
-                :statusWork = -1
-                OR (:statusWork = 0 AND prh.createBy = :uid)
-                OR (
-                   :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowTask wt
-                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                        WHERE wt.rootId = prh.id
-                            AND wi.involveType = 'user'
-                            AND wi.role = 'responsible'
-                            AND wi.involveId = :uid
-                            AND (
-                               (:statusWork = 1 AND wt.status IN (0, 1))
-                               OR (:statusWork = 2 AND wt.status IN (2, 3))
-                           )
-                    )
-                 )
-              )
-            ORDER BY prh.createDate DESC
-            """)
-    Stream<PrHeaderDTO> listWithTask(
-            @Param("cid") Long cid,
-            @Param("uid") String uid,
-            @Param("keyword") String keyword,
-            @Param("types") Set<String> types,
-            @Param("code") String code,
-            @Param("name") String name,
-            @Param("fromRequestDate") Instant fromRequestDate,
-            @Param("toRequestDate") Instant toRequestDate,
-            @Param("requestStatus") String requestStatus,
-            @Param("creators") Set<String> creators,
-            @Param("statuses") Set<Integer> statuses,
-            @Param("statusWork") Integer statusWork
-    );
-
     @Query(
             value = """
                     SELECT
@@ -620,7 +580,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.type                  AS type,
                         prh.trans_code            AS transCode,
                         prh.trans_type            AS transType,
-                        pt.type                   AS purchaseType,
+                        prh.purchase_type         AS purchaseType,
                         prh.currency              AS currency,
                         prh.exchange_rate         AS exchangeRate,
                         prh.exchange_type         AS exchangeType,
@@ -650,7 +610,99 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         prh.version               AS version,
                         prh.status                AS status
                     FROM {h-schema}pr_header prh
-                    LEFT JOIN {h-schema}pur_type pt ON pt.code = prh.type AND pt.company_id = prh.company_id
+                    WHERE prh.company_id = :cid
+                      AND (
+                            LOWER(COALESCE(prh.code, '') || COALESCE(prh.name, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND ('#' IN (:types) OR prh.type IN (:types))
+                      AND (:code = '#' OR prh.code LIKE %:code%)
+                      AND (:name = '#' OR prh.name LIKE %:name%)
+                      AND (prh.request_date >= COALESCE(:fromRequestDate, prh.request_date))
+                      AND (prh.request_date <= COALESCE(:toRequestDate, prh.request_date))
+                      AND ('#' = :requestStatus OR prh.request_status = :requestStatus)
+                      AND ('#' IN (:creators) OR prh.create_by IN (:creators))
+                      AND (-1 IN (:statuses) OR prh.status IN (:statuses))
+                      AND (
+                        :statusWork = -1
+                        OR (:statusWork = 0 AND prh.create_by = :uid)
+                        OR (
+                           :statusWork IN (1, 2)
+                            AND EXISTS (
+                                SELECT 1
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                WHERE wt.root_id = prh.id
+                                    AND wi.involve_type = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involve_id = :uid
+                                    AND (
+                                       (:statusWork = 1 AND wt.status IN (0, 1))
+                                       OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                   )
+                            )
+                         )
+                      )
+                    ORDER BY prh.create_date DESC
+                    """,
+            nativeQuery = true
+    )
+    Stream<PrHeaderProjection> listWithTask(
+            @Param("cid") Long cid,
+            @Param("uid") String uid,
+            @Param("keyword") String keyword,
+            @Param("types") Set<String> types,
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("fromRequestDate") Instant fromRequestDate,
+            @Param("toRequestDate") Instant toRequestDate,
+            @Param("requestStatus") String requestStatus,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("statusWork") Integer statusWork
+    );
+
+
+    @Query(
+            value = """
+                    SELECT
+                        prh.id                    AS id,
+                        prh.code                  AS code,
+                        prh.name                  AS name,
+                        prh.type                  AS type,
+                        prh.trans_code            AS transCode,
+                        prh.trans_type            AS transType,
+                        prh.purchase_type         AS purchaseType,
+                        prh.currency              AS currency,
+                        prh.exchange_rate         AS exchangeRate,
+                        prh.exchange_type         AS exchangeType,
+                        prh.refer_type            AS referType,
+                        prh.refer_no              AS referNo,
+                        prh.contract_no           AS contractNo,
+                        prh.exchange_effect_date  AS exchangeEffectDate,
+                        prh.total_amount          AS totalAmount,
+                        prh.base_amount           AS baseAmount,
+                        prh.request_date          AS requestDate,
+                        prh.requester             AS requester,
+                        prh.org_id                AS orgId,
+                        prh.emp_id                AS empId,
+                        prh.promise_date          AS promiseDate,
+                        prh.due_date              AS dueDate,
+                        prh.close_date            AS closeDate,
+                        prh.payment_term          AS paymentTerm,
+                        prh.payment_term_day      AS paymentTermDay,
+                        prh.request_status        AS requestStatus,
+                        prh.description           AS description,
+                        prh.responsible_id        AS responsibleId,
+                        prh.company_id            AS companyId,
+                        prh.create_date           AS createDate,
+                        prh.create_by             AS createBy,
+                        prh.modified_date         AS modifiedDate,
+                        prh.update_by             AS updateBy,
+                        prh.version               AS version,
+                        prh.status                AS status
+                    FROM {h-schema}pr_header prh
                     WHERE prh.company_id = :cid
                       AND (
                             LOWER(COALESCE(prh.code, '') || COALESCE(prh.name, ''))
@@ -667,7 +719,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                       AND (-1 IN (:statuses) OR prh.status IN (:statuses))
                       AND (
                             prh.create_by = :uid
-
+                    
                             OR EXISTS (
                                 SELECT 1
                                 FROM {h-schema}workflow_task wt
@@ -677,7 +729,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     AND wi.role = 'responsible'
                                     AND wi.involve_id = :uid
                             )
-
+                    
                             OR EXISTS (
                                  SELECT 1
                                  FROM {h-schema}involve i
@@ -721,7 +773,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     @Query(value = """
                 SELECT
                     COUNT(prh.id) AS countAll,
-
+            
                     SUM(
                         CASE
                             WHEN EXISTS (
@@ -737,7 +789,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                             THEN 1 ELSE 0
                         END
                     ) AS countPending,
-
+            
                     SUM(
                         CASE
                             WHEN EXISTS (
@@ -753,11 +805,11 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                             THEN 1 ELSE 0
                         END
                     ) AS countApproved,
-
+            
                     SUM(
                         CASE WHEN prh.create_by = :uid THEN 1 ELSE 0 END
                     ) AS countRequest
-
+            
                 FROM {h-schema}pr_header prh
                 WHERE prh.company_id = :cid
                     AND (

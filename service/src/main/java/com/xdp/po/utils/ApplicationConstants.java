@@ -501,8 +501,8 @@ public class ApplicationConstants extends Constants {
 
     @Getter
     public enum PurchaseType {
-        centralized("centralized"), // Mua tap trung
-        decentralized("decentralized"); // Mua phi tap trung
+        centralized("centralized"), // Mua sắm tập trung
+        decentralized("decentralized"); // Bộ phận tự thực hiện
 
         private final String value;
 

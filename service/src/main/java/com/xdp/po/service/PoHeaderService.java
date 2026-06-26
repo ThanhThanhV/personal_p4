@@ -103,11 +103,12 @@ public class PoHeaderService
     @Override
     @Transactional(readOnly = true)
     public List<PoHeaderDTO> getList(RequestContext context, PoHeaderSearch search) {
-        return poHeaderRepo.getList(
+        List<PoHeaderDTO> DTOs = poHeaderRepo.getList(
                         context.getCompanyId(), search.getKeyword(),
                         search.getSupplier(), search.getStatus(), search.isRemainingStock()
                 )
                 .toList();
+        return DTOs;
     }
 
     @Override
@@ -211,8 +212,9 @@ public class PoHeaderService
 
     @Transactional(readOnly = true)
     public Page<PoHeaderDTO> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
+        Page<PoHeaderDTO> page;
         if (search.getStatusWork() == -1) {
-            return poHeaderRepo.searchAll(
+            page = poHeaderRepo.searchAll(
                     context.getCompanyId(),
                     context.getRequester(),
                     search.getKeyword(),
@@ -226,22 +228,24 @@ public class PoHeaderService
                     search.getStatuses(),
                     pageable
             );
+        } else {
+            page = poHeaderRepo.searchWithTask(
+                    context.getCompanyId(),
+                    context.getRequester(),
+                    search.getKeyword(),
+                    search.getTypes(),
+                    search.getTransCodes(),
+                    search.getSuppliers(),
+                    search.getCode(),
+                    search.getName(),
+                    search.getOrderStatus(),
+                    search.getCreators(),
+                    search.getStatuses(),
+                    search.getStatusWork(),
+                    pageable
+            );
         }
-        return poHeaderRepo.searchWithTask(
-                context.getCompanyId(),
-                context.getRequester(),
-                search.getKeyword(),
-                search.getTypes(),
-                search.getTransCodes(),
-                search.getSuppliers(),
-                search.getCode(),
-                search.getName(),
-                search.getOrderStatus(),
-                search.getCreators(),
-                search.getStatuses(),
-                search.getStatusWork(),
-                pageable
-        );
+        return page;
     }
 
     @Transactional(readOnly = true)

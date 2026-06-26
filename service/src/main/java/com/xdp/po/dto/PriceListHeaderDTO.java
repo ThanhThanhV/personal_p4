@@ -34,9 +34,6 @@ public class PriceListHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Loại bảng giá", example = "PURCHASE")
     String type;
 
-    @Schema(description = "Danh sách loại mua hàng áp dụng")
-    List<String> purTypes;
-
     @Builder.Default
     @Schema(description = "Mức ưu tiên bảng giá (số càng nhỏ càng ưu tiên)", example = "1")
     Integer priority = 0;
@@ -62,7 +59,6 @@ public class PriceListHeaderDTO extends XDPBaseDTO {
                 .code(p.getCode())
                 .name(p.getName())
                 .type(p.getType())
-                .purTypes(p.getPurTypes())
                 .supplier(p.getSupplier())
                 .priority(p.getPriority())
                 .fromEffectiveDate(p.getFromEffectiveDate())

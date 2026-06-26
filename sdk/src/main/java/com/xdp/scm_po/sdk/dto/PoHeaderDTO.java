@@ -27,7 +27,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Loai giao dich lay tu MD transactionType lay truong Type
     String transType;
 
-    // Loai mua hang: Tap trung/Phi tap trung (Centralized/Decentralized)
+    // Loai mua hang: Mua sắm tập trung / Bộ phận tự thực hiện (Centralized/Decentralized)
     String purchaseType;
 
     // Nha cung cap (Lay tu MD Category Nha cung cap)

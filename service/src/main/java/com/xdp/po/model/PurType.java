@@ -32,7 +32,7 @@ public class PurType extends PersistableEntity<Long> {
     @Column(length = 30, nullable = false)
     String code;
 
-    // Loai mua hang: Tap trung/Phi tap trung (Centralized/Decentralized)
+    // Loai mua hang: Mua sắm tập trung / Bộ phận tự thực hiện (Centralized/Decentralized)
     @Column(length = 30)
     String type;
 

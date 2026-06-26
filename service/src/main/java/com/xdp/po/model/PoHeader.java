@@ -49,7 +49,7 @@ public class PoHeader extends PersistableEntity<Long> {
 
     @Column(nullable = false, length = 15)
     String type;
-
+    
     // Loai giao dich lay tu MD transactionType lay truong Code
     @Column(length = 15)
     String transCode;
@@ -178,15 +178,22 @@ public class PoHeader extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
-    // Nguoi phu trach
-    @Column(name = "responsible_id")
+    @Column(name = "responsible_id", length = 50)
     String responsibleId;
 
     public static PoHeader create(RequestContext context, PoHeaderDTO dto) {
         Instant now = context.getRequestTime();
-        Long id = SnowflakeId.getInstance().nextId();
+        Long id = dto.getId() != null ? dto.getId() : SnowflakeId.getInstance().nextId();
+
         return PoHeader.builder()
                 .id(id)
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .createDate(now)
+                .modifiedDate(now)
+                .updateBy(context.getRequester())
+                .version(0L)
+                .status(dto.getStatus())
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
                 .name(dto.getName())
                 .type(dto.getType())
@@ -215,23 +222,25 @@ public class PoHeader extends PersistableEntity<Long> {
                 .totalAmount(dto.getTotalAmount())
                 .baseAmount(dto.getBaseAmount())
                 .requester(dto.getRequester())
-                .orderStatus(Optional.ofNullable(dto.getOrderStatus()).orElse(ApplicationConstants.BusinessStatus.OPEN.getValue()))
+                .orderStatus(dto.getOrderStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
-                .companyId(context.getCompanyId())
-                .createDate(now)
-                .modifiedDate(now)
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
-                .status(ApplicationConstants.STATUS_NEW)
                 .build();
     }
 
     public static PoHeader clone(RequestContext context, PoHeader entity) {
         Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
+
         return PoHeader.builder()
                 .id(id)
+                .companyId(context.getCompanyId())
+                .createBy(context.getRequester())
+                .createDate(now)
+                .modifiedDate(now)
+                .updateBy(context.getRequester())
+                .version(0L)
+                .status(entity.getStatus())
                 .code(Optional.ofNullable(entity.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
                 .name(entity.getName())
                 .type(entity.getType())
@@ -260,15 +269,9 @@ public class PoHeader extends PersistableEntity<Long> {
                 .totalAmount(entity.getTotalAmount())
                 .baseAmount(entity.getBaseAmount())
                 .requester(entity.getRequester())
-                .orderStatus(ApplicationConstants.BusinessStatus.OPEN.getValue())
+                .orderStatus(entity.getOrderStatus())
                 .description(entity.getDescription())
                 .responsibleId(entity.getResponsibleId())
-                .companyId(context.getCompanyId())
-                .createDate(now)
-                .modifiedDate(now)
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
-                .status(ApplicationConstants.STATUS_NEW)
                 .build();
     }
 
@@ -278,6 +281,7 @@ public class PoHeader extends PersistableEntity<Long> {
         this.setCode(dto.getCode());
         this.setName(dto.getName());
         this.setType(dto.getType());
+
         this.setTransCode(dto.getTransCode());
         this.setTransType(dto.getTransType());
         this.setPriceListCode(dto.getPriceListCode());

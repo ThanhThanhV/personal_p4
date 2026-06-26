@@ -159,4 +159,6 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
             @Param("ids") Set<Long> ids
     );
 
+    Stream<PurGroup> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
 }
