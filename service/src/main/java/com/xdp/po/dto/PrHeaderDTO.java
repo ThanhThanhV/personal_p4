@@ -50,8 +50,8 @@ public class PrHeaderDTO extends XDPBaseDTO {
     // Loai giao dich lay tu MD transactionType lay truong Type
     String transType;
 
-    @Schema(description = "Loại mua hàng: Tập trung/Phi tập trung", example = "CENTRALIZED")
-    // Loai mua hang: Tap trung/Phi tap trung (Centralized/Decentralized)
+    @Schema(description = "Loại mua hàng: Mua sắm tập trung (centralized) / Bộ phận tự thực hiện (decentralized)", example = "centralized")
+    // Loai mua hang: Mua sắm tập trung / Bộ phận tự thực hiện (Centralized/Decentralized)
     String purchaseType;
 
     @Schema(description = "Loại tiền tệ", example = "VND")
@@ -215,6 +215,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
                 .type(p.getType())
                 .transCode(p.getTransCode())
                 .transType(p.getTransType())
+                .purchaseType(p.getPurchaseType())
                 .currency(p.getCurrency())
                 .exchangeRate(p.getExchangeRate())
                 .exchangeType(p.getExchangeType())

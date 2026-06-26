@@ -1,5 +1,6 @@
 package com.xdp.po.dto.search;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -19,8 +20,8 @@ public class PriceListHeaderSearch extends BasicSearch {
     @Builder.Default
     Set<String> suppliers = DEFAULT_STRING_SET;
 
-    @Builder.Default
-    Set<String> purTypeCodes = DEFAULT_STRING_SET;
+    @Schema(description = "Loại mua hàng: Mua sắm tập trung (centralized) / Bộ phận tự thực hiện (decentralized)", example = "centralized")
+    String purchaseType;
 
     @Builder.Default
     Instant fromEffectiveDate = Instant.EPOCH;
@@ -31,8 +32,6 @@ public class PriceListHeaderSearch extends BasicSearch {
         this.suppliers = ObjectUtils.isEmpty(suppliers) ? DEFAULT_STRING_SET : suppliers;
     }
 
-    public void setPurTypeCodes(Set<String> purTypeCodes) {
-        this.purTypeCodes = ObjectUtils.isEmpty(purTypeCodes) ? DEFAULT_STRING_SET : purTypeCodes;
-    }
+
 
 }

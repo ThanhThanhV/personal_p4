@@ -6,7 +6,6 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
-import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.dto.projection.ItemPriceProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.search.PriceListHeaderSearch;
@@ -35,7 +34,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static com.xdp.po.utils.ApplicationConstants.*;
+import static com.xdp.po.utils.ApplicationConstants.EntityType;
+import static com.xdp.po.utils.ApplicationConstants.ValidationCode;
 
 @Slf4j
 @Service
@@ -46,8 +46,6 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     final PriceListHeaderRepo priceListHeaderRepo;
 
     final PriceListTransactionRepo priceListTransactionRepo;
-
-    final PurTypeService purTypeService;
 
     final SupportService supportService;
 
@@ -217,8 +215,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     @Transactional(readOnly = true)
     public List<ItemPriceProjection> getItemPrices(RequestContext context, PriceListHeaderSearch search) {
         try (Stream<ItemPriceProjection> itemPrices =
-                     priceListHeaderRepo.getItemPrices(
-                             context.getCompanyId(), search.getPurTypeCodes(), search.getItemIds())
+                     priceListHeaderRepo.getItemPrices(context.getCompanyId(), search.getItemIds(), search.getPurchaseType())
         ) {
             return itemPrices.toList();
         }
@@ -270,9 +267,6 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
 
         // Validate nha cung cap
         validateVendor(context, dto);
-
-        // Validate danh muc Loai don hang
-        validatePurType(context, dto);
     }
 
     private void validateDuplicateCode(RequestContext context, PriceListHeaderDTO dto) {
@@ -355,20 +349,6 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         Map<String, VendorDTO> vendorDTOMap = executeCrmMdService.getVendorByMap(context, Set.of(dto.getSupplier()));
         if (ObjectUtils.isEmpty(vendorDTOMap.get(dto.getSupplier()))) {
             throw new BusinessException(ValidationCode.price_list_header_not_found_supplier);
-        }
-    }
-
-    private void validatePurType(RequestContext context, PriceListHeaderDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getPurTypes())) {
-            return;
-        }
-        Map<String, PurTypeDTO> purTypeDTOMap = purTypeService.getMapByCodes(context, new HashSet<>(dto.getPurTypes()));
-        Set<String> notFoundPurTypes = dto.getPurTypes().stream()
-                .filter(code -> ObjectUtils.isEmpty(purTypeDTOMap.get(code)))
-                .collect(Collectors.toSet());
-
-        if (ObjectUtils.isNotEmpty(notFoundPurTypes)) {
-            throw new BusinessException(ValidationCode.price_list_header_not_found_pur_type_with_code, String.join(", ", notFoundPurTypes));
         }
     }
 

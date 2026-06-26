@@ -34,7 +34,7 @@ public class PurGroupRequest {
     @Schema(description = "Loại nhóm", example = "MATERIAL")
     private String type;
 
-    @Schema(description = "Danh sách loại mua hàng thuộc nhóm")
+    @Schema(description = "Danh sách loại mua hàng thuộc nhóm: Mua sắm tập trung (centralized) / Bộ phận tự thực hiện (decentralized)", example = "[\"centralized\"]")
     private List<String> purchaseTypes;
 
     @Schema(description = "Dữ liệu đa ngôn ngữ (locale key-value)")

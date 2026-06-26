@@ -13,7 +13,7 @@ public interface PriceListHeaderProjection extends BaseInfo {
 
     String getType();
 
-    List<String> getPurTypes();
+
 
     String getSupplier();
 

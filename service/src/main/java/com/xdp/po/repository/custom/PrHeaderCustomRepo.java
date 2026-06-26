@@ -36,12 +36,12 @@ public class PrHeaderCustomRepo extends BaseHeaderCustomRepo<PrHeaderDTO> {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(33, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(34, "?") + ")";
         sql.append("INSERT INTO {db_schema}.pr_header( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, name, type, trans_code, trans_type, currency, exchange_rate, exchange_effect_date, \n");
         sql.append("total_amount, base_amount, request_date, refer_type, refer_no, contract_no, exchange_type, \n");
-        sql.append("requester, org_id, emp_id, due_date, close_date, promise_date, payment_term, payment_term_day, request_status, description) \n");
+        sql.append("requester, org_id, emp_id, due_date, close_date, promise_date, payment_term, payment_term_day, request_status, description, purchase_type) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -51,11 +51,11 @@ public class PrHeaderCustomRepo extends BaseHeaderCustomRepo<PrHeaderDTO> {
     public StringBuilder getUpdateSql() {
         String sql = """
                 UPDATE {db_schema}.pr_header SET\s
-                update_by = ?, modified_date = ?, version = ?, status = ? \s
+                update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 name = ?, type = ?, currency = ?, exchange_rate = ?, exchange_effect_date = ?, \s
                 total_amount = ?, base_amount = ?, request_date = ?, refer_type = ?, refer_no = ?, \s
                 contract_no = ?, exchange_type = ?, requester = ?, org_id = ?, due_date = ?, \s
-                close_date = ?, promise_date = ?, payment_term = ?, payment_term_day = ?, request_status = ?, description = ? \s
+                close_date = ?, promise_date = ?, payment_term = ?, payment_term_day = ?, request_status = ?, description = ?, purchase_type = ? \s
                 WHERE company_id = ? AND id = ?\s
                 """;
         return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
@@ -132,6 +132,7 @@ public class PrHeaderCustomRepo extends BaseHeaderCustomRepo<PrHeaderDTO> {
         ps.setObject(31, dto.getPaymentTermDay());
         ps.setObject(32, DbSanitizer.clean(dto.getRequestStatus()));
         ps.setObject(33, DbSanitizer.clean(dto.getDescription()));
+        ps.setObject(34, DbSanitizer.clean(dto.getPurchaseType()));
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, PrHeaderDTO dto) throws SQLException {
@@ -162,8 +163,9 @@ public class PrHeaderCustomRepo extends BaseHeaderCustomRepo<PrHeaderDTO> {
         ps.setObject(23, dto.getPaymentTermDay());
         ps.setObject(24, DbSanitizer.clean(dto.getRequestStatus()));
         ps.setObject(25, DbSanitizer.clean(dto.getDescription()));
-        ps.setObject(26, context.getCompanyId());
-        ps.setObject(27, dto.getId());
+        ps.setObject(26, DbSanitizer.clean(dto.getPurchaseType()));
+        ps.setObject(27, context.getCompanyId());
+        ps.setObject(28, dto.getId());
     }
 
 }

@@ -117,7 +117,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                         search.getCode(), search.getName(),
                         search.getFromRequestDate(), search.getToRequestDate(), search.getRequestStatus(),
                         search.getCreators(), search.getStatuses(), search.getStatusWork()
-                ).toList();
+                ).map(PrHeaderDTO::toDTO).toList();
             }
 
             headerIds = headers.stream()
@@ -298,7 +298,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 search.getStatuses(),
                 search.getStatusWork(),
                 pageable
-        );
+        ).map(PrHeaderDTO::toDTO);
     }
 
     @Transactional(readOnly = true)
