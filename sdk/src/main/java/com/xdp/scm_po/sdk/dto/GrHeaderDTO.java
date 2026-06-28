@@ -45,7 +45,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
 
     String transaction;
 
-    Long siteId;
+    String siteCode;
 
     // Ky hach toan
     String period;
@@ -57,7 +57,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     String exchangeType;
 
     // Ty gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Ngay hieu luc ty giaInstant exchangeEffectDate;
 

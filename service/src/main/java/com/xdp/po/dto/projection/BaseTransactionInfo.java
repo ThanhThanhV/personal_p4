@@ -16,15 +16,13 @@ public interface BaseTransactionInfo {
     String getHeaderCode();
 
     /* Info Item */
-    Long getItemId();
-
     String getItemCode();
 
     String getItemName();
 
-    Long getSiteId();
+    String getSiteCode();
 
-    Long getWarehouseId();
+    String getWarehouseCode();
 
     Long getOrgId();
 
@@ -34,13 +32,13 @@ public interface BaseTransactionInfo {
 
     String getLocation();
 
-    Double getQuantity();
+    BigDecimal getQuantity();
 
     BigDecimal getUnitCost();
 
     String getTaxType();
 
-    Double getTaxRate();
+    BigDecimal getTaxRate();
 
     BigDecimal getTaxAmount();
 

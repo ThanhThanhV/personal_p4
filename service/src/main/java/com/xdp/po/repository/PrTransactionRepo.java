@@ -33,8 +33,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteCode, prt.warehouseCode,
+                prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 CASE
                     WHEN prUsageSum.totalQty IS NULL OR prUsageSum.totalQty = 0 THEN 'open'
@@ -65,8 +65,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteCode, prt.warehouseCode,
+                prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
@@ -80,8 +80,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteCode, prt.warehouseCode,
+                prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 CASE
                     WHEN prUsageSum.totalQty IS NULL OR prUsageSum.totalQty = 0 THEN 'open'
@@ -110,8 +110,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     @Query(
             value = """
                     SELECT DISTINCT NEW com.xdp.po.dto.PrTransactionDTO(
-                        prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
-                        prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
+                        prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteCode, prt.warehouseCode,
+                        prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                         prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                         prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                         prt.updateBy, prt.version, prt.status
@@ -126,8 +126,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     ) prUsageSum ON prUsageSum.sid = prt.id
                     WHERE prt.companyId = :cid
                       AND (-1L = :headerId OR prt.headerId = :headerId)
-                      AND (-1L = :itemId OR prt.itemId = :itemId)
-                      AND (-1L = :siteId OR prt.siteId = :siteId)
+                      AND ('#' = :itemCode OR prt.itemCode = :itemCode)
+                      AND ('#' = :siteCode OR prt.siteCode = :siteCode)
                       AND (-1 = :status OR prt.status = :status)
                       AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
                     """,
@@ -143,8 +143,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                     ) prUsageSum ON prUsageSum.sid = prt.id
                     WHERE prt.companyId = :cid
                       AND (-1L = :headerId OR prt.headerId = :headerId)
-                      AND (-1L = :itemId OR prt.itemId = :itemId)
-                      AND (-1L = :siteId OR prt.siteId = :siteId)
+                      AND ('#' = :itemCode OR prt.itemCode = :itemCode)
+                      AND ('#' = :siteCode OR prt.siteCode = :siteCode)
                       AND (-1 = :status OR prt.status = :status)
                       AND (:remainingStock = false OR (prt.quantity - COALESCE(prUsageSum.totalQty, 0) > 0))
                     """
@@ -152,8 +152,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     Page<PrTransactionDTO> search(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("itemId") Long itemId,
-            @Param("siteId") Long siteId,
+            @Param("itemCode") String itemCode,
+            @Param("siteCode") String siteCode,
             @Param("status") Integer status,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
@@ -161,8 +161,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteCode, prt.warehouseCode,
+                prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
@@ -177,8 +177,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                 OR :keyword = '#'
               )
               AND (:type = '#' OR prh.type = :type)
-              AND (:itemId = -1L OR prt.itemId = :itemId)
-              AND (:siteId = -1L OR prt.siteId = :siteId)
+              AND (:itemCode = '#' OR prt.itemCode = :itemCode)
+              AND (:siteCode = '#' OR prt.siteCode = :siteCode)
               AND (prh.requestDate >= COALESCE(:fromRequestDate, prh.requestDate))
               AND (prh.requestDate <= COALESCE(:toRequestDate, prh.requestDate))
               AND (prh.promiseDate >= COALESCE(:fromPromiseDate, prh.promiseDate))
@@ -188,8 +188,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
             @Param("type") String type,
-            @Param("itemId") Long itemId,
-            @Param("siteId") Long siteId,
+            @Param("itemCode") String itemCode,
+            @Param("siteCode") String siteCode,
             @Param("fromRequestDate") Instant fromRequestDate,
             @Param("toRequestDate") Instant toRequestDate,
             @Param("fromPromiseDate") Instant fromPromiseDate,
@@ -291,8 +291,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.PrTransactionDTO(
-                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
-                prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
+                prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteCode, prt.warehouseCode,
+                prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                 prt.updateBy, prt.version, prt.status
@@ -311,8 +311,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query("""
                 SELECT DISTINCT NEW com.xdp.po.dto.PrTransactionDTO(
-                    prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteId, prt.warehouseId,
-                    prt.itemId, prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
+                    prt.id, prt.code, prt.headerId, prt.headerCode, prh.type, prh.transType, prt.siteCode, prt.warehouseCode,
+                    prt.itemCode, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                     prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                     prt.companyId, prt.createDate, prt.createBy, prt.modifiedDate,
                     prt.updateBy, prt.version, prt.status

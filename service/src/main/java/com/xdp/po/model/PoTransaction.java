@@ -29,7 +29,7 @@ import java.util.Optional;
         name = "po_transaction",
         indexes = {
                 @Index(name = "po_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "po_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
+                @Index(name = "po_transaction_idx_site_warehouse", columnList = "companyId, warehouseCode, siteCode"),
                 @Index(name = "po_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
                 @Index(name = "po_transaction_idx_org", columnList = "companyId, orgId, orgCode"),
                 @Index(name = "po_transaction_idx_ref_id", columnList = "companyId, refId"),
@@ -67,22 +67,18 @@ public class PoTransaction extends PersistableEntity<Long> {
     // Ma tham chieu cua Phieu PR
     String refHeaderCode;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    @Column(nullable = false)
-    Long itemId;
-
     // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    @Column(length = 30)
+    @Column(nullable = false, length = 30)
     String itemCode;
 
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site) || Tai san se khong can nha may
-    Long siteId;
+    String siteCode;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse) || Tai san se khong can kho
-    Long warehouseId;
+    String warehouseCode;
 
     // OrgId lay ngam theo du lieu cua thang PR_Header
     Long orgId;
@@ -100,15 +96,15 @@ public class PoTransaction extends PersistableEntity<Long> {
 
     // So luong
     @Column(nullable = false)
-    Double quantity;
+    BigDecimal quantity;
 
     // So luong da dung tai thoi diem
     @Column(name = "used_qty_at_time")
-    Double usedQtyAtTime;
+    BigDecimal usedQtyAtTime;
 
     // So luong con lai tai thoi diem
     @Column(name = "remain_qty_at_time")
-    Double remainQtyAtTime;
+    BigDecimal remainQtyAtTime;
 
     // Don gia
     BigDecimal unitCost;
@@ -117,7 +113,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     String taxType;
 
     // Ty gia thue
-    Double taxRate;
+    BigDecimal taxRate;
 
     // Gia thue
     BigDecimal taxAmount;
@@ -138,8 +134,8 @@ public class PoTransaction extends PersistableEntity<Long> {
     public static PoTransaction clone(RequestContext context, PoHeader header, PoTransaction transaction) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(transaction.getUnitCost())
-                .quantity(BigDecimal.valueOf(transaction.getQuantity()))
-                .taxRate(BigDecimal.valueOf(transaction.getTaxRate()))
+                .quantity(transaction.getQuantity())
+                .taxRate(transaction.getTaxRate())
                 .build();
 
         Instant now = context.getRequestTime();
@@ -153,11 +149,10 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .refId(transaction.getRefId())
                 .refCode(transaction.getRefCode())
                 .refHeaderCode(transaction.getRefHeaderCode())
-                .itemId(transaction.getItemId())
                 .itemCode(transaction.getItemCode())
                 .itemName(transaction.getItemName())
-                .siteId(transaction.getSiteId())
-                .warehouseId(transaction.getWarehouseId())
+                .siteCode(transaction.getSiteCode())
+                .warehouseCode(transaction.getWarehouseCode())
                 .orgId(transaction.getOrgId())
                 .orgCode(transaction.getOrgCode())
                 .unit(transaction.getUnit())

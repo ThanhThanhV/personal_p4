@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.projection.GrTransactionProjection;
-import com.xdp.po.dto.AmountTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
@@ -58,9 +57,6 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Mã chứng từ tham chiếu (PO Header)", example = "PO-2026-001")
     String refHeaderCode;
 
-    @Schema(description = "ID mặt hàng/vật tư", example = "20001")
-    Long itemId;
-
     @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     String itemCode;
 
@@ -76,11 +72,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Mã nhóm hàng hóa", example = "GG-001")
     String goodsGroupCode;
 
-    @Schema(description = "ID kho/nhà máy (Site)", example = "1")
-    Long siteId;
+    @Schema(description = "Mã kho/nhà máy (Site)", example = "SITE_A")
+    String siteCode;
 
-    @Schema(description = "ID kho hàng (Warehouse)", example = "10")
-    Long warehouseId;
+    @Schema(description = "Mã kho hàng (Warehouse)", example = "WH_01")
+    String warehouseCode;
 
     @Schema(description = "ID tổ chức", example = "5")
     Long orgId;
@@ -98,16 +94,16 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     String supplier;
 
     @Schema(description = "Số lượng nhập kho", example = "100.0")
-    Double quantity;
+    BigDecimal quantity;
 
     @Schema(description = "Số lượng đã dùng cho hóa đơn", example = "50.0")
-    Double invoiceUsedQuantity;
+    BigDecimal invoiceUsedQuantity;
 
     @Schema(description = "Số lượng đã dùng tại thời điểm hiện tại", example = "50.0")
-    Double usedQtyAtTime;
+    BigDecimal usedQtyAtTime;
 
     @Schema(description = "Số lượng còn lại tại thời điểm hiện tại", example = "50.0")
-    Double remainQtyAtTime;
+    BigDecimal remainQtyAtTime;
 
     @Schema(description = "Đơn giá vốn", example = "25000.00")
     BigDecimal unitCost;
@@ -116,7 +112,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     String taxType;
 
     @Schema(description = "Tỷ lệ thuế (%)", example = "10.0")
-    Double taxRate;
+    BigDecimal taxRate;
 
     @Schema(description = "Tiền thuế", example = "250000.00")
     BigDecimal taxAmount;
@@ -146,14 +142,19 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     List<InfoExchangeDTO> infoExchanges;
 
     private static RemainingInfoDTO buildRemainingInfo(GrTransactionProjection z) {
-        Double total = MapUtils.safe(z.getTotalQuantity());
-        Double draft = MapUtils.safe(z.getDraftQuantity());
-        Double used = MapUtils.safe(z.getUsedQuantity());
-        Double otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
-        Double otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
+        BigDecimal total = MapUtils.safe(z.getTotalQuantity());
+        BigDecimal draft = MapUtils.safe(z.getDraftQuantity());
+        BigDecimal used = MapUtils.safe(z.getUsedQuantity());
+        BigDecimal otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
+        BigDecimal otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
 
-        Double remaining = total - (draft + used + otherDraft + otherUsed);
-        Double remainingAtOtherDocsTime = total - otherUsed;
+        BigDecimal remaining = total.subtract(
+                draft.add(used)
+                        .add(otherDraft)
+                        .add(otherUsed)
+        );
+
+        BigDecimal remainingAtOtherDocsTime = total.subtract(otherUsed);
 
         return RemainingInfoDTO.builder()
                 .totalQuantity(total)
@@ -167,9 +168,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     }
 
     private static RemainingInfoDTO buildRemainingInfoRef(GrTransactionProjection z) {
-        Double total = MapUtils.safe(z.getTotalQuantity());
-        Double used = MapUtils.safe(z.getUsedQuantity());
-        Double remaining = total - used;
+        BigDecimal total = MapUtils.safe(z.getTotalQuantity());
+        BigDecimal used = MapUtils.safe(z.getUsedQuantity());
+
+        BigDecimal remaining = total.subtract(used);
 
         return RemainingInfoDTO.builder()
                 .totalQuantity(total)
@@ -202,11 +204,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .refId(z.getRefId())
                 .refCode(z.getRefCode())
                 .refHeaderCode(z.getRefHeaderCode())
-                .itemId(z.getItemId())
                 .itemCode(z.getItemCode())
                 .itemName(z.getItemName())
-                .siteId(z.getSiteId())
-                .warehouseId(z.getWarehouseId())
+                .siteCode(z.getSiteCode())
+                .warehouseCode(z.getWarehouseCode())
                 .orgId(z.getOrgId())
                 .unit(z.getUnit())
                 .location(z.getLocation())
@@ -234,8 +235,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     // Co thong tin Remaining
     public GrTransactionDTO(
             Long id, String code, Long headerId, String headerCode,
-            Long refId, String refCode, String refHeaderCode, Long itemId,
-            String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
+            Long refId, String refCode, String refHeaderCode,
+            String itemCode, String itemName, String siteCode, String warehouseCode, Long orgId,
             String unit, String location, Double quantity, BigDecimal unitCost,
             BigDecimal totalAmount, String description,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
@@ -250,11 +251,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.orgId = orgId;
         this.unit = unit;
         this.location = location;
@@ -273,8 +273,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     }
 
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode,
-                            Long refId, String refCode, String refHeaderCode, Long itemId,
-                            String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
+                            Long refId, String refCode, String refHeaderCode,
+                            String itemCode, String itemName, String siteCode, String warehouseCode, Long orgId,
                             String unit, String location, Double quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
@@ -287,11 +287,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.orgId = orgId;
         this.unit = unit;
         this.location = location;
@@ -310,8 +309,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     // Co lay PrHeaderCode
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
-                            Long refId, String refCode, String refHeaderCode, Long itemId,
-                            String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
+                            Long refId, String refCode, String refHeaderCode,
+                            String itemCode, String itemName, String siteCode, String warehouseCode, Long orgId,
                             String unit, String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status, String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
@@ -323,11 +322,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.orgId = orgId;
         this.unit = unit;
         this.location = location;
@@ -346,8 +344,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     // Lay thong tin prInfo, poInfo, supplier
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
-                            Long refId, String refCode, String refHeaderCode, String supplier, Long itemId,
-                            String itemCode, String itemName, Long siteId, Long warehouseId, Long orgId,
+                            Long refId, String refCode, String refHeaderCode, String supplier,
+                            String itemCode, String itemName, String siteCode, String warehouseCode, Long orgId,
                             String unit, String poUnit, String poTaxType, Long poOrgId, String location,
                             Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
@@ -372,11 +370,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
         this.supplier = supplier;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.orgId = orgId;
         this.unit = unit;
         this.location = location;
@@ -416,11 +413,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
-                .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
+                .siteCode(dto.getSiteCode())
+                .warehouseCode(dto.getWarehouseCode())
                 .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .location(dto.getLocation())
@@ -457,11 +453,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .taxRate(Optional.ofNullable(dto.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
                 .build();
 
-        this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
-        this.setSiteId(dto.getSiteId());
-        this.setWarehouseId(dto.getWarehouseId());
+        this.setSiteCode(dto.getSiteCode());
+        this.setWarehouseCode(dto.getWarehouseCode());
         this.setOrgId(dto.getOrgId());
         this.setUnit(dto.getUnit());
         this.setLocation(dto.getLocation());

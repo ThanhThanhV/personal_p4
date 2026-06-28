@@ -53,12 +53,12 @@ public class HistoryPurchaseOrderService {
         // 4. Gom tất cả các mã cần lấy thông tin danh mục
         Set<String> typeCodes = headers.stream().map(PoHeader::getType).filter(Objects::nonNull).collect(Collectors.toSet());
         Set<String> supplierCodes = headers.stream().map(PoHeader::getSupplier).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<Long> warehouseIds = transactions.stream().map(PoTransaction::getWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> warehouseCodes = transactions.stream().map(PoTransaction::getWarehouseCode).filter(Objects::nonNull).collect(Collectors.toSet());
 
         // 5. Gọi các service để lấy Map danh mục
         Map<String, VendorDTO> vendorMap = executeCrmMdService.getVendorByMap(context, supplierCodes);
         Map<String, String> unitMap = fetchUnits(context.getCompanyId()); // Map<code, tên> cho tất cả unit (kể cả tiền tệ)
-        Map<Long, WarehouseDTO> warehouseMap = fetchWarehouses(context, warehouseIds);
+        Map<String, WarehouseDTO> warehouseMap = fetchWarehouses(context, warehouseCodes);
         Map<String, PurType> purTypeMap = fetchPurTypes(context.getCompanyId(), typeCodes);
 
         // 6. Duyệt headers và transactions để tạo DTO
@@ -92,7 +92,7 @@ public class HistoryPurchaseOrderService {
                 dto.setItemName(trans.getItemName());
 
                 // Tên kho
-                String warehouseName = Optional.ofNullable(warehouseMap.get(trans.getWarehouseId()))
+                String warehouseName = Optional.ofNullable(warehouseMap.get(trans.getWarehouseCode()))
                         .map(WarehouseDTO::getName).orElse("");
                 dto.setWarehouseName(warehouseName);
 
@@ -141,11 +141,11 @@ public class HistoryPurchaseOrderService {
         }
     }
 
-    private Map<Long, WarehouseDTO> fetchWarehouses(RequestContext context, Set<Long> ids) {
-        if (ids.isEmpty()) return Collections.emptyMap();
+    private Map<String, WarehouseDTO> fetchWarehouses(RequestContext context, Set<String> codes) {
+        if (codes.isEmpty()) return Collections.emptyMap();
         try {
-            List<WarehouseDTO> list = warehouseClient.getByIds(context, ids);
-            return list.stream().collect(Collectors.toMap(WarehouseDTO::getId, Function.identity()));
+            List<WarehouseDTO> list = warehouseClient.getByCodes(context, codes);
+            return list.stream().collect(Collectors.toMap(WarehouseDTO::getCode, Function.identity()));
         } catch (Exception e) {
             log.error("Không thể lấy thông tin kho", e);
             return Collections.emptyMap();

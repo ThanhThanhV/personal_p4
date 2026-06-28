@@ -1,8 +1,10 @@
 package com.xdp.po.dto.projection;
 
+import java.math.BigDecimal;
+
 public interface ItemPriceProjection {
 
-    Long getItemId();
+    String getItemCode();
 
     String getUnit();
 
@@ -14,7 +16,7 @@ public interface ItemPriceProjection {
 
     String getPurchaseTypeName();
 
-    Double getUnitCost();
+    BigDecimal getUnitCost();
 
     Boolean getLocked();
 

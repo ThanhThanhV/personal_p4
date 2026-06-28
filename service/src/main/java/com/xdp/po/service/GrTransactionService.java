@@ -71,9 +71,9 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         Page<GrTransactionDTO> page = grTransactionRepo.search(
                 context.getCompanyId(),
                 search.getGrHeaderId(),
-                search.getItemId(),
-                search.getSiteId(),
-                search.getWarehouseId(),
+                search.getItemCode(),
+                search.getSiteCode(),
+                search.getWarehouseCode(),
                 // search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -290,7 +290,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             return;
         }
 
-        Set<Long> itemIds = new HashSet<>();
+        Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
         list.forEach(dto -> {
             if (hasRef) {
@@ -299,30 +299,30 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
                 dto.setRefCode(dto.getCode());
                 dto.setRefId(dto.getId());
             }
-            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
-                itemIds.add(dto.getItemId());
+            if (ObjectUtils.isNotEmpty(dto.getItemCode())) {
+                itemCodes.add(dto.getItemCode());
             }
 
             InfoExchangeDTO infoExchangeDTO = InfoExchangeDTO.builder()
-                    .siteId(dto.getSiteId())
-                    .warehouseId(dto.getWarehouseId())
-                    .itemId(dto.getItemId())
+                    .siteCode(dto.getSiteCode())
+                    .warehouseCode(dto.getWarehouseCode())
+                    .itemCode(dto.getItemCode())
                     .build();
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
-        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
+        Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getCode, item -> item))
                 : new HashMap<>();
 
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);
         Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
-                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
+                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteCode(), item.getWarehouseCode(), item.getItemCode())))
                 : new HashMap<>();
 
         list.forEach(dto -> {
-            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemId(), new ItemDTO());
+            ItemDTO itemDTO = itemDTOByMap.getOrDefault(dto.getItemCode(), new ItemDTO());
             dto.setItemCode(itemDTO.getCode());
             dto.setItemName(itemDTO.getName());
             dto.setItemAccountId(itemDTO.getAccountId());
@@ -332,7 +332,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
                 dto.setUnitBase(itemDTO.getUnit());
             }
 
-            String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
+            String key = StringUtils.buildMultiKey(dto.getSiteCode(), dto.getWarehouseCode(), dto.getItemCode());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
         });
@@ -342,19 +342,19 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
             Long id, GrTransactionDTO dto
     ) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
+        if (ObjectUtils.isEmpty(dto.getItemCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "item",
                     ValidationCode.gr_transaction_not_blank_item_id
             );
         }
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "site",
                     ValidationCode.gr_transaction_not_blank_site_id
             );
         }
-        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "warehouse",
                     ValidationCode.gr_transaction_not_blank_warehouse_id
@@ -411,13 +411,13 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     }
 
     private void validateBase(GrTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
+        if (ObjectUtils.isEmpty(dto.getItemCode())) {
             throw new BusinessException(ValidationCode.gr_transaction_not_blank_item_id);
         }
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
             throw new BusinessException(ValidationCode.gr_transaction_not_blank_site_id);
         }
-        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
             throw new BusinessException(ValidationCode.gr_transaction_not_blank_warehouse_id);
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
@@ -437,13 +437,13 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     }
 
     @Override
-    protected List<GrTransactionDTO> listByHeaderIds(RequestContext context, Long siteId, Set<Long> headerIds) {
-        return grTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds).toList();
+    protected List<GrTransactionDTO> listByHeaderIds(RequestContext context, String siteCode, Set<Long> headerIds) {
+        return grTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteCode, headerIds).toList();
     }
 
     @Override
-    protected List<GrTransactionDTO> listByTransactionIds(RequestContext context, Long siteId, Set<Long> transactionIds) {
-        return grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds).toList();
+    protected List<GrTransactionDTO> listByTransactionIds(RequestContext context, String siteCode, Set<Long> transactionIds) {
+        return grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteCode, transactionIds).toList();
     }
 
     @Override

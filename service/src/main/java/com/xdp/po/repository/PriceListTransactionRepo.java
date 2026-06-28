@@ -39,7 +39,7 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
     @Query("""
             SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
                 plt.id, plt.headerId, plt.headerCode,
-                plt.itemId, plt.itemCode, plt.itemName,
+                plt.itemCode, plt.itemName,
                 plt.unit, plt.unitBase, plt.unitCost, plt.description,
                 plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                 plt.updateBy, plt.version, plt.status
@@ -57,7 +57,7 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
     @Query("""
             SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
                 plt.id, plt.headerId, plt.headerCode,
-                plt.itemId, plt.itemCode, plt.itemName,
+                plt.itemCode, plt.itemName,
                 plt.unit, plt.unitBase, plt.unitCost, plt.description,
                 plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                 plt.updateBy, plt.version, plt.status
@@ -72,7 +72,7 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
     @Query("""
             SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
                 plt.id, plt.headerId, plt.headerCode,
-                plt.itemId, plt.itemCode, plt.itemName,
+                plt.itemCode, plt.itemName,
                 plt.unit, plt.unitBase, plt.unitCost, plt.description,
                 plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                 plt.updateBy, plt.version, plt.status
@@ -87,7 +87,7 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
     @Query("""
             SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
                 plt.id, plt.headerId, plt.headerCode,
-                plt.itemId, plt.itemCode, plt.itemName,
+                plt.itemCode, plt.itemName,
                 plt.unit, plt.unitBase, plt.unitCost, plt.description,
                 plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                 plt.updateBy, plt.version, plt.status
@@ -103,7 +103,7 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
             value = """
                     SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
                         plt.id, plt.headerId, plt.headerCode,
-                        plt.itemId, plt.itemCode, plt.itemName,
+                        plt.itemCode, plt.itemName,
                         plt.unit, plt.unitBase, plt.unitCost, plt.description,
                         plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                         plt.updateBy, plt.version, plt.status
@@ -112,7 +112,7 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
                     JOIN PriceListHeader plh ON plt.headerId = plh.id
                     WHERE plt.companyId = :cid
                       AND (-1L = :headerId OR plt.headerId = :headerId)
-                      AND (-1L = :itemId OR plt.itemId = :itemId)
+                      AND ('#' = :itemCode OR plt.itemCode = :itemCode)
                       AND (-1 = :status OR plt.status = :status)
                     """,
             countQuery = """
@@ -121,14 +121,14 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
                     JOIN PriceListHeader plh ON plt.headerId = plh.id
                     WHERE plt.companyId = :cid
                       AND (-1L = :headerId OR plt.headerId = :headerId)
-                      AND (-1L = :itemId OR plt.itemId = :itemId)
+                      AND ('#' = :itemCode OR plt.itemCode = :itemCode)
                       AND (-1 = :status OR plt.status = :status)
                     """
     )
     Page<PriceListTransactionDTO> search(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("itemId") Long itemId,
+            @Param("itemCode") String itemCode,
             @Param("status") Integer status,
             Pageable pageable
     );
@@ -136,7 +136,7 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
     @Query("""
             SELECT NEW com.xdp.po.dto.PriceListTransactionDTO(
                 plt.id, plt.headerId, plt.headerCode,
-                plt.itemId, plt.itemCode, plt.itemName,
+                plt.itemCode, plt.itemName,
                 plt.unit, plt.unitBase, plt.unitCost, plt.description,
                 plt.companyId, plt.createDate, plt.createBy, plt.modifiedDate,
                 plt.updateBy, plt.version, plt.status

@@ -262,8 +262,8 @@ public abstract class AbstractExportHandler<
 
         for (H header : headers) {
             // HEADER
-            if (ObjectUtils.isNotEmpty(getSiteId(header))) {
-                result.addSiteId(getSiteId(header));
+            if (ObjectUtils.isNotEmpty(getSiteCode(header))) {
+                result.addSiteCode(getSiteCode(header));
             }
             if (ObjectUtils.isNotEmpty(header.getCreateBy())) {
                 result.addUserId(header.getCreateBy());
@@ -279,14 +279,14 @@ public abstract class AbstractExportHandler<
             if (ObjectUtils.isNotEmpty(transactions)) {
                 for (T transaction : transactions) {
 
-                    if (ObjectUtils.isNotEmpty(transaction.getItemId())) {
-                        result.addItemId(transaction.getItemId());
+                    if (ObjectUtils.isNotEmpty(transaction.getItemCode())) {
+                        result.addItemCode(transaction.getItemCode());
                     }
-                    if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
-                        result.addWarehouseId(transaction.getWarehouseId());
+                    if (ObjectUtils.isNotEmpty(transaction.getWarehouseCode())) {
+                        result.addWarehouseCode(transaction.getWarehouseCode());
                     }
-                    if (ObjectUtils.isNotEmpty(transaction.getSiteId())) {
-                        result.addSiteId(transaction.getSiteId());
+                    if (ObjectUtils.isNotEmpty(transaction.getSiteCode())) {
+                        result.addSiteCode(transaction.getSiteCode());
                     }
                     if (ObjectUtils.isNotEmpty(transaction.getRefCode())) {
                         result.addRefCode(transaction.getRefCode());
@@ -387,7 +387,7 @@ public abstract class AbstractExportHandler<
 
     protected abstract Long getHeaderId(H header);
 
-    protected abstract Long getSiteId(H header);
+    protected abstract String getSiteCode(H header);
 
     protected abstract String getEntityName();
 
@@ -558,20 +558,20 @@ public abstract class AbstractExportHandler<
 
     protected void bindInfoTransaction(RequestContext context, Map<String, Object> data, H header, T transaction, ExportResponse<H> response) {
         // Lay du lieu hang hoa
-        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(transaction.getItemId(), new ItemDTO());
+        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(transaction.getItemCode(), new ItemDTO());
         data.put("itemCode", itemDTO.getCode());
         data.put("itemName", itemDTO.getName());
 
         // Lay du lieu Kho
-        if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
-            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().getOrDefault(transaction.getWarehouseId(), new WarehouseDTO());
+        if (ObjectUtils.isNotEmpty(transaction.getWarehouseCode())) {
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().getOrDefault(transaction.getWarehouseCode(), new WarehouseDTO());
             data.put("warehouseCode", warehouseDTO.getCode());
             data.put("warehouseName", warehouseDTO.getName());
         }
 
         // Lay du lieu Site
-        if (ObjectUtils.isNotEmpty(transaction.getSiteId())) {
-            SiteDTO siteDTO = response.getSiteDTOMap().getOrDefault(transaction.getSiteId(), new SiteDTO());
+        if (ObjectUtils.isNotEmpty(transaction.getSiteCode())) {
+            SiteDTO siteDTO = response.getSiteDTOMap().getOrDefault(transaction.getSiteCode(), new SiteDTO());
             data.put("siteCode", siteDTO.getCode());
             data.put("siteName", siteDTO.getName());
         }

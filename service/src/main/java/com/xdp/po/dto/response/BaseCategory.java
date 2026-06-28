@@ -1,23 +1,24 @@
 package com.xdp.po.dto.response;
 
 import com.xdp.po.model.Category;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 import java.io.Serializable;
 
-@Data
+@Setter
+@Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class BaseCategory implements Serializable {
-    private Long id;
-    private String code;
-    private String name;
-    private String type;
-    private Integer status;
+
+    Long id;
+    String code;
+    String name;
+    String type;
+    Integer status;
 
     public static BaseCategory of(Category category) {
         return BaseCategory.builder()
@@ -27,6 +28,6 @@ public class BaseCategory implements Serializable {
                 .type(category.getType())
                 .status(category.getStatus())
                 .build();
-
     }
+
 }

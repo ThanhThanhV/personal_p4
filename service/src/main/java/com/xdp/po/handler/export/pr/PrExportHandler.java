@@ -23,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -53,7 +54,7 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
     }
 
     @Override
-    protected Long getSiteId(PrHeaderDTO header) {
+    protected String getSiteCode(PrHeaderDTO header) {
         return null;
     }
 
@@ -100,9 +101,9 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
     @Override
     protected void collectAllId(IdCollector idCollector, PrTransactionDTO transaction) {
         InfoExchangeDTO infoExchangeDTO = InfoExchangeDTO.builder()
-                .siteId(transaction.getSiteId())
-                .warehouseId(transaction.getWarehouseId())
-                .itemId(transaction.getItemId())
+                .siteCode(transaction.getSiteCode())
+                .warehouseCode(transaction.getWarehouseCode())
+                .itemCode(transaction.getItemCode())
                 .build();
         idCollector.addInfoExchange(infoExchangeDTO);
     }
@@ -166,9 +167,9 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
         data.put("promiseDate", safeFormatDate(transaction.getPromiseDate()));
 
         // Ton kho
-        String key = StringUtils.buildMultiKey(transaction.getSiteId(), transaction.getWarehouseId(), transaction.getItemId());
+        String key = StringUtils.buildMultiKey(transaction.getSiteCode(), transaction.getWarehouseCode(), transaction.getItemCode());
 
-        Double inventory = Optional.ofNullable(response.getInfoExchangeDTOMap().get(key))
+        BigDecimal inventory = Optional.ofNullable(response.getInfoExchangeDTOMap().get(key))
                 .flatMap(list -> list.stream()
                         .filter(o -> Objects.equals(transaction.getUnit(), o.getUnit()))
                         .map(InfoExchangeDTO::getAvailable)

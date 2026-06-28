@@ -10,6 +10,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Setter
@@ -59,7 +60,7 @@ public class RefUsage extends PersistableEntity<Long> {
     Long targetTransId;
 
     @Column(name = "quantity", nullable = false)
-    Double quantity;
+    BigDecimal quantity;
 
     // Don vi hien tai
     @Column(name = "unit", length = 50, nullable = false)
@@ -67,7 +68,7 @@ public class RefUsage extends PersistableEntity<Long> {
 
     // So luong co so da quy doi
     @Column(name = "base_quantity", nullable = false)
-    Double baseQuantity;
+    BigDecimal baseQuantity;
 
     // Don vi co so
     @Column(name = "base_unit", length = 50, nullable = false)

@@ -247,13 +247,13 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Từ khóa tìm kiếm") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "Param Site ID") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
+            @Parameter(description = "Mã Site") @RequestParam(value = "siteCode", defaultValue = "#") String siteCode,
             @Parameter(description = "Param PurOrg ID") @RequestParam(value = "purOrgId", defaultValue = "-1") Long purOrgId,
             @Parameter(description = "Tồn kho khả dụng") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(prHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, purOrgId, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(prHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteCode, purOrgId, remainingStock, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

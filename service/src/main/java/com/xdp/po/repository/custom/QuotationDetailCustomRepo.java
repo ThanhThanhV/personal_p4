@@ -34,10 +34,10 @@ public class QuotationDetailCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(19, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(18, "?") + ")";
         sql.append("INSERT INTO {db_schema}.quotation_detail( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, quotation_id, item_id, item_code, unit, quantity, unit_cost, \n");
+        sql.append("id, quotation_id, item_code, unit, quantity, unit_cost, \n");
         sql.append("tax, discount, net_price, total_amount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
@@ -49,7 +49,7 @@ public class QuotationDetailCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.quotation_detail SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                quotation_id = ?, item_id = ?, item_code = ?, unit = ?, quantity = ?, \s
+                quotation_id = ?, item_code = ?, unit = ?, quantity = ?, \s
                 unit_cost = ?, tax = ?, discount = ?, net_price = ?, total_amount = ?, description = ?
                 WHERE company_id = ? AND id = ? \s
                 """;
@@ -95,16 +95,15 @@ public class QuotationDetailCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(7, 0);
         preparedStatement.setObject(8, dto.getId());
         preparedStatement.setObject(9, dto.getQuotationId());
-        preparedStatement.setObject(10, dto.getItemId());
-        preparedStatement.setObject(11, dto.getItemCode());
-        preparedStatement.setObject(12, dto.getUnit());
-        preparedStatement.setObject(13, dto.getQuantity());
-        preparedStatement.setObject(14, dto.getUnitCost());
-        preparedStatement.setObject(15, dto.getTax());
-        preparedStatement.setObject(16, dto.getDiscount());
-        preparedStatement.setObject(17, dto.getNetPrice());
-        preparedStatement.setObject(18, dto.getTotalAmount());
-        preparedStatement.setObject(19, dto.getDescription());
+        preparedStatement.setObject(10, dto.getItemCode());
+        preparedStatement.setObject(11, dto.getUnit());
+        preparedStatement.setObject(12, dto.getQuantity());
+        preparedStatement.setObject(13, dto.getUnitCost());
+        preparedStatement.setObject(14, dto.getTax());
+        preparedStatement.setObject(15, dto.getDiscount());
+        preparedStatement.setObject(16, dto.getNetPrice());
+        preparedStatement.setObject(17, dto.getTotalAmount());
+        preparedStatement.setObject(18, dto.getDescription());
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, QuotationDetailDTO dto) throws SQLException {
@@ -115,18 +114,17 @@ public class QuotationDetailCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         preparedStatement.setObject(4, dto.getStatus());
         preparedStatement.setObject(5, dto.getQuotationId());
-        preparedStatement.setObject(6, dto.getItemId());
-        preparedStatement.setObject(7, dto.getItemCode());
-        preparedStatement.setObject(8, dto.getUnit());
-        preparedStatement.setObject(9, dto.getQuantity());
-        preparedStatement.setObject(10, dto.getUnitCost());
-        preparedStatement.setObject(11, dto.getTax());
-        preparedStatement.setObject(12, dto.getDiscount());
-        preparedStatement.setObject(13, dto.getNetPrice());
-        preparedStatement.setObject(14, dto.getTotalAmount());
-        preparedStatement.setObject(15, dto.getDescription());
-        preparedStatement.setObject(16, context.getCompanyId());
-        preparedStatement.setObject(17, dto.getId());
+        preparedStatement.setObject(6, dto.getItemCode());
+        preparedStatement.setObject(7, dto.getUnit());
+        preparedStatement.setObject(8, dto.getQuantity());
+        preparedStatement.setObject(9, dto.getUnitCost());
+        preparedStatement.setObject(10, dto.getTax());
+        preparedStatement.setObject(11, dto.getDiscount());
+        preparedStatement.setObject(12, dto.getNetPrice());
+        preparedStatement.setObject(13, dto.getTotalAmount());
+        preparedStatement.setObject(14, dto.getDescription());
+        preparedStatement.setObject(15, context.getCompanyId());
+        preparedStatement.setObject(16, dto.getId());
     }
 
 }

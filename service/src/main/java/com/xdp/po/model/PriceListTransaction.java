@@ -11,6 +11,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
@@ -23,7 +24,7 @@ import java.time.Instant;
         name = "price_list_transaction",
         indexes = {
                 @Index(name = "price_list_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "price_list_transaction_idx_item", columnList = "companyId, itemId"),
+                @Index(name = "price_list_transaction_idx_item", columnList = "companyId, itemCode"),
                 // @Index(name = "price_list_transaction_idx_site", columnList = "companyId, siteId"),
                 // @Index(name = "price_list_transaction_idx_warehouse", columnList = "companyId, warehouseId"),
                 @Index(name = "price_list_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
@@ -55,10 +56,7 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     // Long warehouseId;
 
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    @Column(nullable = false)
-    Long itemId;
-
-    @Column(length = 30)
+    @Column(nullable = false, length = 30)
     String itemCode;
 
     String itemName;
@@ -68,7 +66,7 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     String unitBase;
 
     // Don gia
-    Double unitCost;
+    BigDecimal unitCost;
 
     @Column(columnDefinition = "TEXT")
     String description;
@@ -82,7 +80,6 @@ public class PriceListTransaction extends PersistableEntity<Long> {
 
         // this.setSiteId(dto.getSiteId());
         // this.setWarehouseId(dto.getWarehouseId());
-        this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
         this.setUnit(dto.getUnit());
@@ -115,7 +112,6 @@ public class PriceListTransaction extends PersistableEntity<Long> {
                 .headerCode(header.getCode())
                 //.siteId(dto.getSiteId())
                 //.warehouseId(dto.getWarehouseId())
-                .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
                 .unit(dto.getUnit())

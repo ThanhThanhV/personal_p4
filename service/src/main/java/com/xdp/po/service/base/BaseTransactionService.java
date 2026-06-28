@@ -24,16 +24,16 @@ public abstract class BaseTransactionService<H extends BaseTransactionDTO> {
     @Autowired
     protected SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
-    protected abstract List<H> listByHeaderIds(RequestContext context, Long siteId, Set<Long> headerIds);
+    protected abstract List<H> listByHeaderIds(RequestContext context, String siteCode, Set<Long> headerIds);
 
-    protected abstract List<H> listByTransactionIds(RequestContext context, Long siteId, Set<Long> transactionIds);
+    protected abstract List<H> listByTransactionIds(RequestContext context, String siteCode, Set<Long> transactionIds);
 
     protected List<H> getListByBase(RequestContext context, SiteRequest siteRequest) {
         if (ObjectUtils.isEmpty(siteRequest)) {
             throw new BusinessException(ValidationCode.request_required);
         }
 
-        Long siteId = Optional.ofNullable(siteRequest.getSiteId()).orElse(-1L);
+        String siteCode = Optional.ofNullable(siteRequest.getSiteCode()).orElse("#");
         List<IDTypeRequest> requests = siteRequest.getRequests();
 
         Set<Long> headerIds = new HashSet<>();
@@ -55,7 +55,7 @@ public abstract class BaseTransactionService<H extends BaseTransactionDTO> {
             return Collections.emptyList();
         }
 
-        List<H> result = new ArrayList<>(listByHeaderIds(context, siteId, headerIds));
+        List<H> result = new ArrayList<>(listByHeaderIds(context, siteCode, headerIds));
 
         // duplicates
         Set<Long> existingIds = result.stream().map(this::getId).collect(Collectors.toSet());
@@ -66,12 +66,12 @@ public abstract class BaseTransactionService<H extends BaseTransactionDTO> {
                     .collect(Collectors.toSet());
 
             if (!missing.isEmpty()) {
-                result.addAll(listByTransactionIds(context, siteId, missing));
+                result.addAll(listByTransactionIds(context, siteCode, missing));
             }
 
         } else {
             if (!transactionIds.isEmpty()) {
-                result.addAll(listByTransactionIds(context, siteId, transactionIds));
+                result.addAll(listByTransactionIds(context, siteCode, transactionIds));
             }
         }
 

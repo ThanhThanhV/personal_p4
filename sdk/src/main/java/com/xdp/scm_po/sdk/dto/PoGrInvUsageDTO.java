@@ -20,20 +20,20 @@ public class PoGrInvUsageDTO {
     String poHeaderCode;
     Long poTransactionId;
 
-    Long poItemId;
-    Long poSiteId;
-    Long poWarehouseId;
+    String poItemCode;
+    String poSiteCode;
+    String poWarehouseCode;
     String poUnit;
-    Double poQuantity;
-    Double poMaxAllowedQuantity;
-    Double poRemainingQuantity;
+    BigDecimal poQuantity;
+    BigDecimal poMaxAllowedQuantity;
+    BigDecimal poRemainingQuantity;
 
     // Tong GR da dung cua PO, da quy doi
-    Double grQuantity;
+    BigDecimal grQuantity;
     String grUnit;
 
     // Tong INV-GR da dung tu cac GR thuoc PO, da quy doi
-    Double invQuantity;
+    BigDecimal invQuantity;
     String invUnit;
 
     public static PoGrInvUsageDTO toDTO(PoGrInvUsageProjection p) {
@@ -44,9 +44,9 @@ public class PoGrInvUsageDTO {
                 .toleranceRate(p.getToleranceRate())
                 .poHeaderCode(p.getPoHeaderCode())
                 .poTransactionId(p.getPoTransactionId())
-                .poItemId(p.getPoItemId())
-                .poSiteId(p.getPoSiteId())
-                .poWarehouseId(p.getPoWarehouseId())
+                .poItemCode(p.getPoItemCode())
+                .poSiteCode(p.getPoSiteCode())
+                .poWarehouseCode(p.getPoWarehouseCode())
                 .poUnit(p.getPoUnit())
                 .poQuantity(p.getPoQuantity())
                 .poMaxAllowedQuantity(p.getPoMaxAllowedQuantity())

@@ -1,30 +1,31 @@
 package com.xdp.scm_po.sdk.dto.projection;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 public interface PoGrInvProjection {
     // PO
     String getPoHeaderCode();
     Long getPoTransactionId();
-    Long getPoItemId();
-    Long getPoSiteId();
-    Long getPoWarehouseId();
+    String getPoItemCode();
+    String getPoSiteCode();
+    String getPoWarehouseCode();
     String getPoUnit();
-    Double getPoQuantity();
+    BigDecimal getPoQuantity();
 
     // GR
     String getGrHeaderCode();
     Long getGrTransactionId();
-    Double getGrQuantity();
+    BigDecimal getGrQuantity();
     String getGrUnit();
-    Double getGrBaseQuantity();
+    BigDecimal getGrBaseQuantity();
     String getGrBaseUnit();Instant getGrCreateDate();
 
     // INV_GR
     String getInvHeaderCode();
     Long getInvTransactionId();
-    Double getInvQuantity();
+    BigDecimal getInvQuantity();
     String getInvUnit();
-    Double getInvBaseQuantity();
+    BigDecimal getInvBaseQuantity();
     String getInvBaseUnit();Instant getInvCreateDate();
 }

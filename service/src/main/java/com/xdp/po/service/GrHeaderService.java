@@ -1165,26 +1165,26 @@ public class GrHeaderService
             return;
         }
 
-        Set<Long> itemIds = new HashSet<>();
+        Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeRequests = new ArrayList<>();
 
         // Build du lieu Exchanges
         list.forEach(dto -> {
-            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
-                itemIds.add(dto.getItemId());
+            if (ObjectUtils.isNotEmpty(dto.getItemCode())) {
+                itemCodes.add(dto.getItemCode());
             }
 
             exchangeRequests.add(
                     InfoExchangeDTO.builder()
-                            .siteId(dto.getSiteId())
-                            .warehouseId(dto.getWarehouseId())
-                            .itemId(dto.getItemId())
+                            .siteCode(dto.getSiteCode())
+                            .warehouseCode(dto.getWarehouseCode())
+                            .itemCode(dto.getItemCode())
                             .build()
             );
         });
 
         // Load Item
-        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemDTOByMap = itemClient.getMapByCodes(context, itemCodes);
 
         // Info Exchange
         List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeRequests);
@@ -1194,19 +1194,19 @@ public class GrHeaderService
                         ? infoExchanges.stream()
                         .collect(Collectors.groupingBy(item ->
                                 StringUtils.buildMultiKey(
-                                        item.getSiteId(),
-                                        item.getWarehouseId(),
-                                        item.getItemId()
+                                        item.getSiteCode(),
+                                        item.getWarehouseCode(),
+                                        item.getItemCode()
                                 )))
                         : Collections.emptyMap();
 
         list.stream()
                 .filter(dto -> {
-                    ItemDTO item = itemDTOByMap.get(dto.getItemId());
+                    ItemDTO item = itemDTOByMap.get(dto.getItemCode());
                     return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getItemType());
                 })
                 .forEach(dto -> {
-                    ItemDTO item = itemDTOByMap.get(dto.getItemId());
+                    ItemDTO item = itemDTOByMap.get(dto.getItemCode());
                     dto.setItemCode(item.getCode());
                     dto.setItemName(item.getName());
 
@@ -1214,7 +1214,7 @@ public class GrHeaderService
                         dto.setUnitBase(item.getUnit());
                     }
 
-                    String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
+                    String key = StringUtils.buildMultiKey(dto.getSiteCode(), dto.getWarehouseCode(), dto.getItemCode());
                     dto.setInfoExchanges(infoExchangeDTOByMap.get(key));
                 });
     }

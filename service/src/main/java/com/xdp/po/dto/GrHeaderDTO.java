@@ -74,7 +74,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     String exchangeType;
 
     @Schema(description = "Tỷ giá", example = "24500.0")
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     @Schema(description = "Ngày hiệu lực tỷ giá", example = "2026-05-04T00:00:00+0700")
     Instant exchangeEffectDate;
@@ -151,7 +151,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     public GrHeaderDTO(
             Long id, String code, String name, String type, String contractNo, String refCode, String refType,
             String transCode, String transType, Instant transDate, String period, String transaction,
-            String currency, String exchangeType, Double exchangeRate,
+            String currency, String exchangeType, BigDecimal exchangeRate,
             Instant exchangeEffectDate, Instant documentDate, Instant expiredDate, Instant closeDate, String requestStatus,
             BigDecimal totalAmount, String description, String responsibleId,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,

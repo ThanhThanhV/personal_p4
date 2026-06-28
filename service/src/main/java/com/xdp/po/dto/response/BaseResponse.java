@@ -43,4 +43,5 @@ public class BaseResponse<H extends XDPBaseDTO, B extends InfoResponse> {
 
         return (R) this;
     }
+
 }

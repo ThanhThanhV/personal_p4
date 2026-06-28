@@ -67,14 +67,14 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             PoTransactionSearch search,
             Pageable pageable
     ) {
-        search.setItemIds(resolveSearchItemIds(context, search));
+        search.setItemCodes(resolveSearchItemCodes(context, search));
 
         Page<PoTransactionDTO> page = poTransactionRepo.search(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
-                search.getItemIds(),
-                search.getSiteId(),
-                search.getWarehouseId(),
+                search.getItemCodes(),
+                search.getSiteCode(),
+                search.getWarehouseCode(),
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -105,14 +105,14 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             PoTransactionSearch search,
             Pageable pageable
     ) {
-        Set<Long> resolvedItemIds = resolveSearchItemIds(context, search);
+        Set<String> resolvedItemCodes = resolveSearchItemCodes(context, search);
 
         Page<PoTransactionRefProjection> projectionPage = poTransactionRepo.searchRefForGR(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
-                resolvedItemIds,
-                search.getSiteId(),
-                search.getWarehouseId(),
+                resolvedItemCodes,
+                search.getSiteCode(),
+                search.getWarehouseCode(),
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -137,9 +137,9 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         Page<PoTransactionProjection> page = poTransactionRepo.searchForGR(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
-                search.getItemId(),
-                search.getSiteId(),
-                search.getWarehouseId(),
+                search.getItemCode(),
+                search.getSiteCode(),
+                search.getWarehouseCode(),
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -372,7 +372,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             return;
         }
 
-        Set<Long> itemIds = new HashSet<>();
+        Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
         list.forEach(dto -> {
             if (hasRef) {
@@ -381,30 +381,30 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 dto.setRefCode(dto.getCode());
                 dto.setRefId(dto.getId());
             }
-            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
-                itemIds.add(dto.getItemId());
+            if (ObjectUtils.isNotEmpty(dto.getItemCode())) {
+                itemCodes.add(dto.getItemCode());
             }
 
             InfoExchangeDTO infoExchangeDTO = InfoExchangeDTO.builder()
-                    .siteId(dto.getSiteId())
-                    .warehouseId(dto.getWarehouseId())
-                    .itemId(dto.getItemId())
+                    .siteCode(dto.getSiteCode())
+                    .warehouseCode(dto.getWarehouseCode())
+                    .itemCode(dto.getItemCode())
                     .build();
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
-        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
+        Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getCode, item -> item))
                 : new HashMap<>();
 
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);
         Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
-                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
+                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteCode(), item.getWarehouseCode(), item.getItemCode())))
                 : new HashMap<>();
 
         list.forEach(dto -> {
-            ItemDTO itemDTO = itemDTOByMap.get(dto.getItemId());
+            ItemDTO itemDTO = itemDTOByMap.get(dto.getItemCode());
             if (ObjectUtils.isNotEmpty(itemDTO)) {
                 dto.setItemCode(itemDTO.getCode());
                 dto.setItemName(itemDTO.getName());
@@ -415,7 +415,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 }
             }
 
-            String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
+            String key = StringUtils.buildMultiKey(dto.getSiteCode(), dto.getWarehouseCode(), dto.getItemCode());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
 
@@ -434,19 +434,19 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
             Long id, PoTransactionDTO dto
     ) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
+        if (ObjectUtils.isEmpty(dto.getItemCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "item",
                     ValidationCode.po_transaction_not_blank_item_id
             );
         }
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
+        if (ObjectUtils.isEmpty(dto.getSiteCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "site",
                     ValidationCode.po_transaction_not_blank_site_id
             );
         }
-        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
+        if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "warehouse",
                     ValidationCode.po_transaction_not_blank_warehouse_id
@@ -536,31 +536,31 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             return;
         }
 
-        Set<Long> itemIds = list.stream()
-                .map(PoTransactionDTO::getItemId)
+        Set<String> itemCodes = list.stream()
+                .map(PoTransactionDTO::getItemCode)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        if (ObjectUtils.isEmpty(itemIds)) {
+        if (ObjectUtils.isEmpty(itemCodes)) {
             return;
         }
 
-        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
+        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
 
         if (ObjectUtils.isEmpty(itemDTOs)) {
             return;
         }
 
-        Map<Long, ItemDTO> itemDTOMap = itemDTOs.stream()
-                .filter(item -> item.getId() != null)
+        Map<String, ItemDTO> itemDTOMap = itemDTOs.stream()
+                .filter(item -> item.getCode() != null)
                 .collect(Collectors.toMap(
-                        ItemDTO::getId,
+                        ItemDTO::getCode,
                         Function.identity(),
                         (oldValue, newValue) -> oldValue
                 ));
 
         list.forEach(dto -> {
-            ItemDTO itemDTO = itemDTOMap.get(dto.getItemId());
+            ItemDTO itemDTO = itemDTOMap.get(dto.getItemCode());
 
             if (ObjectUtils.isEmpty(itemDTO)) {
                 return;
@@ -577,18 +577,18 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         });
     }
 
-    private Set<Long> resolveSearchItemIds(
+    private Set<String> resolveSearchItemCodes(
             RequestContext context,
             PoTransactionSearch search
     ) {
-        final Set<Long> defaultValue = Set.of(-1L);
+        final Set<String> defaultValue = Set.of("#");
 
-        Set<Long> itemIds = poTransactionRepo.getItemIdsByHeaderId(
+        Set<String> itemCodes = poTransactionRepo.getItemCodesByHeaderId(
                 context.getCompanyId(),
                 search.getPoHeaderId()
         );
 
-        if (ObjectUtils.isEmpty(itemIds)) {
+        if (ObjectUtils.isEmpty(itemCodes)) {
             return defaultValue;
         }
 
@@ -597,36 +597,36 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 .orElse(null);
 
         if (!Objects.equals(ApplicationConstants.ItemType.item.getValue(), itemType)) {
-            return itemIds;
+            return itemCodes;
         }
 
-        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
+        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
 
-        Set<Long> filterItemIds = itemDTOs.stream()
+        Set<String> filterItemCodes = itemDTOs.stream()
                 .filter(o -> ApplicationConstants.ItemType.item.getValue()
                         .equalsIgnoreCase(o.getItemType()))
-                .map(XDPBaseDTO::getId)
+                .map(ItemDTO::getCode)
                 .collect(Collectors.toSet());
 
-        return ObjectUtils.isEmpty(filterItemIds) ? defaultValue : filterItemIds;
+        return ObjectUtils.isEmpty(filterItemCodes) ? defaultValue : filterItemCodes;
     }
 
     @Override
-    protected List<PoTransactionDTO> listByHeaderIds(RequestContext context, Long siteId, Set<Long> headerIds) {
+    protected List<PoTransactionDTO> listByHeaderIds(RequestContext context, String siteCode, Set<Long> headerIds) {
         if (ObjectUtils.isEmpty(headerIds)) {
             return Collections.emptyList();
         }
-        return poTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds, true)
+        return poTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteCode, headerIds, true)
                 .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
 
     @Override
-    protected List<PoTransactionDTO> listByTransactionIds(RequestContext context, Long siteId, Set<Long> transactionIds) {
+    protected List<PoTransactionDTO> listByTransactionIds(RequestContext context, String siteCode, Set<Long> transactionIds) {
         if (ObjectUtils.isEmpty(transactionIds)) {
             return Collections.emptyList();
         }
-        return poTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds, true)
+        return poTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteCode, transactionIds, true)
                 .map(PoTransactionDTO::toDTORef)
                 .toList();
     }
@@ -642,13 +642,13 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
         String itemType = ObjectUtils.isNotEmpty(siteRequest.getItemType()) ? siteRequest.getItemType().toLowerCase() : siteRequest.getItemType();
         if (Objects.equals(ApplicationConstants.ItemType.item.getValue(), itemType)) {
-            Set<Long> itemIds = list.stream().map(PoTransactionDTO::getItemId).collect(Collectors.toSet());
-            List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
-            Set<Long> filterItemIds = itemDTOs.stream()
+            Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
+            List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
+            Set<String> filterItemCodes = itemDTOs.stream()
                     .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType()))
-                    .map(XDPBaseDTO::getId)
+                    .map(ItemDTO::getCode)
                     .collect(Collectors.toSet());
-            list = list.stream().filter(o -> filterItemIds.contains(o.getItemId())).toList();
+            list = list.stream().filter(o -> filterItemCodes.contains(o.getItemCode())).toList();
         }
 
         processBindData(context, list, true);

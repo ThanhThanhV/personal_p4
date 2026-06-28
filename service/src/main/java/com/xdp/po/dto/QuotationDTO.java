@@ -42,7 +42,7 @@ public class QuotationDTO extends XDPBaseDTO {
 
     @Schema(description = "Tỷ giá", example = "24500.0")
     // Ty gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     @Schema(description = "Ngày hết hiệu lực báo giá", example = "2026-06-30T00:00:00+0700")
     // Ngay hieu luc
@@ -84,7 +84,7 @@ public class QuotationDTO extends XDPBaseDTO {
         workflowConfig.put("refId", getId());
     }
 
-    public QuotationDTO(Long id, String code, String supplier, String currency, Double exchangeRate,
+    public QuotationDTO(Long id, String code, String supplier, String currency, BigDecimal exchangeRate,
                         Instant expiredDate, Integer leadTime, String paymentTerm, BigDecimal totalAmount,
                         String description, String responsibleId,
                         Long companyId, Instant createDate, String createBy, Instant modifiedDate,

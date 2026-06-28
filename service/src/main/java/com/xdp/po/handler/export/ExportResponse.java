@@ -65,13 +65,13 @@ public class ExportResponse<H extends XDPBaseDTO> {
     Map<Long, Map<String, Object>> employeeMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<Long, SiteDTO> siteDTOMap = Collections.emptyMap();
+    Map<String, SiteDTO> siteDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<Long, ItemDTO> itemDTOMap = Collections.emptyMap();
+    Map<String, ItemDTO> itemDTOMap = Collections.emptyMap();
 
     @Builder.Default
-    Map<Long, WarehouseDTO> warehouseDTOMap = Collections.emptyMap();
+    Map<String, WarehouseDTO> warehouseDTOMap = Collections.emptyMap();
 
     @Builder.Default
     Map<Long, PurTypeDTO> purTypeDTOMap = Collections.emptyMap();

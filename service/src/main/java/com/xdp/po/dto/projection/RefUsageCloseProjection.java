@@ -16,12 +16,12 @@ public interface RefUsageCloseProjection {
 
     BigDecimal getToleranceRate();
 
-    Double getSourceQuantity();
+    BigDecimal getSourceQuantity();
 
-    Double getUsedQuantity();
+    BigDecimal getUsedQuantity();
 
-    Double getMaxAllowedQuantity();
+    BigDecimal getMaxAllowedQuantity();
 
-    Double getRemainQuantity();
+    BigDecimal getRemainQuantity();
 
 }

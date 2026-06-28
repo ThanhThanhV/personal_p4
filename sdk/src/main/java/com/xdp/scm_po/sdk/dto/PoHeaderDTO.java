@@ -53,7 +53,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Ngay hieu luc ty giaInstant exchangeRateEffectDate;
 
     // Ti gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Ngay yeu cau dat hangInstant orderRequestDate;
 

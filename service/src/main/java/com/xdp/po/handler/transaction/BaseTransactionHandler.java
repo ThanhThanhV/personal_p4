@@ -135,9 +135,9 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         IdCollector idCollector = new IdCollector();
         records.forEach(record -> {
             idCollector.addRecordId(record.getId());
-            idCollector.addItemId(record.getItemId());
-            idCollector.addWarehouseId(record.getWarehouseId());
-            idCollector.addSiteId(record.getSiteId());
+            idCollector.addItemCode(record.getItemCode());
+            idCollector.addWarehouseCode(record.getWarehouseCode());
+            idCollector.addSiteCode(record.getSiteCode());
             idCollector.addRefCode(record.getRefCode());
         });
         return idCollector;
@@ -149,34 +149,40 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
                                                        Set<Long> deleteIds) {
         try {
             // 1. Item
-            Map<Long, ItemDTO> itemMap = Map.of();
-            if (ObjectUtils.isNotEmpty(idCollector.getItemIds())) {
-                itemMap = itemClient.getMapByID(context, idCollector.getItemIds());
-            }
-
-            // 2. Warehouse
-            Map<Long, WarehouseDTO> warehouseMap = Map.of();
-            if (ObjectUtils.isNotEmpty(idCollector.getSiteIds())) {
-                try {
-                    warehouseMap = sharedWarehouseAPI.getBySiteIds(context, idCollector.getSiteIds())
-                            .stream()
-                            .collect(Collectors.toMap(WarehouseDTO::getId, Function.identity()));
-                } catch (Exception e) {
-                    log.error("---> Error fetching Warehouse: ", e);
-                    warehouseMap = Map.of();
-                }
+            Map<String, ItemDTO> itemMap = Map.of();
+            if (ObjectUtils.isNotEmpty(idCollector.getItemCodes())) {
+                itemMap = itemClient.getMapByCodes(context, idCollector.getItemCodes());
             }
 
             // 3. Site
-            Map<Long, SiteDTO> siteMap = Map.of();
-            if (ObjectUtils.isNotEmpty(idCollector.getSiteIds())) {
+            Map<String, SiteDTO> siteMap = Map.of();
+            List<SiteDTO> siteList = List.of();
+            if (ObjectUtils.isNotEmpty(idCollector.getSiteCodes())) {
                 try {
-                    siteMap = sharedSiteAPI.getByIds(context, idCollector.getSiteIds())
-                            .stream()
-                            .collect(Collectors.toMap(SiteDTO::getId, Function.identity()));
+                    siteList = sharedSiteAPI.getByCodes(context, idCollector.getSiteCodes());
+                    siteMap = siteList.stream()
+                            .collect(Collectors.toMap(SiteDTO::getCode, Function.identity()));
                 } catch (Exception e) {
                     log.error("---> Error fetching Site: ", e);
                     siteMap = Map.of();
+                }
+            }
+
+            // 2. Warehouse
+            Map<String, WarehouseDTO> warehouseMap = Map.of();
+            if (ObjectUtils.isNotEmpty(idCollector.getSiteCodes())) {
+                try {
+                    Set<Long> siteIds = siteList.stream()
+                            .map(SiteDTO::getId)
+                            .collect(Collectors.toSet());
+                    if (ObjectUtils.isNotEmpty(siteIds)) {
+                        warehouseMap = sharedWarehouseAPI.getBySiteIds(context, siteIds)
+                                .stream()
+                                .collect(Collectors.toMap(WarehouseDTO::getCode, Function.identity()));
+                    }
+                } catch (Exception e) {
+                    log.error("---> Error fetching Warehouse: ", e);
+                    warehouseMap = Map.of();
                 }
             }
 

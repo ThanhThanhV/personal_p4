@@ -67,7 +67,7 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     }
 
     @Override
-    protected Long getSiteId(PoHeaderDTO header) {
+    protected String getSiteCode(PoHeaderDTO header) {
         return null;
     }
 

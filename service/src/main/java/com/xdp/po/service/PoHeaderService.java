@@ -250,31 +250,31 @@ public class PoHeaderService
 
     @Transactional(readOnly = true)
     public Page<PoHeader> searchForRef(
-            RequestContext context, String keyword, Long siteId,
+            RequestContext context, String keyword, String siteCode,
             String orderStatus, boolean remainingStock, Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
-        siteId = Optional.ofNullable(siteId).orElse(-1L);
+        siteCode = Optional.ofNullable(siteCode).orElse("#");
 
         // Xu ly de lay thong tin du lieu Item
         List<ViewHeaderItemDTO> headerItems = poHeaderRepo
-                .getViewHeaderItemDTOs(context.getCompanyId(), context.getRequester(), keyword, siteId, orderStatus)
+                .getViewHeaderItemDTOs(context.getCompanyId(), context.getRequester(), keyword, siteCode, orderStatus)
                 .toList();
 
         // Lay du lieu la Hang hoa vat tu
-        Set<Long> itemIds = headerItems.stream()
-                .map(ViewHeaderItemDTO::getItemId)
+        Set<String> itemCodes = headerItems.stream()
+                .map(ViewHeaderItemDTO::getItemCode)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
-        Set<Long> filterItemIds = itemDTOs.stream()
+        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
+        Set<String> filterItemCodes = itemDTOs.stream()
                 .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType()))
-                .map(XDPBaseDTO::getId)
+                .map(ItemDTO::getCode)
                 .collect(Collectors.toSet());
 
         Set<Long> ignoreTransIds = headerItems.stream()
-                .filter(o -> !filterItemIds.contains(o.getItemId()))
+                .filter(o -> !filterItemCodes.contains(o.getItemCode()))
                 .map(ViewHeaderItemDTO::getTransactionId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
@@ -287,7 +287,7 @@ public class PoHeaderService
                 context.getCompanyId(),
                 context.getRequester(),
                 keyword,
-                siteId,
+                siteCode,
                 orderStatus,
                 remainingStock,
                 ignoreTransIds,
@@ -316,12 +316,12 @@ public class PoHeaderService
         }
 
         // Lay thong tin hang hoa
-        Set<Long> itemIds = list.stream().map(PoTransactionDTO::getItemId).collect(Collectors.toSet());
-        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
+        Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
+        Map<String, ItemDTO> itemDTOByMap = itemClient.getMapByCodes(context, itemCodes);
 
         List<PoTransactionDTO> filteredList = list.stream()
                 .filter(o -> {
-                    ItemDTO item = itemDTOByMap.get(o.getItemId());
+                    ItemDTO item = itemDTOByMap.get(o.getItemCode());
                     return ObjectUtils.isNotEmpty(item) && ItemType.isAssetOrService(item.getItemType());
                 })
                 .toList();
@@ -1176,22 +1176,21 @@ public class PoHeaderService
         return supportService.generateCode(context, ApplicationConstants.EntityType.po_header);
     }
 
-    private void processItemPriceBank(RequestContext context, PoHeader
-            header, List<PoTransactionDTO> transactionDTOs) {
-        Map<String, Map<Long, ItemPriceBankDTO>> req = new HashMap<>();
-        Map<Long, ItemPriceBankDTO> itemPriceBankMap = new HashMap<>();
+    private void processItemPriceBank(RequestContext context, PoHeader header, List<PoTransactionDTO> transactionDTOs) {
+        Map<String, Map<String, ItemPriceBankDTO>> req = new HashMap<>();
+        Map<String, ItemPriceBankDTO> itemPriceBankMap = new HashMap<>();
 
         if (ObjectUtils.isEmpty(transactionDTOs)) {
             return;
         }
         for (PoTransactionDTO transaction : transactionDTOs) {
-            if (transaction.getItemId() != null && transaction.getUnitCost() != null) {
+            if (transaction.getItemCode() != null && transaction.getUnitCost() != null) {
                 ItemPriceBankDTO itemPriceBankDTO = new ItemPriceBankDTO();
-                itemPriceBankDTO.setItemId(transaction.getItemId());
+                itemPriceBankDTO.setItemCode(transaction.getItemCode());
                 itemPriceBankDTO.setUnitCost(transaction.getUnitCost());
                 itemPriceBankDTO.setUnit(transaction.getUnit());
 
-                itemPriceBankMap.put(transaction.getItemId(), itemPriceBankDTO);
+                itemPriceBankMap.put(transaction.getItemCode(), itemPriceBankDTO);
             }
         }
         req.put(header.getSupplier(), itemPriceBankMap);
