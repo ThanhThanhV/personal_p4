@@ -79,7 +79,7 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
         if (ObjectUtils.isEmpty(record.getItemCode())) {
             handleInfoMessages(
                     showError, infoMessages, checkId, "item",
-                    ApplicationConstants.ValidationCode.pr_transaction_not_found_item_id
+                    ApplicationConstants.ValidationCode.pr_transaction_not_found_item
             );
         }
 

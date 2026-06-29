@@ -81,7 +81,7 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
         return transactions.stream().map(transaction -> {
             ItemDTO item = itemMap.getOrDefault(transaction.getItemCode(), new ItemDTO());
             if (ObjectUtils.isEmpty(item)) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_found_item_id);
+                throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_found_item);
             }
 
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());

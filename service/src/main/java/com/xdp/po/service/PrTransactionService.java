@@ -255,7 +255,7 @@ public class PrTransactionService {
 
     private void validate(PrTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemCode())) {
-            throw new BusinessException(ValidationCode.pr_transaction_not_blank_item_id);
+            throw new BusinessException(ValidationCode.pr_transaction_not_blank_item);
         }
         if (ObjectUtils.isEmpty(dto.getQuantity())) {
             throw new BusinessException(ValidationCode.pr_transaction_not_blank_quantity);

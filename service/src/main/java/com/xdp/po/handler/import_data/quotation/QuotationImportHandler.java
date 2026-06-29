@@ -117,7 +117,7 @@ public class QuotationImportHandler extends AbstractImportHandler<QuotationDTO, 
 
         ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
-            errors.addTransaction(checkId, "item", ValidationCode.quotation_detail_not_found_item_id);
+            errors.addTransaction(checkId, "item", ValidationCode.quotation_detail_not_found_item);
             return;
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {

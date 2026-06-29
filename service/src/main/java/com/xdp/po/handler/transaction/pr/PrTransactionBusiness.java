@@ -57,7 +57,7 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
             ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
             if (ObjectUtils.isEmpty(itemDTO.getId())) {
                 handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
-                        ApplicationConstants.ValidationCode.pr_transaction_not_found_item_id);
+                        ApplicationConstants.ValidationCode.pr_transaction_not_found_item);
                 return;
             }
             if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {

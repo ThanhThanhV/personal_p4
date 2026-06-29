@@ -135,7 +135,7 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
 
         ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
-            errors.addTransaction(checkId, "item", ValidationCode.gr_transaction_not_found_item_id);
+            errors.addTransaction(checkId, "item", ValidationCode.gr_transaction_not_found_item);
             return;
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {

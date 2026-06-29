@@ -437,19 +437,19 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         if (ObjectUtils.isEmpty(dto.getItemCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "item",
-                    ValidationCode.po_transaction_not_blank_item_id
+                    ValidationCode.po_transaction_not_blank_item
             );
         }
         if (ObjectUtils.isEmpty(dto.getSiteCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "site",
-                    ValidationCode.po_transaction_not_blank_site_id
+                    ValidationCode.po_transaction_not_blank_site
             );
         }
         if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "warehouse",
-                    ValidationCode.po_transaction_not_blank_warehouse_id
+                    ValidationCode.po_transaction_not_blank_warehouse
             );
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
