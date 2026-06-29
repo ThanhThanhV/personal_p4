@@ -34,16 +34,16 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.updateBy, pot.version, pot.status,
                         NEW com.xdp.po.dto.RemainingInfoDTO(
                              pot.quantity,
-                             COALESCE(g.draftQuantity, 0),
-                             COALESCE(r.usedQuantity, 0),
-                             CASE poh.toleranceType
+                             CAST(COALESCE(g.draftQuantity, 0) AS BigDecimal),
+                             CAST(COALESCE(r.usedQuantity, 0) AS BigDecimal),
+                             CAST(CASE poh.toleranceType
                                  WHEN 'unlimited' THEN NULL
                                  WHEN 'over_delivery' THEN
                                      (pot.quantity * (1 + COALESCE(poh.toleranceRate, 0) / 100.0))
                                  WHEN 'limited' THEN pot.quantity
                                  WHEN 'missing_delivery' THEN pot.quantity
                                  ELSE pot.quantity
-                             END
+                             END AS BigDecimal)
                         )
                     )
                     FROM PoTransaction pot

@@ -194,9 +194,9 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.updateBy, grt.version, grt.status,
                 grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
                 NEW com.xdp.po.dto.RemainingInfoDTO(
-                    COALESCE(p.totalQuantity, 0),
-                    COALESCE(d.draftQuantity, 0),
-                    COALESCE(u.usedQuantity, 0)
+                    CAST(COALESCE(p.totalQuantity, 0) AS BigDecimal),
+                    CAST(COALESCE(d.draftQuantity, 0) AS BigDecimal),
+                    CAST(COALESCE(u.usedQuantity, 0) AS BigDecimal)
                 )
             )
             FROM GrTransaction grt
