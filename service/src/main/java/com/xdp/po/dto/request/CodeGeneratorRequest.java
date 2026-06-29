@@ -2,39 +2,41 @@ package com.xdp.po.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+@Deprecated
 public class CodeGeneratorRequest {
+
     @NotBlank(message = "Entity is required")
-    private String entity;
+    String entity;
 
     @Builder.Default
-    private String type = "DEFAULT";
+    String type = "DEFAULT";
 
-    private String pattern;
+    String pattern;
 
-    private String reset;
+    String reset;
 
-    private String policy;
+    String policy;
 
-    private Long seq;
+    Long seq;
 
     @Builder.Default
-    private Long initSeq=0L;
+    Long initSeq = 0L;
 
     @NotNull(message = "Min sequence length is required")
-    private Integer minSeqLength;
+    Integer minSeqLength;
 
     @NotNull(message = "Max sequence is required")
-    private Long maxSeq;
-    private Integer status;
+    Long maxSeq;
+
+    Integer status;
 
     public String getPattern() {
         if (pattern != null) {
@@ -42,6 +44,5 @@ public class CodeGeneratorRequest {
         }
         return null;
     }
-
 
 }

@@ -210,7 +210,6 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         headerDTO.setTotalAmount(total);
 
         BigDecimal exchangeRate = Optional.ofNullable(headerDTO.getExchangeRate())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ONE);
         headerDTO.setBaseAmount(total.multiply(exchangeRate));
     }

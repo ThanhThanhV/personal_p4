@@ -49,7 +49,7 @@ public class Quotation extends PersistableEntity<Long> {
     String currency;
 
     // Ty gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Ngay hieu luc
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")

@@ -66,7 +66,7 @@ public class QuotationBusiness extends AbstractBusinessHandler<QuotationDTO, Quo
             boolean showError,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemId(), new ItemDTO());
+        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemCode(), new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ApplicationConstants.ValidationCode.quotation_detail_not_found_item_id);

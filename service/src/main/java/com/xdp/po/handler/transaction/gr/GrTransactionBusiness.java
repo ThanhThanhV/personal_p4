@@ -72,7 +72,7 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
         record.setRefCode(poTransactionDTO.getCode());
         record.setOrgId(Optional.ofNullable(poTransactionDTO.getOrgId()).orElse(record.getOrgId()));
 
-        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemId(), new ItemDTO());
+        ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(record.getItemCode(), new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ApplicationConstants.ValidationCode.po_transaction_not_found_item_id);
@@ -99,7 +99,7 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
             Long checkId, GrTransactionDTO record
     ) {
-        if (ObjectUtils.isEmpty(record.getItemId())) {
+        if (ObjectUtils.isEmpty(record.getItemCode())) {
             handleInfoMessages(
                     showError, infoMessages, checkId, "item",
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_item_id
@@ -119,7 +119,7 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_site_id
             );
         }*/
-        /*if (ObjectUtils.isEmpty(record.getWarehouseId())) {
+        /*if (ObjectUtils.isEmpty(record.getWarehouseCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "warehouse",
                     ApplicationConstants.ValidationCode.gr_transaction_not_blank_warehouse_id

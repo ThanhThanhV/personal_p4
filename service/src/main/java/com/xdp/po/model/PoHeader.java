@@ -93,7 +93,7 @@ public class PoHeader extends PersistableEntity<Long> {
 
     // Ti gia
     @Column(nullable = false)
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Ngay yeu cau dat hang
     @Column(nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")

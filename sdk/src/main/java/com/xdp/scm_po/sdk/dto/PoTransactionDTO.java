@@ -36,9 +36,6 @@ public class PoTransactionDTO {
     // Ma tham chieu cua Phieu
     String refHeaderCode;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    Long itemId;
-
     // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemCode;
 
@@ -46,10 +43,10 @@ public class PoTransactionDTO {
     String itemName;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    Long siteId;
+    String siteCode;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    Long warehouseId;
+    String warehouseCode;
 
     // OrgId lay ngam theo du lieu cua thang PR_Header
     Long orgId;
@@ -61,10 +58,10 @@ public class PoTransactionDTO {
     String unit;
 
     // So luong
-    Double quantity;
+    BigDecimal quantity;
 
     // So luong con lai = quantity - quantityReceived
-    Double quantityRemain;
+    BigDecimal quantityRemain;
 
     // Don gia
     BigDecimal unitCost;
@@ -74,7 +71,7 @@ public class PoTransactionDTO {
 
     // Ty gia thue
     @Builder.Default
-    double taxRate = 0.0;
+    BigDecimal taxRate = BigDecimal.ZERO;
 
     // Gia thue
     BigDecimal taxAmount;

@@ -49,7 +49,7 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
         if (id < 0) {
             record.setId(newId);
         }
-        Long itemId = record.getItemId();
+        String itemCode = record.getItemCode();
 
         String refHeaderCode = record.getRefHeaderCode();
         if (ObjectUtils.isNotEmpty(refHeaderCode)) {
@@ -97,7 +97,7 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
                 .orElse(false);
 
         if (!isAsset) {
-            ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+            ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
             if (ObjectUtils.isEmpty(itemDTO.getId())) {
                 handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                         ApplicationConstants.ValidationCode.po_transaction_not_found_item_id);

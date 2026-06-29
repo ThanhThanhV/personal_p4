@@ -34,16 +34,16 @@ public class BasicSearch {
     Integer status = DEFAULT_INT;
 
     @Builder.Default
-    Long siteId = DEFAULT_LONG;
+    String siteCode = DEFAULT_STRING;
 
     @Builder.Default
-    Set<Long> siteIds = DEFAULT_LONG_SET;
+    Set<String> siteCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
-    Set<Long> warehouseIds = DEFAULT_LONG_SET;
+    Set<String> warehouseCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
-    Set<Long> itemIds = DEFAULT_LONG_SET;
+    Set<String> itemCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
     String code = DEFAULT_STRING;
@@ -114,20 +114,20 @@ public class BasicSearch {
         this.status = status == null ? DEFAULT_INT : status;
     }
 
-    public void setSiteId(Long siteId) {
-        this.siteId = siteId == null ? DEFAULT_LONG : siteId;
+    public void setSiteCode(String siteCode) {
+        this.siteCode = siteCode == null ? DEFAULT_STRING : siteCode;
     }
 
-    public void setSiteIds(Set<Long> siteIds) {
-        this.siteIds = ObjectUtils.isEmpty(siteIds) ? DEFAULT_LONG_SET : siteIds;
+    public void setSiteCodes(Set<String> siteCodes) {
+        this.siteCodes = ObjectUtils.isEmpty(siteCodes) ? DEFAULT_STRING_SET : siteCodes;
     }
 
-    public void setWarehouseIds(Set<Long> warehouseIds) {
-        this.warehouseIds = ObjectUtils.isEmpty(warehouseIds) ? DEFAULT_LONG_SET : warehouseIds;
+    public void setWarehouseCodes(Set<String> warehouseCodes) {
+        this.warehouseCodes = ObjectUtils.isEmpty(warehouseCodes) ? DEFAULT_STRING_SET : warehouseCodes;
     }
 
-    public void setItemIds(Set<Long> itemIds) {
-        this.itemIds = ObjectUtils.isEmpty(itemIds) ? DEFAULT_LONG_SET : itemIds;
+    public void setItemCodes(Set<String> itemCodes) {
+        this.itemCodes = ObjectUtils.isEmpty(itemCodes) ? DEFAULT_STRING_SET : itemCodes;
     }
 
     public void setType(String type) {

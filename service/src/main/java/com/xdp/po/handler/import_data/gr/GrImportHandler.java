@@ -102,8 +102,8 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
     }
 
     private void validateHeaderDate(GrHeaderDTO header,
-                                     RefTransactionResponse<GrTransactionDTO> response,
-                                     ImportErrors errors
+                                    RefTransactionResponse<GrTransactionDTO> response,
+                                    ImportErrors errors
     ) {
         Long checkId = header.getCheckId();
         Instant documentDate = header.getDocumentDate();
@@ -126,14 +126,14 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
 
     @Override
     protected void validateTransaction(GrHeaderDTO header,
-                                        GrTransactionDTO transaction,
-                                        RefTransactionResponse<GrTransactionDTO> response,
-                                        ImportErrors errors
+                                       GrTransactionDTO transaction,
+                                       RefTransactionResponse<GrTransactionDTO> response,
+                                       ImportErrors errors
     ) {
-        Long itemId = transaction.getItemId();
+        String itemCode = transaction.getItemCode();
         Long checkId = transaction.getCheckId();
 
-        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             errors.addTransaction(checkId, "item", ValidationCode.gr_transaction_not_found_item_id);
             return;
@@ -174,8 +174,8 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
             return;
         }
 
-        if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
-            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseId());
+        if (ObjectUtils.isNotEmpty(transaction.getWarehouseCode())) {
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseCode());
             if (ObjectUtils.isEmpty(warehouseDTO)) {
                 errors.addTransaction(checkId, "warehouse", ValidationCode.gr_transaction_not_found_warehouse);
             }
@@ -197,7 +197,6 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
     @Override
     protected void buildExtraTransaction(RequestContext context, GrHeaderDTO header, GrTransactionDTO transaction) {
         BigDecimal quantity = Optional.ofNullable(transaction.getQuantity())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
         BigDecimal unitCost = Optional.ofNullable(transaction.getUnitCost())
@@ -209,7 +208,7 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
                 .unitCost(unitCost)
                 .quantity(quantity)
                 .taxType(transaction.getTaxType())
-                .taxRate(Optional.ofNullable(transaction.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .taxRate(Optional.ofNullable(transaction.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
 
         transaction.setTaxAmount(amountTransactionDTO.getTaxAmount());
@@ -283,11 +282,11 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
             return;
         }
 
-        // Build map: "headerCode|itemId" -> PoTransaction, lay phan tu dau tien khi trung key
+        // Build map: "headerCode|itemCode" -> PoTransaction, lay phan tu dau tien khi trung key
         Map<String, PoTransaction> poTransactionLookup = new LinkedHashMap<>();
         for (PoTransaction pot : poTransactions) {
-            if (pot.getHeaderCode() == null || pot.getItemId() == null) continue;
-            String key = pot.getHeaderCode() + "|" + pot.getItemId();
+            if (pot.getHeaderCode() == null || pot.getItemCode() == null) continue;
+            String key = pot.getHeaderCode() + "|" + pot.getItemCode();
             poTransactionLookup.putIfAbsent(key, pot);
         }
 
@@ -295,10 +294,10 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
         for (GrHeaderDTO header : headers) {
             for (GrTransactionDTO transaction : getTransactions(header)) {
                 String refHeaderCode = transaction.getRefHeaderCode();
-                Long itemId = transaction.getItemId();
-                if (ObjectUtils.isEmpty(refHeaderCode) || ObjectUtils.isEmpty(itemId)) continue;
+                String itemCode = transaction.getItemCode();
+                if (ObjectUtils.isEmpty(refHeaderCode) || ObjectUtils.isEmpty(itemCode)) continue;
 
-                PoTransaction matched = poTransactionLookup.get(refHeaderCode + "|" + itemId);
+                PoTransaction matched = poTransactionLookup.get(refHeaderCode + "|" + itemCode);
                 if (matched != null) {
                     transaction.setRefId(matched.getId());
                     transaction.setRefCode(matched.getCode());

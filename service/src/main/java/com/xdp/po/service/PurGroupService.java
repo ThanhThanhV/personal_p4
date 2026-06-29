@@ -71,7 +71,12 @@ public class PurGroupService {
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
         entityMappingsService.createBatch(context, EntityMapping.of(context, request));
         if (ObjectUtils.isNotEmpty(request.getInvolves())) {
-            involveService.saveAll(Involve.of(context, PurGroup.class.getSimpleName(), purGroup.getId(), request.getInvolves()));
+            involveService.saveAll(Involve.of(
+                    context,
+                    PurGroup.class.getSimpleName(),
+                    purGroup.getId(),
+                    request.getInvolves())
+            );
         }
         sendMd(context, purGroup, ApplicationConstants.CMD_CREATE);
         return purGroup;

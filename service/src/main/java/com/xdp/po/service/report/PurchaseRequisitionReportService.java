@@ -3,7 +3,6 @@ package com.xdp.po.service.report;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.OrgDTO;
 import com.xdp.md.sdk.dto.UnitInfo;
-import com.xdp.md.sdk.dto.scm.ItemDTO;
 import com.xdp.md.sdk.shared.EmployeeSharedService;
 import com.xdp.md.sdk.shared.ItemSharedService;
 import com.xdp.md.sdk.shared.OrgSharedService;
@@ -18,6 +17,8 @@ import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.PurTypeRepo;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,7 +41,7 @@ public class PurchaseRequisitionReportService {
     private final PurTypeRepo purTypeRepository;
     private final EmployeeSharedService employeeClient;
     private final OrgSharedService orgClient;
-    private final ItemSharedService itemClient;
+    private final ItemClient itemClient;
     private final UnitSharedService unitSharedService;
     private final SharedWarehouseAPI warehouseClient;
 
@@ -73,13 +74,13 @@ public class PurchaseRequisitionReportService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Set<Long> itemIds = allTransactions.stream()
-                .map(PrTransaction::getItemId)
+        Set<String> itemCodes = allTransactions.stream()
+                .map(PrTransaction::getItemCode)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Set<Long> warehouseIds = allTransactions.stream()
-                .map(PrTransaction::getWarehouseId)
+        Set<String> warehouseCodes = allTransactions.stream()
+                .map(PrTransaction::getWarehouseCode)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
@@ -99,14 +100,14 @@ public class PurchaseRequisitionReportService {
         Map<Long, OrgDTO> orgMap =
                 fetchOrgs(context.getCompanyId(), context.getRequester(), orgIds);
 
-        Map<Long, ItemDTO> itemMap =
-                fetchItems(context.getCompanyId(), itemIds);
+        Map<String, ItemDTO> itemMap =
+                fetchItems(context, itemCodes);
 
         Map<String, String> unitNameMap =
                 fetchUnits(context.getCompanyId());
 
-        Map<Long, WarehouseDTO> whMap =
-                fetchWarehouses(context, warehouseIds);
+        Map<String, WarehouseDTO> whMap =
+                fetchWarehouses(context, warehouseCodes);
 
         Map<String, PurTypeDTO> typeMap =
                 fetchPurTypes(context.getCompanyId(), prTypes);
@@ -163,13 +164,13 @@ public class PurchaseRequisitionReportService {
         }
     }
 
-    public Map<Long, ItemDTO> fetchItems(Long companyId, Set<Long> itemIds) {
-        if (itemIds.isEmpty()) return Collections.emptyMap();
+    public Map<String, ItemDTO> fetchItems(RequestContext context, Set<String> itemCodes) {
+        if (itemCodes.isEmpty()) return Collections.emptyMap();
         try {
-            List<ItemDTO> allItems = itemClient.getListSCMItemByCompanyId(companyId, null, 1);
+            List<ItemDTO> allItems = itemClient.getByCode(context, itemCodes);
             return allItems.stream()
-                    .filter(item -> itemIds.contains(item.getId()))
-                    .collect(Collectors.toMap(ItemDTO::getId, Function.identity()));
+                    .filter(item -> itemCodes.contains(item.getCode()))
+                    .collect(Collectors.toMap(ItemDTO::getCode, Function.identity()));
         } catch (Exception e) {
             log.error("Không thể lấy thông tin item", e);
             return Collections.emptyMap();
@@ -187,11 +188,11 @@ public class PurchaseRequisitionReportService {
         }
     }
 
-    public Map<Long, WarehouseDTO> fetchWarehouses(RequestContext context, Set<Long> ids) {
-        if (ids.isEmpty()) return Collections.emptyMap();
+    public Map<String, WarehouseDTO> fetchWarehouses(RequestContext context, Set<String> codes) {
+        if (codes.isEmpty()) return Collections.emptyMap();
         try {
-            List<WarehouseDTO> list = warehouseClient.getByIds(context, ids);
-            return list.stream().collect(Collectors.toMap(WarehouseDTO::getId, Function.identity()));
+            List<WarehouseDTO> list = warehouseClient.getByCodes(context, codes);
+            return list.stream().collect(Collectors.toMap(WarehouseDTO::getCode, Function.identity()));
         } catch (Exception e) {
             log.error("Không thể lấy thông tin kho", e);
             return Collections.emptyMap();
@@ -223,9 +224,9 @@ public class PurchaseRequisitionReportService {
     public PurchaseRequisitionReportResponse mapToDTO(PrHeader header, PrTransaction trans,
                                                       Map<Long, Map<String, Object>> empMap,
                                                       Map<Long, OrgDTO> orgMap,
-                                                      Map<Long, ItemDTO> itemMap,
+                                                      Map<String, ItemDTO> itemMap,
                                                       Map<String, String> unitNameMap,
-                                                      Map<Long, WarehouseDTO> whMap,
+                                                      Map<String, WarehouseDTO> whMap,
                                                       Map<String, PurTypeDTO> typeMap,
                                                       Map<String, List<PoTransaction>> poMap) {
         PurchaseRequisitionReportResponse dto = new PurchaseRequisitionReportResponse();
@@ -243,17 +244,17 @@ public class PurchaseRequisitionReportService {
         PurTypeDTO purType = typeMap.get(header.getType());
         dto.setRequestType(purType != null ? purType.getName() : mapLoaiYeuCau(header.getType()));
 
-        ItemDTO item = itemMap.get(trans.getItemId());
+        ItemDTO item = itemMap.get(trans.getItemCode());
         dto.setItemCode(item != null ? item.getCode() : trans.getItemCode());
         dto.setItemName(item != null ? item.getName() : trans.getItemName());
 
-        WarehouseDTO wh = whMap.get(trans.getWarehouseId());
+        WarehouseDTO wh = whMap.get(trans.getWarehouseCode());
         dto.setWarehouseName(wh != null ? wh.getName() : null);
 
         dto.setUnit(unitNameMap.get(trans.getUnit()));
 
-        dto.setQuantity(BigDecimal.valueOf(trans.getQuantity()));
-        dto.setUnitPrice(trans.getUnitCost() != null ? BigDecimal.valueOf(trans.getUnitCost()) : BigDecimal.ZERO);
+        dto.setQuantity(trans.getQuantity());
+        dto.setUnitPrice(trans.getUnitCost() != null ? trans.getUnitCost() : BigDecimal.ZERO);
         dto.setAmount(trans.getTotalAmount() != null ? trans.getTotalAmount() : BigDecimal.ZERO);
 
         // PO tham chiếu

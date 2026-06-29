@@ -36,11 +36,11 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(33, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(32, "?") + ")";
         sql.append("INSERT INTO {db_schema}.gr_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
-        sql.append("item_id, item_code, item_name, site_id, warehouse_id, org_id, unit, \n");
+        sql.append("item_code, item_name, site_code, warehouse_code, org_id, unit, \n");
         sql.append("quantity, used_qty_at_time, remain_qty_at_time, location, \n");
         sql.append("unit_cost, tax_type, tax_rate, tax_amount, total_amount_after_tax, total_amount, description, data) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
@@ -53,7 +53,7 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.gr_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, \s
+                item_code = ?, item_name = ?, site_code = ?, warehouse_code = ?, org_id = ?, \s
                 unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, location = ?, \s
                 unit_cost = ?, tax_type = ?, tax_rate = ?, tax_amount = ?, total_amount_after_tax = ?, total_amount = ?, description = ?, data = ? \s
                 WHERE company_id = ? AND id = ? \s
@@ -124,25 +124,24 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(12, dto.getRefId());
         ps.setObject(13, DbSanitizer.clean(dto.getRefCode()));
         ps.setObject(14, DbSanitizer.clean(dto.getRefHeaderCode()));
-        ps.setObject(15, dto.getItemId());
-        ps.setObject(16, DbSanitizer.clean(dto.getItemCode()));
-        ps.setObject(17, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(18, dto.getSiteId());
-        ps.setObject(19, dto.getWarehouseId());
-        ps.setObject(20, dto.getOrgId());
-        ps.setObject(21, DbSanitizer.clean(dto.getUnit()));
-        ps.setObject(22, dto.getQuantity());
-        ps.setObject(23, dto.getUsedQtyAtTime());
-        ps.setObject(24, dto.getRemainQtyAtTime());
-        ps.setObject(25, DbSanitizer.clean(dto.getLocation()));
-        ps.setObject(26, dto.getUnitCost());
-        ps.setObject(27, DbSanitizer.clean(dto.getTaxType()));
-        ps.setObject(28, dto.getTaxRate());
-        ps.setObject(29, dto.getTaxAmount());
-        ps.setObject(30, dto.getTotalAmountAfterTax());
-        ps.setObject(31, dto.getTotalAmount());
-        ps.setObject(32, DbSanitizer.clean(dto.getDescription()));
-        ps.setString(33, DbSanitizer.toSafeJson(dto.getData()));
+        ps.setObject(15, DbSanitizer.clean(dto.getItemCode()));
+        ps.setObject(16, DbSanitizer.clean(dto.getItemName()));
+        ps.setObject(17, dto.getSiteCode());
+        ps.setObject(18, dto.getWarehouseCode());
+        ps.setObject(19, dto.getOrgId());
+        ps.setObject(20, DbSanitizer.clean(dto.getUnit()));
+        ps.setObject(21, dto.getQuantity());
+        ps.setObject(22, dto.getUsedQtyAtTime());
+        ps.setObject(23, dto.getRemainQtyAtTime());
+        ps.setObject(24, DbSanitizer.clean(dto.getLocation()));
+        ps.setObject(25, dto.getUnitCost());
+        ps.setObject(26, DbSanitizer.clean(dto.getTaxType()));
+        ps.setObject(27, dto.getTaxRate());
+        ps.setObject(28, dto.getTaxAmount());
+        ps.setObject(29, dto.getTotalAmountAfterTax());
+        ps.setObject(30, dto.getTotalAmount());
+        ps.setObject(31, DbSanitizer.clean(dto.getDescription()));
+        ps.setString(32, DbSanitizer.toSafeJson(dto.getData()));
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, GrTransactionDTO dto) throws SQLException {
@@ -152,27 +151,26 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(2, now, Types.TIMESTAMP);
         ps.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         ps.setObject(4, dto.getStatus());
-        ps.setObject(5, dto.getItemId());
-        ps.setObject(6, DbSanitizer.clean(dto.getItemCode()));
-        ps.setObject(7, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(8, dto.getSiteId());
-        ps.setObject(9, dto.getWarehouseId());
-        ps.setObject(10, dto.getOrgId());
-        ps.setObject(11, DbSanitizer.clean(dto.getUnit()));
-        ps.setObject(12, dto.getQuantity());
-        ps.setObject(13, dto.getUsedQtyAtTime());
-        ps.setObject(14, dto.getRemainQtyAtTime());
-        ps.setObject(15, DbSanitizer.clean(dto.getLocation()));
-        ps.setObject(16, dto.getUnitCost());
-        ps.setObject(17, DbSanitizer.clean(dto.getTaxType()));
-        ps.setObject(18, dto.getTaxRate());
-        ps.setObject(19, dto.getTaxAmount());
-        ps.setObject(20, dto.getTotalAmountAfterTax());
-        ps.setObject(21, dto.getTotalAmount());
-        ps.setObject(22, DbSanitizer.clean(dto.getDescription()));
-        ps.setString(23, DbSanitizer.toSafeJson(dto.getData()));
-        ps.setObject(24, context.getCompanyId());
-        ps.setObject(25, dto.getId());
+        ps.setObject(5, DbSanitizer.clean(dto.getItemCode()));
+        ps.setObject(6, DbSanitizer.clean(dto.getItemName()));
+        ps.setObject(7, dto.getSiteCode());
+        ps.setObject(8, dto.getWarehouseCode());
+        ps.setObject(9, dto.getOrgId());
+        ps.setObject(10, DbSanitizer.clean(dto.getUnit()));
+        ps.setObject(11, dto.getQuantity());
+        ps.setObject(12, dto.getUsedQtyAtTime());
+        ps.setObject(13, dto.getRemainQtyAtTime());
+        ps.setObject(14, DbSanitizer.clean(dto.getLocation()));
+        ps.setObject(15, dto.getUnitCost());
+        ps.setObject(16, DbSanitizer.clean(dto.getTaxType()));
+        ps.setObject(17, dto.getTaxRate());
+        ps.setObject(18, dto.getTaxAmount());
+        ps.setObject(19, dto.getTotalAmountAfterTax());
+        ps.setObject(20, dto.getTotalAmount());
+        ps.setObject(21, DbSanitizer.clean(dto.getDescription()));
+        ps.setString(22, DbSanitizer.toSafeJson(dto.getData()));
+        ps.setObject(23, context.getCompanyId());
+        ps.setObject(24, dto.getId());
     }
 
 }

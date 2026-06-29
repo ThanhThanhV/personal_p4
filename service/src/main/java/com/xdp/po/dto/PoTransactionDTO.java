@@ -59,9 +59,6 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // Ma tham chieu cua Phieu
     String refHeaderCode;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    Long itemId;
-
     // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemCode;
 
@@ -73,10 +70,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     String goodsGroupCode;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site) || Tai san se khong can nha may
-    Long siteId;
+    String siteCode;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse) || Tai san se khong can kho
-    Long warehouseId;
+    String warehouseCode;
 
     // OrgId lay ngam theo du lieu cua thang PR_Header
     Long orgId;
@@ -94,20 +91,20 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     String unitBase;
 
     // So luong
-    Double quantity;
+    BigDecimal quantity;
 
-    Double baseQuantity;
+    BigDecimal baseQuantity;
 
-    Double rate;
+    BigDecimal rate;
 
     // So luong da dung cua Hoa don
-    Double invoiceUsedQuantity;
+    BigDecimal invoiceUsedQuantity;
 
     // So luong da dung tai thoi diem
-    Double usedQtyAtTime;
+    BigDecimal usedQtyAtTime;
 
     // So luong con lai tai thoi diem
-    Double remainQtyAtTime;
+    BigDecimal remainQtyAtTime;
 
     // Don gia
     BigDecimal unitCost;
@@ -116,7 +113,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     String taxType;
 
     // Ty gia thue
-    double taxRate;
+    BigDecimal taxRate;
 
     // Gia thue
     BigDecimal taxAmount;
@@ -139,14 +136,19 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     List<InfoExchangeDTO> infoExchanges;
 
     private static RemainingInfoDTO buildRemainingInfo(PoTransactionProjection z) {
-        Double total = MapUtils.safe(z.getTotalQuantity());
-        Double draft = MapUtils.safe(z.getDraftQuantity());
-        Double used = MapUtils.safe(z.getUsedQuantity());
-        Double otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
-        Double otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
+        BigDecimal total = MapUtils.safe(z.getTotalQuantity());
+        BigDecimal draft = MapUtils.safe(z.getDraftQuantity());
+        BigDecimal used = MapUtils.safe(z.getUsedQuantity());
+        BigDecimal otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
+        BigDecimal otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
 
-        Double remaining = total - (draft + used + otherDraft + otherUsed);
-        Double remainingAtOtherDocsTime = total - otherUsed;
+        BigDecimal remaining = total.subtract(
+                draft.add(used)
+                        .add(otherDraft)
+                        .add(otherUsed)
+        );
+
+        BigDecimal remainingAtOtherDocsTime = total.subtract(otherUsed);
 
         return RemainingInfoDTO.builder()
                 .totalQuantity(total)
@@ -160,22 +162,22 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     }
 
     private static RemainingInfoDTO buildRemainingInfoRef(PoTransactionProjection z) {
-        double total = MapUtils.safe(z.getTotalQuantity());
-        double used = MapUtils.safe(z.getUsedQuantity());
-        Double maxAllowedRaw = z.getMaxAllowedQuantity();
+        BigDecimal total = MapUtils.safe(z.getTotalQuantity());
+        BigDecimal used = MapUtils.safe(z.getUsedQuantity());
+        BigDecimal maxAllowed = MapUtils.safe(z.getMaxAllowedQuantity());
 
-        double remaining;
+        BigDecimal remaining;
 
-        // Neu khong co maxAllowed thi dung logic cu
-        if (maxAllowedRaw == null || maxAllowedRaw == 0d) {
-            remaining = total - used;
+        // Nếu không có maxAllowed thì dùng logic cũ
+        if (maxAllowed.compareTo(BigDecimal.ZERO) == 0) {
+            remaining = total.subtract(used);
         } else {
-            remaining = maxAllowedRaw - used;
+            remaining = maxAllowed.subtract(used);
         }
 
-        // Tranh so am
-        if (remaining < 0) {
-            remaining = 0d;
+        // Tránh số âm
+        if (remaining.compareTo(BigDecimal.ZERO) < 0) {
+            remaining = BigDecimal.ZERO;
         }
 
         return RemainingInfoDTO.builder()
@@ -183,7 +185,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .usedQuantity(used)
                 .remainingQuantity(remaining)
                 .otherRemainQuantity(remaining)
-                .maxAllowedQuantity(MapUtils.safe(maxAllowedRaw))
+                .maxAllowedQuantity(maxAllowed)
                 .build();
     }
 
@@ -210,11 +212,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .refId(z.getRefId())
                 .refCode(z.getRefCode())
                 .refHeaderCode(z.getRefHeaderCode())
-                .itemId(z.getItemId())
                 .itemCode(z.getItemCode())
                 .itemName(z.getItemName())
-                .siteId(z.getSiteId())
-                .warehouseId(z.getWarehouseId())
+                .siteCode(z.getSiteCode())
+                .warehouseCode(z.getWarehouseCode())
                 .orgId(z.getOrgId())
                 .orgCode(z.getOrgCode())
                 .promiseDate(z.getPromiseDate())
@@ -261,9 +262,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
         return PoTransactionDTO.builder()
                 .id(p.getId())
-                .itemId(p.getItemId())
-                .siteId(p.getSiteId())
-                .warehouseId(p.getWarehouseId())
+                .itemCode(p.getItemCode())
+                .siteCode(p.getSiteCode())
+                .warehouseCode(p.getWarehouseCode())
                 .unit(p.getUnit())
                 .unitCost(p.getUnitCost())
                 .quantity(p.getTotalQuantity())
@@ -278,10 +279,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     public PoTransactionDTO(
             Long id, String code, Long headerId, String headerCode,
             Long refId, String refCode, String refHeaderCode,
-            Long itemId, String itemCode, String itemName,
-            Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
-            String unit, Double quantity, BigDecimal unitCost,
-            String taxType, double taxRate, BigDecimal taxAmount,
+            String itemCode, String itemName,
+            String siteCode, String warehouseCode, Long orgId, String orgCode, Instant promiseDate,
+            String unit, BigDecimal quantity, BigDecimal unitCost,
+            String taxType, BigDecimal taxRate, BigDecimal taxAmount,
             BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
             String description, Long companyId, Instant createDate,
             String createBy, Instant modifiedDate, String updateBy,
@@ -294,11 +295,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.orgId = orgId;
         this.orgCode = orgCode;
         this.promiseDate = promiseDate;
@@ -319,10 +319,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
     public PoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
-                            Long itemId, String itemCode, String itemName,
-                            Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
-                            String unit, Double quantity, Double usedQtyAtTime, Double remainQtyAtTime, BigDecimal unitCost,
-                            String taxType, double taxRate, BigDecimal taxAmount,
+                            String itemCode, String itemName,
+                            String siteCode, String warehouseCode, Long orgId, String orgCode, Instant promiseDate,
+                            String unit, BigDecimal quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime, BigDecimal unitCost,
+                            String taxType, BigDecimal taxRate, BigDecimal taxAmount,
                             BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
                             String description, Map<String, Object> data,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
@@ -334,11 +334,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.orgId = orgId;
         this.orgCode = orgCode;
         this.promiseDate = promiseDate;
@@ -362,10 +361,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // Invoice Used Quantity
     public PoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
-                            Long itemId, String itemCode, String itemName,
-                            Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
-                            String unit, Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost,
-                            String taxType, double taxRate, BigDecimal taxAmount,
+                            String itemCode, String itemName,
+                            String siteCode, String warehouseCode, Long orgId, String orgCode, Instant promiseDate,
+                            String unit, BigDecimal quantity, BigDecimal invoiceUsedQuantity, BigDecimal unitCost,
+                            String taxType, BigDecimal taxRate, BigDecimal taxAmount,
                             BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -376,11 +375,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.refId = refId;
         this.refCode = refCode;
         this.refHeaderCode = refHeaderCode;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.orgId = orgId;
         this.orgCode = orgCode;
         this.promiseDate = promiseDate;
@@ -402,8 +400,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     public static PoTransactionDTO create(RequestContext context, PoHeaderDTO headerDTO, PoTransactionDTO dto) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
-                .quantity(BigDecimal.valueOf(dto.getQuantity()))
-                .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
+                .quantity(dto.getQuantity())
+                .taxRate(dto.getTaxRate())
                 .build();
 
         Long id = SnowflakeId.getInstance().nextId();
@@ -418,11 +416,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
-                .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
+                .siteCode(dto.getSiteCode())
+                .warehouseCode(dto.getWarehouseCode())
                 .orgId(dto.getOrgId())
                 .orgCode(dto.getOrgCode())
                 .promiseDate(dto.getPromiseDate())
@@ -456,8 +453,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     public void update(RequestContext context, PoHeaderDTO headerDTO, PoTransactionDTO dto) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
-                .quantity(BigDecimal.valueOf(dto.getQuantity()))
-                .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
+                .quantity(dto.getQuantity())
+                .taxRate(dto.getTaxRate())
                 .build();
 
         Instant now = context.getRequestTime();
@@ -465,10 +462,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setRefId(dto.getRefId());
         this.setRefCode(dto.getRefCode());
         this.setRefHeaderCode(dto.getRefHeaderCode());
-        this.setItemId(dto.getItemId());
+        this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
-        this.setSiteId(dto.getSiteId());
-        this.setWarehouseId(dto.getWarehouseId());
+        this.setSiteCode(dto.getSiteCode());
+        this.setWarehouseCode(dto.getWarehouseCode());
         this.setOrgId(dto.getOrgId());
         this.setOrgCode(dto.getOrgCode());
         this.setPromiseDate(dto.getPromiseDate());
@@ -509,9 +506,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         BigDecimal toleranceRate = Optional.ofNullable(MapUtils.getBigDecimal(tolerance, RATE))
                 .orElse(headerDTO.getToleranceRate());
 
-        BigDecimal quantityValue = Optional.ofNullable(this.quantity)
-                .map(BigDecimal::valueOf)
-                .orElse(BigDecimal.ZERO);
+        BigDecimal quantityValue = Optional.ofNullable(this.quantity).orElse(BigDecimal.ZERO);
 
         BigDecimal maxQuantity = calculateMaxQuantity(
                 quantityValue,

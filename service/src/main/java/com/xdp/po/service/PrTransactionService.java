@@ -30,6 +30,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -169,8 +170,8 @@ public class PrTransactionService {
         Page<PrTransactionDTO> page = prTransactionRepo.search(
                 context.getCompanyId(),
                 search.getHeaderId(),
-                search.getItemId(),
-                search.getSiteId(),
+                search.getItemCode(),
+                search.getSiteCode(),
                 search.getStatus(),
                 search.isRemainingStock(),
                 pageable
@@ -200,33 +201,33 @@ public class PrTransactionService {
             return;
         }
 
-        Set<Long> itemIds = new HashSet<>();
+        Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
         list.forEach(dto -> {
-            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
-                itemIds.add(dto.getItemId());
+            if (ObjectUtils.isNotEmpty(dto.getItemCode())) {
+                itemCodes.add(dto.getItemCode());
             }
 
             InfoExchangeDTO infoExchangeDTO = InfoExchangeDTO.builder()
-                    .siteId(dto.getSiteId())
-                    .warehouseId(dto.getWarehouseId())
-                    .itemId(dto.getItemId())
+                    .siteCode(dto.getSiteCode())
+                    .warehouseCode(dto.getWarehouseCode())
+                    .itemCode(dto.getItemCode())
                     .build();
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = itemClient.getByIds(context, itemIds);
-        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getId, item -> item))
+        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
+        Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
+                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getCode, item -> item))
                 : new HashMap<>();
 
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);
         Map<String, List<InfoExchangeDTO>> infoExchangeDTOsByMap = ObjectUtils.isNotEmpty(infoExchangeDTOs)
-                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteId(), item.getWarehouseId(), item.getItemId())))
+                ? infoExchangeDTOs.stream().collect(Collectors.groupingBy(item -> StringUtils.buildMultiKey(item.getSiteCode(), item.getWarehouseCode(), item.getItemCode())))
                 : new HashMap<>();
 
         list.forEach(dto -> {
-            ItemDTO itemDTO = itemDTOByMap.get(dto.getItemId());
+            ItemDTO itemDTO = itemDTOByMap.get(dto.getItemCode());
             if (ObjectUtils.isNotEmpty(itemDTO)) {
                 dto.setItemCode(itemDTO.getCode());
                 dto.setItemName(itemDTO.getName());
@@ -237,23 +238,23 @@ public class PrTransactionService {
                 }
             }
 
-            String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
+            String key = StringUtils.buildMultiKey(dto.getSiteCode(), dto.getWarehouseCode(), dto.getItemCode());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
 
             // Gia tri quy doi
-            double rate = 1;
+            BigDecimal rate = BigDecimal.ONE;
             if (!Objects.equals(dto.getUnit(), dto.getUnitBase()) && ObjectUtils.isNotEmpty(infoExchanges)) {
                 InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(o -> Objects.equals(dto.getUnit(), o.getUnit())).findFirst().orElse(null);
-                rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : 1.0;
+                rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : BigDecimal.ONE;
             }
             dto.setRate(rate);
-            dto.setBaseQuantity(dto.getQuantity() * rate);
+            dto.setBaseQuantity(dto.getQuantity().multiply(rate));
         });
     }
 
     private void validate(PrTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
+        if (ObjectUtils.isEmpty(dto.getItemCode())) {
             throw new BusinessException(ValidationCode.pr_transaction_not_blank_item_id);
         }
         if (ObjectUtils.isEmpty(dto.getQuantity())) {

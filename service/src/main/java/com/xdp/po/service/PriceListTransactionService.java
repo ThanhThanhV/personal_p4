@@ -84,22 +84,22 @@ public class PriceListTransactionService {
                 return List.of();
             }
 
-            Set<Long> itemIds = transactions.stream()
-                    .map(PriceListTransactionDTO::getItemId)
+            Set<String> itemCodes = transactions.stream()
+                    .map(PriceListTransactionDTO::getItemCode)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
 
-            Map<Long, ItemDTO> itemMap = itemIds.isEmpty()
+            Map<String, ItemDTO> itemMap = itemCodes.isEmpty()
                     ? Collections.emptyMap()
-                    : itemClient.getMapByID(context, itemIds);
+                    : itemClient.getMapByCodes(context, itemCodes);
 
             for (PriceListTransactionDTO dto : transactions) {
-                Long itemId = dto.getItemId();
-                if (itemId == null) {
+                String itemCode = dto.getItemCode();
+                if (itemCode == null) {
                     continue;
                 }
 
-                ItemDTO item = itemMap.get(itemId);
+                ItemDTO item = itemMap.get(itemCode);
                 if (item == null) {
                     continue;
                 }
@@ -163,7 +163,7 @@ public class PriceListTransactionService {
         Page<PriceListTransactionDTO> page = priceListTransactionRepo.search(
                 context.getCompanyId(),
                 search.getHeaderId(),
-                search.getItemId(),
+                search.getItemCode(),
                 search.getStatus(),
                 pageable
         );

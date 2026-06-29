@@ -111,8 +111,8 @@ public class SapPoProcess {
             m.put("unit", t.getUnit());
             m.put("deliveryDate", fmt(t.getPromiseDate()));
             m.put("netPrice", str(t.getUnitCost()));
-            m.put("siteId", t.getSiteId());          // connector resolves → WERKS
-            m.put("warehouseId", t.getWarehouseId());// connector resolves → LGORT
+            m.put("siteCode", t.getSiteCode());          // connector resolves → WERKS
+            m.put("warehouseCode", t.getWarehouseCode());// connector resolves → LGORT
             m.put("taxCode", t.getTaxType());
             // TODO confirm getters: itemNo (EBELP), valuationType, incoterm, pol, pod
             items.add(m);

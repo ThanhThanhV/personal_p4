@@ -1,41 +1,41 @@
 package com.xdp.po.dto.response;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.Instant;
-@Data
+
+@Setter
+@Getter
 @AllArgsConstructor
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PurchaseOrderResponse {
 
     Instant orderDate; // Ngày đặt hàng
 
-    private String orderCode; // Mã đơn đặt hàng
-    private String orderType; // Loại đơn đặt hàng
-    private String vendorName; // Tên nhà cung cấp
-    private String currency; // Loại tiền tệ
-    private BigDecimal exchangeRate; // Tỷ giá
+    String orderCode; // Mã đơn đặt hàng
+    String orderType; // Loại đơn đặt hàng
+    String vendorName; // Tên nhà cung cấp
+    String currency; // Loại tiền tệ
+    BigDecimal exchangeRate; // Tỷ giá
 
-    private String itemCode; // Mã hàng hóa vật tư
-    private String itemName; // Tên hàng hóa vật tư
-    private String warehouseName; // Tên kho
-    private String unit; // Đơn vị tính
+    String itemCode; // Mã hàng hóa vật tư
+    String itemName; // Tên hàng hóa vật tư
+    String warehouseName; // Tên kho
+    String unit; // Đơn vị tính
 
-    private BigDecimal quantity; // Số lượng
-    private BigDecimal unitPrice; // Đơn giá
-    private BigDecimal amount; // Thành tiền
-    private BigDecimal amountAfterConversion; // Thành tiền sau quy đổi
+    BigDecimal quantity; // Số lượng
+    BigDecimal unitPrice; // Đơn giá
+    BigDecimal amount; // Thành tiền
+    BigDecimal amountAfterConversion; // Thành tiền sau quy đổi
 
-    private BigDecimal taxRate; // Thuế suất
-    private BigDecimal taxAmount; // Tiền thuế
-    private BigDecimal amountAfterTax; // Thành tiền sau thuế
-    private BigDecimal amountAfterTaxConversion; // Thành tiền sau thuế quy đổi
+    BigDecimal taxRate; // Thuế suất
+    BigDecimal taxAmount; // Tiền thuế
+    BigDecimal amountAfterTax; // Thành tiền sau thuế
+    BigDecimal amountAfterTaxConversion; // Thành tiền sau thuế quy đổi
 
-    private String status; // Trạng thái
+    String status; // Trạng thái
 
 }

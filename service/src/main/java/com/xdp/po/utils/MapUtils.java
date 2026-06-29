@@ -152,8 +152,8 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
         return toBigDecimal(map.get(key));
     }
 
-    public static Double safe(Double d) {
-        return d == null ? 0D : d;
+    public static BigDecimal safe(BigDecimal d) {
+        return d == null ? BigDecimal.ZERO : d;
     }
 
     public static List<Map<String, Object>> getListMap(Map<String, Object> map, String key) {

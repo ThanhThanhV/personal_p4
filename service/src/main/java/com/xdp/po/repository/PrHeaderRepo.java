@@ -537,7 +537,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                   )
               AND (:remainingStock = false 
                    OR (prt.quantity - COALESCE(prUsageSum.total_qty, 0) > 0))
-              AND (-1 = :siteId OR prt.site_id = :siteId)
+              AND ('#' = :siteCode OR prt.site_code = :siteCode)
               AND (prh.create_by = :uid 
                 OR EXISTS (
                     SELECT 1
@@ -550,7 +550,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("cid") Long cid,
             @Param("purOrgId") Long purOrgId,
             @Param("keyword") String keyword,
-            @Param("siteId") Long siteId,
+            @Param("siteCode") String siteCode,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );

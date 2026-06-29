@@ -58,13 +58,13 @@ public class ExecutePurchaseReportService {
         Map<String, PurTypeDTO> purTypeMap = purchaseRequisitionReportService.fetchPurTypes(companyId, typeCodes);
 
         // 5. Lấy danh sách kho và đơn vị tính
-        Set<Long> warehouseIds = poTransByHeaderCode.values().stream()
+        Set<String> warehouseCodes = poTransByHeaderCode.values().stream()
                 .flatMap(List::stream)
-                .map(PoTransaction::getWarehouseId)
+                .map(PoTransaction::getWarehouseCode)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Map<Long, WarehouseDTO> warehouseMap = purchaseRequisitionReportService.fetchWarehouses(context, warehouseIds);
+        Map<String, WarehouseDTO> warehouseMap = purchaseRequisitionReportService.fetchWarehouses(context, warehouseCodes);
         Map<String, String> unitNameMap = purchaseRequisitionReportService.fetchUnits(companyId); // Mã -> tên
 
         // 6. Lấy tất cả chứng từ nhập (GR) theo mã đơn
@@ -92,12 +92,12 @@ public class ExecutePurchaseReportService {
                     .map(PurTypeDTO::getName).orElse(null);
             String tenCurrency = unitNameMap.get(header.getCurrency()); // Giống join sai của query: lấy tên unit từ currency
             String trangThai = purchaseRequisitionReportService.mapStatus(header.getStatus());
-            BigDecimal tyGia = header.getExchangeRate() != null ? BigDecimal.valueOf(header.getExchangeRate()) : BigDecimal.ZERO;
+            BigDecimal tyGia = header.getExchangeRate() != null ? header.getExchangeRate() : BigDecimal.ONE;
 
             for (PoTransaction trans : entry.getValue()) {
                 String transCode = trans.getCode();
-                BigDecimal soLuongYc = BigDecimal.valueOf(trans.getQuantity());
-                String tenKho = Optional.ofNullable(warehouseMap.get(trans.getWarehouseId()))
+                BigDecimal soLuongYc = trans.getQuantity();
+                String tenKho = Optional.ofNullable(warehouseMap.get(trans.getWarehouseCode()))
                         .map(WarehouseDTO::getName).orElse(null);
                 String tenDonViTinh = unitNameMap.get(trans.getUnit());
 
@@ -127,7 +127,7 @@ public class ExecutePurchaseReportService {
                 } else {
                     // Có GR: tạo một dòng cho mỗi GR
                     for (GrTransaction gr : grs) {
-                        BigDecimal daNhap = BigDecimal.valueOf(gr.getQuantity());
+                        BigDecimal daNhap = gr.getQuantity();
                         BigDecimal conLai = soLuongYc.subtract(daNhap);
                         result.add(new ExecutePurchaseReportResponse(
                                 header.getOrderDate(),

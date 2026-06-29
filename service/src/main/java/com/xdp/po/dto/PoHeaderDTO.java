@@ -86,7 +86,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "Tỷ giá", example = "24500.0")
     // Ti gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     @Schema(description = "Ngày yêu cầu đặt hàng", example = "2026-05-04T00:00:00+0700")
     // Ngay yeu cau dat hang
@@ -198,7 +198,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     public PoHeaderDTO(
             Long id, String code, String name, String type, String transCode, String transType,
             String priceListCode, String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
-            String currency, String exchangeType, Instant exchangeRateEffectDate, Double exchangeRate,
+            String currency, String exchangeType, Instant exchangeRateEffectDate, BigDecimal exchangeRate,
             Instant orderRequestDate, Instant orderDate, Instant deliveryDate, Instant latestGoodsReceiptDate, Instant closeDate,
             String paymentTerm, String deliveryTerms, String toleranceType, BigDecimal toleranceRate,
             BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
