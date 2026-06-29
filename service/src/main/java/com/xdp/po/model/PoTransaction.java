@@ -1,13 +1,11 @@
 package com.xdp.po.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.AmountTransactionDTO;
-import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
@@ -17,7 +15,6 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
-import java.util.Optional;
 
 @Entity
 @Setter
@@ -173,81 +170,5 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .build();
     }
-
-    /*public static PoTransaction create(RequestContext context, PoHeader poHeader, PoTransactionDTO dto) {
-        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
-                .unitCost(dto.getUnitCost())
-                .quantity(BigDecimal.valueOf(dto.getQuantity()))
-                .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
-                .build();
-
-        Instant now = context.getRequestTime();
-
-        Long id = SnowflakeId.getInstance().nextId();
-        return PoTransaction.builder()
-                .id(id)
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .headerId(poHeader.getId())
-                .headerCode(poHeader.getCode())
-                .refId(dto.getRefId())
-                .refCode(dto.getRefCode())
-                .refHeaderCode(dto.getRefHeaderCode())
-                .itemId(dto.getItemId())
-                .itemCode(dto.getItemCode())
-                .itemName(dto.getItemName())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
-                .orgId(dto.getOrgId())
-                .orgCode(dto.getOrgCode())
-                .unit(dto.getUnit())
-                .quantity(dto.getQuantity())
-                .unitCost(dto.getUnitCost())
-                .taxType(dto.getTaxType())
-                .taxRate(dto.getTaxRate())
-                .taxAmount(amountTransactionDTO.getTaxAmount())
-                .totalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax())
-                .totalAmount(amountTransactionDTO.getTotalAmount())
-                .description(dto.getDescription())
-                .data(dto.getData())
-                .companyId(context.getCompanyId())
-                .createDate(now)
-                .modifiedDate(now)
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
-                .status(ApplicationConstants.ENTITY_ACTIVE)
-                .build();
-    }*/
-
-    /*public void update(RequestContext context, PoTransactionDTO dto) {
-        AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
-                .unitCost(dto.getUnitCost())
-                .quantity(BigDecimal.valueOf(dto.getQuantity()))
-                .taxRate(BigDecimal.valueOf(dto.getTaxRate()))
-                .build();
-
-        Instant now = context.getRequestTime();
-
-        this.setItemId(dto.getItemId());
-        this.setItemCode(dto.getItemCode());
-        this.setItemName(dto.getItemName());
-        this.setSiteId(dto.getSiteId());
-        this.setWarehouseId(dto.getWarehouseId());
-        this.setOrgId(dto.getOrgId());
-        this.setOrgCode(dto.getOrgCode());
-        this.setUnit(dto.getUnit());
-        this.setQuantity(dto.getQuantity());
-        this.setUnitCost(dto.getUnitCost());
-        this.setTaxType(dto.getTaxType());
-        this.setTaxRate(dto.getTaxRate());
-        this.setTaxAmount(amountTransactionDTO.getTaxAmount());
-        this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
-        this.setTotalAmount(amountTransactionDTO.getTotalAmount());
-        this.setDescription(dto.getDescription());
-        this.setData(dto.getData());
-
-        // Audit
-        this.setModifiedDate(now);
-        this.setUpdateBy(context.getRequester());
-    }*/
 
 }

@@ -22,6 +22,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -141,13 +142,13 @@ public class QuotationDetailService {
             dto.setInfoExchanges(infoExchanges);
 
             // Gia tri quy doi
-            double rate = 1;
+            BigDecimal rate = BigDecimal.ONE;
             if (!Objects.equals(dto.getUnit(), dto.getUnitBase()) && ObjectUtils.isNotEmpty(infoExchanges)) {
                 InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(o -> Objects.equals(dto.getUnit(), o.getUnit())).findFirst().orElse(null);
-                rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : 1.0;
+                rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : BigDecimal.ONE;
             }
             dto.setRate(rate);
-            dto.setBaseQuantity(dto.getQuantity() * rate);
+            dto.setBaseQuantity(dto.getQuantity().multiply(rate));
         });
     }
 

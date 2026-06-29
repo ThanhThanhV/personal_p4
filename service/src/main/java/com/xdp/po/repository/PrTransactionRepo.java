@@ -209,7 +209,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                           AND (prt.header_id IN :headerIds)
                           AND (prt.status = 1)
                     ),
-
+                    
                     /* 2. Tong quantity cua PR === */
                     pr_total AS (
                         SELECT 
@@ -219,7 +219,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         WHERE prt.id IN (SELECT id FROM base_pr)
                         GROUP BY prt.id
                     ),
-
+                    
                     /* 3. Tong so luong da dung usage PR → PO === */
                     used_total AS (
                         SELECT 
@@ -231,28 +231,27 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                           AND ru.source_trans_id IN (SELECT id FROM base_pr)
                         GROUP BY ru.source_trans_id
                     )
-
+                    
                     SELECT 
                         prt.id AS id,
                         prt.code AS code,
                         prt.header_id AS headerId,
                         prt.header_code AS headerCode,
 
-                        prt.item_id AS itemId,
                         prt.item_code AS itemCode,
                         prt.item_name AS itemName,
-                              
+                    
                         prt.site_id AS siteId,
                         prt.warehouse_id AS warehouseId,
                         prh.org_id AS orgId,
-                              
+                    
                         prt.unit AS unit,
                         prt.quantity AS quantity,
                         prt.unit_cost AS unitCost,
                         prt.total_amount AS totalAmount,
                         prt.promise_date AS promiseDate,
                         prt.description AS description,
-                              
+                    
                         prt.company_id AS companyId,
                         prt.create_date AS createDate,
                         prt.create_by AS createBy,
@@ -260,13 +259,13 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         prt.update_by AS updateBy,
                         prt.version AS version,
                         prt.status AS status,
-
+                    
                         /* Remaining Info */
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,
                         COALESCE(u_t.total_used, 0) AS usedQuantity,
                         /* remaining = PR - total_used */
                         COALESCE(p_t.total_quantity, 0) - COALESCE(u_t.total_used, 0) AS remainingQuantity
-
+                    
                     FROM {h-schema}pr_transaction prt
                     INNER JOIN {h-schema}pr_header prh ON prh.id = prt.header_id
                     LEFT JOIN pr_total p_t ON p_t.ref_id = prt.id

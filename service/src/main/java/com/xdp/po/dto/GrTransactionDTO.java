@@ -237,11 +237,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
             Long id, String code, Long headerId, String headerCode,
             Long refId, String refCode, String refHeaderCode,
             String itemCode, String itemName, String siteCode, String warehouseCode, Long orgId,
-            String unit, String location, Double quantity, BigDecimal unitCost,
+            String unit, String location, BigDecimal quantity, BigDecimal unitCost,
             BigDecimal totalAmount, String description,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
             String updateBy, Long version, Integer status,
-            String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+            String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
             RemainingInfoDTO remainingInfo
     ) {
         this.id = id;
@@ -275,11 +275,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
                             String itemCode, String itemName, String siteCode, String warehouseCode, Long orgId,
-                            String unit, String location, Double quantity, BigDecimal unitCost,
+                            String unit, String location, BigDecimal quantity, BigDecimal unitCost,
                             BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status,
-                            String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
+                            String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -311,9 +311,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
                             Long refId, String refCode, String refHeaderCode,
                             String itemCode, String itemName, String siteCode, String warehouseCode, Long orgId,
-                            String unit, String location, Double quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            String unit, String location, BigDecimal quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
-                            String updateBy, Long version, Integer status, String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
+                            String updateBy, Long version, Integer status, String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
         this.id = id;
         this.code = code;
         this.headerId = headerId;
@@ -347,10 +347,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                             Long refId, String refCode, String refHeaderCode, String supplier,
                             String itemCode, String itemName, String siteCode, String warehouseCode, Long orgId,
                             String unit, String poUnit, String poTaxType, Long poOrgId, String location,
-                            Double quantity, Double invoiceUsedQuantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            BigDecimal quantity, BigDecimal invoiceUsedQuantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status,
-                            String taxType, Double taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
+                            String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
         // Pr Info
         PrTransactionDTO prInfo = PrTransactionDTO.builder().build();
         prInfo.setHeaderCode(prHeaderCode);
@@ -400,9 +400,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
-                .quantity(Optional.ofNullable(dto.getQuantity()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .quantity(Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO))
                 .taxType(dto.getTaxType())
-                .taxRate(Optional.ofNullable(dto.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .taxRate(Optional.ofNullable(dto.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
 
         return GrTransactionDTO.builder()
@@ -448,9 +448,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
-                .quantity(Optional.ofNullable(dto.getQuantity()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .quantity(Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO))
                 .taxType(dto.getTaxType())
-                .taxRate(Optional.ofNullable(dto.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .taxRate(Optional.ofNullable(dto.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
 
         this.setItemCode(dto.getItemCode());
@@ -481,7 +481,6 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     public BigDecimal updateAmount(GrTransactionDTO dto) {
         BigDecimal quantity = Optional.ofNullable(dto.getQuantity())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
         BigDecimal unitCost = Optional.ofNullable(dto.getUnitCost())

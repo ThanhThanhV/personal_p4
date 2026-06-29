@@ -87,7 +87,7 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
 
         records.forEach(record -> {
             PriceListTransactionDTO existingRecord = transactionDTOByMap.get(record.getId());
-            if (ObjectUtils.isNotEmpty(existingRecord) && Objects.equals(existingRecord.getItemId(), record.getItemId())) {
+            if (ObjectUtils.isNotEmpty(existingRecord) && Objects.equals(existingRecord.getItemCode(), record.getItemCode())) {
                 ignoreIds.add(record.getId());
             }
         });
@@ -98,7 +98,7 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
 
         Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap = priceListTransactionRepo
                 .findCheckData(
-                        context.getCompanyId(), Set.of(headerDTO.getSupplier()), idCollector.getItemIds(),
+                        context.getCompanyId(), Set.of(headerDTO.getSupplier()), idCollector.getItemCodes(),
                         headerDTO.getFromEffectiveDate(), headerDTO.getToEffectiveDate(), ignoreIds
                 )
                 .collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));

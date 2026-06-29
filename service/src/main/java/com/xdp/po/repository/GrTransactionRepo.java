@@ -334,12 +334,11 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         grt.ref_code AS refCode,
                         grt.ref_header_code AS refHeaderCode,
                     
-                        grt.item_id AS itemId,
                         grt.item_code AS itemCode,
                         grt.item_name AS itemName,
                     
-                        grt.site_id AS siteId,
-                        grt.warehouse_id AS warehouseId,
+                        grt.site_code AS siteCode,
+                        grt.warehouse_code AS warehouseCode,
                         grt.org_id AS orgId,
                     
                         grt.unit AS unit,

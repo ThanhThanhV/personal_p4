@@ -92,11 +92,11 @@ public class ExecutePurchaseReportService {
                     .map(PurTypeDTO::getName).orElse(null);
             String tenCurrency = unitNameMap.get(header.getCurrency()); // Giống join sai của query: lấy tên unit từ currency
             String trangThai = purchaseRequisitionReportService.mapStatus(header.getStatus());
-            BigDecimal tyGia = header.getExchangeRate() != null ? BigDecimal.valueOf(header.getExchangeRate()) : BigDecimal.ZERO;
+            BigDecimal tyGia = header.getExchangeRate() != null ? header.getExchangeRate() : BigDecimal.ONE;
 
             for (PoTransaction trans : entry.getValue()) {
                 String transCode = trans.getCode();
-                BigDecimal soLuongYc = BigDecimal.valueOf(trans.getQuantity());
+                BigDecimal soLuongYc = trans.getQuantity();
                 String tenKho = Optional.ofNullable(warehouseMap.get(trans.getWarehouseCode()))
                         .map(WarehouseDTO::getName).orElse(null);
                 String tenDonViTinh = unitNameMap.get(trans.getUnit());
@@ -127,7 +127,7 @@ public class ExecutePurchaseReportService {
                 } else {
                     // Có GR: tạo một dòng cho mỗi GR
                     for (GrTransaction gr : grs) {
-                        BigDecimal daNhap = BigDecimal.valueOf(gr.getQuantity());
+                        BigDecimal daNhap = gr.getQuantity();
                         BigDecimal conLai = soLuongYc.subtract(daNhap);
                         result.add(new ExecutePurchaseReportResponse(
                                 header.getOrderDate(),

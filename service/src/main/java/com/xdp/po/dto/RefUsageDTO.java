@@ -31,7 +31,7 @@ public class RefUsageDTO extends XDPBaseDTO {
     Long sourceTransId;
 
     // ID cua item trong giao dich Nguon
-    Long sourceItemId;
+    String sourceItemCode;
 
     // Loai Dich tham chieu PO
     String targetType;
@@ -43,7 +43,7 @@ public class RefUsageDTO extends XDPBaseDTO {
     Long targetTransId;
 
     // ID cua item trong giao dich Dich
-    Long targetItemId;
+    String targetItemCode;
 
     BigDecimal quantity;
 
@@ -59,18 +59,18 @@ public class RefUsageDTO extends XDPBaseDTO {
     String baseUnit;
 
     public RefUsageDTO(
-            String sourceType, String sourceCode, Long sourceTransId, Long sourceItemId,
-            String targetType, String targetCode, Long targetTransId, Long targetItemId,
+            String sourceType, String sourceCode, Long sourceTransId, String sourceItemCode,
+            String targetType, String targetCode, Long targetTransId, String targetItemCode,
             BigDecimal quantity, String unit
     ) {
         this.sourceType = sourceType;
         this.sourceCode = sourceCode;
         this.sourceTransId = sourceTransId;
-        this.sourceItemId = sourceItemId;
+        this.sourceItemCode = sourceItemCode;
         this.targetType = targetType;
         this.targetCode = targetCode;
         this.targetTransId = targetTransId;
-        this.targetItemId = targetItemId;
+        this.targetItemCode = targetItemCode;
         this.quantity = quantity;
         this.unit = unit;
     }

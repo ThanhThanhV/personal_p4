@@ -47,14 +47,6 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     // Ma Bang gia (Lay tu Bang gia trong {h-schema}price_list_header)
     String headerCode;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    // @Column(nullable = false)
-    // Long siteId;
-
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    // @Column(nullable = false)
-    // Long warehouseId;
-
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     @Column(nullable = false, length = 30)
     String itemCode;
@@ -78,8 +70,6 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     public void update(RequestContext context, PrTransactionDTO dto, PriceListHeader header) {
         Instant now = context.getRequestTime();
 
-        // this.setSiteId(dto.getSiteId());
-        // this.setWarehouseId(dto.getWarehouseId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
         this.setUnit(dto.getUnit());
@@ -110,8 +100,6 @@ public class PriceListTransaction extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .headerId(header.getId())
                 .headerCode(header.getCode())
-                //.siteId(dto.getSiteId())
-                //.warehouseId(dto.getWarehouseId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
                 .unit(dto.getUnit())

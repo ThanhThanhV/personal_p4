@@ -1,7 +1,6 @@
 package com.xdp.po.service.report;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.md.sdk.dto.scm.ItemDTO;
 import com.xdp.po.dto.md.TransactionTypeDTO;
 import com.xdp.po.dto.response.report.InventoryReceiptReportResponse;
 import com.xdp.po.dto.search.report.ReportSearch;
@@ -15,6 +14,7 @@ import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
@@ -76,7 +76,7 @@ public class InventoryReceiptReportService {
                 ? Collections.emptyList()
                 : grTransactionRepository.findByHeaderIdIn(giHeaderIds);
 
-        // 4. Gom nhóm dữ liệu trả: map (refGrCode -> (itemId -> list GrTransaction))
+        // 4. Gom nhóm dữ liệu trả: map (refGrCode -> (itemCode -> list GrTransaction))
         Map<String, Map<String, List<GrTransaction>>> traMap = new HashMap<>();
         Map<String, Map<String, List<String>>> donTraMap = new HashMap<>(); // lưu mã phiếu trả cho từng item
 
@@ -101,8 +101,8 @@ public class InventoryReceiptReportService {
         Set<String> itemCodes = new HashSet<>();
         grTransactions.forEach(t -> itemCodes.add(t.getItemCode()));
         giTransactions.forEach(t -> itemCodes.add(t.getItemCode()));
-        Map<String, ItemDTO> itemMap = purchaseRequisitionReportService.fetchItems(companyId, itemCodes);
-        Map<String, com.xdp.scm_inv.sdk.dto.ItemDTO> scmItemMap = Collections.emptyMap();
+        Map<String, ItemDTO> itemMap = purchaseRequisitionReportService.fetchItems(context, itemCodes);
+        Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
                 scmItemMap = itemClient.getMapByCodes(context, itemCodes);
@@ -219,7 +219,7 @@ public class InventoryReceiptReportService {
                             InventoryReceiptReportResponse dto = buildDto(
                                     grHeader, grt,
                                     tra.getUnitCost(),
-                                    tra.getQuantity() != null ? BigDecimal.valueOf(tra.getQuantity()) : null,
+                                    tra.getQuantity() != null ? tra.getQuantity() : null,
                                     tra.getTotalAmount(),
                                     maDonTra,
                                     vendorName, currencyName, trangThaiText, loaiGiaoDich, poCode,
@@ -247,9 +247,9 @@ public class InventoryReceiptReportService {
                                                     String trangThaiText,
                                                     String loaiGiaoDich,
                                                     String poCode,
-                                                    Map<Long, ItemDTO> itemMap,
-                                                    com.xdp.scm_inv.sdk.dto.ItemDTO scmItem,
-                                                    Map<Long, WarehouseDTO> warehouseMap,
+                                                    Map<String, ItemDTO> itemMap,
+                                                    ItemDTO scmItem,
+                                                    Map<String, WarehouseDTO> warehouseMap,
                                                     Map<String, String> unitNameMap) {
         InventoryReceiptReportResponse dto = new InventoryReceiptReportResponse();
 
@@ -257,7 +257,7 @@ public class InventoryReceiptReportService {
         dto.setReceiptCode(grHeader.getCode());
         dto.setSupplierName(vendorName);
         dto.setCurrency(currencyName);
-        dto.setExchangeRate(BigDecimal.valueOf(grHeader.getExchangeRate() != null ? grHeader.getExchangeRate() : 0D));
+        dto.setExchangeRate(grHeader.getExchangeRate() != null ? grHeader.getExchangeRate() : BigDecimal.ONE);
 
         dto.setItemCode(grt.getItemCode());
         ItemDTO item = itemMap.get(grt.getItemCode());
@@ -267,7 +267,7 @@ public class InventoryReceiptReportService {
         dto.setUnitOfMeasure(unitNameMap.get(grt.getUnit()));
 
         BigDecimal dgNhap = grt.getUnitCost() != null ? grt.getUnitCost() : BigDecimal.ZERO;
-        BigDecimal slNhap = grt.getQuantity() != null ? BigDecimal.valueOf(grt.getQuantity()) : BigDecimal.ZERO;
+        BigDecimal slNhap = grt.getQuantity() != null ? grt.getQuantity() : BigDecimal.ZERO;
         BigDecimal ttNhap = grt.getTotalAmount() != null ? grt.getTotalAmount() : BigDecimal.ZERO;
         dto.setPurchaseUnitPrice(dgNhap);
         dto.setPurchaseQuantity(slNhap);
@@ -281,13 +281,13 @@ public class InventoryReceiptReportService {
             String baseUnitCode = scmItem.getUnit();
             if (baseUnitCode != null) {
                 standardUnitOfMeasure = unitNameMap.getOrDefault(baseUnitCode, baseUnitCode);
-                Double grtQty = grt.getQuantity();
+                BigDecimal grtQty = grt.getQuantity();
                 if (grtQty != null) {
                     try {
-                        Map<String, Double> exchange = UnitConverter.convertAll(scmItem, grt.getUnit(), grtQty);
-                        Double baseQty = exchange.get(baseUnitCode);
+                        Map<String, BigDecimal> exchange = UnitConverter.convertAll(scmItem, grt.getUnit(), grtQty);
+                        BigDecimal baseQty = exchange.get(baseUnitCode);
                         if (baseQty != null) {
-                            convertedPurchaseQuantity = BigDecimal.valueOf(baseQty);
+                            convertedPurchaseQuantity = baseQty;
                         }
                     } catch (Exception e) {
                         log.error("Lỗi khi quy đổi số lượng nhập kho cho item {}", grt.getItemCode(), e);

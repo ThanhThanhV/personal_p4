@@ -34,7 +34,7 @@ public class ApplicationConstants extends Constants {
         INIT, PENDING, CANCELED, REJECTED, APPROVED, ERROR
     }
 
-    public static final double EPSILON = 1e-6;
+    public static final BigDecimal EPSILON = new BigDecimal("0.0001");
 
     @Getter
     @AllArgsConstructor

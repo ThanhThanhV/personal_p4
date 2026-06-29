@@ -21,7 +21,6 @@ import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
@@ -36,6 +35,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -420,13 +420,13 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             dto.setInfoExchanges(infoExchanges);
 
             // Gia tri quy doi
-            double rate = 1;
+            BigDecimal rate = BigDecimal.ONE;
             if (!Objects.equals(dto.getUnit(), dto.getUnitBase()) && ObjectUtils.isNotEmpty(infoExchanges)) {
                 InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(o -> Objects.equals(dto.getUnit(), o.getUnit())).findFirst().orElse(null);
-                rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : 1.0;
+                rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : BigDecimal.ONE;
             }
             dto.setRate(rate);
-            dto.setBaseQuantity(dto.getQuantity() * rate);
+            dto.setBaseQuantity(dto.getQuantity().multiply(rate));
         });
     }
 
@@ -465,68 +465,6 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             );
         }
     }
-
-    /*private void validate(RequestContext context, PoTransaction entity, PoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getRefHeaderCode())) {
-            throw new BusinessException(ValidationCode.po_transaction_not_blank_pr_header_id);
-        } else {
-            PrHeader header = prHeaderService.findByCode(context, dto.getRefHeaderCode());
-            dto.setRefHeaderCode(header.getCode());
-        }
-
-        if (ObjectUtils.isNotEmpty(entity)) {
-            dto.setId(entity.getId());
-
-            if (ObjectUtils.isEmpty(dto.getHeaderId())) {
-                throw new BusinessException(ValidationCode.po_transaction_not_blank_po_header_id);
-            } else {
-                PoHeader header = poHeaderService.findById(context, dto.getHeaderId());
-                dto.setHeaderCode(header.getCode());
-            }
-
-            if (!Objects.equals(entity.getHeaderId(), dto.getHeaderId())) {
-                throw new BusinessException(ValidationCode.po_transaction_not_change_po_header_id);
-            }
-            if (!Objects.equals(entity.getRefHeaderCode(), dto.getRefHeaderCode())) {
-                throw new BusinessException(ValidationCode.po_transaction_not_change_pr_header_id);
-            }
-            if (!Objects.equals(entity.getRefId(), dto.getRefId())) {
-                throw new BusinessException(ValidationCode.po_transaction_not_change_pr_transaction_id);
-            }
-        }
-
-        validateBase(dto);
-    }*/
-
-    /*private void validate(PoTransactionDTO dto) {
-        validateBase(dto);
-    }*/
-
-    /*private void validateBase(PoTransactionDTO dto) {
-        if (ObjectUtils.isEmpty(dto.getItemId())) {
-            throw new BusinessException(ValidationCode.po_transaction_not_blank_item_id);
-        }
-        if (ObjectUtils.isEmpty(dto.getSiteId())) {
-            throw new BusinessException(ValidationCode.po_transaction_not_blank_site_id);
-        }
-        if (ObjectUtils.isEmpty(dto.getWarehouseId())) {
-            throw new BusinessException(ValidationCode.po_transaction_not_blank_warehouse_id);
-        }
-        if (ObjectUtils.isEmpty(dto.getUnit())) {
-            throw new BusinessException(ValidationCode.po_transaction_not_blank_unit);
-        }
-        if (ObjectUtils.isEmpty(dto.getQuantity())) {
-            throw new BusinessException(ValidationCode.po_transaction_not_blank_quantity);
-        }
-    }*/
-
-    /*public String generateCode(RequestContext context, PoHeader header) {
-        return supportService.generateCode(
-                context,
-                ApplicationConstants.EntityType.po_transaction,
-                Map.of(ApplicationConstants.GenCodeType.PO_HEADER.getValue(), header.getCode())
-        );
-    }*/
 
     private void bindItemData(
             RequestContext context,

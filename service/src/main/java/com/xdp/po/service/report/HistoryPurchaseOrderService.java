@@ -86,7 +86,7 @@ public class HistoryPurchaseOrderService {
                 dto.setOrderType(typeName);
                 dto.setVendorName(supplierName);
                 dto.setCurrency(currencyName);
-                dto.setExchangeRate(BigDecimal.valueOf(header.getExchangeRate()));
+                dto.setExchangeRate(header.getExchangeRate());
 
                 dto.setItemCode(trans.getItemCode());
                 dto.setItemName(trans.getItemName());
@@ -100,16 +100,16 @@ public class HistoryPurchaseOrderService {
                 String unitName = unitMap.getOrDefault(trans.getUnit(), "");
                 dto.setUnit(unitName);
 
-                dto.setQuantity(BigDecimal.valueOf(trans.getQuantity()));
+                dto.setQuantity(trans.getQuantity());
                 dto.setUnitPrice(trans.getUnitCost());
                 dto.setAmount(trans.getTotalAmount());
 
                 // Tính thành tiền sau quy đổi
-                BigDecimal exchangeRate = BigDecimal.valueOf(header.getExchangeRate());
+                BigDecimal exchangeRate = header.getExchangeRate();
                 BigDecimal thanhTienQD = trans.getTotalAmount().multiply(exchangeRate);
                 dto.setAmountAfterConversion(thanhTienQD);
 
-                dto.setTaxRate(BigDecimal.valueOf(trans.getTaxRate()));
+                dto.setTaxRate(trans.getTaxRate());
                 dto.setTaxAmount(trans.getTaxAmount());
                 dto.setAmountAfterTax(trans.getTotalAmountAfterTax());
 

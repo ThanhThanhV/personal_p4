@@ -113,7 +113,7 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
                 //.siteId(transactionDTO.getSiteId())
-                //.warehouseId(transactionDTO.getWarehouseId())
+                //.warehouseId(transactionDTO.getWarehouseCode())
                 .itemCode(transactionDTO.getItemCode())
                 .itemName(transactionDTO.getItemName())
                 .unit(transactionDTO.getUnit())
@@ -132,7 +132,7 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
         Instant now = context.getRequestTime();
 
         // this.setSiteId(transactionDTO.getSiteId());
-        // this.setWarehouseId(transactionDTO.getWarehouseId());
+        // this.setWarehouseId(transactionDTO.getWarehouseCode());
         this.setItemCode(transactionDTO.getItemCode());
         this.setItemName(transactionDTO.getItemName());
         this.setUnit(transactionDTO.getUnit());

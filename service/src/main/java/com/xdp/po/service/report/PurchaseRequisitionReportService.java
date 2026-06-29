@@ -3,7 +3,6 @@ package com.xdp.po.service.report;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.OrgDTO;
 import com.xdp.md.sdk.dto.UnitInfo;
-import com.xdp.md.sdk.dto.scm.ItemDTO;
 import com.xdp.md.sdk.shared.EmployeeSharedService;
 import com.xdp.md.sdk.shared.ItemSharedService;
 import com.xdp.md.sdk.shared.OrgSharedService;
@@ -18,6 +17,8 @@ import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.PurTypeRepo;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
+import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,7 +41,7 @@ public class PurchaseRequisitionReportService {
     private final PurTypeRepo purTypeRepository;
     private final EmployeeSharedService employeeClient;
     private final OrgSharedService orgClient;
-    private final ItemSharedService itemClient;
+    private final ItemClient itemClient;
     private final UnitSharedService unitSharedService;
     private final SharedWarehouseAPI warehouseClient;
 
@@ -100,7 +101,7 @@ public class PurchaseRequisitionReportService {
                 fetchOrgs(context.getCompanyId(), context.getRequester(), orgIds);
 
         Map<String, ItemDTO> itemMap =
-                fetchItems(context.getCompanyId(), itemCodes);
+                fetchItems(context, itemCodes);
 
         Map<String, String> unitNameMap =
                 fetchUnits(context.getCompanyId());
@@ -163,10 +164,10 @@ public class PurchaseRequisitionReportService {
         }
     }
 
-    public Map<String, ItemDTO> fetchItems(Long companyId, Set<String> itemCodes) {
+    public Map<String, ItemDTO> fetchItems(RequestContext context, Set<String> itemCodes) {
         if (itemCodes.isEmpty()) return Collections.emptyMap();
         try {
-            List<ItemDTO> allItems = itemClient.getListSCMItemByCompanyId(companyId, null, 1);
+            List<ItemDTO> allItems = itemClient.getByCode(context, itemCodes);
             return allItems.stream()
                     .filter(item -> itemCodes.contains(item.getCode()))
                     .collect(Collectors.toMap(ItemDTO::getCode, Function.identity()));
@@ -252,8 +253,8 @@ public class PurchaseRequisitionReportService {
 
         dto.setUnit(unitNameMap.get(trans.getUnit()));
 
-        dto.setQuantity(BigDecimal.valueOf(trans.getQuantity()));
-        dto.setUnitPrice(trans.getUnitCost() != null ? BigDecimal.valueOf(trans.getUnitCost()) : BigDecimal.ZERO);
+        dto.setQuantity(trans.getQuantity());
+        dto.setUnitPrice(trans.getUnitCost() != null ? trans.getUnitCost() : BigDecimal.ZERO);
         dto.setAmount(trans.getTotalAmount() != null ? trans.getTotalAmount() : BigDecimal.ZERO);
 
         // PO tham chiếu

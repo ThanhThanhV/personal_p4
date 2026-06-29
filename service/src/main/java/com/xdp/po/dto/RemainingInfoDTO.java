@@ -34,31 +34,57 @@ public class RemainingInfoDTO {
 
     BigDecimal maxAllowedQuantity;
 
-    public RemainingInfoDTO(BigDecimal totalQuantity,
-                            BigDecimal draftQuantity,
-                            BigDecimal usedQuantity) {
-
-        totalQuantity = Optional.ofNullable(totalQuantity).orElse(BigDecimal.ZERO);
-        draftQuantity = Optional.ofNullable(draftQuantity).orElse(BigDecimal.ZERO);
-        usedQuantity = Optional.ofNullable(usedQuantity).orElse(BigDecimal.ZERO);
-
-        this.totalQuantity = totalQuantity;
-        this.draftQuantity = draftQuantity;
-        this.usedQuantity = usedQuantity;
-        this.remainingQuantity = totalQuantity
-                .subtract(draftQuantity)
-                .subtract(usedQuantity);
+    private static BigDecimal toBigDecimal(Object val) {
+        if (val == null) {
+            return BigDecimal.ZERO;
+        }
+        if (val instanceof BigDecimal) {
+            return (BigDecimal) val;
+        }
+        if (val instanceof Number) {
+            if (val instanceof Long) {
+                return BigDecimal.valueOf((Long) val);
+            }
+            if (val instanceof Integer) {
+                return BigDecimal.valueOf((Integer) val);
+            }
+            if (val instanceof Double) {
+                return BigDecimal.valueOf((Double) val);
+            }
+            return BigDecimal.valueOf(((Number) val).doubleValue());
+        }
+        try {
+            return new BigDecimal(val.toString());
+        } catch (Exception e) {
+            return BigDecimal.ZERO;
+        }
     }
 
-    public RemainingInfoDTO(BigDecimal totalQuantity,
-                            BigDecimal draftQuantity,
-                            BigDecimal usedQuantity,
-                            BigDecimal maxAllowedQuantity) {
+    public RemainingInfoDTO(Object totalQuantity,
+                            Object draftQuantity,
+                            Object usedQuantity) {
 
-        BigDecimal total = Optional.ofNullable(totalQuantity).orElse(BigDecimal.ZERO);
-        BigDecimal draft = Optional.ofNullable(draftQuantity).orElse(BigDecimal.ZERO);
-        BigDecimal used = Optional.ofNullable(usedQuantity).orElse(BigDecimal.ZERO);
-        BigDecimal maxAllowed = Optional.ofNullable(maxAllowedQuantity).orElse(BigDecimal.ZERO);
+        BigDecimal total = toBigDecimal(totalQuantity);
+        BigDecimal draft = toBigDecimal(draftQuantity);
+        BigDecimal used = toBigDecimal(usedQuantity);
+
+        this.totalQuantity = total;
+        this.draftQuantity = draft;
+        this.usedQuantity = used;
+        this.remainingQuantity = total
+                .subtract(draft)
+                .subtract(used);
+    }
+
+    public RemainingInfoDTO(Object totalQuantity,
+                            Object draftQuantity,
+                            Object usedQuantity,
+                            Object maxAllowedQuantity) {
+
+        BigDecimal total = toBigDecimal(totalQuantity);
+        BigDecimal draft = toBigDecimal(draftQuantity);
+        BigDecimal used = toBigDecimal(usedQuantity);
+        BigDecimal maxAllowed = toBigDecimal(maxAllowedQuantity);
 
         this.totalQuantity = total;
         this.draftQuantity = draft;

@@ -155,14 +155,14 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
 
     @Query("""
                 SELECT NEW com.xdp.po.dto.PriceListCheckDTO(
-                    h.supplier, t.itemId, t.itemCode, t.itemName,
+                    h.supplier, t.itemCode, t.itemName,
                     h.fromEffectiveDate, h.toEffectiveDate
                 )
                 FROM PriceListTransaction t
                 JOIN PriceListHeader h ON t.headerId = h.id
                 WHERE h.companyId = :cid
                     AND h.supplier IN :suppliers
-                    AND t.itemId IN :itemIds
+                    AND t.itemCode IN :itemCodes
                     AND h.status = 1
                     AND t.status = 1
                     AND (
@@ -174,7 +174,7 @@ public interface PriceListTransactionRepo extends BaseRepo<PriceListTransaction,
     Stream<PriceListCheckDTO> findCheckData(
             Long cid,
             Set<String> suppliers,
-            Set<Long> itemIds,
+            Set<String> itemCodes,
             Instant fromEffectiveDate,
             Instant toEffectiveDate,
             Set<Long> ignoreIds

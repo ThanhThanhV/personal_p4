@@ -99,7 +99,7 @@ public class PrTransaction extends PersistableEntity<Long> {
 
         return baseAmount.multiply(rate);
     }
-    
+
     public void changeStatus(RequestContext context, Integer status) {
         Instant now = context.getRequestTime();
 
@@ -107,38 +107,6 @@ public class PrTransaction extends PersistableEntity<Long> {
         this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
-
-    /*private static PrTransaction of(RequestContext context, PrHeader prHeader, PrTransactionDTO dto) {
-        Instant now = context.getRequestTime();
-        Long id = SnowflakeId.getInstance().nextId();
-
-        return PrTransaction.builder()
-                .id(id)
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .companyId(context.getCompanyId())
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
-                .headerId(prHeader.getId())
-                .headerCode(prHeader.getCode())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
-                .itemId(dto.getItemId())
-                .itemCode(dto.getItemCode())
-                .itemName(dto.getItemName())
-                .unitBase(dto.getUnitBase())
-                .unit(dto.getUnit())
-                .unitCost(dto.getUnitCost())
-                .totalAmount(dto.getTotalAmount())
-                .baseAmount(dto.getBaseAmount(prHeader.getExchangeRate()))
-                .quantity(dto.getQuantity())
-                .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(now))
-                .description(dto.getDescription())
-                .data(dto.getData())
-                .createDate(now)
-                .modifiedDate(now)
-                .status(Constants.ENTITY_ACTIVE)
-                .build();
-    }*/
 
     public static PrTransaction clone(RequestContext context, PrHeader header, PrTransaction transaction) {
         Instant now = context.getRequestTime();

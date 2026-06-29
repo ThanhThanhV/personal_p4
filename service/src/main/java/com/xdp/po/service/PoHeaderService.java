@@ -1253,11 +1253,11 @@ public class PoHeaderService
             return Collections.emptySet();
         }
 
-        Map<String, Double> remainMap = usages.stream()
+        Map<String, BigDecimal> remainMap = usages.stream()
                 .collect(Collectors.toMap(
                         RefUsageWithSummaryDTO::getSourceCode,
-                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(0D),
-                        Double::sum
+                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(BigDecimal.ZERO),
+                        BigDecimal::add
                 ));
 
         Set<Long> sourceTransIds = usages.stream()
@@ -1277,7 +1277,7 @@ public class PoHeaderService
                 );
 
         return remainMap.entrySet().stream()
-                .filter(entry -> Double.compare(entry.getValue(), 0D) == 0)
+                .filter(entry -> MapUtils.safe(entry.getValue()).compareTo(BigDecimal.ZERO) == 0)
                 .map(Map.Entry::getKey)
                 .filter(code -> !headerCodesHasNotUsedTrans.contains(code))
                 .collect(Collectors.toSet());
@@ -1306,7 +1306,6 @@ public class PoHeaderService
                 .getByIds(context.getCompanyId(), refIds)
                 .toList();
     }
-
 
     @Transactional(readOnly = true)
     public List<PoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {

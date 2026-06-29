@@ -10,6 +10,7 @@ import com.xdp.po.repository.RefUsageRepo;
 import com.xdp.po.repository.custom.RefUsageCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
@@ -103,7 +104,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
 
         Map<String, RefUsageDTO> processRefUsageDTOByMap = new HashMap<>();
         Map<String, RefUsageDTO> refUsageDTOByMap = new HashMap<>();
-        Map<String, Double> usedQuantityByMap = new HashMap<>();
+        Map<String, BigDecimal> usedQuantityByMap = new HashMap<>();
         refUsageCustomRepo
                 .getListBy(context.getCompanyId(), request.getSourceType(), refIds, request.getTargetType())
                 .forEach(record -> {
@@ -111,7 +112,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     refUsageDTOByMap.put(key1, record);
 
                     String key2 = key(request.getSourceType(), record.getSourceTransId());
-                    usedQuantityByMap.merge(key2, record.getQuantity(), Double::sum);
+                    usedQuantityByMap.merge(key2, record.getQuantity(), BigDecimal::add);
                 });
 
         for (Map.Entry<String, TAR> entry : targetMap.entrySet()) {
@@ -144,8 +145,8 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     .orElse(false);
 
             String baseUnit;
-            double baseQty;
-            double usedSourceUnit;
+            BigDecimal baseQty;
+            BigDecimal usedSourceUnit;
 
             // Xu ly khi la loai hang hoa
             if (!isAsset) {
@@ -155,19 +156,19 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     continue;
                 }
                 // Quy doi don vi co so
-                Map<String, Double> exchange = UnitConverter.convertAll(itemDTO, target.getUnit(), target.getQuantity());
+                Map<String, BigDecimal> exchange = UnitConverter.convertAll(itemDTO, target.getUnit(), target.getQuantity());
                 if (ObjectUtils.isEmpty(exchange)) {
                     handleInfoMessages(showError, infoMessages, checkId, "itemExchange", ValidationCode.ref_usage_validate_not_found_item_exchange);
                     continue;
                 }
 
                 baseUnit = itemDTO.getUnit();
-                baseQty = Optional.ofNullable(exchange.get(itemDTO.getUnit())).orElse(0.0);
-                usedSourceUnit = Optional.ofNullable(exchange.get(source.getUnit())).orElse(0.0);
+                baseQty = Optional.ofNullable(exchange.get(itemDTO.getUnit())).orElse(BigDecimal.ZERO);
+                usedSourceUnit = Optional.ofNullable(exchange.get(source.getUnit())).orElse(BigDecimal.ZERO);
             }
             // Xu ly khi la loai tai san
             else {
-                double targetQuantity = Optional.ofNullable(target.getQuantity()).orElse(0.0);
+                BigDecimal targetQuantity = Optional.ofNullable(target.getQuantity()).orElse(BigDecimal.ZERO);
                 baseUnit = source.getUnit();
                 baseQty = targetQuantity;
                 usedSourceUnit = targetQuantity;
@@ -178,35 +179,46 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
             if (ObjectUtils.isEmpty(refUsageDTO)) {
                 refUsageDTO = create(context, request, source, target, baseUnit);
             }
-            if (ObjectUtils.isNotEmpty(refUsageDTO)) {
-                refUsageDTO.setBaseQuantity(refUsageDTO.getBaseQuantity() + sign * baseQty);
-                refUsageDTO.setQuantity(refUsageDTO.getQuantity() + sign * usedSourceUnit);
 
-                double usedQuantity = usedQuantityByMap.getOrDefault(sourceKey, 0.0) + refUsageDTO.getQuantity();
+            if (ObjectUtils.isNotEmpty(refUsageDTO)) {
+                BigDecimal factor = BigDecimal.valueOf(sign);
+
+                refUsageDTO.setBaseQuantity(
+                        MapUtils.safe(refUsageDTO.getBaseQuantity())
+                                .add(baseQty.multiply(factor))
+                );
+
+                refUsageDTO.setQuantity(
+                        MapUtils.safe(refUsageDTO.getQuantity())
+                                .add(usedSourceUnit.multiply(factor))
+                );
+
+                BigDecimal usedQuantity = usedQuantityByMap
+                        .getOrDefault(sourceKey, BigDecimal.ZERO)
+                        .add(MapUtils.safe(refUsageDTO.getQuantity()));
+
                 usedQuantityByMap.put(sourceKey, usedQuantity);
 
-                if (isCheckOnly && (usedQuantity - source.getQuantity() == 0)) {
+                if (isCheckOnly
+                        && usedQuantity.subtract(MapUtils.safe(source.getQuantity()))
+                        .compareTo(BigDecimal.ZERO) == 0) {
                     continue;
                 }
 
-                // Validate so luong vuot qua hay khong ?
-                /*if (usedQuantity - source.getQuantity() > EPSILON || usedQuantity < -EPSILON) {
-                    handleInfoMessages(showError, infoMessages, checkId, "quantity", ValidationCode.ref_usage_validate_check_value_quantity);
-                }*/
-
-                // Validate so luong vuot qua hay khong ?
                 ToleranceConfigDTO tolerance = request.getToleranceConfigByTransId().get(source.getId());
-                double quantityAllowed = calculateQuantityAllowed(source, tolerance);
+                BigDecimal quantityAllowed = calculateQuantityAllowed(source, tolerance);
 
-                if (usedQuantity > quantityAllowed + EPSILON || usedQuantity < -EPSILON) {
+                if (usedQuantity.compareTo(quantityAllowed.add(EPSILON)) > 0
+                        || usedQuantity.compareTo(EPSILON.negate()) < 0) {
                     handleInfoMessages(
                             showError, infoMessages, checkId, "quantity",
                             ValidationCode.ref_usage_validate_check_value_quantity
                     );
                 }
 
-                // Truong hop huy ma het so luong doi trang thai
-                if (sign == -1 && (refUsageDTO.getBaseQuantity() == 0 || refUsageDTO.getQuantity() == 0)) {
+                if (sign == -1
+                        && (MapUtils.safe(refUsageDTO.getBaseQuantity()).compareTo(BigDecimal.ZERO) == 0
+                        || MapUtils.safe(refUsageDTO.getQuantity()).compareTo(BigDecimal.ZERO) == 0)) {
                     refUsageDTO.setStatus(ApplicationConstants.ENTITY_INACTIVE);
                 }
             }
@@ -251,27 +263,26 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         }
     }
 
-    private double calculateQuantityAllowed(
+    private BigDecimal calculateQuantityAllowed(
             SRC source,
             ToleranceConfigDTO config
     ) {
         BigDecimal sourceQty = Optional.ofNullable(source.getQuantity())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
         if (ObjectUtils.isEmpty(config)) {
-            return sourceQty.doubleValue();
+            return sourceQty;
         }
 
         ApplicationConstants.ToleranceType type =
                 ApplicationConstants.ToleranceType.getValue(config.getType());
 
         if (ObjectUtils.isEmpty(type)) {
-            return sourceQty.doubleValue();
+            return sourceQty;
         }
 
         if (config.getMaxQuantity() != null) {
-            return config.getMaxQuantity().doubleValue();
+            return config.getMaxQuantity();
         }
 
         BigDecimal rate = Optional.ofNullable(config.getRate())
@@ -284,10 +295,10 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         );
 
         return switch (type) {
-            case unlimited -> Double.MAX_VALUE;
-            case limited -> sourceQty.doubleValue();
-            case missing_delivery -> sourceQty.multiply(BigDecimal.ONE.subtract(percent)).doubleValue();
-            case over_delivery -> sourceQty.multiply(BigDecimal.ONE.add(percent)).doubleValue();
+            case unlimited -> new BigDecimal(Double.MAX_VALUE);
+            case limited -> sourceQty;
+            case missing_delivery -> sourceQty.multiply(BigDecimal.ONE.subtract(percent));
+            case over_delivery -> sourceQty.multiply(BigDecimal.ONE.add(percent));
         };
     }
 
@@ -313,8 +324,8 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                 .targetTransId(target.getId())
                 .unit(source.getUnit())
                 .baseUnit(baseUnit)
-                .baseQuantity(0.0)
-                .quantity(0.0)
+                .baseQuantity(BigDecimal.ZERO)
+                .quantity(BigDecimal.ZERO)
                 .companyId(ctx.getCompanyId())
                 .createBy(ctx.getRequester())
                 .updateBy(ctx.getRequester())

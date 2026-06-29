@@ -90,7 +90,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
             return infoMessages;
         }
 
-        // 1, Gom danh sach ID (itemId, warehouseId, siteId...)
+        // 1, Gom danh sach Code (itemCode, warehouseCode, siteCode...)
         IdCollector idCollector = collectAllIds(records);
 
         // 2, Load du lieu tham chieu tu nhieu nguon
