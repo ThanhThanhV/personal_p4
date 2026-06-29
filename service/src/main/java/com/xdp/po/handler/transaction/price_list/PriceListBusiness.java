@@ -73,7 +73,7 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
         ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(record.getItemCode(), new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
-                    ValidationCode.quotation_detail_not_found_item_id);
+                    ValidationCode.quotation_detail_not_found_item);
             return;
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {

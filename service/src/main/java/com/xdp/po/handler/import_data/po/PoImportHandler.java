@@ -152,7 +152,7 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
         if (!isAsset) {
             ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
             if (ObjectUtils.isEmpty(itemDTO.getId())) {
-                errors.addTransaction(checkId, "item", ValidationCode.po_transaction_not_found_item_id);
+                errors.addTransaction(checkId, "item", ValidationCode.po_transaction_not_found_item);
                 return;
             }
             if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {

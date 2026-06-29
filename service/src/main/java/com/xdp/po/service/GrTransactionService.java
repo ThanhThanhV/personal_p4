@@ -345,19 +345,19 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         if (ObjectUtils.isEmpty(dto.getItemCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "item",
-                    ValidationCode.gr_transaction_not_blank_item_id
+                    ValidationCode.gr_transaction_not_blank_item
             );
         }
         if (ObjectUtils.isEmpty(dto.getSiteCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "site",
-                    ValidationCode.gr_transaction_not_blank_site_id
+                    ValidationCode.gr_transaction_not_blank_site
             );
         }
         if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
             handleInfoMessages(
                     showError, infoMessages, id, "warehouse",
-                    ValidationCode.gr_transaction_not_blank_warehouse_id
+                    ValidationCode.gr_transaction_not_blank_warehouse
             );
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
@@ -412,13 +412,13 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     private void validateBase(GrTransactionDTO dto) {
         if (ObjectUtils.isEmpty(dto.getItemCode())) {
-            throw new BusinessException(ValidationCode.gr_transaction_not_blank_item_id);
+            throw new BusinessException(ValidationCode.gr_transaction_not_blank_item);
         }
         if (ObjectUtils.isEmpty(dto.getSiteCode())) {
-            throw new BusinessException(ValidationCode.gr_transaction_not_blank_site_id);
+            throw new BusinessException(ValidationCode.gr_transaction_not_blank_site);
         }
         if (ObjectUtils.isEmpty(dto.getWarehouseCode())) {
-            throw new BusinessException(ValidationCode.gr_transaction_not_blank_warehouse_id);
+            throw new BusinessException(ValidationCode.gr_transaction_not_blank_warehouse);
         }
         if (ObjectUtils.isEmpty(dto.getUnit())) {
             throw new BusinessException(ValidationCode.gr_transaction_not_blank_unit);
