@@ -103,8 +103,8 @@ public class PrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(11, DbSanitizer.clean(dto.getHeaderCode()));
         ps.setObject(12, DbSanitizer.clean(dto.getItemCode()));
         ps.setObject(13, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(14, dto.getSiteCode());
-        ps.setObject(15, dto.getWarehouseCode());
+        ps.setObject(14, DbSanitizer.clean(dto.getSiteCode()));
+        ps.setObject(15, DbSanitizer.clean(dto.getWarehouseCode()));
         ps.setObject(16, DbSanitizer.clean(dto.getUnit()));
         ps.setObject(17, DbSanitizer.clean(dto.getUnitBase()));
         ps.setObject(18, dto.getUnitCost());
@@ -127,8 +127,8 @@ public class PrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(4, dto.getStatus());
         ps.setObject(5, DbSanitizer.clean(dto.getItemCode()));
         ps.setObject(6, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(7, dto.getSiteCode());
-        ps.setObject(8, dto.getWarehouseCode());
+        ps.setObject(7, DbSanitizer.clean(dto.getSiteCode()));
+        ps.setObject(8, DbSanitizer.clean(dto.getWarehouseCode()));
         ps.setObject(9, DbSanitizer.clean(dto.getUnit()));
         ps.setObject(10, DbSanitizer.clean(dto.getUnitBase()));
         ps.setObject(11, dto.getUnitCost());

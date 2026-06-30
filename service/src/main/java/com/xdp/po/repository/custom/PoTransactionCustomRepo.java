@@ -106,8 +106,8 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(14, DbSanitizer.clean(dto.getRefHeaderCode()));
         ps.setObject(15, DbSanitizer.clean(dto.getItemCode()));
         ps.setObject(16, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(17, dto.getSiteCode());
-        ps.setObject(18, dto.getWarehouseCode());
+        ps.setObject(17, DbSanitizer.clean(dto.getSiteCode()));
+        ps.setObject(18, DbSanitizer.clean(dto.getWarehouseCode()));
         ps.setObject(19, dto.getOrgId());
         ps.setObject(20, DbSanitizer.clean(dto.getOrgCode()));
         ps.setObject(21, DateUtils.toTimestamp(dto.getPromiseDate()));
@@ -116,7 +116,7 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(24, dto.getUsedQtyAtTime());
         ps.setObject(25, dto.getRemainQtyAtTime());
         ps.setObject(26, dto.getUnitCost());
-        ps.setObject(27, dto.getTaxType());
+        ps.setObject(27, DbSanitizer.clean(dto.getTaxType()));
         ps.setObject(28, dto.getTaxRate());
         ps.setObject(29, dto.getTaxAmount());
         ps.setObject(30, dto.getTotalAmountAfterTax());
@@ -134,8 +134,8 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(4, dto.getStatus());
         ps.setObject(5, DbSanitizer.clean(dto.getItemCode()));
         ps.setObject(6, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(7, dto.getSiteCode());
-        ps.setObject(8, dto.getWarehouseCode());
+        ps.setObject(7, DbSanitizer.clean(dto.getSiteCode()));
+        ps.setObject(8, DbSanitizer.clean(dto.getWarehouseCode()));
         ps.setObject(9, dto.getOrgId());
         ps.setObject(10, DbSanitizer.clean(dto.getOrgCode()));
         ps.setObject(11, DateUtils.toTimestamp(dto.getPromiseDate()));
@@ -144,7 +144,7 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(14, dto.getUsedQtyAtTime());
         ps.setObject(15, dto.getRemainQtyAtTime());
         ps.setObject(16, dto.getUnitCost());
-        ps.setObject(17, dto.getTaxType());
+        ps.setObject(17, DbSanitizer.clean(dto.getTaxType()));
         ps.setObject(18, dto.getTaxRate());
         ps.setObject(19, dto.getTaxAmount());
         ps.setObject(20, dto.getTotalAmountAfterTax());
