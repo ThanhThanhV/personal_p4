@@ -32,6 +32,4 @@ public class PriceListHeaderSearch extends BasicSearch {
         this.suppliers = ObjectUtils.isEmpty(suppliers) ? DEFAULT_STRING_SET : suppliers;
     }
 
-
-
 }

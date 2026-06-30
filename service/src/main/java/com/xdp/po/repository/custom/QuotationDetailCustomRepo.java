@@ -3,6 +3,7 @@ package com.xdp.po.repository.custom;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.QuotationDetailDTO;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.utils.DbSanitizer;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -95,15 +96,15 @@ public class QuotationDetailCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(7, 0);
         preparedStatement.setObject(8, dto.getId());
         preparedStatement.setObject(9, dto.getQuotationId());
-        preparedStatement.setObject(10, dto.getItemCode());
-        preparedStatement.setObject(11, dto.getUnit());
+        preparedStatement.setObject(10, DbSanitizer.clean(dto.getItemCode()));
+        preparedStatement.setObject(11, DbSanitizer.clean(dto.getUnit()));
         preparedStatement.setObject(12, dto.getQuantity());
         preparedStatement.setObject(13, dto.getUnitCost());
         preparedStatement.setObject(14, dto.getTax());
         preparedStatement.setObject(15, dto.getDiscount());
         preparedStatement.setObject(16, dto.getNetPrice());
         preparedStatement.setObject(17, dto.getTotalAmount());
-        preparedStatement.setObject(18, dto.getDescription());
+        preparedStatement.setObject(18, DbSanitizer.clean(dto.getDescription()));
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, QuotationDetailDTO dto) throws SQLException {
@@ -114,15 +115,15 @@ public class QuotationDetailCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         preparedStatement.setObject(4, dto.getStatus());
         preparedStatement.setObject(5, dto.getQuotationId());
-        preparedStatement.setObject(6, dto.getItemCode());
-        preparedStatement.setObject(7, dto.getUnit());
+        preparedStatement.setObject(6, DbSanitizer.clean(dto.getItemCode()));
+        preparedStatement.setObject(7, DbSanitizer.clean(dto.getUnit()));
         preparedStatement.setObject(8, dto.getQuantity());
         preparedStatement.setObject(9, dto.getUnitCost());
         preparedStatement.setObject(10, dto.getTax());
         preparedStatement.setObject(11, dto.getDiscount());
         preparedStatement.setObject(12, dto.getNetPrice());
         preparedStatement.setObject(13, dto.getTotalAmount());
-        preparedStatement.setObject(14, dto.getDescription());
+        preparedStatement.setObject(14, DbSanitizer.clean(dto.getDescription()));
         preparedStatement.setObject(15, context.getCompanyId());
         preparedStatement.setObject(16, dto.getId());
     }
