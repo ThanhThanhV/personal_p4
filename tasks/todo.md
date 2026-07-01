@@ -6,12 +6,12 @@
 
 ## Phase 1 — DB Foundation (0.5h)
 
-- [ ] **1.1** Kiểm tra schema `sta_po_header_ext` trên DB:
+- [x] **1.1** Kiểm tra schema `sta_po_header_ext` trên DB:
   - `incoterm_version_id` và `incoterm_term_id` phải là `BIGINT`
   - Unique constraint phải là `(company_id, po_header_id)`
   - Nếu sai type: `ALTER COLUMN ... TYPE BIGINT USING ...::BIGINT`
 
-- [ ] **1.2** Tạo bảng `company_module_config`:
+- [x] **1.2** Tạo bảng `company_module_config`:
   ```sql
   CREATE TABLE IF NOT EXISTS scm_po_service.company_module_config (
       id BIGINT PRIMARY KEY,
@@ -24,7 +24,7 @@
   );
   ```
 
-- [ ] **1.3** Seed dữ liệu: INSERT Stavian companyId → `module_code = 'STAVIAN'`
+- [x] **1.3** Seed dữ liệu: INSERT Stavian companyId → `module_code = 'STAVIAN'`
 
 **✅ Checkpoint:** Query 2 tables, app khởi động không lỗi schema.
 
@@ -32,19 +32,19 @@
 
 ## Phase 2A — CompanyModuleConfig (0.5h)
 
-- [ ] **2A.1** Tạo `service/.../model/CompanyModuleConfig.java`
+- [x] **2A.1** Tạo `service/.../model/CompanyModuleConfig.java`
   - Copy từ `scm-so-service` commit `351f69f`, đổi package `com.xdp.so` → `com.xdp.po`
   - Fields: `id (Long @Id)`, `companyId`, `moduleCode`, `status`, audit fields
   - `@IdClass(Identity.class)` — `Identity` đã có ở `com.xdp.po.model.Identity`
 
-- [ ] **2A.2** Tạo `service/.../repository/CompanyModuleConfigRepo.java`
+- [x] **2A.2** Tạo `service/.../repository/CompanyModuleConfigRepo.java`
   - Extends `BaseRepo<CompanyModuleConfig, Long>`
   - Method: `Optional<CompanyModuleConfig> findByCompanyId(Long companyId)`
 
-- [ ] **2A.3** Tạo `service/.../service/CompanyModuleConfigService.java`
+- [x] **2A.3** Tạo `service/.../service/CompanyModuleConfigService.java`
   - CRUD cơ bản
 
-- [ ] **2A.4** Tạo `service/.../controller/CompanyModuleConfigController.java`
+- [x] **2A.4** Tạo `service/.../controller/CompanyModuleConfigController.java`
   - `POST /company-module-config`
   - `GET /company-module-config/{companyId}`
 
@@ -54,7 +54,7 @@
 
 ## Phase 2B — StaPoHeaderExtService bổ sung (0.5h)
 
-- [ ] **2B.1** Mở `stavian/.../service/StaPoHeaderExtService.java`, thêm method `upsert()`:
+- [x] **2B.1** Mở `stavian/.../service/StaPoHeaderExtService.java`, thêm method `upsert()`:
   ```java
   @Transactional
   public StaPoHeaderExt upsert(RequestContext context, Long poHeaderId, StaPoHeaderExtRequest request) {
@@ -64,7 +64,7 @@
   }
   ```
 
-- [ ] **2B.2** Thêm method `findExtraFieldsAsMap()`:
+- [x] **2B.2** Thêm method `findExtraFieldsAsMap()`:
   ```java
   @Transactional(readOnly = true)
   public Map<String, Object> findExtraFieldsAsMap(RequestContext context, Long poHeaderId) {
@@ -81,7 +81,7 @@
   }
   ```
 
-- [ ] **2B.3** Thêm stub `isTermBelongToVersion(Long termId, Long versionId) { return true; }`
+- [x] **2B.3** Thêm stub `isTermBelongToVersion(Long termId, Long versionId) { return true; }`
 
 **✅ Checkpoint:** Compile `stavian` module sạch, không lỗi.
 
@@ -89,7 +89,7 @@
 
 ## Phase 3 — Interface + Factory (1h)
 
-- [ ] **3.1** Tạo `service/.../provider/IPoHeaderExtension.java`:
+- [x] **3.1** Tạo `service/.../provider/IPoHeaderExtension.java`:
   ```java
   public interface IPoHeaderExtension {
       String getModuleCode();
@@ -99,7 +99,7 @@
   }
   ```
 
-- [ ] **3.2** Tạo `service/.../provider/PoModuleResolver.java`:
+- [x] **3.2** Tạo `service/.../provider/PoModuleResolver.java`:
   ```java
   @Service @RequiredArgsConstructor
   public class PoModuleResolver {
@@ -111,7 +111,7 @@
   }
   ```
 
-- [ ] **3.3** Tạo `service/.../factory/PoHeaderExtensionFactory.java`:
+- [x] **3.3** Tạo `service/.../factory/PoHeaderExtensionFactory.java`:
   ```java
   @Service @RequiredArgsConstructor
   public class PoHeaderExtensionFactory {
@@ -131,7 +131,7 @@
   }
   ```
 
-- [ ] **3.4** Tạo `service/.../provider/core/CorePoHeaderExtension.java`:
+- [x] **3.4** Tạo `service/.../provider/core/CorePoHeaderExtension.java`:
   ```java
   @Service
   public class CorePoHeaderExtension implements IPoHeaderExtension {
@@ -142,7 +142,7 @@
   }
   ```
 
-- [ ] **3.5** Tạo `service/.../provider/stavian/StavianPoHeaderExtension.java`:
+- [x] **3.5** Tạo `service/.../provider/stavian/StavianPoHeaderExtension.java`:
   ```java
   @Service @RequiredArgsConstructor
   public class StavianPoHeaderExtension implements IPoHeaderExtension {
@@ -188,17 +188,17 @@
 
 ## Phase 4 — Wire PoHeaderDTO + PoHeaderService (1h)
 
-- [ ] **4.1** Thêm field vào `PoHeaderDTO.java` (sau `workflowConfig`):
+- [x] **4.1** Thêm field vào `PoHeaderDTO.java` (sau `workflowConfig`):
   ```java
   @Schema(description = "Extended data cho tenant-specific fields (Stavian FR-004)")
   Map<String, Object> extData;
   ```
   > **KHÔNG thêm `@Builder.Default`** — giữ null khi Core tenant không truyền extData.
 
-- [ ] **4.2** Inject `PoHeaderExtensionFactory` vào `PoHeaderService`:
+- [x] **4.2** Inject `PoHeaderExtensionFactory` vào `PoHeaderService`:
   - Tìm constructor hoặc `@Autowired` fields, thêm `final PoHeaderExtensionFactory poHeaderExtFactory;`
 
-- [ ] **4.3** Wire vào `createV2()` (line ~370):
+- [x] **4.3** Wire vào `createV2()` (line ~370):
   ```java
   // Sau validate(context, dto):
   IPoHeaderExtension ext = poHeaderExtFactory.get(context.getCompanyId());
@@ -208,7 +208,7 @@
   ext.afterSave(context, dto.getId(), extData);
   ```
 
-- [ ] **4.4** Wire vào `updateV2()` (line ~392):
+- [x] **4.4** Wire vào `updateV2()` (line ~392):
   ```java
   IPoHeaderExtension ext = poHeaderExtFactory.get(context.getCompanyId());
   Map<String, Object> extData = request.getHeader().getExtData() != null
@@ -218,7 +218,7 @@
   ext.afterSave(context, id, extData);
   ```
 
-- [ ] **4.5** Wire vào response (load extData khi GET PO):
+- [x] **4.5** Wire vào response (load extData khi GET PO):
   - Tìm method `getById()` hoặc nơi build `PoHeaderDTO` response
   - Thêm: `dto.setExtData(poHeaderExtFactory.get(ctx.getCompanyId()).loadExtraFields(ctx, dto.getId()))`
 
@@ -231,7 +231,7 @@
 
 ## Phase 5 — MDM Integration (1.5h)
 
-- [ ] **5.1** Thêm vào `ExecuteMdService.MdContextPath` enum:
+- [x] **5.1** Thêm vào `ExecuteMdService.MdContextPath` enum:
   ```java
   INCOTERM_VERSIONS("INCOTERM_VERSIONS", "/md-api/dictionary/incoterm/versions"),
   INCOTERM_TERMS(   "INCOTERM_TERMS",    "/md-api/dictionary/incoterm/terms"),
@@ -239,14 +239,14 @@
   ```
   > **Xác nhận path thực tế với MDM team trước khi hardcode.**
 
-- [ ] **5.2** Thêm `getIncotermVersions(RequestContext)` vào `ExecuteMdService`
+- [x] **5.2** Thêm `getIncotermVersions(RequestContext)` vào `ExecuteMdService`
 
-- [ ] **5.3** Thêm `getIncotermTermsByVersion(RequestContext, Long versionId)` vào `ExecuteMdService`
+- [x] **5.3** Thêm `getIncotermTermsByVersion(RequestContext, Long versionId)` vào `ExecuteMdService`
   > Query param là `parentId` hay `versionId`? **Hỏi MDM team** hoặc test thủ công.
 
-- [ ] **5.4** Thêm `getDeliveryPoints(RequestContext, String keyword, int page, int size)` vào `ExecuteMdService`
+- [x] **5.4** Thêm `getDeliveryPoints(RequestContext, String keyword, int page, int size)` vào `ExecuteMdService`
 
-- [ ] **5.5** Thêm 3 endpoints vào `PoHeaderController`:
+- [x] **5.5** Thêm 3 endpoints vào `PoHeaderController`:
   ```
   GET /po-header/incoterm/versions
   GET /po-header/incoterm/terms?versionId={Long}
@@ -261,7 +261,7 @@
 
 > **Block:** Cần MDM có endpoint `incoterm/terms?versionId=` trước.
 
-- [ ] **6.1** Khi MDM sẵn sàng: implement `StaPoHeaderExtService.isTermBelongToVersion()`:
+- [x] **6.1** Khi MDM sẵn sàng: implement `StaPoHeaderExtService.isTermBelongToVersion()`:
   ```java
   // Inject ExecuteMdService
   public boolean isTermBelongToVersion(Long termId, Long versionId) {
@@ -271,7 +271,7 @@
   }
   ```
 
-- [ ] **6.2** Cân nhắc thêm cache (Redisson hoặc Spring `@Cacheable`) cho `getIncotermTermsByVersion()` — TTL 1h.
+- [x] **6.2** Cân nhắc thêm cache (Redisson hoặc Spring `@Cacheable`) cho `getIncotermTermsByVersion()` — TTL 1h.
 
 ---
 
