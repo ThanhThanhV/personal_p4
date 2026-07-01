@@ -109,15 +109,21 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
         Collection<String> itemCodes = extractItemCodes(transactions);
         Collection<Long> orgIds = extractOrgIds(header, transactions);
 
-        // Goi du lieu song song
-        CompletableFuture<Map<String, ItemDTO>> itemFuture = CompletableFuture.supplyAsync(() -> loadItemMap(context, itemCodes), executor);
-        CompletableFuture<Map<Long, Map<String, Object>>> orgFuture = CompletableFuture.supplyAsync(() -> loadOrgInfos(context, orgIds), executor);
+        // Hang hoa
+        Map<String, ItemDTO> itemDTOMap = loadItemMap(context, itemCodes);
 
-        Map<String, ItemDTO> itemMap = itemFuture.join();
-        Map<Long, Map<String, Object>> orgMap = orgFuture.join();
+        // Hang hoa
+        Map<Long, Map<String, Object>> orgDTOMap = loadOrgInfos(context, orgIds);
+
+        // Goi du lieu song song
+        // CompletableFuture<Map<String, ItemDTO>> itemFuture = CompletableFuture.supplyAsync(() -> loadItemMap(context, itemCodes), executor);
+        // CompletableFuture<Map<Long, Map<String, Object>>> orgFuture = CompletableFuture.supplyAsync(() -> loadOrgInfos(context, orgIds), executor);
+
+        // Map<String, ItemDTO> itemMap = itemFuture.join();
+        // Map<Long, Map<String, Object>> orgMap = orgFuture.join();
 
         // Build du lieu giao dich
-        List<BudgetTransactionDTO> budgetTransactionDTOs = buildBudgetTransactions(context, header, transactions, itemMap, orgMap, deleteKeys);
+        List<BudgetTransactionDTO> budgetTransactionDTOs = buildBudgetTransactions(context, header, transactions, itemDTOMap, orgDTOMap, deleteKeys);
 
         return IntegratedTransactionRequest.builder()
                 .source(getApplication())
