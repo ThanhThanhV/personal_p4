@@ -12,6 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 @Service
 @Slf4j
 public class StaPoHeaderExtService {
@@ -49,5 +52,45 @@ public class StaPoHeaderExtService {
     public StaPoHeaderExt findByPoHeaderId(RequestContext context, Long poHeaderId) {
         return repo.findByCompanyIdAndPoHeaderId(context.getCompanyId(), poHeaderId)
                 .orElseThrow(() -> new EntityNotFoundException(StaPoHeaderExt.class, poHeaderId));
+    }
+
+    /**
+     * Upsert: cập nhật nếu đã tồn tại, tạo mới nếu chưa có.
+     * Dùng cho hook afterSave() của StavianPoHeaderExtension.
+     */
+    @Transactional
+    public StaPoHeaderExt upsert(RequestContext context, Long poHeaderId, StaPoHeaderExtRequest request) {
+        return repo.findByCompanyIdAndPoHeaderId(context.getCompanyId(), poHeaderId)
+                .map(existing -> {
+                    existing.updateFrom(context, request);
+                    return repo.save(existing);
+                })
+                .orElseGet(() -> create(context, poHeaderId, request));
+    }
+
+    /**
+     * Validate term thuộc version — stub (return true) cho đến khi MDM sẵn sàng.
+     * TODO Phase 6: gọi ExecuteMdService.getIncotermTermsByVersion(versionId) → check termId trong list.
+     */
+    public boolean isTermBelongToVersion(Long termId, Long versionId) {
+        return true;
+    }
+
+    /**
+     * Trả về extData dạng Map để nhúng vào PoHeaderDTO.extData khi GET PO.
+     * Trả Map.of() nếu không có dòng ext (Core tenant hoặc chưa lưu ext).
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> findExtraFieldsAsMap(RequestContext context, Long poHeaderId) {
+        return repo.findByCompanyIdAndPoHeaderId(context.getCompanyId(), poHeaderId)
+                .map(e -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("originPointId",      e.getOriginPointId());
+                    m.put("destinationPointId", e.getDestinationPointId());
+                    m.put("incotermVersionId",  e.getIncotermVersionId());
+                    m.put("incotermTermId",     e.getIncotermTermId());
+                    return m;
+                })
+                .orElse(Map.of());
     }
 }
