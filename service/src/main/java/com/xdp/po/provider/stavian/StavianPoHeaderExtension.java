@@ -4,11 +4,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.provider.IPoHeaderExtension;
+import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.stavian.dto.request.StaPoHeaderExtRequest;
 import com.xdp.po.stavian.service.StaPoHeaderExtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -17,6 +19,7 @@ public class StavianPoHeaderExtension implements IPoHeaderExtension {
 
     final StaPoHeaderExtService staPoHeaderExtService;
     final ObjectMapper objectMapper;
+    final ExecuteCrmMdService executeCrmMdService;
 
     @Override
     public String getModuleCode() {
@@ -30,9 +33,23 @@ public class StavianPoHeaderExtension implements IPoHeaderExtension {
         if (termId != null && versionId == null) {
             throw new BusinessException("Phải chọn Phiên bản điều khoản thương mại trước");
         }
-        if (termId != null && !staPoHeaderExtService.isTermBelongToVersion(termId, versionId)) {
+        if (termId != null && !isTermBelongToVersion(context, termId, versionId)) {
             throw new BusinessException("Điều khoản thương mại không thuộc phiên bản đã chọn");
         }
+    }
+
+    /**
+     * Validate termId thuộc versionId bằng cách gọi MDM.
+     * Nếu MDM chưa có endpoint (trả List.of()), bỏ qua validate (pass-through).
+     */
+    private boolean isTermBelongToVersion(RequestContext context, Long termId, Long versionId) {
+        List<Map<String, Object>> terms = executeCrmMdService.getIncotermTermsByVersion(context, versionId);
+        if (terms.isEmpty()) {
+            // MDM chưa sẵn sàng — skip validate để không block PO create
+            return true;
+        }
+        return terms.stream()
+                .anyMatch(t -> termId.equals(toLong(t.get("id"))));
     }
 
     @Override
