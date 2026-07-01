@@ -1,6 +1,5 @@
 package com.xdp.po.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
@@ -21,9 +20,8 @@ import java.util.*;
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId", "entityId"})
 @Table(indexes = {
-        @Index(name = "involve_entityId_idx", columnList = "companyId, entityId"),
-        @Index(name = "involveId_idx", columnList = "companyId, involveId"),
-
+        @Index(name = "involve_idx_entity_id", columnList = "companyId, entityId"),
+        @Index(name = "involve_idx_involve_id", columnList = "companyId, involveId"),
 })
 @SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -86,13 +84,11 @@ public class Involve extends BaseEntity<Long> {
 
     @JsonIgnore
     public String getHashKey() {
-        StringBuilder buffer = new StringBuilder();
-        buffer.append(getCompanyId()).append("#");
-        buffer.append(getEntityId()).append("#");
-        buffer.append(getInvolveType()).append("#");
-        buffer.append(getInvolveId()).append("#");
-        buffer.append(getRole());
-        return buffer.toString();
+        return getCompanyId() + "#" +
+                getEntityId() + "#" +
+                getInvolveType() + "#" +
+                getInvolveId() + "#" +
+                getRole();
     }
 
 }

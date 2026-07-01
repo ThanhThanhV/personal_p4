@@ -25,6 +25,7 @@ import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.time.Instant;
 import java.util.*;
@@ -111,12 +112,12 @@ public class QuotationImportHandler extends AbstractImportHandler<QuotationDTO, 
                                        RefTransactionResponse<QuotationDetailDTO> response,
                                        ImportErrors errors
     ) {
-        Long itemId = transaction.getItemId();
+        String itemCode = transaction.getItemCode();
         Long checkId = transaction.getCheckId();
 
-        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
-            errors.addTransaction(checkId, "item", ValidationCode.quotation_detail_not_found_item_id);
+            errors.addTransaction(checkId, "item", ValidationCode.quotation_detail_not_found_item);
             return;
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
@@ -164,12 +165,12 @@ public class QuotationImportHandler extends AbstractImportHandler<QuotationDTO, 
                             ? unitInfo.getCode()
                             : "VND"
             );
-            header.setExchangeRate(1.0);
+            header.setExchangeRate(BigDecimal.ONE);
         }
         if (ObjectUtils.isNotEmpty(unitInfo)
                 && Objects.equals(unitInfo.getCode(), header.getCurrency())
-                && Boolean.TRUE.equals(unitInfo.isBase())) {
-            header.setExchangeRate(1.0);
+                && unitInfo.isBase()) {
+            header.setExchangeRate(BigDecimal.ONE);
         }
     }
 

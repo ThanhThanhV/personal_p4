@@ -1,6 +1,5 @@
 package com.xdp.po.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
@@ -62,7 +61,7 @@ public class PrHeader extends PersistableEntity<Long> {
 
     // Ti gia
     @Column(nullable = false)
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     String exchangeType;
 
@@ -115,7 +114,7 @@ public class PrHeader extends PersistableEntity<Long> {
     String paymentTerm;
 
     // Ky han thanh toan (Ngay)
-    Double paymentTermDay;
+    BigDecimal paymentTermDay;
 
     // Trang thai yeu cau
     String requestStatus;

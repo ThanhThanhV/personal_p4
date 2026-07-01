@@ -9,14 +9,14 @@ public interface PoTransactionProjection extends BaseTransactionInfo, BaseInfo, 
 
     String getTaxType();
 
-    Double getTaxRate();
+    BigDecimal getTaxRate();
 
     BigDecimal getTaxAmount();
 
     BigDecimal getTotalAmountAfterTax();
 
-    Double getUsedQtyAtTime();
+    BigDecimal getUsedQtyAtTime();
 
-    Double getRemainQtyAtTime();
+    BigDecimal getRemainQtyAtTime();
 
 }

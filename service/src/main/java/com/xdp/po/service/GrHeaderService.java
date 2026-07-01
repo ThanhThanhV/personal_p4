@@ -1165,26 +1165,26 @@ public class GrHeaderService
             return;
         }
 
-        Set<Long> itemIds = new HashSet<>();
+        Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeRequests = new ArrayList<>();
 
         // Build du lieu Exchanges
         list.forEach(dto -> {
-            if (ObjectUtils.isNotEmpty(dto.getItemId())) {
-                itemIds.add(dto.getItemId());
+            if (ObjectUtils.isNotEmpty(dto.getItemCode())) {
+                itemCodes.add(dto.getItemCode());
             }
 
             exchangeRequests.add(
                     InfoExchangeDTO.builder()
-                            .siteId(dto.getSiteId())
-                            .warehouseId(dto.getWarehouseId())
-                            .itemId(dto.getItemId())
+                            .siteCode(dto.getSiteCode())
+                            .warehouseCode(dto.getWarehouseCode())
+                            .itemCode(dto.getItemCode())
                             .build()
             );
         });
 
         // Load Item
-        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemDTOByMap = itemClient.getMapByCodes(context, itemCodes);
 
         // Info Exchange
         List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeRequests);
@@ -1194,19 +1194,19 @@ public class GrHeaderService
                         ? infoExchanges.stream()
                         .collect(Collectors.groupingBy(item ->
                                 StringUtils.buildMultiKey(
-                                        item.getSiteId(),
-                                        item.getWarehouseId(),
-                                        item.getItemId()
+                                        item.getSiteCode(),
+                                        item.getWarehouseCode(),
+                                        item.getItemCode()
                                 )))
                         : Collections.emptyMap();
 
         list.stream()
                 .filter(dto -> {
-                    ItemDTO item = itemDTOByMap.get(dto.getItemId());
+                    ItemDTO item = itemDTOByMap.get(dto.getItemCode());
                     return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getItemType());
                 })
                 .forEach(dto -> {
-                    ItemDTO item = itemDTOByMap.get(dto.getItemId());
+                    ItemDTO item = itemDTOByMap.get(dto.getItemCode());
                     dto.setItemCode(item.getCode());
                     dto.setItemName(item.getName());
 
@@ -1214,7 +1214,7 @@ public class GrHeaderService
                         dto.setUnitBase(item.getUnit());
                     }
 
-                    String key = StringUtils.buildMultiKey(dto.getSiteId(), dto.getWarehouseId(), dto.getItemId());
+                    String key = StringUtils.buildMultiKey(dto.getSiteCode(), dto.getWarehouseCode(), dto.getItemCode());
                     dto.setInfoExchanges(infoExchangeDTOByMap.get(key));
                 });
     }
@@ -1296,11 +1296,11 @@ public class GrHeaderService
             return Collections.emptySet();
         }
 
-        Map<String, Double> remainMap = usages.stream()
+        Map<String, BigDecimal> remainMap = usages.stream()
                 .collect(Collectors.toMap(
                         RefUsageCloseProjection::getSourceCode,
-                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(0D),
-                        Double::sum
+                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(BigDecimal.ZERO),
+                        BigDecimal::add
                 ));
 
         Set<Long> sourceTransIds = usages.stream()
@@ -1321,7 +1321,7 @@ public class GrHeaderService
 
         return remainMap.entrySet()
                 .stream()
-                .filter(entry -> entry.getValue() <= EPSILON)
+                .filter(entry -> entry.getValue().compareTo(ApplicationConstants.EPSILON) <= 0)
                 .map(Map.Entry::getKey)
                 .filter(code -> !headerCodesHasNotUsedTrans.contains(code))
                 .collect(Collectors.toSet());
@@ -1345,11 +1345,11 @@ public class GrHeaderService
             return Collections.emptySet();
         }
 
-        Map<String, Double> remainMap = usages.stream()
+        Map<String, BigDecimal> remainMap = usages.stream()
                 .collect(Collectors.toMap(
                         RefUsageWithSummaryDTO::getSourceCode,
-                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(0D),
-                        Double::sum
+                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(BigDecimal.ZERO),
+                        BigDecimal::add
                 ));
 
         Set<Long> sourceTransIds = usages.stream()
@@ -1370,7 +1370,7 @@ public class GrHeaderService
 
         return remainMap.entrySet()
                 .stream()
-                .filter(entry -> Double.compare(entry.getValue(), 0D) == 0)
+                .filter(entry -> entry.getValue().compareTo(BigDecimal.ZERO) == 0)
                 .map(Map.Entry::getKey)
                 .filter(code -> !headerCodesHasNotUsedTrans.contains(code))
                 .collect(Collectors.toSet());
@@ -1390,31 +1390,31 @@ public class GrHeaderService
             return;
         }
 
-        Set<Long> itemIds = cancelRefUsages.stream()
-                .map(RefUsageDTO::getTargetItemId)
+        Set<String> itemCodes = cancelRefUsages.stream()
+                .map(RefUsageDTO::getTargetItemCode)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Map<Long, ItemDTO> itemMap = ObjectUtils.isEmpty(itemIds)
+        Map<String, ItemDTO> itemMap = ObjectUtils.isEmpty(itemCodes)
                 ? Collections.emptyMap()
-                : itemClient.getMapByIds(context, itemIds);
+                : itemClient.getMapByCodes(context, itemCodes);
 
         Map<String, RefUsageDTO> restoreMap = new HashMap<>(cancelRefUsages.size());
         Set<String> keys = new HashSet<>(cancelRefUsages.size());
 
         for (RefUsageDTO ref : cancelRefUsages) {
-            ItemDTO item = itemMap.get(ref.getTargetItemId());
+            ItemDTO item = itemMap.get(ref.getTargetItemCode());
             if (ObjectUtils.isEmpty(item)) {
                 throw new BusinessException(ValidationCode.ref_usage_validate_not_found_item);
             }
 
-            Map<String, Double> exchangeMap = UnitConverter.convertAll(item, ref.getUnit(), ref.getQuantity());
+            Map<String, BigDecimal> exchangeMap = UnitConverter.convertAll(item, ref.getUnit(), ref.getQuantity());
             if (ObjectUtils.isEmpty(exchangeMap)) {
                 throw new BusinessException(ValidationCode.ref_usage_validate_not_found_item_exchange);
             }
 
             String baseUnit = item.getUnit();
-            Double baseQuantity = Optional.ofNullable(exchangeMap.get(baseUnit)).orElse(0.0);
+            BigDecimal baseQuantity = Optional.ofNullable(exchangeMap.get(baseUnit)).orElse(BigDecimal.ZERO);
 
             ref.setBaseUnit(baseUnit);
             ref.setBaseQuantity(baseQuantity);
@@ -1440,12 +1440,16 @@ public class GrHeaderService
                 continue;
             }
 
-            double newQuantity = Optional.ofNullable(ref.getQuantity()).orElse(0.0)
-                    - Optional.ofNullable(dto.getQuantity()).orElse(0.0);
-            double newBaseQuantity = Optional.ofNullable(ref.getBaseQuantity()).orElse(0.0)
-                    - Optional.ofNullable(dto.getBaseQuantity()).orElse(0.0);
+            BigDecimal newQuantity = Optional.ofNullable(ref.getQuantity())
+                    .orElse(BigDecimal.ZERO)
+                    .subtract(Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO));
 
-            if (newQuantity < 0 || newBaseQuantity < 0) {
+            BigDecimal newBaseQuantity = Optional.ofNullable(ref.getBaseQuantity())
+                    .orElse(BigDecimal.ZERO)
+                    .subtract(Optional.ofNullable(dto.getBaseQuantity()).orElse(BigDecimal.ZERO));
+
+            if (newQuantity.compareTo(BigDecimal.ZERO) < 0
+                    || newBaseQuantity.compareTo(BigDecimal.ZERO) < 0) {
                 throw new BusinessException(ValidationCode.ref_usage_validate_check_value_quantity);
             }
 
@@ -1454,7 +1458,8 @@ public class GrHeaderService
             ref.setUpdateBy(context.getRequester());
             ref.setModifiedDate(Instant.now());
 
-            if (Double.compare(newQuantity, 0.0) == 0 && Double.compare(newBaseQuantity, 0.0) == 0) {
+            if (newQuantity.compareTo(BigDecimal.ZERO) == 0
+                    && newBaseQuantity.compareTo(BigDecimal.ZERO) == 0) {
                 ref.setStatus(ApplicationConstants.ENTITY_INACTIVE);
             }
         }
@@ -1493,11 +1498,9 @@ public class GrHeaderService
         }
 
         BigDecimal sourceQty = Optional.ofNullable(dto.getSourceQuantity())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
         BigDecimal remainQty = Optional.ofNullable(dto.getRemainQuantity())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
         BigDecimal usedQty = sourceQty.subtract(remainQty);

@@ -2,31 +2,31 @@ package com.xdp.po.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class EntityMappingsRequest {
-    private Long id;
-    
+
+    Long id;
+
     @NotNull(message = "sourceId is required")
-    private Long sourceId;
-    
+    Long sourceId;
+
     @NotNull(message = "sourceType is required")
-    private String sourceType;
-    
+    String sourceType;
+
     @NotNull(message = "targetId is required")
-    private Long targetId;
-    
+    Long targetId;
+
     @NotNull(message = "targetType is required")
-    private String targetType;
-    
-    private String relationType;
+    String targetType;
+
+    String relationType;
 }
 

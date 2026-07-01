@@ -20,7 +20,7 @@ public interface QuotationDetailRepo extends BaseRepo<QuotationDetail, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDetailDTO(
-                qtd.id, qtd.quotationId, qtd.itemId, qtd.itemCode, qtd.unit, qtd.quantity,
+                qtd.id, qtd.quotationId, qtd.itemCode, qtd.unit, qtd.quantity,
                 qtd.unitCost, qtd.tax, qtd.discount, qtd.netPrice, qtd.totalAmount, qtd.description,
                 qtd.companyId, qtd.createDate, qtd.createBy, qtd.modifiedDate,
                 qtd.updateBy, qtd.version, qtd.status
@@ -34,7 +34,7 @@ public interface QuotationDetailRepo extends BaseRepo<QuotationDetail, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDetailDTO(
-                qtd.id, qtd.quotationId, qtd.itemId, qtd.itemCode, qtd.unit, qtd.quantity,
+                qtd.id, qtd.quotationId, qtd.itemCode, qtd.unit, qtd.quantity,
                 qtd.unitCost, qtd.tax, qtd.discount, qtd.netPrice, qtd.totalAmount, qtd.description,
                 qtd.companyId, qtd.createDate, qtd.createBy, qtd.modifiedDate,
                 qtd.updateBy, qtd.version, qtd.status
@@ -48,7 +48,7 @@ public interface QuotationDetailRepo extends BaseRepo<QuotationDetail, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDetailDTO(
-                qtd.id, qtd.quotationId, qtd.itemId, qtd.itemCode, qtd.unit, qtd.quantity,
+                qtd.id, qtd.quotationId, qtd.itemCode, qtd.unit, qtd.quantity,
                 qtd.unitCost, qtd.tax, qtd.discount, qtd.netPrice, qtd.totalAmount, qtd.description,
                 qtd.companyId, qtd.createDate, qtd.createBy, qtd.modifiedDate,
                 qtd.updateBy, qtd.version, qtd.status
@@ -65,7 +65,7 @@ public interface QuotationDetailRepo extends BaseRepo<QuotationDetail, Long> {
 
     @Query("""
             SELECT NEW com.xdp.po.dto.QuotationDetailDTO(
-                qtd.id, qtd.quotationId, qtd.itemId, qtd.itemCode, qtd.unit, qtd.quantity,
+                qtd.id, qtd.quotationId, qtd.itemCode, qtd.unit, qtd.quantity,
                 qtd.unitCost, qtd.tax, qtd.discount, qtd.netPrice, qtd.totalAmount, qtd.description,
                 qtd.companyId, qtd.createDate, qtd.createBy, qtd.modifiedDate,
                 qtd.updateBy, qtd.version, qtd.status

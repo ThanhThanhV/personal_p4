@@ -18,28 +18,28 @@ import java.time.Instant;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class BasePrHeader {
 
-    private Long id;
-    private String code;
-    private String name;
-    private String type;
+    Long id;
+    String code;
+    String name;
+    String type;
 
-    private String currency;
-    private Double exchangeRate;
+    String currency;
+    BigDecimal exchangeRate;
 
     Instant exchangeEffectDate;
 
-    private BigDecimal totalAmount;
-    private BigDecimal baseAmount;
+    BigDecimal totalAmount;
+    BigDecimal baseAmount;
 
     Instant requestDate;
 
-    private String requester;
-    private Long orgId;
+    String requester;
+    Long orgId;
 
     Instant promiseDate;
 
-    private String description;
-    private Integer status;
+    String description;
+    Integer status;
 
     public static BasePrHeader of(PrHeader entity) {
         return BasePrHeader.builder()

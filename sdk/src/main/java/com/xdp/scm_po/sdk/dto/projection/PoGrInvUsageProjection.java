@@ -11,18 +11,18 @@ public interface PoGrInvUsageProjection {
     String getPoHeaderCode();
     Long getPoTransactionId();
 
-    Long getPoItemId();
-    Long getPoSiteId();
-    Long getPoWarehouseId();
+    String getPoItemCode();
+    String getPoSiteCode();
+    String getPoWarehouseCode();
     String getPoUnit();
-    Double getPoQuantity();
-    Double getPoMaxAllowedQuantity();
-    Double getPoRemainingQuantity();
+    BigDecimal getPoQuantity();
+    BigDecimal getPoMaxAllowedQuantity();
+    BigDecimal getPoRemainingQuantity();
 
-    Double getGrQuantity();
+    BigDecimal getGrQuantity();
     String getGrUnit();
 
-    Double getInvQuantity();
+    BigDecimal getInvQuantity();
     String getInvUnit();
 
 }

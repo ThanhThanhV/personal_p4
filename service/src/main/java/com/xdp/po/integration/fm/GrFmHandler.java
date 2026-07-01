@@ -40,8 +40,8 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
     }
 
     @Override
-    protected Collection<Long> extractItemIds(List<GrTransactionDTO> transactions) {
-        return transactions.stream().map(GrTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+    protected Collection<String> extractItemCodes(List<GrTransactionDTO> transactions) {
+        return transactions.stream().map(GrTransactionDTO::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
     @Override
@@ -74,14 +74,14 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
             RequestContext context,
             GrHeaderDTO header,
             List<GrTransactionDTO> transactions,
-            Map<Long, ItemDTO> itemMap,
+            Map<String, ItemDTO> itemMap,
             Map<Long, Map<String, Object>> orgMap,
             Set<String> deleteKeys
     ) {
         return transactions.stream().map(transaction -> {
-            ItemDTO item = itemMap.getOrDefault(transaction.getItemId(), new ItemDTO());
+            ItemDTO item = itemMap.getOrDefault(transaction.getItemCode(), new ItemDTO());
             if (ObjectUtils.isEmpty(item)) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.gr_transaction_not_found_item_id);
+                throw new BusinessException(ApplicationConstants.ValidationCode.gr_transaction_not_found_item);
             }
 
             Map<String, Object> org = orgMap.getOrDefault(transaction.getOrgId(), Collections.emptyMap());

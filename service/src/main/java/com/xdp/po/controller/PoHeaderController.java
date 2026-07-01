@@ -83,13 +83,13 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Từ khóa tìm kiếm (mã hoặc tên)", example = "PO-2024") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "ID của kho hàng (Site)", example = "1") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
+            @Parameter(description = "Mã của kho hàng (Site)", example = "SITE_A") @RequestParam(value = "siteCode", defaultValue = "#") String siteCode,
             @Parameter(description = "Trạng thái đơn hàng (NEW, PARTIAL, CONFIRMED, ...)", example = "NEW") @RequestParam(value = "orderStatus", defaultValue = "#") String orderStatus,
             @Parameter(description = "Chỉ tìm đơn có số dư", example = "true") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, orderStatus, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteCode, orderStatus, remainingStock, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

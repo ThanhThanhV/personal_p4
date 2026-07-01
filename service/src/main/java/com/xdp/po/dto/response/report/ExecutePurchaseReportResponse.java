@@ -6,7 +6,8 @@ import lombok.experimental.FieldDefaults;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-@Data
+@Setter
+@Getter
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
@@ -15,32 +16,32 @@ public class ExecutePurchaseReportResponse {
 
     Instant orderDate;                   // Ngày đặt hàng
 
-    private String purchaseCode;              // Mã mua hàng
+    String purchaseCode;              // Mã mua hàng
 
-    private String purchaseOrderType;         // Loại đơn mua hàng
+    String purchaseOrderType;         // Loại đơn mua hàng
 
-    private String supplierName;              // Tên nhà cung cấp
+    String supplierName;              // Tên nhà cung cấp
 
-    private String currency;                  // Loại tiền tệ (mã tiền tệ)
+    String currency;                  // Loại tiền tệ (mã tiền tệ)
 
-    private BigDecimal exchangeRate;          // Tỷ giá
+    BigDecimal exchangeRate;          // Tỷ giá
 
-    private String itemCode;                  // Mã hàng hóa vật tư (HHVT)
+    String itemCode;                  // Mã hàng hóa vật tư (HHVT)
 
-    private String itemName;                  // Tên hàng hóa vật tư
+    String itemName;                  // Tên hàng hóa vật tư
 
-    private String warehouseName;             // Kho
+    String warehouseName;             // Kho
 
-    private String unitOfMeasure;             // Đơn vị tính
+    String unitOfMeasure;             // Đơn vị tính
 
-    private BigDecimal requestedQuantity;     // Số lượng yêu cầu mua
+    BigDecimal requestedQuantity;     // Số lượng yêu cầu mua
 
-    private BigDecimal receivedQuantity;      // Số lượng đã nhập kho
+    BigDecimal receivedQuantity;      // Số lượng đã nhập kho
 
-    private BigDecimal remainingQuantity;     // Số lượng còn phải nhập
+    BigDecimal remainingQuantity;     // Số lượng còn phải nhập
 
-    private String referenceGrCode;           // Mã GR tham chiếu (Goods Receipt)
+    String referenceGrCode;           // Mã GR tham chiếu (Goods Receipt)
 
-    private String status;                    // Trạng thái
+    String status;                    // Trạng thái
 
 }

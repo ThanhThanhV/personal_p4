@@ -22,7 +22,7 @@ import java.time.Instant;
 @EqualsAndHashCode(callSuper = false)
 @Table(
         indexes = {
-                @Index(name = "price_bank_item_unq", columnList = "companyId, itemId, supplier", unique = true),
+                @Index(name = "price_bank_item_unq", columnList = "companyId, itemCode, supplier", unique = true),
                 @Index(name = "price_bank_item_idx", columnList = "companyId, supplier")
         }
 )
@@ -33,7 +33,7 @@ public class ItemPriceBank extends PersistableEntity<Long> {
     private Long id;
 
     // Item
-    private Long itemId;
+    private String itemCode;
     private String unit;
 
     // Giá
@@ -53,14 +53,14 @@ public class ItemPriceBank extends PersistableEntity<Long> {
 
     public static ItemPriceBank of(RequestContext context, Long poId,
                                    BigDecimal lastCost, BigDecimal maxCost, BigDecimal minCost,
-                                   String supplier, Long itemId, String unit
+                                   String supplier, String itemCode, String unit
     ) {
         Instant now = context.getRequestTime();
 
         return ItemPriceBank.builder()
                 .id(SnowflakeId.getInstance().nextId())
                 .lastUpdate(now)
-                .itemId(itemId)
+                .itemCode(itemCode)
                 .unit(unit)
                 .supplier(supplier)
                 .poId(poId)

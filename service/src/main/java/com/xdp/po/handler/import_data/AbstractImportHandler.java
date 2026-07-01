@@ -14,9 +14,9 @@ import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
-import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
-import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.client.SiteClient;
+import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
@@ -35,8 +35,6 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Slf4j
 public abstract class AbstractImportHandler<
@@ -50,16 +48,16 @@ public abstract class AbstractImportHandler<
     protected SupportService supportService;
 
     @Autowired
+    protected SiteClient siteClient;
+
+    @Autowired
+    protected WarehouseClient warehouseClient;
+
+    @Autowired
     protected ItemClient itemClient;
 
     @Autowired
     protected UnitSharedService unitSharedService;
-
-    @Autowired
-    protected SharedWarehouseAPI sharedWarehouseAPI;
-
-    @Autowired
-    protected SharedSiteAPI sharedSiteAPI;
 
     @Autowired
     protected ExecuteErpMdService executeErpMdService;
@@ -254,9 +252,9 @@ public abstract class AbstractImportHandler<
         transaction.setId(snowflakeId.nextId());
         transaction.setHeaderId(header.getId());
         transaction.setHeaderCode(header.getCode());
-        transaction.setItemId(transaction.getItemId());
-        transaction.setWarehouseId(transaction.getWarehouseId());
-        transaction.setSiteId(transaction.getSiteId());
+        transaction.setItemCode(transaction.getItemCode());
+        transaction.setWarehouseCode(transaction.getWarehouseCode());
+        transaction.setSiteCode(transaction.getSiteCode());
         transaction.setUnit(transaction.getUnit());
         transaction.setQuantity(transaction.getQuantity());
         transaction.setCompanyId(context.getCompanyId());
@@ -296,9 +294,9 @@ public abstract class AbstractImportHandler<
                     collectAllId(idCollector, header);
 
                     for (T transaction : getTransactions(header)) {
-                        idCollector.addItemId(transaction.getItemId());
-                        idCollector.addWarehouseId(transaction.getWarehouseId());
-                        idCollector.addSiteId(transaction.getSiteId());
+                        idCollector.addItemCode(transaction.getItemCode());
+                        idCollector.addWarehouseCode(transaction.getWarehouseCode());
+                        idCollector.addSiteCode(transaction.getSiteCode());
                         idCollector.addRefCode(transaction.getRefCode());
 
                         collectAllId(idCollector, transaction);
@@ -344,10 +342,10 @@ public abstract class AbstractImportHandler<
                     });
 
             // Lay danh sach du lieu Item
-            Set<Long> filterItemIds = new HashSet<>(idCollector.getItemIds());
-            CompletableFuture<Map<Long, ItemDTO>> itemF =
+            Set<String> filterItemCodes = new HashSet<>(idCollector.getItemCodes());
+            CompletableFuture<Map<String, ItemDTO>> itemF =
                     CompletableFuture.supplyAsync(
-                            () -> itemClient.getMapByIds(context, filterItemIds),
+                            () -> itemClient.getMapByCodes(context, filterItemCodes),
                             IO_POOL
                     ).exceptionally(e -> {
                         log.error("---> Error fetching Item: ", e);
@@ -355,12 +353,10 @@ public abstract class AbstractImportHandler<
                     });
 
             // Lay du lieu Item Warehouse
-            CompletableFuture<Map<Long, WarehouseDTO>> warehouseF =
-                    ObjectUtils.isNotEmpty(idCollector.getSiteIds())
+            CompletableFuture<Map<String, WarehouseDTO>> warehouseF =
+                    ObjectUtils.isNotEmpty(idCollector.getWarehouseCodes())
                             ? CompletableFuture.supplyAsync(
-                            () -> sharedWarehouseAPI.getBySiteIds(context, idCollector.getSiteIds())
-                                    .stream()
-                                    .collect(Collectors.toMap(WarehouseDTO::getId, Function.identity())),
+                            () -> warehouseClient.getMapByCodes(context, idCollector.getWarehouseCodes()),
                             IO_POOL
                     ).exceptionally(e -> {
                         log.error("---> Error fetching Warehouse: ", e);
@@ -369,12 +365,10 @@ public abstract class AbstractImportHandler<
                             : CompletableFuture.completedFuture(Map.of());
 
             // Lay du lieu Site
-            CompletableFuture<Map<Long, SiteDTO>> siteF =
-                    ObjectUtils.isNotEmpty(idCollector.getSiteIds())
+            CompletableFuture<Map<String, SiteDTO>> siteF =
+                    ObjectUtils.isNotEmpty(idCollector.getSiteCodes())
                             ? CompletableFuture.supplyAsync(
-                            () -> sharedSiteAPI.getByIds(context, idCollector.getSiteIds())
-                                    .stream()
-                                    .collect(Collectors.toMap(SiteDTO::getId, Function.identity())),
+                            () -> siteClient.getMapByCodes(context, idCollector.getSiteCodes()),
                             IO_POOL
                     ).exceptionally(e -> {
                         log.error("---> Error fetching Site: ", e);

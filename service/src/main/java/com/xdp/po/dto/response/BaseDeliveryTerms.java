@@ -1,24 +1,25 @@
 package com.xdp.po.dto.response;
 
 import com.xdp.po.model.DeliveryTerms;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 import java.io.Serializable;
 
-@Data
+@Setter
+@Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class BaseDeliveryTerms implements Serializable {
-    private Long id;
-    private String code;
-    private String name;
-    private String type;
-    private String description;
-    private Integer status;
+
+    Long id;
+    String code;
+    String name;
+    String type;
+    String description;
+    Integer status;
 
     public static BaseDeliveryTerms of(DeliveryTerms deliveryTerms) {
         return BaseDeliveryTerms.builder()
@@ -30,4 +31,5 @@ public class BaseDeliveryTerms implements Serializable {
                 .status(deliveryTerms.getStatus())
                 .build();
     }
+
 }

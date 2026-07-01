@@ -2,7 +2,6 @@ package com.xdp.po.handler.export.po;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.UnitInfo;
-import com.xdp.md.sdk.shared.OrgSharedService;
 import com.xdp.po.dto.*;
 import com.xdp.po.handler.export.AbstractExportHandler;
 import com.xdp.po.handler.export.ExportResponse;
@@ -67,7 +66,7 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     }
 
     @Override
-    protected Long getSiteId(PoHeaderDTO header) {
+    protected String getSiteCode(PoHeaderDTO header) {
         return null;
     }
 

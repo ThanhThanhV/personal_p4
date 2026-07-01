@@ -93,7 +93,7 @@ public class GrHeader extends PersistableEntity<Long> {
 
     // Ty gia
     @Column(nullable = false)
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     // Ngay hieu luc ty gia
     @Column(columnDefinition = "TIMESTAMP WITH TIME ZONE")

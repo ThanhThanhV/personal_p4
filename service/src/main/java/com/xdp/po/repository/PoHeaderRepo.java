@@ -212,7 +212,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         END
                     )
                   )
-              AND (-1 = :siteId OR pot.siteId = :siteId)
+              AND ('#' = :siteCode OR pot.siteCode = :siteCode)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
               AND (poh.status = 1)
@@ -231,7 +231,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
-            @Param("siteId") Long siteId,
+            @Param("siteCode") String siteCode,
             @Param("orderStatus") String orderStatus,
             @Param("remainingStock") boolean remainingStock,
             @Param("ignoreTransIds") Set<Long> ignoreTransIds,
@@ -239,7 +239,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.ViewHeaderItemDTO(poh.id, pot.id, pot.itemId, pot.itemCode)
+            SELECT NEW com.xdp.po.dto.ViewHeaderItemDTO(poh.id, pot.id, pot.itemCode)
             FROM PoHeader poh
             INNER JOIN PoTransaction pot ON pot.headerId = poh.id
             WHERE poh.companyId = :cid
@@ -248,7 +248,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND (-1 = :siteId OR pot.siteId = :siteId)
+              AND ('#' = :siteCode OR pot.siteCode = :siteCode)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (poh.status = 1)
               AND (EXISTS (
@@ -266,7 +266,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
-            @Param("siteId") Long siteId,
+            @Param("siteCode") String siteCode,
             @Param("orderStatus") String orderStatus
     );
 

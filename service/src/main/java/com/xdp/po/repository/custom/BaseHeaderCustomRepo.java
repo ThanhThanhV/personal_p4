@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
+import com.xdp.scm_inv.sdk.utils.DbSanitizer;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -117,6 +118,7 @@ public abstract class BaseHeaderCustomRepo<T extends XDPBaseDTO> extends Abstrac
              * Enum -> String
              */
             case Enum<?> v -> ps.setString(index, v.name());
+            case String v -> ps.setString(index, DbSanitizer.clean(v));
             default -> ps.setObject(index, value);
         }
     }

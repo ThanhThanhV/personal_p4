@@ -10,11 +10,11 @@ public interface PoTransactionRefProjection {
 
     Long getId();
 
-    Long getItemId();
+    String getItemCode();
 
-    Long getSiteId();
+    String getSiteCode();
 
-    Long getWarehouseId();
+    String getWarehouseCode();
 
     String getUnit();
 
@@ -28,15 +28,15 @@ public interface PoTransactionRefProjection {
 
     BigDecimal getToleranceRate();
 
-    Double getTaxRate();
+    BigDecimal getTaxRate();
 
-    Double getTotalQuantity();
+    BigDecimal getTotalQuantity();
 
-    Double getDraftQuantity();
+    BigDecimal getDraftQuantity();
 
-    Double getUsedQuantity();
+    BigDecimal getUsedQuantity();
 
-    Double getMaxAllowedQuantity();
+    BigDecimal getMaxAllowedQuantity();
 
     String getData();
 

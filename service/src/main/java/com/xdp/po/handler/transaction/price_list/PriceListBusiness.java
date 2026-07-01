@@ -70,10 +70,10 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
             boolean showError,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(record.getItemId(), new ItemDTO());
+        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(record.getItemCode(), new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
-                    ValidationCode.quotation_detail_not_found_item_id);
+                    ValidationCode.quotation_detail_not_found_item);
             return;
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
@@ -145,13 +145,13 @@ public class PriceListBusiness extends AbstractBusinessHandler<PriceListHeaderDT
             }
         }*/
 
-        /*if (ObjectUtils.isEmpty(record.getWarehouseId())) {
+        /*if (ObjectUtils.isEmpty(record.getWarehouseCode())) {
             handleInfoMessages(
                     showError, infoMessages, record.getCheckId(), "warehouse",
                     ValidationCode.price_list_transaction_not_blank_warehouse
             );
         } else {
-            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(record.getWarehouseId());
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(record.getWarehouseCode());
             if (ObjectUtils.isEmpty(warehouseDTO)) {
                 handleInfoMessages(
                         showError, infoMessages, record.getCheckId(), "warehouse",

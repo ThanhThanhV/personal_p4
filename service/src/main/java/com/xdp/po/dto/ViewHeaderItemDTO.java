@@ -20,14 +20,11 @@ public class ViewHeaderItemDTO {
 
     Long transactionId;
 
-    Long itemId;
-
     String itemCode;
 
-    public ViewHeaderItemDTO(Long headerId, Long transactionId, Long itemId, String itemCode) {
+    public ViewHeaderItemDTO(Long headerId, Long transactionId, String itemCode) {
         this.headerId = headerId;
         this.transactionId = transactionId;
-        this.itemId = itemId;
         this.itemCode = itemCode;
     }
 

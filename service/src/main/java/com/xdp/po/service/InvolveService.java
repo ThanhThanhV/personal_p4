@@ -29,7 +29,12 @@ public class InvolveService {
         //check involves
         if (request != null && request.getInvolves() != null && !request.getInvolves().isEmpty()) {
             Set<Involve> exitsInvolves = involveRepo.findByCompanyIdAndEntityId(context.getCompanyId(), request.getId());
-            List<Involve> newInvolves = Involve.of(context, PurGroup.class.getSimpleName(),  request.getId(), request.getInvolves());
+            List<Involve> newInvolves = Involve.of(
+                    context,
+                    PurGroup.class.getSimpleName(),
+                    request.getId(),
+                    request.getInvolves()
+            );
             Map<String, Involve> existInvolveMapper = exitsInvolves.stream().collect(Collectors.toMap(Involve::getHashKey, involve -> involve));
             Map<String, Involve> newInvolveMapper = newInvolves.stream().collect(Collectors.toMap(Involve::getHashKey, involve -> involve));
             compareInvolves(existInvolveMapper, newInvolveMapper);

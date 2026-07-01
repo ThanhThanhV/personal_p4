@@ -39,9 +39,6 @@ public class GrTransactionDTO {
     // Ma tham chieu cua Phieu
     String refHeaderCode;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    Long itemId;
-
     // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemCode;
 
@@ -52,10 +49,10 @@ public class GrTransactionDTO {
     String itemAccountId;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    Long siteId;
+    String siteCode;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    Long warehouseId;
+    String warehouseCode;
 
     // Don vi phong ban
     Long orgId;
@@ -67,7 +64,7 @@ public class GrTransactionDTO {
     String location;
 
     // So luong
-    Double quantity;
+    BigDecimal quantity;
 
     // Don gia
     BigDecimal unitCost;

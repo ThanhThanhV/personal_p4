@@ -17,7 +17,7 @@ public class PrTransactionSearch extends BasicSearch {
     Long headerId;
 
     @Builder.Default
-    Long itemId = DEFAULT_LONG;
+    String itemCode = DEFAULT_STRING;
 
     @Builder.Default
     String type = DEFAULT_STRING;
@@ -30,8 +30,8 @@ public class PrTransactionSearch extends BasicSearch {
 
     Instant toPromiseDate;
 
-    public void setItemId(Long itemId) {
-        this.itemId = itemId == null ? -1L : itemId;
+    public void setItemCode(String itemCode) {
+        this.itemCode = itemCode == null ? "#" : itemCode;
     }
 
     public void setType(String type) {

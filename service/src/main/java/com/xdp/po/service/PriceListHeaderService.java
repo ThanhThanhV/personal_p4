@@ -215,7 +215,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     @Transactional(readOnly = true)
     public List<ItemPriceProjection> getItemPrices(RequestContext context, PriceListHeaderSearch search) {
         try (Stream<ItemPriceProjection> itemPrices =
-                     priceListHeaderRepo.getItemPrices(context.getCompanyId(), search.getItemIds(), search.getPurchaseType())
+                     priceListHeaderRepo.getItemPrices(context.getCompanyId(), search.getItemCodes(), search.getPurchaseType())
         ) {
             return itemPrices.toList();
         }

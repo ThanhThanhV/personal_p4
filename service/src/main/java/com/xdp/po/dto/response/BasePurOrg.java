@@ -1,25 +1,26 @@
 package com.xdp.po.dto.response;
 
 import com.xdp.po.model.PurOrg;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 import java.io.Serializable;
 
-@Data
+@Setter
+@Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class BasePurOrg implements Serializable {
-    private Long id;
-    private Long parentId;
-    private String code;
-    private String name;
-    private String type;
-    private String description;
-    private Integer status;
+
+    Long id;
+    Long parentId;
+    String code;
+    String name;
+    String type;
+    String description;
+    Integer status;
 
     public static BasePurOrg of(PurOrg purOrg) {
         return BasePurOrg.builder()
@@ -32,4 +33,5 @@ public class BasePurOrg implements Serializable {
                 .status(purOrg.getStatus())
                 .build();
     }
+
 }

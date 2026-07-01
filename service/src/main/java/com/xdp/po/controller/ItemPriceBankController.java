@@ -55,10 +55,10 @@ public class ItemPriceBankController {
         }
     }
 
-    @GetMapping("/find-last-item/{itemId}")
+    @GetMapping("/find-last-item/{itemCode}")
     @Operation(
             summary = "Lấy giá mắc nhất ça của hàng hóa",
-            description = "Trả về thông tin giá mắc nhất ça của một hàng hóa theo ID."
+            description = "Trả về thông tin giá mắc nhất ça của một hàng hóa theo mã."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
@@ -70,10 +70,10 @@ public class ItemPriceBankController {
     public ResponseEntity<?> findLatestByItem(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "ID của hàng hóa") @PathVariable Long itemId
+            @Parameter(description = "Mã của hàng hóa") @PathVariable String itemCode
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.findLatestByItem(RequestContext.of(cid, uid), itemId));
+            return ResponseUtils.handlerSuccess(service.findLatestByItem(RequestContext.of(cid, uid), itemCode));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

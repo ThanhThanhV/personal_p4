@@ -83,3 +83,39 @@ bootBuildImage {
     ]
     createdDate = (new Date()).toInstant().toString()
 }
+
+tasks.register('inspectClasses') {
+    doLast {
+        def urls = configurations.compileClasspath.files.collect { it.toURI().toURL() }
+        def classLoader = new URLClassLoader(urls as URL[], ClassLoader.systemClassLoader)
+        
+        def printClass = { className ->
+            println "========================================"
+            println "Class: " + className
+            try {
+                def clazz = classLoader.loadClass(className)
+                println "Fields:"
+                clazz.getDeclaredFields().each { f ->
+                    println "  " + f.getType().getSimpleName() + " " + f.getName()
+                }
+                println "Methods:"
+                clazz.getDeclaredMethods().each { m ->
+                    println "  " + m.toGenericString()
+                }
+            } catch (Exception e) {
+                e.printStackTrace()
+            }
+        }
+        
+        printClass("com.xdp.scm_inv.sdk.utils.IdCollector")
+        printClass("com.xdp.scm_inv.sdk.dto.ItemDTO")
+        printClass("com.xdp.scm_inv.sdk.dto.WarehouseDTO")
+        printClass("com.xdp.scm_inv.sdk.dto.SiteDTO")
+        printClass("com.xdp.scm_inv.sdk.client.ItemClient")
+        printClass("com.xdp.scm_inv.sdk.client.SiteClient")
+        printClass("com.xdp.scm_inv.sdk.client.WarehouseClient")
+        printClass("com.xdp.scm_inv.sdk.api.SharedSiteAPI")
+        printClass("com.xdp.scm_inv.sdk.api.SharedWarehouseAPI")
+    }
+}
+

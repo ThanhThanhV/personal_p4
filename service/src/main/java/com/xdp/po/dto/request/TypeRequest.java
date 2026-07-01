@@ -2,10 +2,8 @@ package com.xdp.po.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.po.utils.ApplicationConstants;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 import java.util.Map;
 
@@ -14,17 +12,28 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class TypeRequest {
-    private Long id;
-    private String name;
-    private String code;
+    
+    Long id;
+    
+    String name;
+    
+    String code;
+    
     //thời gian chờ
-    private Long duration;
-    private Map<String, Object> locale;
-    private String description;
+    Long duration;
+    
+    Map<String, Object> locale;
+    
+    String description;
+    
     //loại giao dịch lấy từ MD
-    private String transType;
-    private String itemType;
+    String transType;
+    
+    String itemType;
+    
     @Builder.Default
-    private Integer status = ApplicationConstants.ENTITY_ACTIVE;
+    Integer status = ApplicationConstants.ENTITY_ACTIVE;
+    
 }

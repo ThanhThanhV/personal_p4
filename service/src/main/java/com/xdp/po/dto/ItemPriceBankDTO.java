@@ -16,7 +16,7 @@ import java.math.BigDecimal;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ItemPriceBankDTO {
 
-    Long itemId;
+    String itemCode;
 
     BigDecimal unitCost;
 

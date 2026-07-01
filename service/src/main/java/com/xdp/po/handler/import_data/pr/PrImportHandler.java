@@ -125,7 +125,7 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
                                        RefTransactionResponse<PrTransactionDTO> response,
                                        ImportErrors errors
     ) {
-        Long itemId = transaction.getItemId();
+        String itemCode = transaction.getItemCode();
         Long checkId = transaction.getCheckId();
 
         // Kiem tra la loai tai san hay hang hoa
@@ -134,9 +134,9 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
                 .orElse(false);
 
         if (!isAsset) {
-            ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+            ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
             if (ObjectUtils.isEmpty(itemDTO.getId())) {
-                errors.addTransaction(checkId, "item", ValidationCode.pr_transaction_not_found_item_id);
+                errors.addTransaction(checkId, "item", ValidationCode.pr_transaction_not_found_item);
                 return;
             }
             if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
@@ -171,8 +171,8 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
             return;
         }
 
-        if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
-            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseId());
+        if (ObjectUtils.isNotEmpty(transaction.getWarehouseCode())) {
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseCode());
             if (ObjectUtils.isEmpty(warehouseDTO)) {
                 errors.addTransaction(checkId, "warehouse", ValidationCode.pr_transaction_not_found_warehouse);
             }
@@ -191,26 +191,24 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
                             ? unitInfo.getCode()
                             : "VND"
             );
-            header.setExchangeRate(1.0);
+            header.setExchangeRate(BigDecimal.ONE);
         }
         if (ObjectUtils.isNotEmpty(unitInfo)
                 && Objects.equals(unitInfo.getCode(), header.getCurrency())
                 && unitInfo.isBase()) {
-            header.setExchangeRate(1.0);
+            header.setExchangeRate(BigDecimal.ONE);
         }
     }
 
     @Override
     protected void buildExtraTransaction(RequestContext context, PrHeaderDTO header, PrTransactionDTO transaction) {
         BigDecimal quantity = Optional.ofNullable(transaction.getQuantity())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
         BigDecimal unitCost = Optional.ofNullable(transaction.getUnitCost())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
-        transaction.setUnitCost(unitCost.doubleValue());
+        transaction.setUnitCost(unitCost);
         transaction.setTotalAmount(quantity.multiply(unitCost));
 
         String code = header.getCode() + ApplicationConstants.TransactionCode._PRT_.name() + transaction.getId();
