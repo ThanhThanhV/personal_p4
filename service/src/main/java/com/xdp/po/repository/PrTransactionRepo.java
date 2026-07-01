@@ -241,8 +241,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         prt.item_code AS itemCode,
                         prt.item_name AS itemName,
                     
-                        prt.site_id AS siteId,
-                        prt.warehouse_id AS warehouseId,
+                        prt.site_code AS siteCode,
+                        prt.warehouse_code AS warehouseCode,
                         prh.org_id AS orgId,
                     
                         prt.unit AS unit,
