@@ -169,6 +169,9 @@ public class PoHeaderDTO extends XDPBaseDTO {
     @Builder.Default
     Map<String, Object> workflowConfig = new HashMap<>();
 
+    @Schema(description = "Extended data cho tenant-specific fields (Stavian FR-004: originPointId, destinationPointId, incotermVersionId, incotermTermId)")
+    Map<String, Object> extData;
+
     @Builder.Default
     @Schema(description = "Danh sách dòng chi tiết đơn đặt hàng")
     List<PoTransactionDTO> transactions = new ArrayList<>();
