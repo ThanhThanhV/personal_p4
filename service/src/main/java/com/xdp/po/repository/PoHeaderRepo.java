@@ -30,7 +30,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
@@ -95,7 +95,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
@@ -278,7 +278,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
@@ -356,7 +356,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
@@ -501,7 +501,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
@@ -555,7 +555,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
@@ -579,7 +579,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
@@ -600,7 +600,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )
@@ -621,7 +621,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
                 poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
                 poh.totalAmount, poh.baseAmount, poh.requester,
-                poh.orderStatus, poh.description, poh.responsibleId,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
                 poh.updateBy, poh.version, poh.status
             )

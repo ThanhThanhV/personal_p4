@@ -156,6 +156,9 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     String responsibleId;
 
+    @Schema(description = "loại hàng hoóa")
+    String goodsMode;
+
     @Schema(description = "Tên người tạo", example = "Nguyễn Văn A")
     String createByName;
 
@@ -202,7 +205,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
             Instant orderRequestDate, Instant orderDate, Instant deliveryDate, Instant latestGoodsReceiptDate, Instant closeDate,
             String paymentTerm, String deliveryTerms, String toleranceType, BigDecimal toleranceRate,
             BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
-            String requester, String orderStatus, String description, String responsibleId,
+            String requester, String orderStatus, String description, String responsibleId, String goodsMode,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate, String updateBy, Long version, Integer status
     ) {
         this.id = id;
@@ -237,6 +240,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.orderStatus = orderStatus;
         this.description = description;
         this.responsibleId = responsibleId;
+        this.goodsMode = goodsMode;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
