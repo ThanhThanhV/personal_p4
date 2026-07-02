@@ -151,6 +151,10 @@ public class PoHeader extends PersistableEntity<Long> {
     @Column(name = "responsible_id", length = 50)
     String responsibleId;
 
+    @Column(name = "goods_mode", length = 20)
+    // loại hàng hóa
+    String goodsMode;
+
     public static PoHeader create(RequestContext context, PoHeaderDTO dto) {
         Instant now = context.getRequestTime();
         Long id = dto.getId() != null ? dto.getId() : SnowflakeId.getInstance().nextId();
@@ -195,6 +199,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .orderStatus(dto.getOrderStatus())
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
+                .goodsMode(dto.getGoodsMode())
                 .build();
     }
 
@@ -242,6 +247,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .orderStatus(entity.getOrderStatus())
                 .description(entity.getDescription())
                 .responsibleId(entity.getResponsibleId())
+                .goodsMode(entity.getGoodsMode())
                 .build();
     }
 
@@ -279,6 +285,7 @@ public class PoHeader extends PersistableEntity<Long> {
         this.setRequester(dto.getRequester());
         // this.setOrderStatus(dto.getOrderStatus());
         this.setDescription(dto.getDescription());
+        this.setGoodsMode(dto.getGoodsMode());
 
         // Audit
         this.setModifiedDate(now);
