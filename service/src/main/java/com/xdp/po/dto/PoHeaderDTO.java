@@ -277,6 +277,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.setDeliveryTerms(dto.getDeliveryTerms());
         this.setRequester(dto.getRequester());
         this.setDescription(dto.getDescription());
+        this.setGoodsMode(dto.getGoodsMode());
 
         // Audit
         this.setModifiedDate(now);
