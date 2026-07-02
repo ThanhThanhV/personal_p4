@@ -156,7 +156,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     String responsibleId;
 
-    @Schema(description = "loại hàng hoóa")
+    @Schema(description = "Chế độ thêm hàng hóa: from-pr hoặc direct", example = "direct")
     String goodsMode;
 
     @Schema(description = "Tên người tạo", example = "Nguyễn Văn A")

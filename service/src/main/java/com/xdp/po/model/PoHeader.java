@@ -151,6 +151,7 @@ public class PoHeader extends PersistableEntity<Long> {
     @Column(name = "responsible_id", length = 50)
     String responsibleId;
 
+    @Column(name = "goods_mode", length = 20)
     // loại hàng hóa
     String goodsMode;
 
