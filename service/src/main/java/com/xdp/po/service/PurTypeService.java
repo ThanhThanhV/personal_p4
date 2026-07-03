@@ -6,7 +6,6 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.cache.PurTypeCacheService;
 import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.dto.projection.SelectInfo;
-import com.xdp.po.dto.request.TypeRequest;
 import com.xdp.po.dto.response.BaseType;
 import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.po.model.PurType;
@@ -50,9 +49,9 @@ public class PurTypeService {
         if (StringUtils.isEmpty(dto.getName())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_not_blank_name);
         }
-        if (StringUtils.isEmpty(dto.getType())) {
+        /*if (StringUtils.isEmpty(dto.getType())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_not_blank_type);
-        }
+        }*/
         if (Stream.of(ApplicationConstants.PurchaseType.values()).noneMatch(t -> t.getValue().equals(dto.getType()))) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pur_type_not_found_type);
         }

@@ -46,7 +46,7 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
         if (id < 0) {
             record.setId(newId);
         }
-        Long itemId = record.getItemId();
+        String itemCode = record.getItemCode();
 
         // Kiem tra la loai tai san hay hang hoa
         boolean isAsset = Optional.ofNullable(headerDTO.getTransType())
@@ -54,10 +54,10 @@ public class PrTransactionBusiness extends AbstractBusinessHandler<PrHeaderDTO, 
                 .orElse(false);
 
         if (!isAsset) {
-            ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+            ItemDTO itemDTO = refResponse.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
             if (ObjectUtils.isEmpty(itemDTO.getId())) {
                 handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
-                        ApplicationConstants.ValidationCode.pr_transaction_not_found_item_id);
+                        ApplicationConstants.ValidationCode.pr_transaction_not_found_item);
                 return;
             }
             if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {

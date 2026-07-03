@@ -50,8 +50,8 @@ public class PrHeaderDTO extends XDPBaseDTO {
     // Loai giao dich lay tu MD transactionType lay truong Type
     String transType;
 
-    @Schema(description = "Loại mua hàng: Tập trung/Phi tập trung", example = "CENTRALIZED")
-    // Loai mua hang: Tap trung/Phi tap trung (Centralized/Decentralized)
+    @Schema(description = "Loại mua hàng: Mua sắm tập trung (centralized) / Bộ phận tự thực hiện (decentralized)", example = "centralized")
+    // Loai mua hang: Mua sắm tập trung / Bộ phận tự thực hiện (Centralized/Decentralized)
     String purchaseType;
 
     @Schema(description = "Loại tiền tệ", example = "VND")
@@ -59,7 +59,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "Tỷ giá", example = "24500.0")
     // Ty gia
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     @Schema(description = "Loại tỷ giá", example = "OFFICIAL")
     // Loai ty gia
@@ -117,7 +117,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
 
     @Schema(description = "Số ngày kỳ hạn thanh toán", example = "30.0")
     // Ky han thanh toan (Ngay)
-    Double paymentTermDay;
+    BigDecimal paymentTermDay;
 
     @Schema(description = "Trạng thái yêu cầu (OPEN/APPROVED/REJECTED/CANCELLED)", example = "OPEN")
     // Trang thai yeu cau
@@ -167,12 +167,12 @@ public class PrHeaderDTO extends XDPBaseDTO {
     }
 
     public PrHeaderDTO(Long id, String code, String name, String type, String transCode, String transType,
-                       String purchaseType, String currency, Double exchangeRate, String exchangeType,
+                       String purchaseType, String currency, BigDecimal exchangeRate, String exchangeType,
                        String referType, String referNo, String contractNo,
                        Instant exchangeEffectDate, BigDecimal totalAmount,
                        BigDecimal baseAmount, Instant requestDate, String requester,
                        Long orgId, Long empId, Instant promiseDate, Instant dueDate, Instant closeDate,
-                       String paymentTerm, Double paymentTermDay, String requestStatus,
+                       String paymentTerm, BigDecimal paymentTermDay, String requestStatus,
                        String description, String responsibleId,
                        Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                        String updateBy, Long version, Integer status) {
@@ -215,6 +215,7 @@ public class PrHeaderDTO extends XDPBaseDTO {
                 .type(p.getType())
                 .transCode(p.getTransCode())
                 .transType(p.getTransType())
+                .purchaseType(p.getPurchaseType())
                 .currency(p.getCurrency())
                 .exchangeRate(p.getExchangeRate())
                 .exchangeType(p.getExchangeType())

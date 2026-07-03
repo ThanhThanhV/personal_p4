@@ -17,24 +17,24 @@ public class PoTransactionSearch extends BasicSearch {
     String itemType;
 
     @Builder.Default
-    Long itemId = -1L;
+    String itemCode = DEFAULT_STRING;
 
     @Builder.Default
-    Long siteId = -1L;
+    String siteCode = DEFAULT_STRING;
 
     @Builder.Default
-    Long warehouseId = -1L;
+    String warehouseCode = DEFAULT_STRING;
 
-    public void setItemId(Long itemId) {
-        this.itemId = itemId == null ? -1L : itemId;
+    public void setItemCode(String itemCode) {
+        this.itemCode = itemCode == null ? "#" : itemCode;
     }
 
-    public void setSiteId(Long siteId) {
-        this.siteId = siteId == null ? -1L : siteId;
+    public void setSiteCode(String siteCode) {
+        this.siteCode = siteCode == null ? "#" : siteCode;
     }
 
-    public void setWarehouseId(Long warehouseId) {
-        this.warehouseId = warehouseId == null ? -1L : warehouseId;
+    public void setWarehouseCode(String warehouseCode) {
+        this.warehouseCode = warehouseCode == null ? "#" : warehouseCode;
     }
 
 }

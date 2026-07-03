@@ -7,6 +7,7 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 @Setter
@@ -17,52 +18,87 @@ import java.util.Optional;
 // Thong tin con lai
 public class RemainingInfoDTO {
 
-    Double totalQuantity;
+    BigDecimal totalQuantity;
 
-    Double draftQuantity;
+    BigDecimal draftQuantity;
 
-    Double usedQuantity;
+    BigDecimal usedQuantity;
 
-    Double otherDraftQuantity;
+    BigDecimal otherDraftQuantity;
 
-    Double otherUsedQuantity;
+    BigDecimal otherUsedQuantity;
 
-    Double remainingQuantity;
+    BigDecimal remainingQuantity;
 
-    Double otherRemainQuantity;
+    BigDecimal otherRemainQuantity;
 
-    Double maxAllowedQuantity;
+    BigDecimal maxAllowedQuantity;
 
-    public RemainingInfoDTO(Double totalQuantity, Double draftQuantity, Double usedQuantity) {
-        totalQuantity = Optional.ofNullable(totalQuantity).orElse(0.0);
-        draftQuantity = Optional.ofNullable(draftQuantity).orElse(0.0);
-        usedQuantity = Optional.ofNullable(usedQuantity).orElse(0.0);
-
-        this.totalQuantity = totalQuantity;
-        this.draftQuantity = draftQuantity;
-        this.usedQuantity = usedQuantity;
-        this.remainingQuantity = totalQuantity - draftQuantity - usedQuantity;
+    private static BigDecimal toBigDecimal(Object val) {
+        if (val == null) {
+            return BigDecimal.ZERO;
+        }
+        if (val instanceof BigDecimal) {
+            return (BigDecimal) val;
+        }
+        if (val instanceof Number) {
+            if (val instanceof Long) {
+                return BigDecimal.valueOf((Long) val);
+            }
+            if (val instanceof Integer) {
+                return BigDecimal.valueOf((Integer) val);
+            }
+            if (val instanceof Double) {
+                return BigDecimal.valueOf((Double) val);
+            }
+            return BigDecimal.valueOf(((Number) val).doubleValue());
+        }
+        try {
+            return new BigDecimal(val.toString());
+        } catch (Exception e) {
+            return BigDecimal.ZERO;
+        }
     }
 
-    public RemainingInfoDTO(Double totalQuantity,
-                            Double draftQuantity,
-                            Double usedQuantity,
-                            Double maxAllowedQuantity
-    ) {
-        double total = Optional.ofNullable(totalQuantity).orElse(0.0);
-        double draft = Optional.ofNullable(draftQuantity).orElse(0.0);
-        double used = Optional.ofNullable(usedQuantity).orElse(0.0);
-        double maxAllowed = Optional.ofNullable(maxAllowedQuantity).orElse(0.0);
+    public RemainingInfoDTO(Object totalQuantity,
+                            Object draftQuantity,
+                            Object usedQuantity) {
+
+        BigDecimal total = toBigDecimal(totalQuantity);
+        BigDecimal draft = toBigDecimal(draftQuantity);
+        BigDecimal used = toBigDecimal(usedQuantity);
 
         this.totalQuantity = total;
         this.draftQuantity = draft;
         this.usedQuantity = used;
-        this.maxAllowedQuantity = maxAllowedQuantity;
+        this.remainingQuantity = total
+                .subtract(draft)
+                .subtract(used);
+    }
 
-        if (maxAllowed > 0) {
-            this.remainingQuantity = maxAllowed - draft - used;
+    public RemainingInfoDTO(Object totalQuantity,
+                            Object draftQuantity,
+                            Object usedQuantity,
+                            Object maxAllowedQuantity) {
+
+        BigDecimal total = toBigDecimal(totalQuantity);
+        BigDecimal draft = toBigDecimal(draftQuantity);
+        BigDecimal used = toBigDecimal(usedQuantity);
+        BigDecimal maxAllowed = toBigDecimal(maxAllowedQuantity);
+
+        this.totalQuantity = total;
+        this.draftQuantity = draft;
+        this.usedQuantity = used;
+        this.maxAllowedQuantity = maxAllowed;
+
+        if (maxAllowed.compareTo(BigDecimal.ZERO) > 0) {
+            this.remainingQuantity = maxAllowed
+                    .subtract(draft)
+                    .subtract(used);
         } else {
-            this.remainingQuantity = total - draft - used;
+            this.remainingQuantity = total
+                    .subtract(draft)
+                    .subtract(used);
         }
     }
 

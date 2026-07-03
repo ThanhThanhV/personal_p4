@@ -38,7 +38,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 plh.code                AS code,
                 plh.name                AS name,
                 plh.type                AS type,
-                plh.purTypes            AS purTypes,
                 plh.supplier            AS supplier,
                 plh.priority            AS priority,
                 plh.fromEffectiveDate   AS fromEffectiveDate,
@@ -66,7 +65,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 plh.code                AS code,
                 plh.name                AS name,
                 plh.type                AS type,
-                plh.purTypes            AS purTypes,
                 plh.supplier            AS supplier,
                 plh.priority            AS priority,
                 plh.fromEffectiveDate   AS fromEffectiveDate,
@@ -94,7 +92,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 plh.code                AS code,
                 plh.name                AS name,
                 plh.type                AS type,
-                plh.purTypes            AS purTypes,
                 plh.supplier            AS supplier,
                 plh.priority            AS priority,
                 plh.fromEffectiveDate   AS fromEffectiveDate,
@@ -122,7 +119,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 plh.code                AS code,
                 plh.name                AS name,
                 plh.type                AS type,
-                plh.purTypes            AS purTypes,
                 plh.supplier            AS supplier,
                 plh.priority            AS priority,
                 plh.fromEffectiveDate   AS fromEffectiveDate,
@@ -150,7 +146,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 plh.code                AS code,
                 plh.name                AS name,
                 plh.type                AS type,
-                plh.purTypes            AS purTypes,
                 plh.supplier            AS supplier,
                 plh.priority            AS priority,
                 plh.fromEffectiveDate   AS fromEffectiveDate,
@@ -250,7 +245,6 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 plh.code                AS code,
                 plh.name                AS name,
                 plh.type                AS type,
-                plh.purTypes            AS purTypes,
                 plh.supplier            AS supplier,
                 plh.priority            AS priority,
                 plh.fromEffectiveDate   AS fromEffectiveDate,
@@ -289,84 +283,52 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
     );
 
     @Query(value = """
-            WITH header_type AS (
-                SELECT
-                    h.id,
-                    pt.code AS pur_type_code,
-                    pt.name AS pur_type_name,
-                    pt.type AS pur_type
-                FROM {h-schema}price_list_header h
-                JOIN unnest(h.pur_types) AS pt_code ON TRUE
-                JOIN {h-schema}pur_type pt
-                    ON pt.code = pt_code
-                WHERE h.company_id = :cid
-                    AND h.status = 1
-                    AND ('#' IN (:purTypeCodes) OR pt.code IN (:purTypeCodes))
-                    AND pt.type IN ('centralized', 'decentralized')
-                    AND EXISTS (
-                        SELECT 1
-                        FROM {h-schema}price_list_transaction lt
-                        WHERE lt.header_id = h.id
-                            AND lt.item_id IN (:itemIds)
-                            AND lt.status = 1
-                  )
-            ),
-                        
-            best_price_list AS (
+            WITH best_price_list AS (
                 SELECT *
                 FROM (
                     SELECT
-                        t.item_id,
+                        t.item_code,
                         h.supplier,
                         t.unit_cost,
                         t.unit,
                         h.priority,
                         h.from_effective_date,
-                        ht.pur_type_code,
-                        ht.pur_type_name,
-                        ht.pur_type,
+                        CAST(NULL AS varchar) AS pur_type_code,
+                        CAST(NULL AS varchar) AS pur_type_name,
+                        CAST(NULL AS varchar) AS pur_type,
                         ROW_NUMBER() OVER (
-                            PARTITION BY t.item_id, t.unit, ht.pur_type_code
+                            PARTITION BY t.item_code, t.unit
                             ORDER BY
-                                -- 1. Uu tien phi tap trung
-                                CASE WHEN ht.pur_type = 'decentralized' THEN 1 ELSE 2 END,
-                       
+                                -- 1. Uu tien priority cua Header
+                                h.priority DESC,
+                        
                                 -- 2. Uu tien con hieu luc
                                 CASE
                                     WHEN h.to_effective_date IS NULL THEN 1
                                     WHEN h.to_effective_date >= NOW() THEN 1
                                     ELSE 2
                                 END,
-                       
+                        
                                 -- 3. Lay ngay ket thuc lon nhat (NULL = vo han)
                                 h.to_effective_date DESC NULLS FIRST,
-                       
-                                -- 4. priority
-                                h.priority DESC,
-                       
-                                -- 5. Ngay hieu luc
+                        
+                                -- 4. Ngay hieu luc
                                 h.from_effective_date DESC,
-                      
-                                -- 6. tie-breaker chong random
+                       
+                                -- 5. tie-breaker chong random
                                 h.id DESC,
                                 t.id DESC
                         ) AS rn
                     FROM {h-schema}price_list_transaction t
                     JOIN {h-schema}price_list_header h
                         ON t.header_id = h.id
-                    JOIN header_type ht
-                        ON ht.id = h.id
                     WHERE h.company_id = :cid
-                        AND t.item_id IN (:itemIds)
+                        AND t.item_code IN (:itemCodes)
                         AND h.status = 1
                         AND t.status = 1
-                        AND EXISTS (
-                            SELECT 1
-                            FROM unnest(h.pur_types) AS pt_code
-                            WHERE ('#' IN :purTypeCodes OR pt_code IN (:purTypeCodes))
-                        )
                         AND h.from_effective_date <= NOW()
                         AND (h.to_effective_date IS NULL OR h.to_effective_date >= NOW())
+                        AND :purchaseType = 'decentralized'
                 ) x
                 WHERE rn = 1
             ),
@@ -375,41 +337,35 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 SELECT *
                 FROM (
                     SELECT
-                        b.item_id,
+                        b.item_code,
                         b.unit,
                         b.supplier,
                         b.last_cost,
                         b.last_update,
                         ROW_NUMBER() OVER (
-                            PARTITION BY b.item_id, b.unit
+                            PARTITION BY b.item_code, b.unit
                             ORDER BY b.last_update DESC, b.id DESC
                         ) AS rn
                     FROM {h-schema}item_price_bank b
                     WHERE b.company_id = :cid
-                        AND b.item_id IN (:itemIds)
+                        AND b.item_code IN (:itemCodes)
                 ) x
                 WHERE x.rn = 1
             )
                         
             SELECT
-                pl.item_id          AS itemId,
+                pl.item_code        AS itemCode,
                 pl.unit             AS unit,
                 pl.pur_type_code    AS purchaseTypeCode,
                 pl.pur_type_name    AS purchaseTypeName,
                 pl.pur_type         AS purchaseType,
-                
-                CASE
-                WHEN pl.pur_type = 'decentralized' THEN 'Phi tập trung'
-                WHEN pl.pur_type = 'centralized' THEN 'Tập trung'
-                ELSE ''
-                END AS purchaseName,
-                
+                ''                  AS purchaseName,
                 pl.unit_cost        AS unitCost,
                 
-                (pl.pur_type = 'decentralized') AS locked,
+                FALSE               AS locked,
                 
                 'Giá nguyên tắc'    AS source,
-                'price_list'    AS sourceType,
+                'price_list'        AS sourceType,
                 
                 pl.supplier
                 
@@ -418,13 +374,13 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 UNION ALL
                 
                 SELECT
-                    pb.item_id          AS itemId,
+                    pb.item_code        AS itemCode,
                     pb.unit             AS unit,
                     'all'               AS purchaseTypeCode,
                     'all'               AS purchaseTypeName,
                     'centralized'       AS purchaseType,
                     
-                    'Tập trung'         AS purchaseName,
+                    'Mua sắm tập trung' AS purchaseName,
                     
                     pb.last_cost        AS unitCost,
                     
@@ -440,14 +396,14 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 WHERE NOT EXISTS (
                     SELECT 1
                     FROM best_price_list pl
-                    WHERE pl.item_id = pb.item_id
+                    WHERE pl.item_code = pb.item_code
                     AND pl.unit = pb.unit
                 );
             """, nativeQuery = true)
     Stream<ItemPriceProjection> getItemPrices(
             @Param("cid") Long cid,
-            @Param("purTypeCodes") Set<String> purTypeCodes,
-            @Param("itemIds") Set<Long> itemIds
+            @Param("itemCodes") Set<String> itemCodes,
+            @Param("purchaseType") String purchaseType
     );
 
     @Modifying

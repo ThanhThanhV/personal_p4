@@ -11,6 +11,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
@@ -23,7 +24,7 @@ import java.time.Instant;
         name = "price_list_transaction",
         indexes = {
                 @Index(name = "price_list_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "price_list_transaction_idx_item", columnList = "companyId, itemId"),
+                @Index(name = "price_list_transaction_idx_item", columnList = "companyId, itemCode"),
                 // @Index(name = "price_list_transaction_idx_site", columnList = "companyId, siteId"),
                 // @Index(name = "price_list_transaction_idx_warehouse", columnList = "companyId, warehouseId"),
                 @Index(name = "price_list_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
@@ -46,19 +47,8 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     // Ma Bang gia (Lay tu Bang gia trong {h-schema}price_list_header)
     String headerCode;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    // @Column(nullable = false)
-    // Long siteId;
-
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    // @Column(nullable = false)
-    // Long warehouseId;
-
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    @Column(nullable = false)
-    Long itemId;
-
-    @Column(length = 30)
+    @Column(nullable = false, length = 30)
     String itemCode;
 
     String itemName;
@@ -68,7 +58,7 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     String unitBase;
 
     // Don gia
-    Double unitCost;
+    BigDecimal unitCost;
 
     @Column(columnDefinition = "TEXT")
     String description;
@@ -80,9 +70,6 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     public void update(RequestContext context, PrTransactionDTO dto, PriceListHeader header) {
         Instant now = context.getRequestTime();
 
-        // this.setSiteId(dto.getSiteId());
-        // this.setWarehouseId(dto.getWarehouseId());
-        this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
         this.setUnit(dto.getUnit());
@@ -113,9 +100,6 @@ public class PriceListTransaction extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .headerId(header.getId())
                 .headerCode(header.getCode())
-                //.siteId(dto.getSiteId())
-                //.warehouseId(dto.getWarehouseId())
-                .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
                 .unit(dto.getUnit())

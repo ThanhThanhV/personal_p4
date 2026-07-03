@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.QuotationDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
+import com.xdp.scm_inv.sdk.utils.DbSanitizer;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -48,7 +49,7 @@ public class QuotationCustomRepo extends BaseHeaderCustomRepo<QuotationDTO> {
     public StringBuilder getUpdateSql() {
         String sql = """
                 UPDATE {db_schema}.quotation SET\s
-                update_by = ?, modified_date = ?, version = ?, status = ? \s
+                update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 supplier = ?, currency = ?, exchange_rate = ?, expired_date = ?, lead_time = ?, \s
                 payment_term = ?, total_amount = ?, description = ?
                 WHERE company_id = ? AND id = ?\s
@@ -102,15 +103,15 @@ public class QuotationCustomRepo extends BaseHeaderCustomRepo<QuotationDTO> {
         preparedStatement.setObject(6, context.getRequester());
         preparedStatement.setObject(7, 0);
         preparedStatement.setObject(8, dto.getId());
-        preparedStatement.setObject(9, dto.getCode());
-        preparedStatement.setObject(10, dto.getSupplier());
-        preparedStatement.setObject(11, dto.getCurrency());
+        preparedStatement.setObject(9, DbSanitizer.clean(dto.getCode()));
+        preparedStatement.setObject(10, DbSanitizer.clean(dto.getSupplier()));
+        preparedStatement.setObject(11, DbSanitizer.clean(dto.getCurrency()));
         preparedStatement.setObject(12, dto.getExchangeRate());
         preparedStatement.setObject(13, DateUtils.toTimestamp(dto.getExpiredDate()));
         preparedStatement.setObject(14, dto.getLeadTime());
-        preparedStatement.setObject(15, dto.getPaymentTerm());
+        preparedStatement.setObject(15, DbSanitizer.clean(dto.getPaymentTerm()));
         preparedStatement.setObject(16, dto.getTotalAmount());
-        preparedStatement.setObject(17, dto.getDescription());
+        preparedStatement.setObject(17, DbSanitizer.clean(dto.getDescription()));
     }
 
     private void updatePrePared(PreparedStatement preparedStatement, RequestContext context, QuotationDTO dto) throws SQLException {
@@ -120,16 +121,16 @@ public class QuotationCustomRepo extends BaseHeaderCustomRepo<QuotationDTO> {
         preparedStatement.setObject(2, now, Types.TIMESTAMP);
         preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         preparedStatement.setObject(4, dto.getStatus());
-        preparedStatement.setObject(5, dto.getSupplier());
-        preparedStatement.setObject(6, dto.getCurrency());
+        preparedStatement.setObject(5, DbSanitizer.clean(dto.getSupplier()));
+        preparedStatement.setObject(6, DbSanitizer.clean(dto.getCurrency()));
         preparedStatement.setObject(7, dto.getExchangeRate());
         preparedStatement.setObject(8, DateUtils.toTimestamp(dto.getExpiredDate()));
-        preparedStatement.setObject(10, dto.getLeadTime());
-        preparedStatement.setObject(11, dto.getPaymentTerm());
-        preparedStatement.setObject(13, dto.getTotalAmount());
-        preparedStatement.setObject(14, dto.getDescription());
-        preparedStatement.setObject(25, context.getCompanyId());
-        preparedStatement.setObject(26, dto.getId());
+        preparedStatement.setObject(9, dto.getLeadTime());
+        preparedStatement.setObject(10, DbSanitizer.clean(dto.getPaymentTerm()));
+        preparedStatement.setObject(11, dto.getTotalAmount());
+        preparedStatement.setObject(12, DbSanitizer.clean(dto.getDescription()));
+        preparedStatement.setObject(13, context.getCompanyId());
+        preparedStatement.setObject(14, dto.getId());
     }
 
 }

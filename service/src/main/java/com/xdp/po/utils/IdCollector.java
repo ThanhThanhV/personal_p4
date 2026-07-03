@@ -91,10 +91,10 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
 
         // ===== CORE IDS =====
         this.recordIds.addAll(other.recordIds);
-        this.locationIds.addAll(other.locationIds);
-        this.itemIds.addAll(other.itemIds);
-        this.warehouseIds.addAll(other.warehouseIds);
-        this.siteIds.addAll(other.siteIds);
+        this.locationCodes.addAll(other.locationCodes);
+        this.itemCodes.addAll(other.itemCodes);
+        this.warehouseCodes.addAll(other.warehouseCodes);
+        this.siteCodes.addAll(other.siteCodes);
 
         // ===== CODE =====
         this.refCodes.addAll(other.refCodes);
@@ -142,10 +142,10 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
                 && userIds.isEmpty()
                 && exchangeDTOs.isEmpty()
                 && recordIds.isEmpty()
-                && locationIds.isEmpty()
-                && itemIds.isEmpty()
-                && warehouseIds.isEmpty()
-                && siteIds.isEmpty()
+                && locationCodes.isEmpty()
+                && itemCodes.isEmpty()
+                && warehouseCodes.isEmpty()
+                && siteCodes.isEmpty()
                 && refCodes.isEmpty()
                 && transCodes.isEmpty()
                 && dates.isEmpty();
@@ -156,10 +156,10 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
         return """
                 IdCollector {
                     recordIds=%s
-                    locationIds=%s
-                    itemIds=%s
-                    warehouseIds=%s
-                    siteIds=%s
+                    locationCodes=%s
+                    itemCodes=%s
+                    warehouseCodes=%s
+                    siteCodes=%s
                     refCodes=%s
                     transCodes=%s
                     purTypeCodes=%s
@@ -177,10 +177,10 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
                 }
                 """.formatted(
                 recordIds,
-                locationIds,
-                itemIds,
-                warehouseIds,
-                siteIds,
+                locationCodes,
+                itemCodes,
+                warehouseCodes,
+                siteCodes,
                 refCodes,
                 transCodes,
                 purTypeCodes,
@@ -197,5 +197,7 @@ public class IdCollector extends com.xdp.scm_inv.sdk.utils.IdCollector {
                 exchangeDTOs.size()
         );
     }
+
+
 
 }

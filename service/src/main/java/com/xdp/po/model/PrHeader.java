@@ -1,6 +1,5 @@
 package com.xdp.po.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
@@ -46,6 +45,9 @@ public class PrHeader extends PersistableEntity<Long> {
 
     String type;
 
+    @Column(name = "purchase_type", length = 30)
+    String purchaseType;
+
     // Loai giao dich lay tu MD transactionType lay truong Code
     @Column(length = 15)
     String transCode;
@@ -59,7 +61,7 @@ public class PrHeader extends PersistableEntity<Long> {
 
     // Ti gia
     @Column(nullable = false)
-    Double exchangeRate;
+    BigDecimal exchangeRate;
 
     String exchangeType;
 
@@ -112,7 +114,7 @@ public class PrHeader extends PersistableEntity<Long> {
     String paymentTerm;
 
     // Ky han thanh toan (Ngay)
-    Double paymentTermDay;
+    BigDecimal paymentTermDay;
 
     // Trang thai yeu cau
     String requestStatus;
@@ -133,6 +135,7 @@ public class PrHeader extends PersistableEntity<Long> {
                 .code(Optional.ofNullable(entity.getCode()).orElse(String.valueOf(id)))
                 .name(entity.getName())
                 .type(entity.getType())
+                .purchaseType(entity.getPurchaseType())
                 .transCode(entity.getTransCode())
                 .transType(entity.getTransType())
                 .currency(entity.getCurrency())
@@ -173,6 +176,7 @@ public class PrHeader extends PersistableEntity<Long> {
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .name(dto.getName())
                 .type(dto.getType())
+                .purchaseType(dto.getPurchaseType())
                 .transCode(dto.getTransCode())
                 .transType(dto.getTransType())
                 .currency(dto.getCurrency())
@@ -217,6 +221,7 @@ public class PrHeader extends PersistableEntity<Long> {
 
         this.setName(dto.getName());
         this.setType(dto.getType());
+        this.setPurchaseType(dto.getPurchaseType());
         this.setTransCode(dto.getTransCode());
         this.setTransType(dto.getTransType());
         this.setCurrency(dto.getCurrency());

@@ -117,7 +117,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                         search.getCode(), search.getName(),
                         search.getFromRequestDate(), search.getToRequestDate(), search.getRequestStatus(),
                         search.getCreators(), search.getStatuses(), search.getStatusWork()
-                ).toList();
+                ).map(PrHeaderDTO::toDTO).toList();
             }
 
             headerIds = headers.stream()
@@ -298,21 +298,22 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 search.getStatuses(),
                 search.getStatusWork(),
                 pageable
-        );
+        ).map(PrHeaderDTO::toDTO);
     }
 
     @Transactional(readOnly = true)
     public Page<PrHeader> searchForRef(
             RequestContext context, String keyword,
-            Long siteId, Long purOrgId,
+            String siteCode, Long purOrgId,
             boolean remainingStock, Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
+        siteCode = Optional.ofNullable(siteCode).orElse("#");
         return prHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 purOrgId,
                 keyword,
-                siteId,
+                siteCode,
                 remainingStock,
                 pageable
         );

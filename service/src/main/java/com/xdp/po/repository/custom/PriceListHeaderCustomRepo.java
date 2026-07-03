@@ -37,10 +37,10 @@ public class PriceListHeaderCustomRepo extends BaseHeaderCustomRepo<PriceListHea
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(17, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(16, "?") + ")";
         sql.append("INSERT INTO {db_schema}.price_list_header( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, code, name, type, pur_types, priority, supplier, from_effective_date, to_effective_date, description) \n");
+        sql.append("id, code, name, type, priority, supplier, from_effective_date, to_effective_date, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -50,8 +50,8 @@ public class PriceListHeaderCustomRepo extends BaseHeaderCustomRepo<PriceListHea
     public StringBuilder getUpdateSql() {
         String sql = """
                 UPDATE {db_schema}.price_list_header SET\s
-                update_by = ?, modified_date = ?, version = ?, status = ? \s
-                name = ?, type = ?, pur_types = ?, priority = ?, supplier = ?, \s
+                update_by = ?, modified_date = ?, version = ?, status = ?, \s
+                name = ?, type = ?, priority = ?, supplier = ?, \s
                 from_effective_date = ?, to_effective_date = ?, description = ? \s
                 WHERE company_id = ? AND id = ?\s
                 """;
@@ -102,19 +102,11 @@ public class PriceListHeaderCustomRepo extends BaseHeaderCustomRepo<PriceListHea
         ps.setObject(9, DbSanitizer.clean(dto.getCode()));
         ps.setObject(10, DbSanitizer.clean(dto.getName()));
         ps.setObject(11, DbSanitizer.clean(dto.getType()));
-
-        Array arr = toTextArray(ps, dto.getPurTypes());
-        if (ObjectUtils.isNotEmpty(arr)) {
-            ps.setArray(12, arr);
-        } else {
-            ps.setNull(12, Types.ARRAY);
-        }
-
-        ps.setObject(13, dto.getPriority());
-        ps.setObject(14, DbSanitizer.clean(dto.getSupplier()));
-        ps.setObject(15, DateUtils.toTimestamp(dto.getFromEffectiveDate()));
-        ps.setObject(16, DateUtils.toTimestamp(dto.getToEffectiveDate()));
-        ps.setObject(17, DbSanitizer.clean(dto.getDescription()));
+        ps.setObject(12, dto.getPriority());
+        ps.setObject(13, DbSanitizer.clean(dto.getSupplier()));
+        ps.setObject(14, DateUtils.toTimestamp(dto.getFromEffectiveDate()));
+        ps.setObject(15, DateUtils.toTimestamp(dto.getToEffectiveDate()));
+        ps.setObject(16, DbSanitizer.clean(dto.getDescription()));
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, PriceListHeaderDTO dto) throws SQLException {
@@ -126,21 +118,13 @@ public class PriceListHeaderCustomRepo extends BaseHeaderCustomRepo<PriceListHea
         ps.setObject(4, dto.getStatus());
         ps.setObject(5, DbSanitizer.clean(dto.getName()));
         ps.setObject(6, DbSanitizer.clean(dto.getType()));
-
-        Array arr = toTextArray(ps, dto.getPurTypes());
-        if (ObjectUtils.isNotEmpty(arr)) {
-            ps.setArray(7, arr);
-        } else {
-            ps.setNull(7, Types.ARRAY);
-        }
-
-        ps.setObject(8, dto.getPriority());
-        ps.setObject(9, DbSanitizer.clean(dto.getSupplier()));
-        ps.setObject(10, DateUtils.toTimestamp(dto.getFromEffectiveDate()));
-        ps.setObject(11, DateUtils.toTimestamp(dto.getToEffectiveDate()));
-        ps.setObject(12, DbSanitizer.clean(dto.getDescription()));
-        ps.setObject(13, context.getCompanyId());
-        ps.setObject(14, dto.getId());
+        ps.setObject(7, dto.getPriority());
+        ps.setObject(8, DbSanitizer.clean(dto.getSupplier()));
+        ps.setObject(9, DateUtils.toTimestamp(dto.getFromEffectiveDate()));
+        ps.setObject(10, DateUtils.toTimestamp(dto.getToEffectiveDate()));
+        ps.setObject(11, DbSanitizer.clean(dto.getDescription()));
+        ps.setObject(12, context.getCompanyId());
+        ps.setObject(13, dto.getId());
     }
 
     private Array toTextArray(PreparedStatement ps, List<String> list) throws SQLException {

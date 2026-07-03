@@ -48,9 +48,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
 
     String type;
 
-    @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(name = "pur_types", columnDefinition = "text[]")
-    List<String> purTypes;
+
 
     // Nha cung cap (Lay tu MD Category Nha cung cap)
     @Column(length = 30)
@@ -77,7 +75,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
                 .name(dto.getName())
                 .type(dto.getType())
-                .purTypes(dto.getPurTypes())
+
                 .priority(dto.getPriority())
                 .supplier(dto.getSupplier())
                 .fromEffectiveDate(dto.getFromEffectiveDate())
@@ -105,7 +103,7 @@ public class PriceListHeader extends PersistableEntity<Long> {
 
         this.setName(dto.getName());
         this.setType(dto.getType());
-        this.setPurTypes(dto.getPurTypes());
+
         this.setPriority(dto.getPriority());
         this.setSupplier(dto.getSupplier());
         this.setFromEffectiveDate(dto.getFromEffectiveDate());

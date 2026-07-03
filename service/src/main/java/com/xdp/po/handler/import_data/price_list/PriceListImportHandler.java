@@ -188,10 +188,10 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
                                        RefTransactionResponse<PriceListTransactionDTO> response,
                                        ImportErrors errors
     ) {
-        Long itemId = transaction.getItemId();
+        String itemCode = transaction.getItemCode();
         Long checkId = transaction.getCheckId();
 
-        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+        ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             errors.addTransaction(checkId, "item", ValidationCode.price_list_transaction_not_found_item);
             return;
@@ -259,11 +259,11 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
             }
         }*/
 
-        /*if (ObjectUtils.isEmpty(transaction.getWarehouseId())) {
+        /*if (ObjectUtils.isEmpty(transaction.getWarehouseCode())) {
             errors.addTransaction(checkId, "warehouse", ValidationCode.price_list_transaction_not_blank_warehouse);
             return;
         } else {
-            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseId());
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseCode());
             if (ObjectUtils.isEmpty(warehouseDTO)) {
                 errors.addTransaction(checkId, "warehouse", ValidationCode.price_list_transaction_not_found_warehouse);
                 return;
@@ -301,10 +301,9 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
         transaction.setStatus(ApplicationConstants.ENTITY_ACTIVE);
 
         BigDecimal unitCost = Optional.ofNullable(transaction.getUnitCost())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
-        transaction.setUnitCost(unitCost.doubleValue());
+        transaction.setUnitCost(unitCost);
     }
 
     @Override
@@ -424,7 +423,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
                         .findCheckData(
                                 context.getCompanyId(),
                                 suppliers,
-                                idCollector.getItemIds(),
+                                idCollector.getItemCodes(),
                                 minDateFrom,
                                 maxDateTo,
                                 Set.of(-1L)

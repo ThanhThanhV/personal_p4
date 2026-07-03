@@ -22,7 +22,7 @@ public class RefUsageWithSummaryDTO {
 
     Long sourceTransId;
 
-    Double sourceQuantity;
+    BigDecimal sourceQuantity;
 
     String sourceUnit;
 
@@ -32,11 +32,11 @@ public class RefUsageWithSummaryDTO {
 
     Long targetTransId;
 
-    Double targetQuantity;
+    BigDecimal targetQuantity;
 
     String targetUnit;
 
-    Double remainQuantity;
+    BigDecimal remainQuantity;
 
     String toleranceType;
 
@@ -45,8 +45,8 @@ public class RefUsageWithSummaryDTO {
     Integer status;
 
     public RefUsageWithSummaryDTO(
-            String sourceType, String sourceCode, Long sourceTransId, Double sourceQuantity, String sourceUnit,
-            String targetType, Double targetQuantity, String targetUnit, Double remainQuantity, Integer status
+            String sourceType, String sourceCode, Long sourceTransId, BigDecimal sourceQuantity, String sourceUnit,
+            String targetType, BigDecimal targetQuantity, String targetUnit, BigDecimal remainQuantity, Integer status
     ) {
         this.sourceType = sourceType;
         this.sourceCode = sourceCode;
@@ -61,8 +61,8 @@ public class RefUsageWithSummaryDTO {
     }
 
     public RefUsageWithSummaryDTO(
-            String sourceType, String sourceCode, Long sourceTransId, Double sourceQuantity, String sourceUnit,
-            String targetType, Double targetQuantity, String targetUnit, Double remainQuantity, Integer status,
+            String sourceType, String sourceCode, Long sourceTransId, BigDecimal sourceQuantity, String sourceUnit,
+            String targetType, BigDecimal targetQuantity, String targetUnit, BigDecimal remainQuantity, Integer status,
             String toleranceType, BigDecimal toleranceRate
     ) {
         this.sourceType = sourceType;

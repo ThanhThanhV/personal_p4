@@ -20,14 +20,14 @@ import java.time.Instant;
 // Loai mua hang
 public class PurTypeDTO extends XDPBaseDTO {
 
-    @Schema(description = "Mã loại mua hàng", example = "CENTRALIZED")
+    @Schema(description = "Mã loại mua hàng", example = "centralized")
     String code;
 
-    @Schema(description = "Tên loại mua hàng", example = "Mua tập trung")
+    @Schema(description = "Tên loại mua hàng", example = "Mua sắm tập trung")
     String name;
 
-    @Schema(description = "Phân loại: Tập trung/Phi tập trung", example = "CENTRALIZED")
-    // Loai mua hang: Tap trung/Phi tap trung (Centralized/Decentralized)
+    @Schema(description = "Phân loại: Mua sắm tập trung (centralized) / Bộ phận tự thực hiện (decentralized)", example = "centralized")
+    // Loai mua hang: Mua sắm tập trung / Bộ phận tự thực hiện (Centralized/Decentralized)
     String type;
 
     @Schema(description = "Thời gian chờ xử lý (giây/giờ)", example = "86400")
@@ -41,7 +41,7 @@ public class PurTypeDTO extends XDPBaseDTO {
     @Schema(description = "Loại mặt hàng áp dụng", example = "MATERIAL")
     String itemType;
 
-    @Schema(description = "Diễn giải / ghi chú loại mua hàng", example = "Quy trình mua tập trung")
+    @Schema(description = "Diễn giải / ghi chú loại mua hàng", example = "Quy trình mua sắm tập trung")
     String description;
 
     public PurTypeDTO(

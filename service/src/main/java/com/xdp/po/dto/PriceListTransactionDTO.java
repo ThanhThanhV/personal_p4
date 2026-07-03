@@ -10,6 +10,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
@@ -45,9 +46,7 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     // Long warehouseId;
 
-    @Schema(description = "ID mặt hàng/vật tư", example = "20001")
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    Long itemId;
+
 
     @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     String itemCode;
@@ -68,7 +67,7 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
     String unitBase;
 
     @Schema(description = "Đơn giá trong bảng giá", example = "25000.0")
-    Double unitCost;
+    BigDecimal unitCost;
 
     @Schema(description = "Diễn giải / ghi chú dòng giá", example = "Giá thép cuộn Q2/2026")
     String description;
@@ -77,8 +76,8 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
     Set<String> exchanges;
 
     public PriceListTransactionDTO(Long id, Long headerId, String headerCode,
-                                   Long itemId, String itemCode, String itemName,
-                                   String unit, String unitBase, Double unitCost, String description,
+                                   String itemCode, String itemName,
+                                   String unit, String unitBase, BigDecimal unitCost, String description,
                                    Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                                    String updateBy, Long version, Integer status) {
         this.id = id;
@@ -86,7 +85,6 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
         this.headerCode = headerCode;
         // this.siteId = siteId;
         // this.warehouseId = warehouseId;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
         this.unit = unit;
@@ -115,8 +113,7 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
                 //.siteId(transactionDTO.getSiteId())
-                //.warehouseId(transactionDTO.getWarehouseId())
-                .itemId(transactionDTO.getItemId())
+                //.warehouseId(transactionDTO.getWarehouseCode())
                 .itemCode(transactionDTO.getItemCode())
                 .itemName(transactionDTO.getItemName())
                 .unit(transactionDTO.getUnit())
@@ -135,8 +132,7 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
         Instant now = context.getRequestTime();
 
         // this.setSiteId(transactionDTO.getSiteId());
-        // this.setWarehouseId(transactionDTO.getWarehouseId());
-        this.setItemId(transactionDTO.getItemId());
+        // this.setWarehouseId(transactionDTO.getWarehouseCode());
         this.setItemCode(transactionDTO.getItemCode());
         this.setItemName(transactionDTO.getItemName());
         this.setUnit(transactionDTO.getUnit());

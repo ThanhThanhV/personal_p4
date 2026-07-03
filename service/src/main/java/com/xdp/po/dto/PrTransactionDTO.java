@@ -55,16 +55,13 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     // Loai yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
     String headerType;
 
-    @Schema(description = "ID kho/nhà máy (Site)", example = "1")
+    @Schema(description = "Mã kho/nhà máy (Site)", example = "SITE_A")
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    Long siteId;
+    String siteCode;
 
-    @Schema(description = "ID kho hàng (Warehouse)", example = "10")
+    @Schema(description = "Mã kho hàng (Warehouse)", example = "WH_01")
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    Long warehouseId;
-
-    @Schema(description = "ID mặt hàng/vật tư", example = "20001")
-    Long itemId;
+    String warehouseCode;
 
     @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     String itemCode;
@@ -91,16 +88,16 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     String unitBase;
 
     @Schema(description = "Đơn giá", example = "25000.0")
-    Double unitCost;
+    BigDecimal unitCost;
 
     @Schema(description = "Số lượng yêu cầu", example = "100.0")
-    Double quantity;
+    BigDecimal quantity;
 
     @Schema(description = "Số lượng cơ sở", example = "100.0")
-    Double baseQuantity;
+    BigDecimal baseQuantity;
 
     @Schema(description = "Tỷ lệ quy đổi đơn vị", example = "1.0")
-    Double rate;
+    BigDecimal rate;
 
     @Schema(description = "Tổng tiền nguyên tệ", example = "2500000.00")
     // Tong tien nguyen te
@@ -130,24 +127,29 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Danh sách thông tin tỷ giá liên quan")
     List<InfoExchangeDTO> infoExchanges;
 
-    public BigDecimal getBaseAmount(Double rate) {
-        if (baseAmount == null || rate == null || rate <= 0) {
+    public BigDecimal getBaseAmount(BigDecimal rate) {
+        if (baseAmount == null
+                || rate == null
+                || rate.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
         }
-        return baseAmount.multiply(BigDecimal.valueOf(rate));
+        return baseAmount.multiply(rate);
     }
 
-    private static RemainingInfoDTO buildRemainingInfo(
-            PrTransactionProjection z
-    ) {
-        Double total = MapUtils.safe(z.getTotalQuantity());
-        Double draft = MapUtils.safe(z.getDraftQuantity());
-        Double used = MapUtils.safe(z.getUsedQuantity());
-        Double otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
-        Double otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
+    private static RemainingInfoDTO buildRemainingInfo(PrTransactionProjection z) {
+        BigDecimal total = MapUtils.safe(z.getTotalQuantity());
+        BigDecimal draft = MapUtils.safe(z.getDraftQuantity());
+        BigDecimal used = MapUtils.safe(z.getUsedQuantity());
+        BigDecimal otherDraft = MapUtils.safe(z.getOtherDraftQuantity());
+        BigDecimal otherUsed = MapUtils.safe(z.getOtherUsedQuantity());
 
-        Double remaining = total - (draft + used + otherDraft + otherUsed);
-        Double remainingAtOtherDocsTime = (total - otherUsed);
+        BigDecimal remaining = total.subtract(
+                draft.add(used)
+                        .add(otherDraft)
+                        .add(otherUsed)
+        );
+
+        BigDecimal remainingAtOtherDocsTime = total.subtract(otherUsed);
 
         return RemainingInfoDTO.builder()
                 .totalQuantity(total)
@@ -161,9 +163,10 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     }
 
     private static RemainingInfoDTO buildRemainingInfoRef(PrTransactionProjection z) {
-        Double total = MapUtils.safe(z.getTotalQuantity());
-        Double used = MapUtils.safe(z.getUsedQuantity());
-        Double remaining = total - used;
+        BigDecimal total = MapUtils.safe(z.getTotalQuantity());
+        BigDecimal used = MapUtils.safe(z.getUsedQuantity());
+
+        BigDecimal remaining = total.subtract(used);
 
         return RemainingInfoDTO.builder()
                 .totalQuantity(total)
@@ -193,16 +196,15 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .code(z.getCode())
                 .headerId(z.getHeaderId())
                 .headerCode(z.getHeaderCode())
-                .itemId(z.getItemId())
                 .itemCode(z.getItemCode())
                 .itemName(z.getItemName())
-                .siteId(z.getSiteId())
-                .warehouseId(z.getWarehouseId())
+                .siteCode(z.getSiteCode())
+                .warehouseCode(z.getWarehouseCode())
                 .orgId(z.getOrgId())
                 .orgCode(z.getOrgCode())
                 .unit(z.getUnit())
                 .quantity(z.getQuantity())
-                .unitCost(z.getUnitCost().doubleValue())
+                .unitCost(z.getUnitCost())
                 .totalAmount(z.getTotalAmount())
                 .promiseDate(z.getPromiseDate())
                 .description(z.getDescription())
@@ -219,8 +221,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     // Co Trans Type, State
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
-                            Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
-                            String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
+                            String siteCode, String warehouseCode, String itemCode, String itemName, Long orgId,
+                            String unit, String unitBase, BigDecimal unitCost, BigDecimal quantity, BigDecimal totalAmount,
                             BigDecimal baseAmount, Instant promiseDate, String description, String state, Map<String, Object> data,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -230,9 +232,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.headerCode = headerCode;
         this.headerType = headerType;
         this.transType = transType;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
-        this.itemId = itemId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.itemCode = itemCode;
         this.itemName = itemName;
         this.orgId = orgId;
@@ -253,8 +254,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     // Co Trans Type
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
-                            Long siteId, Long warehouseId, Long itemId, String itemCode, String itemName, Long orgId,
-                            String unit, String unitBase, Double unitCost, Double quantity, BigDecimal totalAmount,
+                            String siteCode, String warehouseCode, String itemCode, String itemName, Long orgId,
+                            String unit, String unitBase, BigDecimal unitCost, BigDecimal quantity, BigDecimal totalAmount,
                             BigDecimal baseAmount, Instant promiseDate, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status) {
@@ -264,9 +265,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.headerCode = headerCode;
         this.headerType = headerType;
         this.transType = transType;
-        this.siteId = siteId;
-        this.warehouseId = warehouseId;
-        this.itemId = itemId;
+        this.siteCode = siteCode;
+        this.warehouseCode = warehouseCode;
         this.itemCode = itemCode;
         this.itemName = itemName;
         this.orgId = orgId;
@@ -296,9 +296,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .updateBy(context.getRequester())
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
-                .itemId(dto.getItemId())
+                .siteCode(dto.getSiteCode())
+                .warehouseCode(dto.getWarehouseCode())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
                 .unitBase(dto.getUnitBase())
@@ -321,9 +320,8 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     public void update(RequestContext context, PrHeaderDTO headerDTO, PrTransactionDTO dto) {
         Instant now = context.getRequestTime();
 
-        this.setSiteId(dto.getSiteId());
-        this.setWarehouseId(dto.getWarehouseId());
-        this.setItemId(dto.getItemId());
+        this.setSiteCode(dto.getSiteCode());
+        this.setWarehouseCode(dto.getWarehouseCode());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
         this.setUnitBase(dto.getUnitBase());

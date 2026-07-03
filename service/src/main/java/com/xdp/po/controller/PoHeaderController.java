@@ -9,6 +9,7 @@ import com.xdp.po.dto.request.PoRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.service.PoHeaderService;
+import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,6 +36,9 @@ import java.util.Set;
 public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHeaderSearch> {
 
     final PoHeaderService poHeaderService;
+
+    @Autowired
+    ExecuteCrmMdService executeCrmMdService;
 
     @Autowired
     public PoHeaderController(PoHeaderService poHeaderService) {
@@ -83,13 +87,13 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Từ khóa tìm kiếm (mã hoặc tên)", example = "PO-2024") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
-            @Parameter(description = "ID của kho hàng (Site)", example = "1") @RequestParam(value = "siteId", defaultValue = "-1") Long siteId,
+            @Parameter(description = "Mã của kho hàng (Site)", example = "SITE_A") @RequestParam(value = "siteCode", defaultValue = "#") String siteCode,
             @Parameter(description = "Trạng thái đơn hàng (NEW, PARTIAL, CONFIRMED, ...)", example = "NEW") @RequestParam(value = "orderStatus", defaultValue = "#") String orderStatus,
             @Parameter(description = "Chỉ tìm đơn có số dư", example = "true") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteId, orderStatus, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteCode, orderStatus, remainingStock, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -412,6 +416,60 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.importData(RequestContext.of(cid, uid), request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    // =========================================================
+    // FR-004: Pass-through endpoints → MDM (Incoterm + Delivery Point)
+    // FE gọi qua scm-po thay vì gọi thẳng MDM để giữ auth thống nhất
+    // =========================================================
+
+    @GetMapping("/incoterm/versions")
+    @Operation(summary = "Danh sách phiên bản Incoterm từ MDM (FR-004 dropdown)")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getIncotermVersions(
+            @Parameter(description = "Mã công ty") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng") @RequestHeader(name = "uid", defaultValue = "system") String uid
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    executeCrmMdService.getIncotermVersions(RequestContext.of(cid, uid)));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/incoterm/terms")
+    @Operation(summary = "Danh sách Incoterm term theo phiên bản (cascade — FR-004)")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getIncotermTerms(
+            @Parameter(description = "Mã công ty") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID phiên bản Incoterm đã chọn") @RequestParam Long versionId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    executeCrmMdService.getIncotermTermsByVersion(RequestContext.of(cid, uid), versionId));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/delivery-points")
+    @Operation(summary = "Danh sách điểm giao nhận từ MDM (Điểm xuất / Điểm đến — FR-004)")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getDeliveryPoints(
+            @Parameter(description = "Mã công ty") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Từ khóa tìm kiếm") @RequestParam(required = false) String keyword,
+            @Parameter(description = "Trang (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Kích thước trang") @RequestParam(defaultValue = "20") int size
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    executeCrmMdService.getDeliveryPoints(RequestContext.of(cid, uid), keyword, page, size));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

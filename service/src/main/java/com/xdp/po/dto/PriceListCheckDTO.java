@@ -21,7 +21,6 @@ public class PriceListCheckDTO {
 
     String supplier;
 
-    Long itemId;
     String itemCode;
     String itemName;
 
@@ -29,10 +28,9 @@ public class PriceListCheckDTO {
 
     Instant toEffectiveDate;
 
-    public PriceListCheckDTO(String supplier, Long itemId, String itemCode, String itemName,
+    public PriceListCheckDTO(String supplier, String itemCode, String itemName,
                              Instant fromEffectiveDate, Instant toEffectiveDate) {
         this.supplier = supplier;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.itemName = itemName;
         this.fromEffectiveDate = fromEffectiveDate;

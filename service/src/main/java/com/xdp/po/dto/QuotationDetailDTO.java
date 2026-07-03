@@ -34,8 +34,7 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
     @Schema(description = "ID chứng từ báo giá cha", example = "600001")
     Long quotationId;
 
-    @Schema(description = "ID mặt hàng/vật tư", example = "20001")
-    Long itemId;
+
 
     @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     String itemCode;
@@ -54,13 +53,13 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
     String unit;
 
     @Schema(description = "Số lượng báo giá", example = "100.0")
-    Double quantity;
+    BigDecimal quantity;
 
     @Schema(description = "Số lượng cơ sở", example = "100.0")
-    Double baseQuantity;
+    BigDecimal baseQuantity;
 
     @Schema(description = "Tỷ lệ quy đổi đơn vị", example = "1.0")
-    Double rate;
+    BigDecimal rate;
 
     @Schema(description = "Đơn giá báo giá", example = "25000.00")
     BigDecimal unitCost;
@@ -84,13 +83,12 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
     @Schema(description = "Danh sách thông tin tỷ giá liên quan")
     List<InfoExchangeDTO> infoExchanges = new ArrayList<>();
 
-    public QuotationDetailDTO(Long id, Long quotationId, Long itemId, String itemCode, String unit, Double quantity,
+    public QuotationDetailDTO(Long id, Long quotationId, String itemCode, String unit, BigDecimal quantity,
                               BigDecimal unitCost, BigDecimal tax, BigDecimal discount, BigDecimal netPrice, BigDecimal totalAmount,
                               String description, Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                               String updateBy, Long version, Integer status) {
         this.id = id;
         this.quotationId = quotationId;
-        this.itemId = itemId;
         this.itemCode = itemCode;
         this.unit = unit;
         this.quantity = quantity;
@@ -107,7 +105,6 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
 
     public BigDecimal getTotalAmount() {
         BigDecimal quantity = Optional.ofNullable(this.getQuantity())
-                .map(BigDecimal::valueOf)
                 .orElse(BigDecimal.ZERO);
 
         BigDecimal unitCost = Optional.ofNullable(this.getUnitCost()).orElse(BigDecimal.ZERO);
@@ -124,7 +121,6 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .quotationId(quotationDTO.getId())
-                .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
@@ -144,7 +140,6 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
     public void update(RequestContext context, QuotationDetailDTO dto) {
         Instant now = context.getRequestTime();
 
-        this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());

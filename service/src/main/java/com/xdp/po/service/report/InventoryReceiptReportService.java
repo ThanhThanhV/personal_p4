@@ -1,7 +1,6 @@
 package com.xdp.po.service.report;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.md.sdk.dto.scm.ItemDTO;
 import com.xdp.po.dto.md.TransactionTypeDTO;
 import com.xdp.po.dto.response.report.InventoryReceiptReportResponse;
 import com.xdp.po.dto.search.report.ReportSearch;
@@ -15,6 +14,7 @@ import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
@@ -76,9 +76,9 @@ public class InventoryReceiptReportService {
                 ? Collections.emptyList()
                 : grTransactionRepository.findByHeaderIdIn(giHeaderIds);
 
-        // 4. Gom nhóm dữ liệu trả: map (refGrCode -> (itemId -> list GrTransaction))
-        Map<String, Map<Long, List<GrTransaction>>> traMap = new HashMap<>();
-        Map<String, Map<Long, List<String>>> donTraMap = new HashMap<>(); // lưu mã phiếu trả cho từng item
+        // 4. Gom nhóm dữ liệu trả: map (refGrCode -> (itemCode -> list GrTransaction))
+        Map<String, Map<String, List<GrTransaction>>> traMap = new HashMap<>();
+        Map<String, Map<String, List<String>>> donTraMap = new HashMap<>(); // lưu mã phiếu trả cho từng item
 
         for (GrHeader giHeader : giHeaders) {
             String refGrCode = giHeader.getRefCode();
@@ -86,36 +86,36 @@ public class InventoryReceiptReportService {
                     .filter(t -> t.getHeaderId().equals(giHeader.getId()))
                     .toList();
             for (GrTransaction gt : trans) {
-                Long itemId = gt.getItemId();
+                String itemCode = gt.getItemCode();
                 traMap.computeIfAbsent(refGrCode, k -> new HashMap<>())
-                        .computeIfAbsent(itemId, k -> new ArrayList<>())
+                        .computeIfAbsent(itemCode, k -> new ArrayList<>())
                         .add(gt);
                 donTraMap.computeIfAbsent(refGrCode, k -> new HashMap<>())
-                        .computeIfAbsent(itemId, k -> new ArrayList<>())
+                        .computeIfAbsent(itemCode, k -> new ArrayList<>())
                         .add(giHeader.getCode());
             }
         }
 
         // 5. Lấy thông tin danh mục
         // 5a. Item
-        Set<Long> itemIds = new HashSet<>();
-        grTransactions.forEach(t -> itemIds.add(t.getItemId()));
-        giTransactions.forEach(t -> itemIds.add(t.getItemId()));
-        Map<Long, ItemDTO> itemMap = purchaseRequisitionReportService.fetchItems(companyId, itemIds);
-        Map<Long, com.xdp.scm_inv.sdk.dto.ItemDTO> scmItemMap = Collections.emptyMap();
-        if (!itemIds.isEmpty()) {
+        Set<String> itemCodes = new HashSet<>();
+        grTransactions.forEach(t -> itemCodes.add(t.getItemCode()));
+        giTransactions.forEach(t -> itemCodes.add(t.getItemCode()));
+        Map<String, ItemDTO> itemMap = purchaseRequisitionReportService.fetchItems(context, itemCodes);
+        Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
+        if (!itemCodes.isEmpty()) {
             try {
-                scmItemMap = itemClient.getMapByIds(context, itemIds);
+                scmItemMap = itemClient.getMapByCodes(context, itemCodes);
             } catch (Exception e) {
                 log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
             }
         }
 
         // 5b. Warehouse
-        Set<Long> warehouseIds = new HashSet<>();
-        grTransactions.forEach(t -> warehouseIds.add(t.getWarehouseId()));
-        giTransactions.forEach(t -> warehouseIds.add(t.getWarehouseId()));
-        Map<Long, WarehouseDTO> warehouseMap = purchaseRequisitionReportService.fetchWarehouses(context, warehouseIds);
+        Set<String> warehouseCodes = new HashSet<>();
+        grTransactions.forEach(t -> warehouseCodes.add(t.getWarehouseCode()));
+        giTransactions.forEach(t -> warehouseCodes.add(t.getWarehouseCode()));
+        Map<String, WarehouseDTO> warehouseMap = purchaseRequisitionReportService.fetchWarehouses(context, warehouseCodes);
 
         // 5c. Unit (dùng cho cả đơn vị tính và loại tiền)
         Map<String, String> unitNameMap = purchaseRequisitionReportService.fetchUnits(companyId);
@@ -171,7 +171,7 @@ public class InventoryReceiptReportService {
                     .toList();
 
             for (GrTransaction grt : currentGrTrans) {
-                com.xdp.scm_inv.sdk.dto.ItemDTO scmItem = scmItemMap.get(grt.getItemId());
+                com.xdp.scm_inv.sdk.dto.ItemDTO scmItem = scmItemMap.get(grt.getItemCode());
 
                 // Lấy danh sách po_transactions match với ref_code của dòng này
                 // Giống INNER JOIN trong SQL: nếu không có match thì bỏ dòng này
@@ -184,10 +184,10 @@ public class InventoryReceiptReportService {
                 // Lấy danh sách phiếu trả cho item này trong phiếu nhập này
                 List<GrTransaction> traList = traMap
                         .getOrDefault(grHeader.getCode(), Collections.emptyMap())
-                        .getOrDefault(grt.getItemId(), Collections.emptyList());
+                        .getOrDefault(grt.getItemCode(), Collections.emptyList());
                 List<String> donTraList = donTraMap
                         .getOrDefault(grHeader.getCode(), Collections.emptyMap())
-                        .getOrDefault(grt.getItemId(), Collections.emptyList());
+                        .getOrDefault(grt.getItemCode(), Collections.emptyList());
 
                 // Mỗi po_transaction match → tạo 1 nhóm dòng (giống INNER JOIN nhân bản row)
                 for (PoTransaction poTrans : poTransList) {
@@ -219,7 +219,7 @@ public class InventoryReceiptReportService {
                             InventoryReceiptReportResponse dto = buildDto(
                                     grHeader, grt,
                                     tra.getUnitCost(),
-                                    tra.getQuantity() != null ? BigDecimal.valueOf(tra.getQuantity()) : null,
+                                    tra.getQuantity() != null ? tra.getQuantity() : null,
                                     tra.getTotalAmount(),
                                     maDonTra,
                                     vendorName, currencyName, trangThaiText, loaiGiaoDich, poCode,
@@ -247,9 +247,9 @@ public class InventoryReceiptReportService {
                                                     String trangThaiText,
                                                     String loaiGiaoDich,
                                                     String poCode,
-                                                    Map<Long, ItemDTO> itemMap,
-                                                    com.xdp.scm_inv.sdk.dto.ItemDTO scmItem,
-                                                    Map<Long, WarehouseDTO> warehouseMap,
+                                                    Map<String, ItemDTO> itemMap,
+                                                    ItemDTO scmItem,
+                                                    Map<String, WarehouseDTO> warehouseMap,
                                                     Map<String, String> unitNameMap) {
         InventoryReceiptReportResponse dto = new InventoryReceiptReportResponse();
 
@@ -257,17 +257,17 @@ public class InventoryReceiptReportService {
         dto.setReceiptCode(grHeader.getCode());
         dto.setSupplierName(vendorName);
         dto.setCurrency(currencyName);
-        dto.setExchangeRate(BigDecimal.valueOf(grHeader.getExchangeRate() != null ? grHeader.getExchangeRate() : 0D));
+        dto.setExchangeRate(grHeader.getExchangeRate() != null ? grHeader.getExchangeRate() : BigDecimal.ONE);
 
         dto.setItemCode(grt.getItemCode());
-        ItemDTO item = itemMap.get(grt.getItemId());
+        ItemDTO item = itemMap.get(grt.getItemCode());
         dto.setItemName(item != null ? item.getName() : grt.getItemName());
-        WarehouseDTO warehouse = warehouseMap.get(grt.getWarehouseId());
+        WarehouseDTO warehouse = warehouseMap.get(grt.getWarehouseCode());
         dto.setWarehouseName(warehouse != null ? warehouse.getName() : null);
         dto.setUnitOfMeasure(unitNameMap.get(grt.getUnit()));
 
         BigDecimal dgNhap = grt.getUnitCost() != null ? grt.getUnitCost() : BigDecimal.ZERO;
-        BigDecimal slNhap = grt.getQuantity() != null ? BigDecimal.valueOf(grt.getQuantity()) : BigDecimal.ZERO;
+        BigDecimal slNhap = grt.getQuantity() != null ? grt.getQuantity() : BigDecimal.ZERO;
         BigDecimal ttNhap = grt.getTotalAmount() != null ? grt.getTotalAmount() : BigDecimal.ZERO;
         dto.setPurchaseUnitPrice(dgNhap);
         dto.setPurchaseQuantity(slNhap);
@@ -281,13 +281,13 @@ public class InventoryReceiptReportService {
             String baseUnitCode = scmItem.getUnit();
             if (baseUnitCode != null) {
                 standardUnitOfMeasure = unitNameMap.getOrDefault(baseUnitCode, baseUnitCode);
-                Double grtQty = grt.getQuantity();
+                BigDecimal grtQty = grt.getQuantity();
                 if (grtQty != null) {
                     try {
-                        Map<String, Double> exchange = UnitConverter.convertAll(scmItem, grt.getUnit(), grtQty);
-                        Double baseQty = exchange.get(baseUnitCode);
+                        Map<String, BigDecimal> exchange = UnitConverter.convertAll(scmItem, grt.getUnit(), grtQty);
+                        BigDecimal baseQty = exchange.get(baseUnitCode);
                         if (baseQty != null) {
-                            convertedPurchaseQuantity = BigDecimal.valueOf(baseQty);
+                            convertedPurchaseQuantity = baseQty;
                         }
                     } catch (Exception e) {
                         log.error("Lỗi khi quy đổi số lượng nhập kho cho item {}", grt.getItemCode(), e);

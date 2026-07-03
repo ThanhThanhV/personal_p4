@@ -1,13 +1,11 @@
 package com.xdp.po.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.*;
@@ -17,7 +15,6 @@ import lombok.experimental.SuperBuilder;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
-import java.util.Optional;
 
 @Entity
 @Setter
@@ -30,9 +27,9 @@ import java.util.Optional;
         indexes = {
                 @Index(name = "pr_transaction_idx_code", columnList = "companyId, code"),
                 @Index(name = "pr_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "pr_transaction_idx_item", columnList = "companyId, itemId"),
-                @Index(name = "pr_transaction_idx_site_id", columnList = "companyId, siteId"),
-                @Index(name = "pr_transaction_idx_warehouse_id", columnList = "companyId, warehouseId"),
+                @Index(name = "pr_transaction_idx_item", columnList = "companyId, itemCode"),
+                @Index(name = "pr_transaction_idx_site_code", columnList = "companyId, siteCode"),
+                @Index(name = "pr_transaction_idx_warehouse_code", columnList = "companyId, warehouseCode"),
                 @Index(name = "pr_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
         }
 )
@@ -58,15 +55,12 @@ public class PrTransaction extends PersistableEntity<Long> {
     String headerCode;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    Long siteId;
+    String siteCode;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    Long warehouseId;
+    String warehouseCode;
 
-    @Column(nullable = false)
-    Long itemId;
-
-    @Column(length = 30)
+    @Column(nullable = false, length = 30)
     String itemCode;
 
     String itemName;
@@ -75,9 +69,9 @@ public class PrTransaction extends PersistableEntity<Long> {
 
     String unitBase;
 
-    Double unitCost;
+    BigDecimal unitCost;
 
-    Double quantity;
+    BigDecimal quantity;
 
     // Tong tien nguyen te
     BigDecimal totalAmount;
@@ -96,41 +90,15 @@ public class PrTransaction extends PersistableEntity<Long> {
     @Convert(converter = HashMapConverter.class)
     Map<String, Object> data;
 
-    public BigDecimal getBaseAmount(Double rate) {
-        if (baseAmount == null || rate == null || rate <= 0) {
+    public BigDecimal getBaseAmount(BigDecimal rate) {
+        if (baseAmount == null
+                || rate == null
+                || rate.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
         }
-        return baseAmount.multiply(BigDecimal.valueOf(rate));
+
+        return baseAmount.multiply(rate);
     }
-
-    /*public static PrTransaction create(RequestContext context, PrHeader prHeader, PrTransactionDTO dto) {
-        return of(context, prHeader, dto);
-    }*/
-
-    /*public void update(RequestContext context, PrTransactionDTO dto, PrHeader prHeader) {
-        Instant now = context.getRequestTime();
-
-        this.setHeaderId(prHeader.getId());
-        this.setHeaderCode(prHeader.getCode());
-        this.setSiteId(dto.getSiteId());
-        this.setWarehouseId(dto.getWarehouseId());
-        this.setItemId(dto.getItemId());
-        this.setItemCode(dto.getItemCode());
-        this.setItemName(dto.getItemName());
-        this.setUnitBase(dto.getUnitBase());
-        this.setUnit(dto.getUnit());
-        this.setTotalAmount(dto.getTotalAmount());
-        this.setBaseAmount(dto.getBaseAmount(prHeader.getExchangeRate()));
-        this.setUnitCost(dto.getUnitCost());
-        this.setQuantity(dto.getQuantity());
-        this.setPromiseDate(dto.getPromiseDate());
-        this.setDescription(dto.getDescription());
-        this.setData(dto.getData());
-
-        // Audit
-        this.setModifiedDate(now);
-        this.setUpdateBy(context.getRequester());
-    }*/
 
     public void changeStatus(RequestContext context, Integer status) {
         Instant now = context.getRequestTime();
@@ -139,38 +107,6 @@ public class PrTransaction extends PersistableEntity<Long> {
         this.setModifiedDate(now);
         this.setUpdateBy(context.getRequester());
     }
-
-    /*private static PrTransaction of(RequestContext context, PrHeader prHeader, PrTransactionDTO dto) {
-        Instant now = context.getRequestTime();
-        Long id = SnowflakeId.getInstance().nextId();
-
-        return PrTransaction.builder()
-                .id(id)
-                .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id)))
-                .companyId(context.getCompanyId())
-                .createBy(context.getRequester())
-                .updateBy(context.getRequester())
-                .headerId(prHeader.getId())
-                .headerCode(prHeader.getCode())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
-                .itemId(dto.getItemId())
-                .itemCode(dto.getItemCode())
-                .itemName(dto.getItemName())
-                .unitBase(dto.getUnitBase())
-                .unit(dto.getUnit())
-                .unitCost(dto.getUnitCost())
-                .totalAmount(dto.getTotalAmount())
-                .baseAmount(dto.getBaseAmount(prHeader.getExchangeRate()))
-                .quantity(dto.getQuantity())
-                .promiseDate(Optional.ofNullable(dto.getPromiseDate()).orElse(now))
-                .description(dto.getDescription())
-                .data(dto.getData())
-                .createDate(now)
-                .modifiedDate(now)
-                .status(Constants.ENTITY_ACTIVE)
-                .build();
-    }*/
 
     public static PrTransaction clone(RequestContext context, PrHeader header, PrTransaction transaction) {
         Instant now = context.getRequestTime();
@@ -184,9 +120,8 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .headerId(header.getId())
                 .headerCode(header.getCode())
-                .siteId(transaction.getSiteId())
-                .warehouseId(transaction.getWarehouseId())
-                .itemId(transaction.getItemId())
+                .siteCode(transaction.getSiteCode())
+                .warehouseCode(transaction.getWarehouseCode())
                 .itemCode(transaction.getItemCode())
                 .itemName(transaction.getItemName())
                 .unitBase(transaction.getUnitBase())

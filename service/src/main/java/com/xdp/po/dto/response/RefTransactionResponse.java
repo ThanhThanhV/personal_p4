@@ -27,13 +27,13 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
 
     @Builder.Default
-    Map<Long, ItemDTO> itemDTOMap = new HashMap<>();
+    Map<String, ItemDTO> itemDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, WarehouseDTO> warehouseDTOMap = new HashMap<>();
+    Map<String, WarehouseDTO> warehouseDTOMap = new HashMap<>();
 
     @Builder.Default
-    Map<Long, SiteDTO> siteDTOMap = new HashMap<>();
+    Map<String, SiteDTO> siteDTOMap = new HashMap<>();
 
     // Du lieu map cua Ky ngan sach
     @Builder.Default

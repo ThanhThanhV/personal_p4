@@ -35,10 +35,10 @@ public class PrTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(25, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(24, "?") + ")";
         sql.append("INSERT INTO {db_schema}.pr_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, code, header_id, header_code, item_id, item_code, item_name, site_id, warehouse_id, \n");
+        sql.append("id, code, header_id, header_code, item_code, item_name, site_code, warehouse_code, \n");
         sql.append("unit, unit_base, unit_cost, quantity, total_amount, base_amount, promise_date, description, data) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
@@ -50,7 +50,7 @@ public class PrTransactionCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.pr_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_id = ?, item_code = ?, item_name = ?, site_id = ?, warehouse_id = ?, \s
+                item_code = ?, item_name = ?, site_code = ?, warehouse_code = ?, \s
                 unit = ?, unit_base = ?, unit_cost = ?, quantity = ?,
                 total_amount = ?, base_amount = ?, promise_date = ?, description = ?, data = ? \s
                 WHERE company_id = ? AND id = ? \s
@@ -101,20 +101,19 @@ public class PrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(9, DbSanitizer.clean(dto.getCode()));
         ps.setObject(10, dto.getHeaderId());
         ps.setObject(11, DbSanitizer.clean(dto.getHeaderCode()));
-        ps.setObject(12, dto.getItemId());
-        ps.setObject(13, DbSanitizer.clean(dto.getItemCode()));
-        ps.setObject(14, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(15, dto.getSiteId());
-        ps.setObject(16, dto.getWarehouseId());
-        ps.setObject(17, DbSanitizer.clean(dto.getUnit()));
-        ps.setObject(18, DbSanitizer.clean(dto.getUnitBase()));
-        ps.setObject(19, dto.getUnitCost());
-        ps.setObject(20, dto.getQuantity());
-        ps.setObject(21, dto.getTotalAmount());
-        ps.setObject(22, dto.getBaseAmount());
-        ps.setObject(23, DateUtils.toTimestamp(dto.getPromiseDate()));
-        ps.setObject(24, DbSanitizer.clean(dto.getDescription()));
-        ps.setString(25, DbSanitizer.toSafeJson(dto.getData()));
+        ps.setObject(12, DbSanitizer.clean(dto.getItemCode()));
+        ps.setObject(13, DbSanitizer.clean(dto.getItemName()));
+        ps.setObject(14, DbSanitizer.clean(dto.getSiteCode()));
+        ps.setObject(15, DbSanitizer.clean(dto.getWarehouseCode()));
+        ps.setObject(16, DbSanitizer.clean(dto.getUnit()));
+        ps.setObject(17, DbSanitizer.clean(dto.getUnitBase()));
+        ps.setObject(18, dto.getUnitCost());
+        ps.setObject(19, dto.getQuantity());
+        ps.setObject(20, dto.getTotalAmount());
+        ps.setObject(21, dto.getBaseAmount());
+        ps.setObject(22, DateUtils.toTimestamp(dto.getPromiseDate()));
+        ps.setObject(23, DbSanitizer.clean(dto.getDescription()));
+        ps.setString(24, DbSanitizer.toSafeJson(dto.getData()));
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, PrTransactionDTO dto) throws SQLException {
@@ -126,22 +125,21 @@ public class PrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(2, now, Types.TIMESTAMP);
         ps.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         ps.setObject(4, dto.getStatus());
-        ps.setObject(5, dto.getItemId());
-        ps.setObject(6, DbSanitizer.clean(dto.getItemCode()));
-        ps.setObject(7, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(8, dto.getSiteId());
-        ps.setObject(9, dto.getWarehouseId());
-        ps.setObject(10, DbSanitizer.clean(dto.getUnit()));
-        ps.setObject(11, DbSanitizer.clean(dto.getUnitBase()));
-        ps.setObject(12, dto.getUnitCost());
-        ps.setObject(13, dto.getQuantity());
-        ps.setObject(14, dto.getTotalAmount());
-        ps.setObject(15, dto.getBaseAmount());
-        ps.setObject(16, DateUtils.toTimestamp(dto.getPromiseDate()));
-        ps.setObject(17, DbSanitizer.clean(dto.getDescription()));
-        ps.setString(18, DbSanitizer.toSafeJson(dto.getData()));
-        ps.setObject(19, context.getCompanyId());
-        ps.setObject(20, dto.getId());
+        ps.setObject(5, DbSanitizer.clean(dto.getItemCode()));
+        ps.setObject(6, DbSanitizer.clean(dto.getItemName()));
+        ps.setObject(7, DbSanitizer.clean(dto.getSiteCode()));
+        ps.setObject(8, DbSanitizer.clean(dto.getWarehouseCode()));
+        ps.setObject(9, DbSanitizer.clean(dto.getUnit()));
+        ps.setObject(10, DbSanitizer.clean(dto.getUnitBase()));
+        ps.setObject(11, dto.getUnitCost());
+        ps.setObject(12, dto.getQuantity());
+        ps.setObject(13, dto.getTotalAmount());
+        ps.setObject(14, dto.getBaseAmount());
+        ps.setObject(15, DateUtils.toTimestamp(dto.getPromiseDate()));
+        ps.setObject(16, DbSanitizer.clean(dto.getDescription()));
+        ps.setString(17, DbSanitizer.toSafeJson(dto.getData()));
+        ps.setObject(18, context.getCompanyId());
+        ps.setObject(19, dto.getId());
     }
 
     private void logIfInvalid(PrTransactionDTO dto) {

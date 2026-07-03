@@ -29,7 +29,7 @@ import java.util.Optional;
         indexes = {
                 @Index(name = "gr_transaction_idx_code", columnList = "companyId, code"),
                 @Index(name = "gr_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "gr_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
+                @Index(name = "gr_transaction_idx_site_warehouse", columnList = "companyId, warehouseCode, siteCode"),
                 @Index(name = "gr_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
                 @Index(name = "gr_transaction_idx_ref_id", columnList = "companyId, refId"),
                 @Index(name = "gr_transaction_idx_ref_code", columnList = "companyId, refCode"),
@@ -66,22 +66,18 @@ public class GrTransaction extends PersistableEntity<Long> {
     // Ma tham chieu cua Phieu
     String refHeaderCode;
 
-    // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    @Column(nullable = false)
-    Long itemId;
-
     // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    @Column(length = 30)
+    @Column(nullable = false, length = 30)
     String itemCode;
 
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    Long siteId;
+    String siteCode;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    Long warehouseId;
+    String warehouseCode;
 
     // Don vi phong ban
     Long orgId;
@@ -92,15 +88,15 @@ public class GrTransaction extends PersistableEntity<Long> {
 
     // So luong
     @Column(nullable = false)
-    Double quantity;
+    BigDecimal quantity;
 
     // So luong da dung tai thoi diem
     @Column(name = "used_qty_at_time")
-    Double usedQtyAtTime;
+    BigDecimal usedQtyAtTime;
 
     // So luong con lai tai thoi diem
     @Column(name = "remain_qty_at_time")
-    Double remainQtyAtTime;
+    BigDecimal remainQtyAtTime;
 
     // Vi tri trong kho (Ke...)
     @Column(length = 30)
@@ -113,7 +109,7 @@ public class GrTransaction extends PersistableEntity<Long> {
     String taxType;
 
     // Ty gia thue
-    Double taxRate;
+    BigDecimal taxRate;
 
     // Gia thue
     BigDecimal taxAmount;
@@ -138,9 +134,9 @@ public class GrTransaction extends PersistableEntity<Long> {
 
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
-                .quantity(Optional.ofNullable(dto.getQuantity()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .quantity(Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO))
                 .taxType(dto.getTaxType())
-                .taxRate(Optional.ofNullable(dto.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .taxRate(Optional.ofNullable(dto.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
 
         return GrTransaction.builder()
@@ -151,11 +147,10 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
-                .itemId(dto.getItemId())
                 .itemCode(dto.getItemCode())
                 .itemName(dto.getItemName())
-                .siteId(dto.getSiteId())
-                .warehouseId(dto.getWarehouseId())
+                .siteCode(dto.getSiteCode())
+                .warehouseCode(dto.getWarehouseCode())
                 .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .location(dto.getLocation())
@@ -181,16 +176,15 @@ public class GrTransaction extends PersistableEntity<Long> {
 
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
-                .quantity(Optional.ofNullable(dto.getQuantity()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .quantity(Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO))
                 .taxType(dto.getTaxType())
-                .taxRate(Optional.ofNullable(dto.getTaxRate()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .taxRate(Optional.ofNullable(dto.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
 
-        this.setItemId(dto.getItemId());
         this.setItemCode(dto.getItemCode());
         this.setItemName(dto.getItemName());
-        this.setSiteId(dto.getSiteId());
-        this.setWarehouseId(dto.getWarehouseId());
+        this.setSiteCode(dto.getSiteCode());
+        this.setWarehouseCode(dto.getWarehouseCode());
         this.setOrgId(dto.getOrgId());
         this.setUnit(dto.getUnit());
         this.setLocation(dto.getLocation());

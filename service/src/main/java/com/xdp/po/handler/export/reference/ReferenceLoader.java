@@ -105,32 +105,32 @@ public class ReferenceLoader {
         );
     }
 
-    public CompletableFuture<Map<Long, ItemDTO>> loadItemMap(
+    public CompletableFuture<Map<String, ItemDTO>> loadItemMap(
             RequestContext context,
             IdCollector idCollector
     ) {
-        Set<Long> ids = new HashSet<>(idCollector.getItemIds());
+        Set<String> codes = new HashSet<>(idCollector.getItemCodes());
 
         return supply("ITEM", () ->
-                itemClient.getMapByIds(context, ids)
+                itemClient.getMapByCodes(context, codes)
         );
     }
 
-    public CompletableFuture<Map<Long, WarehouseDTO>> loadWarehouseMap(
+    public CompletableFuture<Map<String, WarehouseDTO>> loadWarehouseMap(
             RequestContext context,
             IdCollector idCollector
     ) {
         return supply("WAREHOUSE", () ->
-                warehouseClient.getMapByIds(context, idCollector.getWarehouseIds())
+                warehouseClient.getMapByCodes(context, idCollector.getWarehouseCodes())
         );
     }
 
-    public CompletableFuture<Map<Long, SiteDTO>> loadSiteMap(
+    public CompletableFuture<Map<String, SiteDTO>> loadSiteMap(
             RequestContext context,
             IdCollector idCollector
     ) {
         return supply("SITE", () ->
-                siteClient.getMapByIds(context, idCollector.getSiteIds())
+                siteClient.getMapByCodes(context, idCollector.getSiteCodes())
         );
     }
 
@@ -244,9 +244,9 @@ public class ReferenceLoader {
             return infos.stream()
                     .collect(Collectors.groupingBy(item ->
                             StringUtils.buildMultiKey(
-                                    item.getSiteId(),
-                                    item.getWarehouseId(),
-                                    item.getItemId()
+                                    item.getSiteCode(),
+                                    item.getWarehouseCode(),
+                                    item.getItemCode()
                             )
                     ));
         });
@@ -269,9 +269,9 @@ public class ReferenceLoader {
         return infos.stream()
                 .collect(Collectors.groupingBy(item ->
                         StringUtils.buildMultiKey(
-                                item.getSiteId(),
-                                item.getWarehouseId(),
-                                item.getItemId()
+                                item.getSiteCode(),
+                                item.getWarehouseCode(),
+                                item.getItemCode()
                         )
                 ));
     }

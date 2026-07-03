@@ -57,7 +57,7 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
                 pur_org_id = ?, pur_group_id = ?, currency = ?, exchange_type = ?, exchange_rate_effect_date = ?, exchange_rate = ?, \s
                 order_request_date = ?, order_date = ?, delivery_date = ?, latest_goods_receipt_date = ?, close_date = ?, \s
                 payment_term = ?, delivery_terms = ?, tolerance_type = ?, tolerance_rate = ?, total_goods_receipt_value = ?, \s
-                total_amount = ?, base_amount = ?, requester = ?, order_status = ?, description = ?, responsible_id = ? \s
+                total_amount = ?, base_amount = ?, requester = ?, order_status = ?, description = ?, responsible_id = ?, goods_mode = ? \s
                 WHERE company_id = ? AND id = ?\s
                 """;
         return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
@@ -183,8 +183,9 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
         ps.setObject(32, DbSanitizer.clean(dto.getOrderStatus()));
         ps.setObject(33, DbSanitizer.clean(dto.getDescription()));
         ps.setObject(34, DbSanitizer.clean(dto.getResponsibleId()));
-        ps.setObject(35, context.getCompanyId());
-        ps.setObject(36, dto.getId());
+        ps.setObject(35, DbSanitizer.clean(dto.getGoodsMode()));
+        ps.setObject(36, context.getCompanyId());
+        ps.setObject(37, dto.getId());
     }
 
 }

@@ -194,9 +194,9 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
                 rs.getString("target_type"),
                 rs.getString("target_code"),
                 rs.getLong("target_trans_id"),
-                rs.getDouble("quantity"),
+                rs.getBigDecimal("quantity"),
                 rs.getString("unit"),
-                rs.getDouble("base_quantity"),
+                rs.getBigDecimal("base_quantity"),
                 rs.getString("base_unit"),
                 rs.getLong("company_id"),
 

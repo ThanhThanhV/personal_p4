@@ -21,7 +21,7 @@ public interface PrHeaderProjection extends BaseInfo {
 
     String getCurrency();
 
-    Double getExchangeRate();
+    BigDecimal getExchangeRate();
 
     String getExchangeType();
 
@@ -53,7 +53,7 @@ public interface PrHeaderProjection extends BaseInfo {
 
     String getPaymentTerm();
 
-    Double getPaymentTermDay();
+    BigDecimal getPaymentTermDay();
 
     String getRequestStatus();
 

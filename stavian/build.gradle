@@ -1,0 +1,35 @@
+dependencies {
+    // Lib Core
+    implementation 'com.xdp:config-share'
+    implementation 'com.xdp:md-sdk'
+    implementation 'com.xdp:notice-share'
+    implementation 'com.xdp:ns-cache'
+    implementation "com.xdp:ns-kafka"
+    implementation 'com.xdp:ns-lib'
+    implementation "com.xdp:ns-native"
+    implementation "com.xdp:ns-permission"
+    implementation "com.xdp:ns-utils"
+    implementation "com.xdp:storage-share"
+    implementation "com.xdp:user-share"
+    implementation "com.xdp:workflow-sdk"
+    implementation project(":sdk")
+
+    // Spring Boot
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    // OpenAPI (cho @Operation/@Parameter trong controller)
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'
+
+    // Test
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+compileJava {
+    options.compilerArgs += ['-parameters']
+}

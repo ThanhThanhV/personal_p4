@@ -15,10 +15,10 @@ public class PriceListTransactionSearch extends BasicSearch {
     Long headerId;
 
     @Builder.Default
-    Long itemId = -1L;
+    String itemCode = DEFAULT_STRING;
 
-    public void setItemId(Long itemId) {
-        this.itemId = itemId == null ? -1L : itemId;
+    public void setItemCode(String itemCode) {
+        this.itemCode = itemCode == null ? "#" : itemCode;
     }
 
 }

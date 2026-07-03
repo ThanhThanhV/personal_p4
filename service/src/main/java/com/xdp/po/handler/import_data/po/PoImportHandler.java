@@ -141,7 +141,7 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
                                        RefTransactionResponse<PoTransactionDTO> response,
                                        ImportErrors errors
     ) {
-        Long itemId = transaction.getItemId();
+        String itemCode = transaction.getItemCode();
         Long checkId = transaction.getCheckId();
 
         // Kiem tra la loai tai san hay hang hoa
@@ -150,9 +150,9 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
                 .orElse(false);
 
         if (!isAsset) {
-            ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemId, new ItemDTO());
+            ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
             if (ObjectUtils.isEmpty(itemDTO.getId())) {
-                errors.addTransaction(checkId, "item", ValidationCode.po_transaction_not_found_item_id);
+                errors.addTransaction(checkId, "item", ValidationCode.po_transaction_not_found_item);
                 return;
             }
             if (ObjectUtils.isNotEmpty(itemDTO.getCode())) {
@@ -192,8 +192,8 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
             return;
         }
 
-        if (ObjectUtils.isNotEmpty(transaction.getWarehouseId())) {
-            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseId());
+        if (ObjectUtils.isNotEmpty(transaction.getWarehouseCode())) {
+            WarehouseDTO warehouseDTO = response.getWarehouseDTOMap().get(transaction.getWarehouseCode());
             if (ObjectUtils.isEmpty(warehouseDTO)) {
                 errors.addTransaction(checkId, "warehouse", ValidationCode.po_transaction_not_found_warehouse);
             }
@@ -216,12 +216,12 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
                             ? unitInfo.getCode()
                             : "VND"
             );
-            header.setExchangeRate(1.0);
+            header.setExchangeRate(BigDecimal.ONE);
         }
         if (ObjectUtils.isNotEmpty(unitInfo)
                 && Objects.equals(unitInfo.getCode(), header.getCurrency())
                 && unitInfo.isBase()) {
-            header.setExchangeRate(1.0);
+            header.setExchangeRate(BigDecimal.ONE);
         }
     }
 
@@ -229,9 +229,9 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
     protected void buildExtraTransaction(RequestContext context, PoHeaderDTO header, PoTransactionDTO transaction) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(transaction.getUnitCost()).orElse(BigDecimal.ZERO))
-                .quantity(Optional.ofNullable(transaction.getQuantity()).map(BigDecimal::valueOf).orElse(BigDecimal.ZERO))
+                .quantity(Optional.ofNullable(transaction.getQuantity()).orElse(BigDecimal.ZERO))
                 .taxType(transaction.getTaxType())
-                .taxRate(BigDecimal.valueOf(transaction.getTaxRate()))
+                .taxRate(transaction.getTaxRate())
                 .build();
 
         transaction.setTaxAmount(amountTransactionDTO.getTaxAmount());
@@ -308,11 +308,11 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
             return;
         }
 
-        // Build map: "headerCode|itemId" -> PrTransaction, lay phan tu dau tien khi trung key
+        // Build map: "headerCode|itemCode" -> PrTransaction, lay phan tu dau tien khi trung key
         Map<String, PrTransaction> prTransactionLookup = new LinkedHashMap<>();
         for (PrTransaction prt : prTransactions) {
-            if (prt.getHeaderCode() == null || prt.getItemId() == null) continue;
-            String key = prt.getHeaderCode() + "|" + prt.getItemId();
+            if (prt.getHeaderCode() == null || prt.getItemCode() == null) continue;
+            String key = prt.getHeaderCode() + "|" + prt.getItemCode();
             prTransactionLookup.putIfAbsent(key, prt);
         }
 
@@ -320,10 +320,10 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
         for (PoHeaderDTO header : headers) {
             for (PoTransactionDTO transaction : getTransactions(header)) {
                 String refHeaderCode = transaction.getRefHeaderCode();
-                Long itemId = transaction.getItemId();
-                if (ObjectUtils.isEmpty(refHeaderCode) || ObjectUtils.isEmpty(itemId)) continue;
+                String itemCode = transaction.getItemCode();
+                if (ObjectUtils.isEmpty(refHeaderCode) || ObjectUtils.isEmpty(itemCode)) continue;
 
-                PrTransaction matched = prTransactionLookup.get(refHeaderCode + "|" + itemId);
+                PrTransaction matched = prTransactionLookup.get(refHeaderCode + "|" + itemCode);
                 if (matched != null) {
                     transaction.setRefId(matched.getId());
                     transaction.setRefCode(matched.getCode());
