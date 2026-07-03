@@ -505,7 +505,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 // Convert du lieu
                 Map<String, Object> data = BeanMapUtils.toSnakeCaseMap(entity);
                 data.put("root_id", entity.getId());
-                data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
+                data.put("total_amount_value", MoneyUtils.format(entity.getTotalAmount()));
                 data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
                 *//*PrHeader result = workflowService.startRequest(
@@ -575,7 +575,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                     JsonObject.mapFrom(entity).getMap()
             );
             variables.put("root_id", entity.getId());
-            variables.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
+            variables.put("total_amount_value", MoneyUtils.format(entity.getTotalAmount()));
             variables.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
             workflowService.startRequest(
@@ -896,7 +896,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     public void notifyForPrWithCreateBy(RequestContext context, PrHeader entity) {
         Map<String, Object> data = BeanMapUtils.toSnakeCaseMap(entity);
         data.put("root_id", entity.getId());
-        data.put("total_amount", MoneyUtils.format(entity.getTotalAmount()));
+        data.put("total_amount_value", MoneyUtils.format(entity.getTotalAmount()));
         data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
         data.put("created_by", entity.getCreateBy());
 
