@@ -91,7 +91,11 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
         updateFields(connection, context, record,
                 Map.of(
                         "total_amount", record.getTotalAmount(),
-                        "base_amount", record.getBaseAmount()
+                        "base_amount", record.getBaseAmount(),
+                        "total_discount", record.getTotalDiscount(),
+                        "total_amount_after_discount", record.getTotalAmountAfterDiscount(),
+                        "total_tax_amount", record.getTotalTaxAmount(),
+                        "total_amount_after_tax", record.getTotalAmountAfterTax()
                 )
         );
     }

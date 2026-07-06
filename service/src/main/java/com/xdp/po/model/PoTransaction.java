@@ -106,6 +106,15 @@ public class PoTransaction extends PersistableEntity<Long> {
     // Don gia
     BigDecimal unitCost;
 
+    // Phan tram chiet khau
+    BigDecimal discountPercent;
+
+    // So tien chiet khau
+    BigDecimal discount;
+
+    // Don gia sau cung (sau chiet khau)
+    BigDecimal finalUnitCost;
+
     // Loai thue
     String taxType;
 
@@ -155,6 +164,9 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .unit(transaction.getUnit())
                 .quantity(transaction.getQuantity())
                 .unitCost(transaction.getUnitCost())
+                .discountPercent(transaction.getDiscountPercent())
+                .discount(transaction.getDiscount())
+                .finalUnitCost(transaction.getFinalUnitCost())
                 .taxType(transaction.getTaxType())
                 .taxRate(transaction.getTaxRate())
                 .taxAmount(amountTransactionDTO.getTaxAmount())

@@ -108,6 +108,18 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Đơn giá vốn", example = "25000.00")
     BigDecimal unitCost;
 
+    // Phan tram chiet khau
+    @Schema(description = "Phần trăm chiết khấu (%)", example = "5.0")
+    BigDecimal discountPercent;
+
+    // So tien chiet khau
+    @Schema(description = "Số tiền chiết khấu", example = "1250.00")
+    BigDecimal discount;
+
+    // Don gia sau cung (sau chiet khau)
+    @Schema(description = "Đơn giá sau chiết khấu", example = "23750.00")
+    BigDecimal finalUnitCost;
+
     @Schema(description = "Loại thuế", example = "VAT")
     String taxType;
 
@@ -424,6 +436,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .usedQtyAtTime(dto.getUsedQtyAtTime())
                 .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())
                 .taxAmount(amountTransactionDTO.getTaxAmount())
@@ -464,6 +479,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
         this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
+        this.setDiscountPercent(dto.getDiscountPercent());
+        this.setDiscount(dto.getDiscount());
+        this.setFinalUnitCost(dto.getFinalUnitCost());
         this.setTaxType(dto.getTaxType());
         this.setTaxRate(dto.getTaxRate());
         this.setTaxAmount(amountTransactionDTO.getTaxAmount());

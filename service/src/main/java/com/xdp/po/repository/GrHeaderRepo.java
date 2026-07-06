@@ -577,6 +577,22 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     List<GrHeader> findByCompanyIdAndTransaction(Long cid, String transaction);
 
+    @Query("""
+            SELECT grh
+            FROM GrHeader grh
+            WHERE grh.companyId = :cid
+              AND grh.transaction = :transaction
+              AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
+              AND grh.transDate <= COALESCE(:toDate, grh.transDate)
+            ORDER BY grh.transDate ASC, grh.code ASC
+            """)
+    List<GrHeader> findByCompanyIdAndTransactionAndTransDateBetween(
+            @Param("cid") Long cid,
+            @Param("transaction") String transaction,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate
+    );
+
     @Transactional
     @Modifying
     @Query(

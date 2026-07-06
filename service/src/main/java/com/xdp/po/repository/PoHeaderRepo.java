@@ -687,6 +687,27 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     List<PoHeader> findByCompanyId(@Param("companyId") Long companyId);
 
+    @Query("""
+            SELECT poh
+            FROM PoHeader poh
+            WHERE poh.companyId = :cid
+              AND poh.orderDate >= COALESCE(:fromDate, poh.orderDate)
+              AND poh.orderDate <= COALESCE(:toDate, poh.orderDate)
+              AND ('#' IN :supplierCodes OR poh.supplier IN :supplierCodes)
+              AND ('#' IN :currencies OR poh.currency IN :currencies)
+              AND ('#' IN :types OR poh.type IN :types)
+              AND (-1 IN :statuses OR poh.status IN :statuses)
+            """)
+    List<PoHeader> searchHistoryOrder(
+            @Param("cid") Long cid,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("supplierCodes") Set<String> supplierCodes,
+            @Param("currencies") Set<String> currencies,
+            @Param("types") Set<String> types,
+            @Param("statuses") Set<Integer> statuses
+    );
+
     @Transactional
     @Modifying
     @Query(
