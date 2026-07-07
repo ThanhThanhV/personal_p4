@@ -301,20 +301,20 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                             ORDER BY
                                 -- 1. Uu tien priority cua Header
                                 h.priority DESC,
-                        
+            
                                 -- 2. Uu tien con hieu luc
                                 CASE
                                     WHEN h.to_effective_date IS NULL THEN 1
                                     WHEN h.to_effective_date >= NOW() THEN 1
                                     ELSE 2
                                 END,
-                        
+            
                                 -- 3. Lay ngay ket thuc lon nhat (NULL = vo han)
                                 h.to_effective_date DESC NULLS FIRST,
-                        
+            
                                 -- 4. Ngay hieu luc
                                 h.from_effective_date DESC,
-                       
+            
                                 -- 5. tie-breaker chong random
                                 h.id DESC,
                                 t.id DESC
@@ -332,7 +332,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 ) x
                 WHERE rn = 1
             ),
-                        
+            
             best_bank AS (
                 SELECT *
                 FROM (
@@ -352,7 +352,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 ) x
                 WHERE x.rn = 1
             )
-                        
+            
             SELECT
                 pl.item_code        AS itemCode,
                 pl.unit             AS unit,
@@ -361,38 +361,38 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 pl.pur_type         AS purchaseType,
                 ''                  AS purchaseName,
                 pl.unit_cost        AS unitCost,
-                
-                FALSE               AS locked,
-                
+            
+                TRUE                AS locked,
+            
                 'Giá nguyên tắc'    AS source,
                 'price_list'        AS sourceType,
-                
+            
                 pl.supplier
-                
+            
                 FROM best_price_list pl
-                
+            
                 UNION ALL
-                
+            
                 SELECT
                     pb.item_code        AS itemCode,
                     pb.unit             AS unit,
                     'all'               AS purchaseTypeCode,
                     'all'               AS purchaseTypeName,
                     'centralized'       AS purchaseType,
-                    
+            
                     'Mua sắm tập trung' AS purchaseName,
-                    
+            
                     pb.last_cost        AS unitCost,
-                    
+            
                     FALSE               AS locked,
-                    
+            
                     'Giá lịch sử'       AS source,
                     'price_history'     AS sourceType,
-                    
+            
                     pb.supplier
-                
+            
                 FROM best_bank pb
-                
+            
                 WHERE NOT EXISTS (
                     SELECT 1
                     FROM best_price_list pl

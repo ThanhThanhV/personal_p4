@@ -220,7 +220,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
             return itemPrices.toList();
         }
     }
-
+    
     @Transactional
     public ImportResult importData(RequestContext context, ImportRequest<PriceListHeaderDTO> request) {
         return getImportHandlerFactory().importData(context, request);

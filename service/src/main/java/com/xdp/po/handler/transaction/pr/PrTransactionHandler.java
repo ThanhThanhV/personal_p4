@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -78,8 +79,10 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
         }
 
         // Lay du lieu cu de cap nhap
-        Map<Long, PrTransactionDTO> prTransactionByMap = prTransactionRepo.getPrTransactionDTOsBy(context.getCompanyId(), prHeaderDTO.getId(), refResponse.getDeleteIds())
-                .collect(Collectors.toMap(PrTransactionDTO::getId, transaction -> transaction));
+        Map<Long, PrTransactionDTO> prTransactionByMap;
+        try (Stream<PrTransactionDTO> stream = prTransactionRepo.getPrTransactionDTOsBy(context.getCompanyId(), prHeaderDTO.getId(), refResponse.getDeleteIds())) {
+            prTransactionByMap = stream.collect(Collectors.toMap(PrTransactionDTO::getId, transaction -> transaction));
+        }
         refResponse.setTransactionDTOMap(prTransactionByMap);
     }
 
