@@ -21,4 +21,3 @@ variables:
 
   KUBE_NAMESPACE: scm
   KUBE_DEPLOYMENT: scm-po-service
- 
