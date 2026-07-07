@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.time.Duration;
 
 public class DurationDeserializer extends StdDeserializer<Duration> {
-
     public DurationDeserializer() {
         super(Duration.class);
     }
