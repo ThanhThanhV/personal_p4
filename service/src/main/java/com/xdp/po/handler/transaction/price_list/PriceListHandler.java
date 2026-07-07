@@ -29,6 +29,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -73,11 +74,13 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
         }
 
         // Lay du lieu cu de cap nhap
-        Map<Long, PriceListTransactionDTO> transactionDTOByMap = priceListTransactionRepo
+        Map<Long, PriceListTransactionDTO> transactionDTOByMap;
+        try (Stream<PriceListTransactionDTO> stream = priceListTransactionRepo
                 .getPriceListTransactionDTOsBy(
                         context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds()
-                )
-                .collect(Collectors.toMap(PriceListTransactionDTO::getId, transaction -> transaction));
+                )) {
+            transactionDTOByMap = stream.collect(Collectors.toMap(PriceListTransactionDTO::getId, transaction -> transaction));
+        }
         refResponse.setTransactionDTOMap(transactionDTOByMap);
 
         Set<Long> ignoreIds = new HashSet<>();
@@ -96,12 +99,14 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
             ignoreIds.add(-1L);
         }
 
-        Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap = priceListTransactionRepo
+        Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap;
+        try (Stream<PriceListCheckDTO> stream = priceListTransactionRepo
                 .findCheckData(
                         context.getCompanyId(), Set.of(headerDTO.getSupplier()), idCollector.getItemCodes(),
                         headerDTO.getFromEffectiveDate(), headerDTO.getToEffectiveDate(), ignoreIds
-                )
-                .collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
+                )) {
+            priceListCheckByGroupMap = stream.collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
+        }
         refResponse.setPriceListCheckByGroupMap(priceListCheckByGroupMap);
     }
 

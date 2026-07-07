@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -250,6 +251,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                       AND iv.involve_id = :uid
                                       AND iv.entity = 'PurGroup'
                                       AND pg.status = 1
+                                      AND (:purGroupId = -1 OR pg.id = :purGroupId)
+                                      AND (:purOrgId = -1 OR po.id = :purOrgId)
                                       AND 'decentralized' = ANY(pg.purchase_types)
                                       AND (
                                             iv.role = 'admin'
@@ -263,7 +266,19 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                       )
                                       AND prh.org_id = ANY(po.orgs)
                                 )
-                                OR prh.create_by = :uid
+                                OR (
+                                    prh.create_by = :uid 
+                                    AND :purGroupId = -1
+                                    AND (
+                                        :purOrgId = -1 
+                                        OR EXISTS (
+                                            SELECT 1
+                                            FROM {h-schema}pur_org po_own
+                                            WHERE po_own.id = :purOrgId
+                                              AND prh.org_id = ANY(po_own.orgs)
+                                        )
+                                    )
+                                )
                             )
                         )
                     
@@ -272,21 +287,9 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         /* Mua sắm tập trung */
                         (
                             prh.purchase_type = 'centralized'
-                            /* Nhóm phải có hình thức mua sắm tập trung */
+                            /* Nhóm phải có hình thức mua sắm tập trung và lọc theo org của Group */
                             AND EXISTS (
                                 SELECT 1
-                                FROM {h-schema}involve iv
-                                JOIN {h-schema}pur_group pg
-                                  ON pg.id = iv.entity_id
-                                WHERE iv.company_id = :cid
-                                  AND iv.involve_id = :uid
-                                  AND iv.entity = 'PurGroup'
-                                  AND pg.status = 1
-                                  AND 'centralized' = ANY(pg.purchase_types)
-                            )
-                            /* Loc theo org cua Group */
-                            AND prh.org_id IN (
-                                SELECT DISTINCT unnest(po2.orgs)
                                 FROM {h-schema}involve iv2
                                 JOIN {h-schema}pur_group pg2
                                   ON pg2.id = iv2.entity_id
@@ -296,7 +299,10 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                   AND iv2.involve_id = :uid
                                   AND iv2.entity = 'PurGroup'
                                   AND pg2.status = 1
+                                  AND (:purGroupId = -1 OR pg2.id = :purGroupId)
+                                  AND (:purOrgId = -1 OR po2.id = :purOrgId)
                                   AND 'centralized' = ANY(pg2.purchase_types)
+                                  AND prh.org_id = ANY(po2.orgs)
                             )
                         )
                     )
@@ -313,6 +319,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("fromRequestDate") Instant fromRequestDate,
             @Param("toRequestDate") Instant toRequestDate,
             @Param("remainingStock") boolean remainingStock,
+            @Param("purGroupId") Long purGroupId,
+            @Param("purOrgId") Long purOrgId,
             Pageable pageable
     );
 
