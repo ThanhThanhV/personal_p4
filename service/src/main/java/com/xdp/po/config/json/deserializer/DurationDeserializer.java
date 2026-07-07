@@ -11,7 +11,6 @@ public class DurationDeserializer extends StdDeserializer<Duration> {
     public DurationDeserializer() {
         super(Duration.class);
     }
-
     @Override
     public Duration deserialize(
             JsonParser p,
@@ -61,5 +60,4 @@ public class DurationDeserializer extends StdDeserializer<Duration> {
             );
         }
     }
-
 }
