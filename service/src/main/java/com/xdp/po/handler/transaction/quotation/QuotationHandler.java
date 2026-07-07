@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -81,10 +82,12 @@ public class QuotationHandler extends BaseTransactionHandler<QuotationDTO, Quota
         }
 
         // Lay du lieu cu de cap nhap
-        Map<Long, QuotationDetailDTO> quotationDetailDTOByMap = quotationDetailRepo.getQuotationDetailDTOsBy(
+        Map<Long, QuotationDetailDTO> quotationDetailDTOByMap;
+        try (Stream<QuotationDetailDTO> stream = quotationDetailRepo.getQuotationDetailDTOsBy(
                         context.getCompanyId(), quotationDTO.getId(), refResponse.getDeleteIds()
-                )
-                .collect(Collectors.toMap(QuotationDetailDTO::getId, transaction -> transaction));
+                )) {
+            quotationDetailDTOByMap = stream.collect(Collectors.toMap(QuotationDetailDTO::getId, transaction -> transaction));
+        }
         refResponse.setTransactionDTOMap(quotationDetailDTOByMap);
     }
 

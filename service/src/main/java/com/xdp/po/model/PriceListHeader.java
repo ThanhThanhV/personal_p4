@@ -48,8 +48,6 @@ public class PriceListHeader extends PersistableEntity<Long> {
 
     String type;
 
-
-
     // Nha cung cap (Lay tu MD Category Nha cung cap)
     @Column(length = 30)
     String supplier;

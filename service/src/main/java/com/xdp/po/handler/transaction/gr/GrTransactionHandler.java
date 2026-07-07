@@ -34,6 +34,7 @@ import java.sql.Connection;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -108,24 +109,28 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
         });
 
         // Lay du lieu cu de cap nhap
-        Map<Long, GrTransactionDTO> grTransactionByMap = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())
-                .collect(Collectors.toMap(GrTransactionDTO::getId, transaction -> transaction));
+        Map<Long, GrTransactionDTO> grTransactionByMap;
+        try (Stream<GrTransactionDTO> stream = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())) {
+            grTransactionByMap = stream.collect(Collectors.toMap(GrTransactionDTO::getId, transaction -> transaction));
+        }
         refResponse.setTransactionDTOMap(grTransactionByMap);
 
         // Lay du lieu PoHeader theo poHeaderCodes
-        Map<String, PoHeaderDTO> poHeaderDTOByMap = poHeaderRepo.getByCodes(context.getCompanyId(), refHeaderCodes)
-                .collect(Collectors.toMap(PoHeaderDTO::getCode, header -> header));
+        Map<String, PoHeaderDTO> poHeaderDTOByMap;
+        try (Stream<PoHeaderDTO> stream = poHeaderRepo.getByCodes(context.getCompanyId(), refHeaderCodes)) {
+            poHeaderDTOByMap = stream.collect(Collectors.toMap(PoHeaderDTO::getCode, header -> header));
+        }
         refResponse.setPoHeaderDTOMap(poHeaderDTOByMap);
 
         // Lay du lieu PoTransaction theo poTransactionIds (Nguon)
         List<PoTransactionDTO> poTransactionDTOs = new ArrayList<>();
         Map<Long, PoTransactionDTO> poTransactionDTOMap = new HashMap<>();
-        poTransactionRepo
-                .getByIds(context.getCompanyId(), refIds)
-                .forEach(transactionDTO -> {
-                    poTransactionDTOs.add(transactionDTO);
-                    poTransactionDTOMap.put(transactionDTO.getId(), transactionDTO);
-                });
+        try (Stream<PoTransactionDTO> stream = poTransactionRepo.getByIds(context.getCompanyId(), refIds)) {
+            stream.forEach(transactionDTO -> {
+                poTransactionDTOs.add(transactionDTO);
+                poTransactionDTOMap.put(transactionDTO.getId(), transactionDTO);
+            });
+        }
         refResponse.setPoTransactionDTOMap(poTransactionDTOMap);
 
         // Xu ly check du lieu
