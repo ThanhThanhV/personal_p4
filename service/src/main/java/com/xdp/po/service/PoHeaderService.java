@@ -37,6 +37,8 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.user.share.UserService;
+import com.xdp.po.factory.PoHeaderExtensionFactory;
+import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
@@ -83,6 +85,7 @@ public class PoHeaderService
     final SapPoProcess sapPoProcess;   // CRM→SAP PO push (publishes on approval)
     final WorkflowApi workflowApi;
     final ItemClient itemClient;
+    final PoHeaderExtensionFactory poHeaderExtFactory;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -195,6 +198,10 @@ public class PoHeaderService
         PoHeaderDTO dto = poHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, id));
         dto.buildConfigWorkflow();
+        Map<String, Object> extData = poHeaderExtFactory.get(context.getCompanyId()).loadExtraFields(context, id);
+        if (!extData.isEmpty()) {
+            dto.setExtData(extData);
+        }
         return dto;
     }
 
@@ -378,12 +385,18 @@ public class PoHeaderService
 
         validate(context, dto);
 
+        IPoHeaderExtension ext = poHeaderExtFactory.get(context.getCompanyId());
+        Map<String, Object> extData = dto.getExtData() != null ? dto.getExtData() : Map.of();
+        ext.validate(context, dto.getId(), extData);
+
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
                 ApplicationConstants.BusinessType.PO.getValue(),
                 dto,
                 request.getItem()
         );
+
+        ext.afterSave(context, dto.getId(), extData);
 
         return new PoResponse().buildInfoResponse(dto, infoMessages);
     }
@@ -400,12 +413,18 @@ public class PoHeaderService
         validate(context, dto, exists);
         exists.update(context, dto);
 
+        IPoHeaderExtension ext = poHeaderExtFactory.get(context.getCompanyId());
+        Map<String, Object> extData = dto.getExtData() != null ? dto.getExtData() : Map.of();
+        ext.validate(context, id, extData);
+
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
                 ApplicationConstants.BusinessType.PO.getValue(),
                 exists,
                 request.getItem()
         );
+
+        ext.afterSave(context, id, extData);
 
         return new PoResponse().buildInfoResponse(exists, infoMessages);
     }

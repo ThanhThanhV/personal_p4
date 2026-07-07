@@ -109,6 +109,15 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // Don gia
     BigDecimal unitCost;
 
+    // Phan tram chiet khau
+    BigDecimal discountPercent;
+
+    // So tien chiet khau
+    BigDecimal discount;
+
+    // Don gia sau cung (sau chiet khau)
+    BigDecimal finalUnitCost;
+
     // Loai thue
     String taxType;
 
@@ -428,6 +437,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .usedQtyAtTime(dto.getUsedQtyAtTime())
                 .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())
                 .taxAmount(amountTransactionDTO.getTaxAmount())
@@ -474,6 +486,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
         this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
+        this.setDiscountPercent(dto.getDiscountPercent());
+        this.setDiscount(dto.getDiscount());
+        this.setFinalUnitCost(dto.getFinalUnitCost());
         this.setTaxType(dto.getTaxType());
         this.setTaxRate(dto.getTaxRate());
         this.setTaxAmount(amountTransactionDTO.getTaxAmount());

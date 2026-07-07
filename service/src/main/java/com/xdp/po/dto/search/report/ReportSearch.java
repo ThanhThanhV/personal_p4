@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.Set;
 
 @Data
 @AllArgsConstructor
@@ -14,5 +15,9 @@ public class ReportSearch {
     Instant fromDate;
 
     Instant toDate;
+
+    Set<String> itemCodes;
+
+    Set<String> warehouseCodes;
 
 }

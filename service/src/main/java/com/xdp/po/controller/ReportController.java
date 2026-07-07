@@ -3,6 +3,7 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.po.dto.search.HistoryOrderReportSearch;
 import com.xdp.po.dto.search.report.ReportSearch;
 import com.xdp.po.service.report.ExecutePurchaseReportService;
 import com.xdp.po.service.report.HistoryPurchaseOrderService;
@@ -68,11 +69,11 @@ public class ReportController {
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> HistoryOrderReport(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
-            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid
-//            @Parameter(description = "Dữ liệu yêu cầu") @RequestBody ReportSearch request
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Request") @RequestBody HistoryOrderReportSearch request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(historyPurchaseOrderService.getHistoryOrder(RequestContext.of(cid, uid)));
+            return ResponseUtils.handlerSuccess(historyPurchaseOrderService.getHistoryOrder(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

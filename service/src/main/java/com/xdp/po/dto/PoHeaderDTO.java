@@ -141,6 +141,22 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Tong tien ban te = totalAmount  * exchangeRate
     BigDecimal baseAmount;
 
+    // Tong tien chiet khau
+    @Schema(description = "Tổng tiền chiết khấu", example = "5000000.00")
+    BigDecimal totalDiscount;
+
+    // Tong tien sau chiet khau
+    @Schema(description = "Tổng tiền sau chiết khấu", example = "45000000.00")
+    BigDecimal totalAmountAfterDiscount;
+
+    // Tong tien thue VAT
+    @Schema(description = "Tổng tiền thuế VAT", example = "5000000.00")
+    BigDecimal totalTaxAmount;
+
+    // Tong tien sau thue
+    @Schema(description = "Tổng tiền sau thuế", example = "40000000.00")
+    BigDecimal totalAmountAfterTax;
+
     @Schema(description = "Người yêu cầu đặt hàng", example = "d5ef284b-0b3d-40ff-9891-755c87e2a5d3")
     // Nguoi yeu cau
     String requester;
@@ -156,6 +172,9 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     String responsibleId;
 
+    @Schema(description = "Chế độ thêm hàng hóa: from-pr hoặc direct", example = "direct")
+    String goodsMode;
+
     @Schema(description = "Tên người tạo", example = "Nguyễn Văn A")
     String createByName;
 
@@ -165,6 +184,9 @@ public class PoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Workflow Config")
     @Builder.Default
     Map<String, Object> workflowConfig = new HashMap<>();
+
+    @Schema(description = "Extended data cho tenant-specific fields (Stavian FR-004: originPointId, destinationPointId, incotermVersionId, incotermTermId)")
+    Map<String, Object> extData;
 
     @Builder.Default
     @Schema(description = "Danh sách dòng chi tiết đơn đặt hàng")
@@ -202,7 +224,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
             Instant orderRequestDate, Instant orderDate, Instant deliveryDate, Instant latestGoodsReceiptDate, Instant closeDate,
             String paymentTerm, String deliveryTerms, String toleranceType, BigDecimal toleranceRate,
             BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
-            String requester, String orderStatus, String description, String responsibleId,
+            String requester, String orderStatus, String description, String responsibleId, String goodsMode,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate, String updateBy, Long version, Integer status
     ) {
         this.id = id;
@@ -237,6 +259,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.orderStatus = orderStatus;
         this.description = description;
         this.responsibleId = responsibleId;
+        this.goodsMode = goodsMode;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -270,6 +293,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.setDeliveryTerms(dto.getDeliveryTerms());
         this.setRequester(dto.getRequester());
         this.setDescription(dto.getDescription());
+        this.setGoodsMode(dto.getGoodsMode());
 
         // Audit
         this.setModifiedDate(now);

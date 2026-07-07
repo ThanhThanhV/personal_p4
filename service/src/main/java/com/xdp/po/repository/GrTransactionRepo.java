@@ -714,4 +714,18 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     List<GrTransaction> findByCompanyIdAndRefHeaderCodeIn(Long companyId, Set<String> refHeaderCodes);
 
+    @Query("""
+            SELECT grt
+            FROM GrTransaction grt
+            WHERE grt.companyId = :cid
+              AND grt.headerId IN :headerIds
+              AND ('#' IN :itemCodes OR grt.itemCode IN :itemCodes)
+              AND ('#' IN :warehouseCodes OR grt.warehouseCode IN :warehouseCodes)
+            """)
+    List<GrTransaction> findByCompanyIdAndHeaderIdInAndItemCodeInAndWarehouseCodeIn(
+            @Param("cid") Long cid,
+            @Param("headerIds") Set<Long> headerIds,
+            @Param("itemCodes") Set<String> itemCodes,
+            @Param("warehouseCodes") Set<String> warehouseCodes
+    );
 }

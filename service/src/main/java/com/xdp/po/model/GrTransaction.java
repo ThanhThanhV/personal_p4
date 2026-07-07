@@ -105,6 +105,15 @@ public class GrTransaction extends PersistableEntity<Long> {
     // Don gia
     BigDecimal unitCost;
 
+    // Phan tram chiet khau
+    BigDecimal discountPercent;
+
+    // So tien chiet khau
+    BigDecimal discount;
+
+    // Don gia sau cung (sau chiet khau)
+    BigDecimal finalUnitCost;
+
     // Loai thue
     String taxType;
 
@@ -156,6 +165,9 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .location(dto.getLocation())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())
                 .taxAmount(amountTransactionDTO.getTaxAmount())
@@ -190,6 +202,9 @@ public class GrTransaction extends PersistableEntity<Long> {
         this.setLocation(dto.getLocation());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
+        this.setDiscountPercent(dto.getDiscountPercent());
+        this.setDiscount(dto.getDiscount());
+        this.setFinalUnitCost(dto.getFinalUnitCost());
         this.setTaxType(dto.getTaxType());
         this.setTaxRate(dto.getTaxRate());
         this.setTaxAmount(amountTransactionDTO.getTaxAmount());

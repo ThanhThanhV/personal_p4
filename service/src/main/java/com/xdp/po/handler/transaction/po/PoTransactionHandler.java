@@ -214,6 +214,29 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         headerDTO.setTotalAmount(total);
 
+        BigDecimal totalAmountBeforeDiscount = transactions.stream()
+                .map(PoTransactionDTO::getTotalAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalDiscount = transactions.stream()
+                .map(PoTransactionDTO::getDiscount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalTaxAmount = transactions.stream()
+                .map(PoTransactionDTO::getTaxAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalAmountAfterDiscount = totalAmountBeforeDiscount.subtract(totalDiscount);
+        BigDecimal totalAmountAfterTax = totalAmountAfterDiscount.subtract(totalTaxAmount);
+
+        headerDTO.setTotalDiscount(totalDiscount);
+        headerDTO.setTotalAmountAfterDiscount(totalAmountAfterDiscount);
+        headerDTO.setTotalTaxAmount(totalTaxAmount);
+        headerDTO.setTotalAmountAfterTax(totalAmountAfterTax);
+
         BigDecimal exchangeRate = Optional.ofNullable(headerDTO.getExchangeRate())
                 .orElse(BigDecimal.ONE);
         headerDTO.setBaseAmount(total.multiply(exchangeRate));
