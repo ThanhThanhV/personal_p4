@@ -36,6 +36,12 @@ public class PurchaseOrderResponse {
     BigDecimal amountAfterTax; // Thành tiền sau thuế
     BigDecimal amountAfterTaxConversion; // Thành tiền sau thuế quy đổi
 
+    private BigDecimal discountPercent; // Phần trăm chiết khấu
+    private BigDecimal discount; // Số tiền chiết khấu
+    private BigDecimal finalUnitCost; // Đơn giá sau cùng
+
+    private String prHeaderCode; // Mã PR tham chiếu
+
     String status; // Trạng thái
 
 }

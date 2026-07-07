@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.md.sdk.shared.UnitSharedService;
 import com.xdp.po.dto.response.PurchaseOrderResponse;
+import com.xdp.po.dto.search.HistoryOrderReportSearch;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PurType;
@@ -17,6 +18,7 @@ import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -37,18 +39,49 @@ public class HistoryPurchaseOrderService {
     final UnitSharedService unitSharedService;
     final SharedWarehouseAPI warehouseClient;
 
-    public List<PurchaseOrderResponse> getHistoryOrder(RequestContext context) {
-        // 1. Lấy tất cả PoHeader của công ty
-        List<PoHeader> headers = poHeaderRepository.findByCompanyId(context.getCompanyId());
+    public List<PurchaseOrderResponse> getHistoryOrder(RequestContext context, HistoryOrderReportSearch search) {
+        // 1. Lấy PoHeader của công ty, áp dụng bộ lọc: từ ngày, đến ngày, nhà cung cấp,
+        // loại tiền, loại đơn mua hàng, trạng thái đơn (đẩy filter xuống query)
+        Set<String> supplierCodeFilter = CollectionUtils.isEmpty(search.getSupplierCodes())
+                ? Set.of("#") : search.getSupplierCodes();
+        Set<String> currencyFilter = CollectionUtils.isEmpty(search.getCurrencies())
+                ? Set.of("#") : search.getCurrencies();
+        Set<String> typeFilter = CollectionUtils.isEmpty(search.getTypes())
+                ? Set.of("#") : search.getTypes();
+        Set<Integer> statusFilter = CollectionUtils.isEmpty(search.getStatuses())
+                ? Set.of(-1) : search.getStatuses();
+        Set<String> warehouseCodeFilter = CollectionUtils.isEmpty(search.getWarehouseCodes())
+                ? Set.of("#") : search.getWarehouseCodes();
+        Set<String> itemCodeFilter = CollectionUtils.isEmpty(search.getItemCodes())
+                ? Set.of("#") : search.getItemCodes();
+
+        List<PoHeader> headers = poHeaderRepository.searchHistoryOrder(
+                context.getCompanyId(),
+                search.getFromDate(),
+                search.getToDate(),
+                supplierCodeFilter,
+                currencyFilter,
+                typeFilter,
+                statusFilter
+        );
         if (headers.isEmpty()) return Collections.emptyList();
 
-        // 2. Gom các headerId để lấy transactions
+        // 2. Gom các headerId để lấy transactions, áp dụng bộ lọc: kho, hàng hóa
         List<Long> headerIds = headers.stream().map(PoHeader::getId).collect(Collectors.toList());
-        List<PoTransaction> transactions = poTransactionRepository.findByHeaderIdInAndCompanyId(headerIds, context.getCompanyId());
+        List<PoTransaction> transactions = poTransactionRepository.findByHeaderIdInAndCompanyId(headerIds, context.getCompanyId()).stream()
+                .filter(t -> warehouseCodeFilter.contains("#") || warehouseCodeFilter.contains(t.getWarehouseCode()))
+                .filter(t -> itemCodeFilter.contains("#") || itemCodeFilter.contains(t.getItemCode()))
+                .collect(Collectors.toList());
 
         // 3. Tạo Map để tra cứu nhanh transaction theo headerId
         Map<Long, List<PoTransaction>> transByHeaderId = transactions.stream()
                 .collect(Collectors.groupingBy(PoTransaction::getHeaderId));
+
+        // Chỉ giữ lại các header còn dòng hàng hóa sau khi lọc theo kho
+        headers = headers.stream()
+                .filter(h -> transByHeaderId.containsKey(h.getId()))
+                .collect(Collectors.toList());
+        if (headers.isEmpty()) return Collections.emptyList();
 
         // 4. Gom tất cả các mã cần lấy thông tin danh mục
         Set<String> typeCodes = headers.stream().map(PoHeader::getType).filter(Objects::nonNull).collect(Collectors.toSet());
@@ -113,9 +146,11 @@ public class HistoryPurchaseOrderService {
                 dto.setTaxAmount(trans.getTaxAmount());
                 dto.setAmountAfterTax(trans.getTotalAmountAfterTax());
 
-                // Tính thành tiền sau thuế quy đổi
-                BigDecimal sauThueQD = trans.getTotalAmountAfterTax().multiply(exchangeRate);
-                dto.setAmountAfterTaxConversion(sauThueQD);
+                dto.setDiscountPercent(trans.getDiscountPercent());
+                dto.setDiscount(trans.getDiscount());
+                dto.setFinalUnitCost(trans.getFinalUnitCost());
+
+                dto.setPrHeaderCode(trans.getRefHeaderCode());
 
                 dto.setStatus(trangThai);
 

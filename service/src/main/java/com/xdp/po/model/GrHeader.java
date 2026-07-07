@@ -117,6 +117,18 @@ public class GrHeader extends PersistableEntity<Long> {
     // Tong gia von hang hoa
     BigDecimal totalAmount;
 
+    // Tong tien chiet khau = tong discount cac dong
+    BigDecimal totalDiscount;
+
+    // Tong tien sau chiet khau = totalAmount - totalDiscount
+    BigDecimal totalAmountAfterDiscount;
+
+    // Tong tien thue VAT = tong taxAmount cac dong
+    BigDecimal totalTaxAmount;
+
+    // Tong tien sau thue = totalAmountAfterDiscount - totalTaxAmount
+    BigDecimal totalAmountAfterTax;
+
     @Column(columnDefinition = "text")
     String description;
 

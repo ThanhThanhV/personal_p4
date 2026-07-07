@@ -141,6 +141,22 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Tong tien ban te = totalAmount  * exchangeRate
     BigDecimal baseAmount;
 
+    // Tong tien chiet khau
+    @Schema(description = "Tổng tiền chiết khấu", example = "5000000.00")
+    BigDecimal totalDiscount;
+
+    // Tong tien sau chiet khau
+    @Schema(description = "Tổng tiền sau chiết khấu", example = "45000000.00")
+    BigDecimal totalAmountAfterDiscount;
+
+    // Tong tien thue VAT
+    @Schema(description = "Tổng tiền thuế VAT", example = "5000000.00")
+    BigDecimal totalTaxAmount;
+
+    // Tong tien sau thue
+    @Schema(description = "Tổng tiền sau thuế", example = "40000000.00")
+    BigDecimal totalAmountAfterTax;
+
     @Schema(description = "Người yêu cầu đặt hàng", example = "d5ef284b-0b3d-40ff-9891-755c87e2a5d3")
     // Nguoi yeu cau
     String requester;
