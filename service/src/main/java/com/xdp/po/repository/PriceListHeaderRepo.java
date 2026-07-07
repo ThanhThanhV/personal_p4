@@ -362,7 +362,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 ''                  AS purchaseName,
                 pl.unit_cost        AS unitCost,
             
-                FALSE               AS locked,
+                TRUE                AS locked,
             
                 'Giá nguyên tắc'    AS source,
                 'price_list'        AS sourceType,
