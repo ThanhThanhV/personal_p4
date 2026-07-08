@@ -3,7 +3,7 @@ package com.xdp.po.dto.response;
 import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.po.dto.*;
 import com.xdp.scm_inv.sdk.dto.*;
-import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
 import com.xdp.scm_inv.sdk.dto.erp.PeriodDTO;
 import lombok.*;

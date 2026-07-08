@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -691,12 +692,62 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             SELECT poh
             FROM PoHeader poh
             WHERE poh.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND poh.orderDate >= COALESCE(:fromDate, poh.orderDate)
+              AND poh.orderDate <= COALESCE(:toDate, poh.orderDate)
+              AND (-1 IN :statuses OR poh.status IN :statuses)
+              AND ('#' IN :types OR poh.type IN :types)
+              AND ('#' IN :vendorCodes OR poh.supplier IN :vendorCodes)
+              AND ('#' IN :currencyCodes OR poh.currency IN :currencyCodes)
+              AND (
+                    '#' IN :warehouseCodes
+                    OR EXISTS (
+                        SELECT 1
+                        FROM PoTransaction pot
+                        WHERE pot.headerId = poh.id
+                          AND pot.companyId = :cid
+                          AND pot.warehouseCode IN :warehouseCodes
+                    )
+                  )
+            ORDER BY poh.orderDate DESC, poh.code ASC
+            """)
+    List<PoHeader> searchForPurchaseReport(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("types") Set<String> types,
+            @Param("vendorCodes") Set<String> vendorCodes,
+            @Param("currencyCodes") Set<String> currencyCodes,
+            @Param("warehouseCodes") Set<String> warehouseCodes
+    );
+
+    @Query("""
+            SELECT poh
+            FROM PoHeader poh
+            WHERE poh.companyId = :cid
               AND poh.orderDate >= COALESCE(:fromDate, poh.orderDate)
               AND poh.orderDate <= COALESCE(:toDate, poh.orderDate)
               AND ('#' IN :supplierCodes OR poh.supplier IN :supplierCodes)
               AND ('#' IN :currencies OR poh.currency IN :currencies)
               AND ('#' IN :types OR poh.type IN :types)
               AND (-1 IN :statuses OR poh.status IN :statuses)
+              AND (
+                     '#' IN :warehouseCodes
+                    OR EXISTS (
+                        SELECT 1
+                        FROM PoTransaction pot
+                        WHERE pot.headerId = poh.id
+                          AND pot.companyId = :cid
+                          AND pot.warehouseCode IN :warehouseCodes
+                    )
+                  )
+            ORDER BY poh.orderDate DESC , poh.code ASC
             """)
     List<PoHeader> searchHistoryOrder(
             @Param("cid") Long cid,
@@ -705,7 +756,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("supplierCodes") Set<String> supplierCodes,
             @Param("currencies") Set<String> currencies,
             @Param("types") Set<String> types,
-            @Param("statuses") Set<Integer> statuses
+            @Param("statuses") Set<Integer> statuses,
+            @Param("warehouseCodes") Set<String> warehouseCodes
     );
 
     @Transactional

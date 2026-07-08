@@ -104,7 +104,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     String vendorCode;
 
     @Schema(description = "Người nhận hàng", example = "100001")
-    Long receiver;
+    String receiver;
 
     @Schema(description = "Workflow Config")
     @Builder.Default
@@ -155,7 +155,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
             Instant exchangeEffectDate, Instant documentDate, Instant expiredDate, Instant closeDate, String requestStatus,
             BigDecimal totalAmount, String description, String responsibleId,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
-            String updateBy, Long version, Integer status, String vendorCode, Long receiver
+            String updateBy, Long version, Integer status, String vendorCode, String receiver
     ) {
         this.id = id;
         this.code = code;

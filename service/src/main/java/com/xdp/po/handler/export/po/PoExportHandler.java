@@ -17,7 +17,7 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.MoneyUtils;
-import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TaxDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TermDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;

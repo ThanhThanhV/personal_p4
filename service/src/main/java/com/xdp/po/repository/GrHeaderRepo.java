@@ -2,6 +2,7 @@ package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.InventoryReceiptReportRowDTO;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.model.GrHeader;
 import jakarta.transaction.Transactional;
@@ -13,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -584,15 +586,79 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
               AND grh.transaction = :transaction
               AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
               AND grh.transDate <= COALESCE(:toDate, grh.transDate)
-            ORDER BY grh.transDate ASC, grh.code ASC
+              AND (-1 IN :statuses OR grh.status IN :statuses)
+              AND ('#' IN :types OR grh.type IN :types)
+              AND ('#' IN :vendorCodes OR grh.vendorCode IN :vendorCodes)
+              AND ('#' IN :currencyCodes OR grh.currency IN :currencyCodes)
+            ORDER BY grh.documentDate DESC
             """)
-    List<GrHeader> findByCompanyIdAndTransactionAndTransDateBetween(
+    List<GrHeader> searchForInventoryReceiptReport(
             @Param("cid") Long cid,
             @Param("transaction") String transaction,
             @Param("fromDate") Instant fromDate,
-            @Param("toDate") Instant toDate
+            @Param("toDate") Instant toDate,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("types") Set<String> types,
+            @Param("vendorCodes") Set<String> vendorCodes,
+            @Param("currencyCodes") Set<String> currencyCodes
     );
 
+    @Query(
+            value = """
+                    SELECT NEW com.xdp.po.dto.InventoryReceiptReportRowDTO(
+                        grh.transDate, grh.documentDate, grh.code, grh.status, grh.transCode, grh.currency, grh.exchangeRate,
+                        poh.supplier, poh.code, pot.refHeaderCode,
+                        grt.itemCode, grt.itemName, grt.warehouseCode, grt.unit,
+                        grt.quantity, grt.unitCost, grt.totalAmount,
+                        grt.discountPercent, grt.discount, grt.finalUnitCost, grt.taxAmount, grt.totalAmountAfterTax,
+                        grh.receiver
+                    )
+                    FROM GrHeader grh
+                    JOIN GrTransaction grt ON grt.headerId = grh.id AND grt.companyId = grh.companyId
+                    JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
+                    JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
+                    WHERE grh.companyId = :cid
+                      AND grh.transaction = 'GR'
+                      AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
+                      AND grh.transDate <= COALESCE(:toDate, grh.transDate)
+                      AND (-1 IN :statuses OR grh.status IN :statuses)
+                      AND ('#' IN :types OR grh.type IN :types)
+                      AND ('#' IN :vendorCodes OR grh.vendorCode IN :vendorCodes)
+                      AND ('#' IN :currencyCodes OR grh.currency IN :currencyCodes)
+                      AND ('#' IN :itemCodes OR grt.itemCode IN :itemCodes)
+                      AND ('#' IN :warehouseCodes OR grt.warehouseCode IN :warehouseCodes)
+                    ORDER BY grh.documentDate DESC , grh.code ASC
+                    """,
+            countQuery = """
+                    SELECT COUNT(grt.id)
+                    FROM GrHeader grh
+                    JOIN GrTransaction grt ON grt.headerId = grh.id AND grt.companyId = grh.companyId
+                    JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
+                    JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
+                    WHERE grh.companyId = :cid
+                      AND grh.transaction = 'GR'
+                      AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
+                      AND grh.transDate <= COALESCE(:toDate, grh.transDate)
+                      AND (-1 IN :statuses OR grh.status IN :statuses)
+                      AND ('#' IN :types OR grh.type IN :types)
+                      AND ('#' IN :vendorCodes OR grh.vendorCode IN :vendorCodes)
+                      AND ('#' IN :currencyCodes OR grh.currency IN :currencyCodes)
+                      AND ('#' IN :itemCodes OR grt.itemCode IN :itemCodes)
+                      AND ('#' IN :warehouseCodes OR grt.warehouseCode IN :warehouseCodes)
+                    """
+    )
+    Page<InventoryReceiptReportRowDTO> searchInventoryReceiptReportRows(
+            @Param("cid") Long cid,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("types") Set<String> types,
+            @Param("vendorCodes") Set<String> vendorCodes,
+            @Param("currencyCodes") Set<String> currencyCodes,
+            @Param("itemCodes") Set<String> itemCodes,
+            @Param("warehouseCodes") Set<String> warehouseCodes,
+            Pageable pageable
+    );
     @Transactional
     @Modifying
     @Query(
