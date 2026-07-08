@@ -365,6 +365,21 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
     List<PrTransaction> findByCompanyIdAndHeaderCodeIn(Long companyId, Set<String> headerCodes);
 
     @Query("""
+            SELECT pt
+            FROM PrTransaction pt
+            WHERE pt.companyId = :cid
+              AND pt.headerCode IN :headerCodes
+              AND ('#' IN :itemCodes OR pt.itemCode IN :itemCodes)
+              AND ('#' IN :warehouseCodes OR pt.warehouseCode IN :warehouseCodes)
+            """)
+    List<PrTransaction> searchForPurchaseRequisitionReport(
+            @Param("cid") Long cid,
+            @Param("headerCodes") Set<String> headerCodes,
+            @Param("itemCodes") Set<String> itemCodes,
+            @Param("warehouseCodes") Set<String> warehouseCodes
+    );
+
+    @Query("""
             SELECT prh.code
             FROM PrHeader prh
             JOIN PrTransaction prt ON prt.headerId = prh.id

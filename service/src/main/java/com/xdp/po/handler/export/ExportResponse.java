@@ -10,7 +10,7 @@ import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
-import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TaxDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TermDTO;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;

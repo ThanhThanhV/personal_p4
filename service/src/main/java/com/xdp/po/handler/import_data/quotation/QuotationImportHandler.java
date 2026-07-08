@@ -17,7 +17,7 @@ import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
-import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;

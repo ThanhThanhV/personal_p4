@@ -927,8 +927,74 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
     )
     void updateTotalAmount(@Param("cid") Long cid, @Param("headerIds") Set<Long> headerIds);
 
-    @Query("SELECT ph FROM PrHeader ph WHERE ph.companyId = :companyId")
-    List<PrHeader> findByCompanyAndDateRange(@Param("companyId") Long companyId);
-//                                             @Param("fromDate") Instant fromDate,
-//                                             @Param("toDate") Instant toDate);
+    @Query("""
+            SELECT ph
+            FROM PrHeader ph
+            WHERE ph.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(ph.code, ''), COALESCE(ph.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ph.requestDate >= COALESCE(:fromDate, ph.requestDate)
+              AND ph.requestDate <= COALESCE(:toDate, ph.requestDate)
+              AND ('#' IN :types OR ph.type IN :types)
+              AND (-1 IN :orgIds OR ph.orgId IN :orgIds)
+              AND (-1 IN :empIds OR ph.empId IN :empIds)
+              AND ('#' IN :creators OR ph.createBy IN :creators)
+              AND (-1 IN :statuses OR ph.status IN :statuses)
+            ORDER BY ph.requestDate DESC
+            """)
+    List<PrHeader> searchForPurchaseRequisitionReport(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("types") Set<String> types,
+            @Param("orgIds") Set<Long> orgIds,
+            @Param("empIds") Set<Long> empIds,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses
+    );
+
+    @Query("""
+            SELECT ph
+            FROM PrHeader ph
+            WHERE ph.companyId = :cid
+              AND (
+                    LOWER(CONCAT(COALESCE(ph.code, ''), COALESCE(ph.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ph.requestDate >= COALESCE(:fromDate, ph.requestDate)
+              AND ph.requestDate <= COALESCE(:toDate, ph.requestDate)
+              AND ('#' IN :types OR ph.type IN :types)
+              AND (-1 IN :orgIds OR ph.orgId IN :orgIds)
+              AND (-1 IN :empIds OR ph.empId IN :empIds)
+              AND ('#' IN :creators OR ph.createBy IN :creators)
+              AND (-1 IN :statuses OR ph.status IN :statuses)
+              AND EXISTS (
+                    SELECT 1
+                    FROM PrTransaction pt
+                    WHERE pt.headerCode = ph.code
+                      AND pt.companyId = ph.companyId
+                      AND ('#' IN :itemCodes OR pt.itemCode IN :itemCodes)
+                      AND ('#' IN :warehouseCodes OR pt.warehouseCode IN :warehouseCodes)
+                  )
+            ORDER BY ph.requestDate ASC
+            """)
+    Page<PrHeader> searchForPurchaseRequisitionReportPage(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("types") Set<String> types,
+            @Param("orgIds") Set<Long> orgIds,
+            @Param("empIds") Set<Long> empIds,
+            @Param("creators") Set<String> creators,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("itemCodes") Set<String> itemCodes,
+            @Param("warehouseCodes") Set<String> warehouseCodes,
+            Pageable pageable
+    );
 }

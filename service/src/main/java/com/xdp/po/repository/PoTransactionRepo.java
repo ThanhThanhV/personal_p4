@@ -1,6 +1,8 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.dto.ExecutePurchaseReportRowDTO;
+import com.xdp.po.dto.HistoryOrderReportRowDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.projection.PoTransactionProjection;
 import com.xdp.po.dto.projection.PoTransactionRefProjection;
@@ -14,10 +16,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Stream;
 
 @Repository
@@ -1512,4 +1511,124 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
 
     List<PoTransaction> findByHeaderCodeInAndCompanyId(Collection<String> headerCodes, Long companyId);
 
+    @Query("""
+            SELECT pot
+            FROM PoTransaction pot
+            WHERE pot.companyId = :cid
+              AND pot.headerId IN :headerIds
+              AND ('#' IN :warehouseCodes OR pot.warehouseCode IN :warehouseCodes)
+            """)
+    List<PoTransaction> searchForHistoryOrderReport(
+            @Param("cid") Long cid,
+            @Param("headerIds") Collection<Long> headerIds,
+            @Param("warehouseCodes") Set<String> warehouseCodes
+    );
+
+    @Query(
+            value = """
+                    SELECT NEW com.xdp.po.dto.ExecutePurchaseReportRowDTO(
+                        poh.orderDate, poh.code, poh.type, poh.supplier, poh.currency, poh.exchangeRate, poh.status,
+                        pot.itemCode, pot.itemName, pot.warehouseCode, pot.unit, pot.quantity,
+                        grt.headerCode, grt.quantity
+                    )
+                    FROM PoHeader poh
+                    JOIN PoTransaction pot ON pot.headerId = poh.id AND pot.companyId = poh.companyId
+                    LEFT JOIN GrTransaction grt
+                        ON grt.refId = pot.id
+                       AND grt.companyId = poh.companyId
+                    WHERE poh.companyId = :cid
+                      AND (
+                            LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND poh.orderDate >= COALESCE(:fromDate, poh.orderDate)
+                      AND poh.orderDate <= COALESCE(:toDate, poh.orderDate)
+                      AND (-1 IN :statuses OR poh.status IN :statuses)
+                      AND ('#' IN :types OR poh.type IN :types)
+                      AND ('#' IN :vendorCodes OR poh.supplier IN :vendorCodes)
+                      AND ('#' IN :currencyCodes OR poh.currency IN :currencyCodes)
+                      AND ('#' IN :warehouseCodes OR pot.warehouseCode IN :warehouseCodes)
+                    ORDER BY poh.orderDate DESC, poh.code ASC, pot.code ASC
+                    """,
+            countQuery = """
+                    SELECT COUNT(pot.id)
+                    FROM PoHeader poh
+                    JOIN PoTransaction pot ON pot.headerId = poh.id AND pot.companyId = poh.companyId
+                    LEFT JOIN GrTransaction grt
+                        ON grt.refId = pot.id
+                       AND grt.companyId = poh.companyId
+                    WHERE poh.companyId = :cid
+                      AND (
+                            LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND poh.orderDate >= COALESCE(:fromDate, poh.orderDate)
+                      AND poh.orderDate <= COALESCE(:toDate, poh.orderDate)
+                      AND (-1 IN :statuses OR poh.status IN :statuses)
+                      AND ('#' IN :types OR poh.type IN :types)
+                      AND ('#' IN :vendorCodes OR poh.supplier IN :vendorCodes)
+                      AND ('#' IN :currencyCodes OR poh.currency IN :currencyCodes)
+                      AND ('#' IN :warehouseCodes OR pot.warehouseCode IN :warehouseCodes)
+                    """
+    )
+    Page<ExecutePurchaseReportRowDTO> searchPurchaseReportRows(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("types") Set<String> types,
+            @Param("vendorCodes") Set<String> vendorCodes,
+            @Param("currencyCodes") Set<String> currencyCodes,
+            @Param("warehouseCodes") Set<String> warehouseCodes,
+            Pageable pageable
+    );
+
+    @Query(
+            value = """
+                    SELECT NEW com.xdp.po.dto.HistoryOrderReportRowDTO(
+                        poh.orderDate, poh.code, poh.type, poh.supplier, poh.currency, poh.exchangeRate, poh.status,
+                        pot.itemCode, pot.itemName, pot.warehouseCode, pot.unit, pot.quantity, pot.unitCost, pot.totalAmount,
+                        pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax, pot.discountPercent, pot.discount, pot.finalUnitCost,
+                        pot.refHeaderCode
+                    )
+                    FROM PoHeader poh
+                    JOIN PoTransaction pot ON pot.headerId = poh.id AND pot.companyId = poh.companyId
+                    WHERE poh.companyId = :cid
+                      AND poh.orderDate >= COALESCE(:fromDate, poh.orderDate)
+                      AND poh.orderDate <= COALESCE(:toDate, poh.orderDate)
+                      AND ('#' IN :supplierCodes OR poh.supplier IN :supplierCodes)
+                      AND ('#' IN :currencies OR poh.currency IN :currencies)
+                      AND ('#' IN :types OR poh.type IN :types)
+                      AND (-1 IN :statuses OR poh.status IN :statuses)
+                      AND ('#' IN :warehouseCodes OR pot.warehouseCode IN :warehouseCodes)
+                    ORDER BY poh.orderDate DESC , poh.code ASC
+                    """,
+            countQuery = """
+                    SELECT COUNT(pot.id)
+                    FROM PoHeader poh
+                    JOIN PoTransaction pot ON pot.headerId = poh.id AND pot.companyId = poh.companyId
+                    WHERE poh.companyId = :cid
+                      AND poh.orderDate >= COALESCE(:fromDate, poh.orderDate)
+                      AND poh.orderDate <= COALESCE(:toDate, poh.orderDate)
+                      AND ('#' IN :supplierCodes OR poh.supplier IN :supplierCodes)
+                      AND ('#' IN :currencies OR poh.currency IN :currencies)
+                      AND ('#' IN :types OR poh.type IN :types)
+                      AND (-1 IN :statuses OR poh.status IN :statuses)
+                      AND ('#' IN :warehouseCodes OR pot.warehouseCode IN :warehouseCodes)
+                    """
+    )
+    Page<HistoryOrderReportRowDTO> searchHistoryOrderReportRows(
+            @Param("cid") Long cid,
+            @Param("fromDate") Instant fromDate,
+            @Param("toDate") Instant toDate,
+            @Param("supplierCodes") Set<String> supplierCodes,
+            @Param("currencies") Set<String> currencies,
+            @Param("types") Set<String> types,
+            @Param("statuses") Set<Integer> statuses,
+            @Param("warehouseCodes") Set<String> warehouseCodes,
+            Pageable pageable
+    );
 }

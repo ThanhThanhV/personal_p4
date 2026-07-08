@@ -140,7 +140,7 @@ public class GrHeader extends PersistableEntity<Long> {
     String vendorCode;
 
     // Nguoi nhan hang
-    Long receiver;
+    String receiver;
 
     public static GrHeader of(RequestContext context, GrHeaderDTO dto) {
         Instant now = context.getRequestTime();

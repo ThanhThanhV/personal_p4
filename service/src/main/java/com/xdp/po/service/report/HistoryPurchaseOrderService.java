@@ -3,8 +3,9 @@ package com.xdp.po.service.report;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.md.sdk.shared.UnitSharedService;
+import com.xdp.po.dto.HistoryOrderReportRowDTO;
 import com.xdp.po.dto.response.PurchaseOrderResponse;
-import com.xdp.po.dto.search.HistoryOrderReportSearch;
+import com.xdp.po.dto.search.ReportSearch;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PurType;
@@ -14,13 +15,17 @@ import com.xdp.po.repository.PurTypeRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
-import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.util.CollectionUtils;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -29,6 +34,33 @@ import java.util.stream.Collectors;
 @Slf4j
 @RequiredArgsConstructor
 public class HistoryPurchaseOrderService {
+    private static final Set<String> DEFAULT_STRING_SET = Set.of("#");
+    private static final Set<Long> DEFAULT_LONG_SET = Set.of(-1L);
+    private static final Set<Integer> DEFAULT_INT_SET = Set.of(-1);
+    private static final ZoneId ZONE_VN = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    private static <T> Set<T> orDefault(Set<T> values, Set<T> defaultValues) {
+        return (values == null || values.isEmpty()) ? defaultValues : values;
+    }
+
+    private static Instant orDefaultFromDate(Instant fromDate) {
+        return Objects.requireNonNullElseGet(fromDate, () -> {
+            int year = LocalDate.now(ZONE_VN).getYear();
+            return LocalDate.of(year, 1, 1)
+                    .atStartOfDay(ZONE_VN)
+                    .toInstant();
+        });
+    }
+
+    private static Instant orDefaultToDate(Instant toDate) {
+        return Objects.requireNonNullElseGet(toDate, () -> {
+            int year = LocalDate.now(ZONE_VN).getYear();
+            return LocalDate.of(year, 12, 31)
+                    .atTime(23, 59, 59)
+                    .atZone(ZONE_VN)
+                    .toInstant();
+        });
+    }
 
     final PoHeaderRepo poHeaderRepository;
     final PoTransactionRepo poTransactionRepository;
@@ -39,39 +71,28 @@ public class HistoryPurchaseOrderService {
     final UnitSharedService unitSharedService;
     final SharedWarehouseAPI warehouseClient;
 
-    public List<PurchaseOrderResponse> getHistoryOrder(RequestContext context, HistoryOrderReportSearch search) {
-        // 1. Lấy PoHeader của công ty, áp dụng bộ lọc: từ ngày, đến ngày, nhà cung cấp,
-        // loại tiền, loại đơn mua hàng, trạng thái đơn (đẩy filter xuống query)
-        Set<String> supplierCodeFilter = CollectionUtils.isEmpty(search.getSupplierCodes())
-                ? Set.of("#") : search.getSupplierCodes();
-        Set<String> currencyFilter = CollectionUtils.isEmpty(search.getCurrencies())
-                ? Set.of("#") : search.getCurrencies();
-        Set<String> typeFilter = CollectionUtils.isEmpty(search.getTypes())
-                ? Set.of("#") : search.getTypes();
-        Set<Integer> statusFilter = CollectionUtils.isEmpty(search.getStatuses())
-                ? Set.of(-1) : search.getStatuses();
-        Set<String> warehouseCodeFilter = CollectionUtils.isEmpty(search.getWarehouseCodes())
-                ? Set.of("#") : search.getWarehouseCodes();
-        Set<String> itemCodeFilter = CollectionUtils.isEmpty(search.getItemCodes())
-                ? Set.of("#") : search.getItemCodes();
+    public List<PurchaseOrderResponse> getHistoryOrder(RequestContext context, ReportSearch search) {
+        Long companyId = context.getCompanyId();
 
+        // 1. Lấy PoHeader của công ty, áp dụng bộ lọc: từ ngày, đến ngày, nhà cung cấp,
+        // loại tiền, loại đơn mua hàng, trạng thái đơn, kho lưu trữ (đẩy toàn bộ filter xuống query).
+        // Sắp xếp theo orderDate, code ngay trong query.
         List<PoHeader> headers = poHeaderRepository.searchHistoryOrder(
-                context.getCompanyId(),
-                search.getFromDate(),
-                search.getToDate(),
-                supplierCodeFilter,
-                currencyFilter,
-                typeFilter,
-                statusFilter
+                companyId,
+                orDefaultFromDate(search.getFromDate()),
+                orDefaultToDate(search.getToDate()),
+                orDefault(search.getVendorCodes(), DEFAULT_STRING_SET),
+                orDefault(search.getCurrencyCodes(), DEFAULT_STRING_SET),
+                orDefault(search.getTypes(), DEFAULT_STRING_SET),
+                orDefault(search.getStatuses(), DEFAULT_INT_SET),
+                orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET)
         );
         if (headers.isEmpty()) return Collections.emptyList();
 
-        // 2. Gom các headerId để lấy transactions, áp dụng bộ lọc: kho, hàng hóa
-        List<Long> headerIds = headers.stream().map(PoHeader::getId).collect(Collectors.toList());
-        List<PoTransaction> transactions = poTransactionRepository.findByHeaderIdInAndCompanyId(headerIds, context.getCompanyId()).stream()
-                .filter(t -> warehouseCodeFilter.contains("#") || warehouseCodeFilter.contains(t.getWarehouseCode()))
-                .filter(t -> itemCodeFilter.contains("#") || itemCodeFilter.contains(t.getItemCode()))
-                .collect(Collectors.toList());
+        // 2. Gom các headerId để lấy transactions, áp dụng bộ lọc: kho (đẩy xuống query)
+        Set<Long> headerIds = headers.stream().map(PoHeader::getId).collect(Collectors.toSet());
+        List<PoTransaction> transactions = poTransactionRepository.searchForHistoryOrderReport(
+                companyId, headerIds, orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET));
 
         // 3. Tạo Map để tra cứu nhanh transaction theo headerId
         Map<Long, List<PoTransaction>> transByHeaderId = transactions.stream()
@@ -113,56 +134,118 @@ public class HistoryPurchaseOrderService {
 
             List<PoTransaction> transList = transByHeaderId.getOrDefault(header.getId(), Collections.emptyList());
             for (PoTransaction trans : transList) {
-                PurchaseOrderResponse dto = new PurchaseOrderResponse();
-                dto.setOrderDate(header.getOrderDate());
-                dto.setOrderCode(header.getCode());
-                dto.setOrderType(typeName);
-                dto.setVendorName(supplierName);
-                dto.setCurrency(currencyName);
-                dto.setExchangeRate(header.getExchangeRate());
-
-                dto.setItemCode(trans.getItemCode());
-                dto.setItemName(trans.getItemName());
-
-                // Tên kho
                 String warehouseName = Optional.ofNullable(warehouseMap.get(trans.getWarehouseCode()))
                         .map(WarehouseDTO::getName).orElse("");
-                dto.setWarehouseName(warehouseName);
-
-                // Đơn vị tính
                 String unitName = unitMap.getOrDefault(trans.getUnit(), "");
-                dto.setUnit(unitName);
 
-                dto.setQuantity(trans.getQuantity());
-                dto.setUnitPrice(trans.getUnitCost());
-                dto.setAmount(trans.getTotalAmount());
-
-                // Tính thành tiền sau quy đổi
-                BigDecimal exchangeRate = header.getExchangeRate();
-                BigDecimal thanhTienQD = trans.getTotalAmount().multiply(exchangeRate);
-                dto.setAmountAfterConversion(thanhTienQD);
-
-                dto.setTaxRate(trans.getTaxRate());
-                dto.setTaxAmount(trans.getTaxAmount());
-                dto.setAmountAfterTax(trans.getTotalAmountAfterTax());
-
-                dto.setDiscountPercent(trans.getDiscountPercent());
-                dto.setDiscount(trans.getDiscount());
-                dto.setFinalUnitCost(trans.getFinalUnitCost());
-
-                dto.setPrHeaderCode(trans.getRefHeaderCode());
-
-                dto.setStatus(trangThai);
-
-                result.add(dto);
+                result.add(buildResponse(
+                        header.getOrderDate(), header.getCode(), typeName, supplierName, currencyName,
+                        header.getExchangeRate(), trangThai,
+                        trans.getItemCode(), trans.getItemName(), warehouseName, unitName,
+                        trans.getQuantity(), trans.getUnitCost(), trans.getTotalAmount(),
+                        trans.getTaxRate(), trans.getTaxAmount(), trans.getTotalAmountAfterTax(),
+                        trans.getDiscountPercent(), trans.getDiscount(), trans.getFinalUnitCost(),
+                        trans.getRefHeaderCode()
+                ));
             }
         }
 
-        // Sắp xếp kết quả theo ngày và mã (giống SQL)
-        result.sort(Comparator.comparing(PurchaseOrderResponse::getOrderDate)
-                .thenComparing(PurchaseOrderResponse::getOrderCode));
-
         return result;
+    }
+
+    // Bản phân trang: phân trang thật ở DB (query gộp PoHeader INNER JOIN PoTransaction), chỉ enrich
+    // nhà cung cấp/loại đơn/kho/đơn vị tính cho đúng các dòng của trang hiện tại.
+    public Page<PurchaseOrderResponse> getHistoryOrder(RequestContext context, ReportSearch search, Pageable pageable) {
+        Long companyId = context.getCompanyId();
+
+        Page<HistoryOrderReportRowDTO> rows = poTransactionRepository.searchHistoryOrderReportRows(
+                companyId,
+                orDefaultFromDate(search.getFromDate()),
+                orDefaultToDate(search.getToDate()),
+                orDefault(search.getVendorCodes(), DEFAULT_STRING_SET),
+                orDefault(search.getCurrencyCodes(), DEFAULT_STRING_SET),
+                orDefault(search.getTypes(), DEFAULT_STRING_SET),
+                orDefault(search.getStatuses(), DEFAULT_INT_SET),
+                orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET),
+                pageable
+        );
+        if (rows.isEmpty()) return Page.empty(pageable);
+
+        List<HistoryOrderReportRowDTO> content = rows.getContent();
+        Set<String> typeCodes = content.stream()
+                .map(HistoryOrderReportRowDTO::getTypeCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> supplierCodes = content.stream()
+                .map(HistoryOrderReportRowDTO::getSupplierCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> warehouseCodes = content.stream()
+                .map(HistoryOrderReportRowDTO::getWarehouseCode).filter(Objects::nonNull).collect(Collectors.toSet());
+
+        Map<String, VendorDTO> vendorMap = executeCrmMdService.getVendorByMap(context, supplierCodes);
+        Map<String, String> unitMap = fetchUnits(companyId);
+        Map<String, WarehouseDTO> warehouseMap = fetchWarehouses(context, warehouseCodes);
+        Map<String, PurType> purTypeMap = fetchPurTypes(companyId, typeCodes);
+
+        return rows.map(row -> {
+            String typeName = Optional.ofNullable(purTypeMap.get(row.getTypeCode()))
+                    .map(PurType::getName).orElse("");
+            String supplierName = Optional.ofNullable(vendorMap.get(row.getSupplierCode()))
+                    .map(VendorDTO::getNameViPri).orElse("");
+            String currencyName = unitMap.getOrDefault(row.getCurrency(), "");
+            String warehouseName = Optional.ofNullable(warehouseMap.get(row.getWarehouseCode()))
+                    .map(WarehouseDTO::getName).orElse("");
+            String unitName = unitMap.getOrDefault(row.getUnit(), "");
+            String statusText = mapStatus(row.getStatus());
+
+            return buildResponse(
+                    row.getOrderDate(), row.getOrderCode(), typeName, supplierName, currencyName,
+                    row.getExchangeRate(), statusText,
+                    row.getItemCode(), row.getItemName(), warehouseName, unitName,
+                    row.getQuantity(), row.getUnitCost(), row.getTotalAmount(),
+                    row.getTaxRate(), row.getTaxAmount(), row.getTotalAmountAfterTax(),
+                    row.getDiscountPercent(), row.getDiscount(), row.getFinalUnitCost(),
+                    row.getRefHeaderCode()
+            );
+        });
+    }
+
+    // Dùng chung cho cả 2 nguồn: header+transaction entity (List) và row DTO đã flatten (Page)
+    private PurchaseOrderResponse buildResponse(Instant orderDate, String orderCode, String typeName, String supplierName,
+                                                String currencyName, BigDecimal exchangeRateValue, String statusText,
+                                                String itemCode, String itemName, String warehouseName, String unitName,
+                                                BigDecimal quantity, BigDecimal unitCost, BigDecimal totalAmount,
+                                                BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+                                                BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
+                                                String refHeaderCode) {
+        PurchaseOrderResponse dto = new PurchaseOrderResponse();
+        dto.setOrderDate(orderDate);
+        dto.setOrderCode(orderCode);
+        dto.setOrderType(typeName);
+        dto.setVendorName(supplierName);
+        dto.setCurrency(currencyName);
+        dto.setExchangeRate(exchangeRateValue);
+
+        dto.setItemCode(itemCode);
+        dto.setItemName(itemName);
+        dto.setWarehouseName(warehouseName);
+        dto.setUnit(unitName);
+
+        dto.setQuantity(quantity);
+        dto.setUnitPrice(unitCost);
+        BigDecimal amount = totalAmount != null ? totalAmount : BigDecimal.ZERO;
+        dto.setAmount(amount);
+        dto.setAmountAfterConversion(amount.multiply(exchangeRateValue));
+
+        dto.setTaxRate(taxRate != null ? taxRate : BigDecimal.ZERO);
+        dto.setTaxAmount(taxAmount);
+        dto.setAmountAfterTax(totalAmountAfterTax);
+
+        dto.setDiscountPercent(discountPercent);
+        dto.setDiscount(discount);
+        dto.setFinalUnitCost(finalUnitCost);
+
+        dto.setPrHeaderCode(refHeaderCode);
+        dto.setStatus(statusText);
+
+        return dto;
     }
 
     private Map<String, String> fetchUnits(Long companyId) {

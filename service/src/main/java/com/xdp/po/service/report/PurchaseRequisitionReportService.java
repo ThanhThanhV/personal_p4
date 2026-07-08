@@ -8,7 +8,9 @@ import com.xdp.md.sdk.shared.ItemSharedService;
 import com.xdp.md.sdk.shared.OrgSharedService;
 import com.xdp.md.sdk.shared.UnitSharedService;
 import com.xdp.po.dto.PurTypeDTO;
-import com.xdp.po.dto.response.report.PurchaseRequisitionReportResponse;
+import com.xdp.po.dto.response.PurchaseRequisitionReportDetail;
+import com.xdp.po.dto.response.PurchaseRequisitionReportGroupResponse;
+import com.xdp.po.dto.search.ReportSearch;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
@@ -22,10 +24,15 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -35,6 +42,34 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PurchaseRequisitionReportService {
+    private static final Set<String> DEFAULT_STRING_SET = Set.of("#");
+    private static final Set<Long> DEFAULT_LONG_SET = Set.of(-1L);
+    private static final Set<Integer> DEFAULT_INT_SET = Set.of(-1);
+    private static final ZoneId ZONE_VN = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    private static <T> Set<T> orDefault(Set<T> values, Set<T> defaultValues) {
+        return (values == null || values.isEmpty()) ? defaultValues : values;
+    }
+
+    private static Instant orDefaultFromDate(Instant fromDate) {
+        return Objects.requireNonNullElseGet(fromDate, () -> {
+            int year = LocalDate.now(ZONE_VN).getYear();
+            return LocalDate.of(year, 1, 1)
+                    .atStartOfDay(ZONE_VN)
+                    .toInstant();
+        });
+    }
+
+    private static Instant orDefaultToDate(Instant toDate) {
+        return Objects.requireNonNullElseGet(toDate, () -> {
+            int year = LocalDate.now(ZONE_VN).getYear();
+            return LocalDate.of(year, 12, 31)
+                    .atTime(23, 59, 59)
+                    .atZone(ZONE_VN)
+                    .toInstant();
+        });
+    }
+
     private final PrHeaderRepo prHeaderRepository;
     private final PrTransactionRepo prTransactionRepository;
     private final PoTransactionRepo poTransactionRepository;
@@ -45,23 +80,46 @@ public class PurchaseRequisitionReportService {
     private final UnitSharedService unitSharedService;
     private final SharedWarehouseAPI warehouseClient;
 
-    public List<PurchaseRequisitionReportResponse> getPRDetails(RequestContext context) {
-        // 1. Lấy danh sách PR headers
-        List<PrHeader> headers = prHeaderRepository.findByCompanyAndDateRange(
-                context.getCompanyId());
+    public List<PurchaseRequisitionReportGroupResponse> getPRDetails(RequestContext context, ReportSearch search) {
+        Long companyId = context.getCompanyId();
+
+        // 1. Lấy danh sách PR headers theo điều kiện lọc: keyword, fromDate, toDate, types, orgIds, empIds, creators.
+        // Sắp xếp theo requestDate ngay trong query.
+        List<PrHeader> headers = prHeaderRepository.searchForPurchaseRequisitionReport(
+                companyId,
+                search.getKeyword(),
+                orDefaultFromDate(search.getFromDate()),
+                orDefaultToDate(search.getToDate()),
+                orDefault(search.getTypes(), DEFAULT_STRING_SET),
+                orDefault(search.getOrgIds(), DEFAULT_LONG_SET),
+                orDefault(search.getEmpIds(), DEFAULT_LONG_SET),
+                orDefault(search.getCreators(), DEFAULT_STRING_SET),
+                orDefault(search.getStatuses(), DEFAULT_INT_SET));
         if (headers.isEmpty()) {
             return Collections.emptyList();
         }
 
-        // 2. Lấy tất cả transactions của các headers
-        List<String> headerCodes = headers.stream()
+        // 2. Lấy tất cả transactions của các headers theo điều kiện lọc: kho lưu trữ, hàng hóa vật tư
+        Set<String> headerCodes = headers.stream()
                 .map(PrHeader::getCode)
-                .collect(Collectors.toList());
+                .collect(Collectors.toSet());
 
-        List<PrTransaction> allTransactions = prTransactionRepository.findByHeaderCodeIn(headerCodes);
+        List<PrTransaction> allTransactions = prTransactionRepository.searchForPurchaseRequisitionReport(
+                companyId,
+                headerCodes,
+                orDefault(search.getItemCodes(), DEFAULT_STRING_SET),
+                orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET));
 
         Map<String, List<PrTransaction>> transactionsByHeader = allTransactions.stream()
                 .collect(Collectors.groupingBy(PrTransaction::getHeaderCode));
+
+        // Chỉ giữ lại các header còn dòng hàng hóa sau khi lọc theo kho/hàng hóa
+        headers = headers.stream()
+                .filter(h -> transactionsByHeader.containsKey(h.getCode()))
+                .toList();
+        if (headers.isEmpty()) {
+            return Collections.emptyList();
+        }
 
         // 3. Gom các ID cần tra cứu
         Set<Long> empIds = headers.stream()
@@ -115,30 +173,100 @@ public class PurchaseRequisitionReportService {
         Map<String, List<PoTransaction>> poMap =
                 fetchPoTransactions(context.getCompanyId(), prTransactionCodes);
 
-        // 5. Map sang DTO
-        List<PurchaseRequisitionReportResponse> result = new ArrayList<>();
+        // 5. Map sang DTO, gom nhóm các dòng hàng hóa theo requestCode
+        List<PurchaseRequisitionReportGroupResponse> result = new ArrayList<>();
 
         for (PrHeader header : headers) {
             List<PrTransaction> transactions =
                     transactionsByHeader.getOrDefault(header.getCode(), Collections.emptyList());
-
-            for (PrTransaction trans : transactions) {
-                PurchaseRequisitionReportResponse dto = mapToDTO(
-                        header,
-                        trans,
-                        empMap,
-                        orgMap,
-                        itemMap,
-                        unitNameMap,
-                        whMap,
-                        typeMap,
-                        poMap
-                );
-                result.add(dto);
+            if (transactions.isEmpty()) {
+                continue;
             }
+
+            PurchaseRequisitionReportGroupResponse group =
+                    mapToGroupResponse(header, empMap, orgMap, typeMap);
+
+            List<PurchaseRequisitionReportDetail> details = transactions.stream()
+                    .map(trans -> mapToDetail(trans, itemMap, unitNameMap, whMap, poMap))
+                    .collect(Collectors.toList());
+            group.setDetails(details);
+
+            result.add(group);
         }
 
         return result;
+    }
+
+    // Bản phân trang: đơn vị phân trang là PrHeader (mỗi phần tử response là 1 group lồng chi tiết bên trong,
+    // không phải 1 dòng transaction), nên phân trang thẳng ở query header. Điều kiện itemIds/warehouseIds
+    // được đẩy vào EXISTS trên PrTransaction để loại đúng header rỗng ngay từ query, giữ tổng số trang chính xác.
+    public Page<PurchaseRequisitionReportGroupResponse> getPRDetails(RequestContext context, ReportSearch search, Pageable pageable) {
+        Long companyId = context.getCompanyId();
+
+        Page<PrHeader> headerPage = prHeaderRepository.searchForPurchaseRequisitionReportPage(
+                companyId,
+                search.getKeyword(),
+                orDefaultFromDate(search.getFromDate()),
+                orDefaultToDate(search.getToDate()),
+                orDefault(search.getTypes(), DEFAULT_STRING_SET),
+                orDefault(search.getOrgIds(), DEFAULT_LONG_SET),
+                orDefault(search.getEmpIds(), DEFAULT_LONG_SET),
+                orDefault(search.getCreators(), DEFAULT_STRING_SET),
+                orDefault(search.getStatuses(), DEFAULT_INT_SET),
+                orDefault(search.getItemCodes(), DEFAULT_STRING_SET),
+                orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET),
+                pageable);
+        if (headerPage.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        List<PrHeader> headers = headerPage.getContent();
+        Set<String> headerCodes = headers.stream()
+                .map(PrHeader::getCode)
+                .collect(Collectors.toSet());
+
+        List<PrTransaction> allTransactions = prTransactionRepository.searchForPurchaseRequisitionReport(
+                companyId,
+                headerCodes,
+                orDefault(search.getItemCodes(), DEFAULT_STRING_SET),
+                orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET));
+
+        Map<String, List<PrTransaction>> transactionsByHeader = allTransactions.stream()
+                .collect(Collectors.groupingBy(PrTransaction::getHeaderCode));
+
+        Set<Long> empIds = headers.stream()
+                .map(PrHeader::getEmpId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> orgIds = headers.stream()
+                .map(PrHeader::getOrgId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> itemCodes = allTransactions.stream()
+                .map(PrTransaction::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> warehouseCodes = allTransactions.stream()
+                .map(PrTransaction::getWarehouseCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> prTypes = headers.stream()
+                .map(PrHeader::getType).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> prTransactionCodes = allTransactions.stream()
+                .map(PrTransaction::getCode).filter(Objects::nonNull).collect(Collectors.toSet());
+
+        Map<Long, Map<String, Object>> empMap = fetchEmployees(companyId, context.getRequester(), empIds);
+        Map<Long, OrgDTO> orgMap = fetchOrgs(companyId, context.getRequester(), orgIds);
+        Map<String, ItemDTO> itemMap = fetchItems(context, itemCodes);
+        Map<String, String> unitNameMap = fetchUnits(companyId);
+        Map<String, WarehouseDTO> whMap = fetchWarehouses(context, warehouseCodes);
+        Map<String, PurTypeDTO> typeMap = fetchPurTypes(companyId, prTypes);
+        Map<String, List<PoTransaction>> poMap = fetchPoTransactions(companyId, prTransactionCodes);
+
+        return headerPage.map(header -> {
+            List<PrTransaction> transactions =
+                    transactionsByHeader.getOrDefault(header.getCode(), Collections.emptyList());
+
+            PurchaseRequisitionReportGroupResponse group = mapToGroupResponse(header, empMap, orgMap, typeMap);
+            List<PurchaseRequisitionReportDetail> details = transactions.stream()
+                    .map(trans -> mapToDetail(trans, itemMap, unitNameMap, whMap, poMap))
+                    .collect(Collectors.toList());
+            group.setDetails(details);
+
+            return group;
+        });
     }
 
     public Map<Long, Map<String, Object>> fetchEmployees(Long companyId, String uid, Set<Long> empIds) {
@@ -221,55 +349,60 @@ public class PurchaseRequisitionReportService {
         }
     }
 
-    public PurchaseRequisitionReportResponse mapToDTO(PrHeader header, PrTransaction trans,
-                                                      Map<Long, Map<String, Object>> empMap,
-                                                      Map<Long, OrgDTO> orgMap,
-                                                      Map<String, ItemDTO> itemMap,
-                                                      Map<String, String> unitNameMap,
-                                                      Map<String, WarehouseDTO> whMap,
-                                                      Map<String, PurTypeDTO> typeMap,
-                                                      Map<String, List<PoTransaction>> poMap) {
-        PurchaseRequisitionReportResponse dto = new PurchaseRequisitionReportResponse();
+    public PurchaseRequisitionReportGroupResponse mapToGroupResponse(PrHeader header,
+                                                                     Map<Long, Map<String, Object>> empMap,
+                                                                     Map<Long, OrgDTO> orgMap,
+                                                                     Map<String, PurTypeDTO> typeMap) {
+        PurchaseRequisitionReportGroupResponse group = new PurchaseRequisitionReportGroupResponse();
 
-        dto.setRequestDate(header.getRequestDate());
+        group.setRequestCode(header.getCode());
+        group.setRequestDate(header.getRequestDate());
 
         Map<String, Object> emp = empMap.get(header.getEmpId());
-        dto.setRequester(emp != null ? (String) emp.get("fullName") : null);
-        System.out.println("Emp map: " + empMap);
-        OrgDTO org = orgMap.get(header.getOrgId());
-        dto.setRequestOrg(org != null ? org.getName() : null);
+        group.setRequester(emp != null ? (String) emp.get("fullName") : null);
 
-        dto.setRequestCode(header.getCode());
+        OrgDTO org = orgMap.get(header.getOrgId());
+        group.setRequestOrg(org != null ? org.getName() : null);
 
         PurTypeDTO purType = typeMap.get(header.getType());
-        dto.setRequestType(purType != null ? purType.getName() : mapLoaiYeuCau(header.getType()));
+        group.setRequestType(purType != null ? purType.getName() : mapLoaiYeuCau(header.getType()));
+
+        group.setStatus(mapStatus(header.getStatus()));
+
+        return group;
+    }
+
+    public PurchaseRequisitionReportDetail mapToDetail(PrTransaction trans,
+                                                       Map<String, ItemDTO> itemMap,
+                                                       Map<String, String> unitNameMap,
+                                                       Map<String, WarehouseDTO> whMap,
+                                                       Map<String, List<PoTransaction>> poMap) {
+        PurchaseRequisitionReportDetail detail = new PurchaseRequisitionReportDetail();
 
         ItemDTO item = itemMap.get(trans.getItemCode());
-        dto.setItemCode(item != null ? item.getCode() : trans.getItemCode());
-        dto.setItemName(item != null ? item.getName() : trans.getItemName());
+        detail.setItemCode(item != null ? item.getCode() : trans.getItemCode());
+        detail.setItemName(item != null ? item.getName() : trans.getItemName());
 
         WarehouseDTO wh = whMap.get(trans.getWarehouseCode());
-        dto.setWarehouseName(wh != null ? wh.getName() : null);
+        detail.setWarehouseName(wh != null ? wh.getName() : null);
 
-        dto.setUnit(unitNameMap.get(trans.getUnit()));
+        detail.setUnit(unitNameMap.get(trans.getUnit()));
 
-        dto.setQuantity(trans.getQuantity());
-        dto.setUnitPrice(trans.getUnitCost() != null ? trans.getUnitCost() : BigDecimal.ZERO);
-        dto.setAmount(trans.getTotalAmount() != null ? trans.getTotalAmount() : BigDecimal.ZERO);
+        detail.setQuantity(trans.getQuantity());
+        detail.setUnitPrice(trans.getUnitCost() != null ? trans.getUnitCost() : BigDecimal.ZERO);
+        detail.setAmount(trans.getTotalAmount() != null ? trans.getTotalAmount() : BigDecimal.ZERO);
 
-        // PO tham chiếu
+        // PO tham chiếu: poMap đã group theo refCode = trans.getCode(), nên danh sách lấy được
+        // đã chỉ đích danh PO transaction tham chiếu đúng dòng PR này
         List<PoTransaction> poTransList = poMap.getOrDefault(trans.getCode(), Collections.emptyList());
         String poCodes = poTransList.stream()
-                .filter(po -> header.getCode().equals(po.getRefHeaderCode()))
                 .map(PoTransaction::getHeaderCode)
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.joining(", "));
-        dto.setReferenceCode(poCodes.isEmpty() ? null : poCodes);
+        detail.setReferenceCode(poCodes.isEmpty() ? null : poCodes);
 
-        dto.setStatus(mapStatus(header.getStatus()));
-
-        return dto;
+        return detail;
     }
 
     private String mapLoaiYeuCau(String typeCode) {

@@ -1,7 +1,7 @@
 package com.xdp.po.service.external;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.scm_inv.sdk.dto.crm.VendorDTO;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TermDTO;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
