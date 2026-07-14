@@ -7,6 +7,7 @@ import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.projection.PoTransactionProjection;
 import com.xdp.po.dto.projection.PoTransactionRefProjection;
 import com.xdp.po.model.PoTransaction;
+import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
@@ -101,6 +102,38 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
+    );
+
+    // Dong PO dang mo theo item (header da duyet, chua dong, con SL chua nhan qua GR) - dung cho
+    // cac service khac (vd MRP SupplyCollectorService) gop Total Supply nguon PO theo item.
+    @Query(
+            value = """
+                    SELECT NEW com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO(
+                        pot.id, poh.code, pot.itemCode, pot.siteCode, pot.warehouseCode,
+                        pot.unit, pot.promiseDate, pot.quantity,
+                        (pot.quantity - COALESCE(u.usedQuantity, 0))
+                    )
+                    FROM PoTransaction pot
+                    JOIN PoHeader poh ON pot.headerId = poh.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS pid,
+                               SUM(ru.quantity) AS usedQuantity
+                        FROM RefUsage ru
+                        WHERE ru.companyId = :cid AND ru.sourceType = 'PO' AND ru.targetType = 'GR' AND ru.status = 1
+                        GROUP BY ru.sourceTransId
+                    ) u ON u.pid = pot.id
+                    WHERE pot.companyId = :cid
+                      AND pot.itemCode IN :itemCodes
+                      AND pot.status = 1
+                      AND poh.status = 1
+                      AND (poh.orderStatus IS NULL OR poh.orderStatus <> 'close')
+                      AND (pot.quantity - COALESCE(u.usedQuantity, 0)) > 0
+                    ORDER BY pot.itemCode, poh.code
+                    """
+    )
+    Stream<PoOpenSupplyDTO> findOpenSupplyByItemCodes(
+            @Param("cid") Long cid,
+            @Param("itemCodes") Set<String> itemCodes
     );
 
     @Query(
