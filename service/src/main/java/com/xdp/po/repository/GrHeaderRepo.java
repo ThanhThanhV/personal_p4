@@ -211,6 +211,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                     AND orig_grt.company_id = :cid
                                 WHERE grt.company_id = :cid
                                     AND (
+                                        -- Trường hợp 1: Phiếu nhập thông thường (khớp trực tiếp po_header.code qua grt.ref_header_code)
                                         grt.ref_header_code IN (
                                             SELECT poh.code
                                             FROM {h-schema}po_header poh
@@ -236,6 +237,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                                     OR (poh.create_by = :uid AND poh.company_id = :cid)
                                                 )
                                         )
+                                        -- Trường hợp 2: Phiếu hủy (khớp po_header.code qua orig_grt.ref_header_code của transaction gốc)
                                         OR orig_grt.ref_header_code IN (
                                             SELECT poh.code
                                             FROM {h-schema}po_header poh
