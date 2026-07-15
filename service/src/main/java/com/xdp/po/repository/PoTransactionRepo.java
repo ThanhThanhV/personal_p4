@@ -109,7 +109,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query(
             value = """
                     SELECT NEW com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO(
-                        pot.id, poh.code, null, pot.itemId, null, pot.siteId, null, pot.warehouseId,
+                        pot.id, poh.code, pot.itemId, null, pot.siteId, null, pot.warehouseId, null,
                         pot.unit, pot.promiseDate, pot.quantity,
                         (pot.quantity - COALESCE(u.usedQuantity, 0))
                     )
