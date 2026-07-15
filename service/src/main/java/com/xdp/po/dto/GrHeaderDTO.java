@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.dto.projection.GrHeaderProjection;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -222,6 +223,43 @@ public class GrHeaderDTO extends XDPBaseDTO {
         // Audit
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(now);
+    }
+
+    public static GrHeaderDTO toDTO(GrHeaderProjection p) {
+        return GrHeaderDTO.builder()
+                .id(p.getId())
+                .code(p.getCode())
+                .name(p.getName())
+                .type(p.getType())
+                .contractNo(p.getContractNo())
+                .refCode(p.getRefCode())
+                .refType(p.getRefType())
+                .transCode(p.getTransCode())
+                .transType(p.getTransType())
+                .transDate(p.getTransDate())
+                .period(p.getPeriod())
+                .transaction(p.getTransaction())
+                .currency(p.getCurrency())
+                .exchangeType(p.getExchangeType())
+                .exchangeRate(p.getExchangeRate())
+                .exchangeEffectDate(p.getExchangeEffectDate())
+                .documentDate(p.getDocumentDate())
+                .expiredDate(p.getExpiredDate())
+                .closeDate(p.getCloseDate())
+                .requestStatus(p.getRequestStatus())
+                .totalAmount(p.getTotalAmount())
+                .description(p.getDescription())
+                .responsibleId(p.getResponsibleId())
+                .receiver(p.getReceiver())
+                .vendorCode(p.getVendorCode())
+                .companyId(p.getCompanyId())
+                .createDate(p.getCreateDate())
+                .createBy(p.getCreateBy())
+                .modifiedDate(p.getModifiedDate())
+                .updateBy(p.getUpdateBy())
+                .version(p.getVersion())
+                .status(p.getStatus())
+                .build();
     }
 
 }
