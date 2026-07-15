@@ -69,11 +69,11 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                     'PO',
                     pot.headerCode,
                     pot.id,
-                    pot.itemCode,
+                    pot.itemId,
                     'GR',
                     grt.headerCode,
                     grt.id,
-                    grt.itemCode,
+                    grt.itemId,
                     grt.quantity,
                     grt.unit
                 )
@@ -495,9 +495,9 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                             ap.po_header_code,
                             ap.po_transaction_id,
 
-                            pt.item_code,
-                            pt.site_code,
-                            pt.warehouse_code,
+                            pt.item_id,
+                            pt.site_id,
+                            pt.warehouse_id,
                             pt.unit,
                             pt.quantity,
 
@@ -579,9 +579,9 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                         pwt.po_header_code AS poHeaderCode,
                         pwt.po_transaction_id AS poTransactionId,
 
-                        pwt.item_code AS poItemCode,
-                        pwt.site_code AS poSiteCode,
-                        pwt.warehouse_code AS poWarehouseCode,
+                        pwt.item_id AS poItemId,
+                        pwt.site_id AS poSiteId,
+                        pwt.warehouse_id AS poWarehouseId,
                         pwt.unit AS poUnit,
                         pwt.quantity AS poQuantity,
                         pwt.max_allowed_quantity AS poMaxAllowedQuantity,

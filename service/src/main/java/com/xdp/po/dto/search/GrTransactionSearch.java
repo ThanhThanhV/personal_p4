@@ -1,5 +1,7 @@
 package com.xdp.po.dto.search;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -10,29 +12,10 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Bộ lọc chi tiết phiếu nhập kho")
 public class GrTransactionSearch extends BasicSearch {
 
+    @Schema(description = "ID gr header id")
     Long grHeaderId;
-
-    @Builder.Default
-    String itemCode = DEFAULT_STRING;
-
-    @Builder.Default
-    String siteCode = DEFAULT_STRING;
-
-    @Builder.Default
-    String warehouseCode = DEFAULT_STRING;
-
-    public void setItemCode(String itemCode) {
-        this.itemCode = itemCode == null ? "#" : itemCode;
-    }
-
-    public void setSiteCode(String siteCode) {
-        this.siteCode = siteCode == null ? "#" : siteCode;
-    }
-
-    public void setWarehouseCode(String warehouseCode) {
-        this.warehouseCode = warehouseCode == null ? "#" : warehouseCode;
-    }
 
 }

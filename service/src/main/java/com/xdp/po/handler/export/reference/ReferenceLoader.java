@@ -94,7 +94,7 @@ public class ReferenceLoader {
     UserService userService;
 
     @Autowired
-    @Qualifier("ioPool")
+    @Qualifier("virtualIoPool")
     ExecutorService IO_POOL;
 
     public CompletableFuture<Map<String, UnitInfo>> loadUnitInfoMap(
@@ -138,6 +138,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
+        if (idCollector.getPurTypeCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional("PUR_TYPE", () ->
                 purTypeService.getMapByCodes(context, idCollector.getPurTypeCodes())
         );
@@ -147,6 +148,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
+        if (idCollector.getPurGroupIds().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional("PUR_GROUP", () ->
                 purGroupService.getMapByIds(context, idCollector.getPurGroupIds())
         );
@@ -156,6 +158,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
+        if (idCollector.getPurOrgIds().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional("PUR_ORG", () ->
                 purOrgService.getMapByIds(context, idCollector.getPurOrgIds())
         );
@@ -165,6 +168,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
+        if (idCollector.getSupplierCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional("VENDOR", () ->
                 executeCrmMdService.getVendorByMap(context, idCollector.getSupplierCodes())
         );
@@ -174,6 +178,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
+        if (idCollector.getTaxCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional("TAX", () ->
                 executeErpMdService.getTaxByMap(context, idCollector.getTaxCodes())
         );
@@ -183,6 +188,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
+        if (idCollector.getTermCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional("TERM", () ->
                 executeErpMdService.getTermByMap(context, idCollector.getTermCodes())
         );
@@ -192,6 +198,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
+        if (idCollector.getDeliveryTermCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional("DELIVERY_TERM", () ->
                 deliveryTermsService.getMapByCodes(
                         context,
@@ -204,6 +211,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
+        if (idCollector.getOrgIds().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional("ORG", () ->
                 orgSharedService.getOrgInfos(
                         context.getCompanyId(),
@@ -217,6 +225,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
+        if (idCollector.getEmpIds().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional("EMPLOYEE", () ->
                 employeeSharedService.getEmpInfos(
                         context.getCompanyId(),
@@ -230,6 +239,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
+        if (idCollector.getExchangeDTOs().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional("INFO_EXCHANGE", () -> {
             List<InfoExchangeDTO> infos =
                     sharedItemWarehouseAPI.getInfoExchanges(

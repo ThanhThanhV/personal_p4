@@ -1,5 +1,7 @@
 package com.xdp.po.dto.search;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -13,23 +15,30 @@ import java.time.Instant;
 @AllArgsConstructor
 @SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Bộ lọc yêu cầu mua hàng")
 public class PrHeaderSearch extends BasicSearch {
 
     @Builder.Default
+    @Schema(description = "Thông tin supplier")
     String supplier = DEFAULT_STRING;
 
     @Builder.Default
+    @Schema(description = "Ngày hoặc thời điểm from request date")
     Instant fromRequestDate = Instant.EPOCH;
 
+    @Schema(description = "ID to request date")
     Instant toRequestDate;
 
     @Builder.Default
+    @Schema(description = "Trạng thái request status")
     String requestStatus = DEFAULT_STRING;
 
     @Builder.Default
+    @Schema(description = "ID pur org id")
     Long purOrgId = DEFAULT_LONG;
 
     @Builder.Default
+    @Schema(description = "ID pur group id")
     Long purGroupId = DEFAULT_LONG;
 
     public void setRequestStatus(String requestStatus) {

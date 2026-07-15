@@ -38,7 +38,7 @@ public class QuotationDetailCustomRepo extends AbstractSqlProvider {
         String textSymbol = "(" + StringUtils.generateSymbolByQuantity(18, "?") + ")";
         sql.append("INSERT INTO {db_schema}.quotation_detail( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, quotation_id, item_code, unit, quantity, unit_cost, \n");
+        sql.append("id, quotation_id, item_id, unit, quantity, unit_cost, \n");
         sql.append("tax, discount, net_price, total_amount, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
@@ -50,7 +50,7 @@ public class QuotationDetailCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.quotation_detail SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                quotation_id = ?, item_code = ?, unit = ?, quantity = ?, \s
+                quotation_id = ?, item_id = ?, unit = ?, quantity = ?, \s
                 unit_cost = ?, tax = ?, discount = ?, net_price = ?, total_amount = ?, description = ?
                 WHERE company_id = ? AND id = ? \s
                 """;
@@ -96,7 +96,7 @@ public class QuotationDetailCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(7, 0);
         preparedStatement.setObject(8, dto.getId());
         preparedStatement.setObject(9, dto.getQuotationId());
-        preparedStatement.setObject(10, DbSanitizer.clean(dto.getItemCode()));
+        preparedStatement.setObject(10, dto.getItemId());
         preparedStatement.setObject(11, DbSanitizer.clean(dto.getUnit()));
         preparedStatement.setObject(12, dto.getQuantity());
         preparedStatement.setObject(13, dto.getUnitCost());
@@ -115,7 +115,7 @@ public class QuotationDetailCustomRepo extends AbstractSqlProvider {
         preparedStatement.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         preparedStatement.setObject(4, dto.getStatus());
         preparedStatement.setObject(5, dto.getQuotationId());
-        preparedStatement.setObject(6, DbSanitizer.clean(dto.getItemCode()));
+        preparedStatement.setObject(6, dto.getItemId());
         preparedStatement.setObject(7, DbSanitizer.clean(dto.getUnit()));
         preparedStatement.setObject(8, dto.getQuantity());
         preparedStatement.setObject(9, dto.getUnitCost());

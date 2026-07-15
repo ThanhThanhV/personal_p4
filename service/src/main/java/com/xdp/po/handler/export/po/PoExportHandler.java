@@ -13,6 +13,7 @@ import com.xdp.po.service.PurGroupService;
 import com.xdp.po.service.PurOrgService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.external.ExecuteErpMdService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.po.utils.MapUtils;
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Component
@@ -41,6 +43,7 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     final PoHeaderRepo poHeaderRepo;
 
     final PoTransactionRepo poTransactionRepo;
+    final EntityReferenceResolver entityReferenceResolver;
 
     final PurGroupService purGroupService;
     final PurOrgService purOrgService;
@@ -83,8 +86,10 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     @Override
     protected List<PoHeaderDTO> getHeaders(RequestContext context, Set<Long> ids) {
         // Lay du lieu Giao dich
-        Map<Long, List<PoTransactionDTO>> transactionByHeaderId = poTransactionRepo
-                .findByHeaderIds(context.getCompanyId(), ids)
+        List<PoTransactionDTO> transactions = poTransactionRepo
+                .findByHeaderIds(context.getCompanyId(), ids).toList();
+        entityReferenceResolver.resolvePoTransactions(context, transactions);
+        Map<Long, List<PoTransactionDTO>> transactionByHeaderId = transactions.stream()
                 .collect(Collectors.groupingBy(PoTransactionDTO::getHeaderId));
 
         return poHeaderRepo.getByIds(context.getCompanyId(), ids, -1)
@@ -280,26 +285,16 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
             IdCollector idCollector,
             ExportResponse<PoHeaderDTO> response
     ) {
-        // PUR GROUP
-        response.setPurGroupDTOMap(purGroupService.getMapByIds(context, idCollector.getPurGroupIds()));
-
-        // PUR ORG
-        response.setPurOrgDTOMap(purOrgService.getMapByIds(context, idCollector.getPurOrgIds()));
-
-        // VENDOR
-        response.setVendorDTOMap(executeCrmMdService.getVendorByMap(context, idCollector.getSupplierCodes()));
-
-        // TAX
-        response.setTaxDTOMap(executeErpMdService.getTaxByMap(context, idCollector.getTaxCodes()));
-
-        // TERM
-        response.setTermDTOMap(executeErpMdService.getTermByMap(context, idCollector.getTermCodes()));
-
-        // DELIVERY TERM
-        response.setDeliveryTermsDTOMap(deliveryTermsService.getMapByCodes(context, idCollector.getDeliveryTermCodes()));
-
-        // ORG
-        response.setOrgMap(referenceLoader.getOrgInfoMap(context, idCollector));
+        List<CompletableFuture<?>> tasks = List.of(
+                referenceLoader.loadPurGroupMap(context, idCollector).thenAccept(response::setPurGroupDTOMap),
+                referenceLoader.loadPurOrgMap(context, idCollector).thenAccept(response::setPurOrgDTOMap),
+                referenceLoader.loadVendorMap(context, idCollector).thenAccept(response::setVendorDTOMap),
+                referenceLoader.loadTaxMap(context, idCollector).thenAccept(response::setTaxDTOMap),
+                referenceLoader.loadTermMap(context, idCollector).thenAccept(response::setTermDTOMap),
+                referenceLoader.loadDeliveryTermsMap(context, idCollector).thenAccept(response::setDeliveryTermsDTOMap),
+                referenceLoader.loadOrgInfoMap(context, idCollector).thenAccept(response::setOrgMap)
+        );
+        CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new)).join();
     }
 
 }

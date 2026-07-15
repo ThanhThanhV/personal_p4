@@ -27,7 +27,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             value = """
                     SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                         pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                        pot.itemCode, pot.itemName, pot.siteCode, pot.warehouseCode, pot.orgId, pot.orgCode,
+                        pot.itemId, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
                         pot.promiseDate, pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                         pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                         pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
@@ -65,9 +65,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ) r ON r.pid = pot.id
                     WHERE pot.companyId = :cid
                       AND pot.headerId = :headerId
-                      AND ('#' IN (:itemCodes) OR pot.itemCode IN :itemCodes)
-                      AND ('#' = :siteCode OR pot.siteCode = :siteCode)
-                      AND ('#' = :warehouseCode OR pot.warehouseCode = :warehouseCode)
+                      AND (:itemId = -1 OR pot.itemId = :itemId)
+                      AND (:siteId = -1 OR pot.siteId = :siteId)
+                      AND (:warehouseId = -1 OR pot.warehouseId = :warehouseId)
                       AND (:status = -1 OR pot.status = :status)
                       AND (
                             :remainingStock = FALSE
@@ -96,9 +96,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     Page<PoTransactionDTO> search(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("itemCodes") Set<String> itemCodes,
-            @Param("siteCode") String siteCode,
-            @Param("warehouseCode") String warehouseCode,
+            @Param("itemId") Long itemId,
+            @Param("siteId") Long siteId,
+            @Param("warehouseId") Long warehouseId,
             @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
@@ -109,7 +109,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query(
             value = """
                     SELECT NEW com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO(
-                        pot.id, poh.code, pot.itemCode, pot.siteCode, pot.warehouseCode,
+                        pot.id, poh.code, null, pot.itemId, null, pot.siteId, null, pot.warehouseId,
                         pot.unit, pot.promiseDate, pot.quantity,
                         (pot.quantity - COALESCE(u.usedQuantity, 0))
                     )
@@ -123,17 +123,17 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         GROUP BY ru.sourceTransId
                     ) u ON u.pid = pot.id
                     WHERE pot.companyId = :cid
-                      AND pot.itemCode IN :itemCodes
+                      AND pot.itemId IN :itemIds
                       AND pot.status = 1
                       AND poh.status = 1
                       AND (poh.orderStatus IS NULL OR poh.orderStatus <> 'close')
                       AND (pot.quantity - COALESCE(u.usedQuantity, 0)) > 0
-                    ORDER BY pot.itemCode, poh.code
+                    ORDER BY pot.itemId, poh.code
                     """
     )
-    Stream<PoOpenSupplyDTO> findOpenSupplyByItemCodes(
+    Stream<PoOpenSupplyDTO> findOpenSupplyByItemIds(
             @Param("cid") Long cid,
-            @Param("itemCodes") Set<String> itemCodes
+            @Param("itemIds") Set<Long> itemIds
     );
 
     @Query(
@@ -141,9 +141,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     WITH po_line AS (
                         SELECT
                             pot.id,
-                            pot.item_code,
-                            pot.site_code,
-                            pot.warehouse_code,
+                            pot.item_id,
+                            pot.site_id,
+                            pot.warehouse_id,
                             pot.unit,
                             pot.unit_cost,
                             pot.total_amount,
@@ -249,17 +249,17 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     
                         WHERE pot.company_id = :cid
                           AND pot.header_id = :headerId
-                          AND ('#' IN (:itemCodes) OR pot.item_code IN (:itemCodes))
-                          AND ('#' = :siteCode OR pot.site_code = :siteCode)
-                          AND ('#' = :warehouseCode OR pot.warehouse_code = :warehouseCode)
+                          AND (-1 IN (:itemIds) OR pot.item_id IN (:itemIds))
+                          AND (:siteId = -1 OR pot.site_id = :siteId)
+                          AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
                           AND (:status = -1 OR pot.status = :status)
                     )
                     
                     SELECT
                         pl.id                       AS id,
-                        pl.item_code                AS itemCode,
-                        pl.site_code                AS siteCode,
-                        pl.warehouse_code           AS warehouseCode,
+                        pl.item_id                  AS itemId,
+                        pl.site_id                  AS siteId,
+                        pl.warehouse_id             AS warehouseId,
                         pl.unit                     AS unit,
                         pl.unit_cost                AS unitCost,
                         pl.total_amount             AS totalAmount,
@@ -289,7 +289,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             END
                         )
                     )
-                    ORDER BY pl.item_code
+                    ORDER BY pl.item_id
                     """,
  
             countQuery = """
@@ -395,9 +395,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     
                         WHERE pot.company_id = :cid
                           AND pot.header_id = :headerId
-                          AND ('#' IN (:itemCodes) OR pot.item_code IN (:itemCodes))
-                          AND ('#' = :siteCode OR pot.site_code = :siteCode)
-                          AND ('#' = :warehouseCode OR pot.warehouse_code = :warehouseCode)
+                          AND (-1 IN (:itemIds) OR pot.item_id IN (:itemIds))
+                          AND (:siteId = -1 OR pot.site_id = :siteId)
+                          AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
                           AND (:status = -1 OR pot.status = :status)
                     )
                     
@@ -426,9 +426,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     Page<PoTransactionRefProjection> searchRefForGR(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("itemCodes") Set<String> itemCodes,
-            @Param("siteCode") String siteCode,
-            @Param("warehouseCode") String warehouseCode,
+            @Param("itemIds") Set<Long> itemIds,
+            @Param("siteId") Long siteId,
+            @Param("warehouseId") Long warehouseId,
             @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
@@ -443,9 +443,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         FROM {h-schema}po_transaction pot
                         WHERE pot.company_id = :cid
                           AND pot.header_id = :headerId
-                          AND ('#' = :itemCode OR pot.item_code = :itemCode)
-                          AND ('#' = :siteCode OR pot.site_code = :siteCode)
-                          AND ('#' = :warehouseCode OR pot.warehouse_code = :warehouseCode)
+                          AND (:itemId = -1 OR pot.item_id = :itemId)
+                          AND (:siteId = -1 OR pot.site_id = :siteId)
+                          AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
                           AND (:status = -1 OR pot.status = :status)
                     ),
                     
@@ -524,11 +524,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
                     
-                        pot.item_code AS itemCode,
+                        pot.item_id AS itemId,
                         pot.item_name AS itemName,
                     
-                        pot.site_code AS siteCode,
-                        pot.warehouse_code AS warehouseCode,
+                        pot.site_id AS siteId,
+                        pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
                         pot.promise_date AS promiseDate,
@@ -576,9 +576,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     
                     WHERE pot.company_id = :cid
                       AND pot.header_id = :headerId
-                      AND ('#' = :itemCode OR pot.item_code = :itemCode)
-                      AND ('#' = :siteCode OR pot.site_code = :siteCode)
-                      AND ('#' = :warehouseCode OR pot.warehouse_code = :warehouseCode)
+                      AND (:itemId = -1 OR pot.item_id = :itemId)
+                      AND (:siteId = -1 OR pot.site_id = :siteId)
+                      AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
                       AND (:status = -1 OR pot.status = :status)
                       AND (
                             :remainingStock = FALSE OR
@@ -599,9 +599,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     Page<PoTransactionProjection> searchForGR(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("itemCode") String itemCode,
-            @Param("siteCode") String siteCode,
-            @Param("warehouseCode") String warehouseCode,
+            @Param("itemId") Long itemId,
+            @Param("siteId") Long siteId,
+            @Param("warehouseId") Long warehouseId,
             @Param("remainingStock") boolean remainingStock,
             @Param("status") Integer status,
             Pageable pageable
@@ -610,7 +610,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT DISTINCT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemCode, pot.itemName, pot.siteCode, pot.warehouseCode, pot.orgId, pot.orgCode, pot.promiseDate,
+                pot.itemId, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, COALESCE(r.usedQuantity, 0), pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
@@ -650,7 +650,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemCode, pot.itemName, pot.siteCode, pot.warehouseCode,
+                pot.itemId, pot.itemName, pot.siteId, pot.warehouseId,
                 pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
                 pot.taxType, pot.taxRate, pot.taxAmount,
@@ -771,11 +771,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
                     
-                        pot.item_code AS itemCode,
+                        pot.item_id AS itemId,
                         pot.item_name AS itemName,
                     
-                        pot.site_code AS siteCode,
-                        pot.warehouse_code AS warehouseCode,
+                        pot.site_id AS siteId,
+                        pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
                         pot.promise_date AS promiseDate,
@@ -835,7 +835,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemCode, pot.itemName, pot.siteCode, pot.warehouseCode,
+                pot.itemId, pot.itemName, pot.siteId, pot.warehouseId,
                 pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
                 pot.taxType, pot.taxRate, pot.taxAmount,
@@ -887,7 +887,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             pot.company_id
                         FROM {h-schema}po_transaction pot
                         WHERE pot.company_id = :cid
-                          AND ('#' = :siteCode OR pot.site_code = :siteCode)
+                          AND (:siteId = -1 OR pot.site_id = :siteId)
                           AND pot.header_id IN (:headerIds)
                           AND pot.status = 1
                     ),
@@ -1039,11 +1039,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
                     
-                        pot.item_code AS itemCode,
+                        pot.item_id AS itemId,
                         pot.item_name AS itemName,
                     
-                        pot.site_code AS siteCode,
-                        pot.warehouse_code AS warehouseCode,
+                        pot.site_id AS siteId,
+                        pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
                         pot.promise_date AS promiseDate,
@@ -1106,7 +1106,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     )
     Stream<PoTransactionProjection> getListDataByHeaderIds(
             @Param("cid") Long cid,
-            @Param("siteCode") String siteCode,
+            @Param("siteId") Long siteId,
             @Param("headerIds") Set<Long> headerIds,
             @Param("remainingStock") boolean remainingStock
     );
@@ -1121,7 +1121,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             pot.company_id
                         FROM {h-schema}po_transaction pot
                         WHERE pot.company_id = :cid
-                          AND ('#' = :siteCode OR pot.site_code = :siteCode)
+                          AND (:siteId = -1 OR pot.site_id = :siteId)
                           AND (-1 IN (:transactionIds) OR pot.id IN (:transactionIds))
                           AND pot.status = 1
                     ),
@@ -1301,11 +1301,11 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.ref_code AS refCode,
                         pot.ref_header_code AS refHeaderCode,
                     
-                        pot.item_code AS itemCode,
+                        pot.item_id AS itemId,
                         pot.item_name AS itemName,
                     
-                        pot.site_code AS siteCode,
-                        pot.warehouse_code AS warehouseCode,
+                        pot.site_id AS siteId,
+                        pot.warehouse_id AS warehouseId,
                         pot.org_id AS orgId,
                         pot.org_code AS orgCode,
                         pot.promise_date AS promiseDate,
@@ -1381,7 +1381,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     )
     Stream<PoTransactionProjection> getListDataByTransactionIds(
             @Param("cid") Long cid,
-            @Param("siteCode") String siteCode,
+            @Param("siteId") Long siteId,
             @Param("transactionIds") Set<Long> transactionIds,
             @Param("remainingStock") boolean remainingStock
     );
@@ -1389,7 +1389,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemCode, pot.itemName, pot.siteCode, pot.warehouseCode,
+                pot.itemId, pot.itemName, pot.siteId, pot.warehouseId,
                 pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
                 pot.taxType, pot.taxRate, pot.taxAmount,
@@ -1413,7 +1413,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemCode, pot.itemName, pot.siteCode, pot.warehouseCode,
+                pot.itemId, pot.itemName, pot.siteId, pot.warehouseId,
                 pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
                 pot.taxType, pot.taxRate, pot.taxAmount,
@@ -1441,7 +1441,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
-                pot.itemCode, pot.itemName, pot.siteCode, pot.warehouseCode,
+                pot.itemId, pot.itemName, pot.siteId, pot.warehouseId,
                 pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
                 pot.taxType, pot.taxRate, pot.taxAmount,
@@ -1463,12 +1463,12 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     );
 
     @Query("""
-                SELECT pot.itemCode
+                SELECT pot.itemId
                 FROM PoTransaction pot
                 WHERE pot.companyId = :cid
                   AND (:headerId IS NULL OR pot.headerId = :headerId)
             """)
-    Set<String> getItemCodesByHeaderId(
+    Set<Long> getItemIdsByHeaderId(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId
     );
@@ -1549,19 +1549,19 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             FROM PoTransaction pot
             WHERE pot.companyId = :cid
               AND pot.headerId IN :headerIds
-              AND ('#' IN :warehouseCodes OR pot.warehouseCode IN :warehouseCodes)
+              AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
             """)
     List<PoTransaction> searchForHistoryOrderReport(
             @Param("cid") Long cid,
             @Param("headerIds") Collection<Long> headerIds,
-            @Param("warehouseCodes") Set<String> warehouseCodes
+            @Param("warehouseIds") Set<Long> warehouseIds
     );
 
     @Query(
             value = """
                     SELECT NEW com.xdp.po.dto.ExecutePurchaseReportRowDTO(
                         poh.orderDate, poh.code, poh.type, poh.supplier, poh.currency, poh.exchangeRate, poh.status,
-                        pot.itemCode, pot.itemName, pot.warehouseCode, pot.unit, pot.quantity,
+                        pot.itemId, CAST(null as string), pot.itemName, pot.warehouseId, CAST(null as string), pot.unit, pot.quantity,
                         grt.headerCode, grt.quantity
                     )
                     FROM PoHeader poh
@@ -1581,7 +1581,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       AND ('#' IN :types OR poh.type IN :types)
                       AND ('#' IN :vendorCodes OR poh.supplier IN :vendorCodes)
                       AND ('#' IN :currencyCodes OR poh.currency IN :currencyCodes)
-                      AND ('#' IN :warehouseCodes OR pot.warehouseCode IN :warehouseCodes)
+                      AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
                     ORDER BY poh.orderDate DESC, poh.code ASC, pot.code ASC
                     """,
             countQuery = """
@@ -1603,7 +1603,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       AND ('#' IN :types OR poh.type IN :types)
                       AND ('#' IN :vendorCodes OR poh.supplier IN :vendorCodes)
                       AND ('#' IN :currencyCodes OR poh.currency IN :currencyCodes)
-                      AND ('#' IN :warehouseCodes OR pot.warehouseCode IN :warehouseCodes)
+                      AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
                     """
     )
     Page<ExecutePurchaseReportRowDTO> searchPurchaseReportRows(
@@ -1615,7 +1615,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("types") Set<String> types,
             @Param("vendorCodes") Set<String> vendorCodes,
             @Param("currencyCodes") Set<String> currencyCodes,
-            @Param("warehouseCodes") Set<String> warehouseCodes,
+            @Param("warehouseIds") Set<Long> warehouseIds,
             Pageable pageable
     );
 
@@ -1623,7 +1623,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             value = """
                     SELECT NEW com.xdp.po.dto.HistoryOrderReportRowDTO(
                         poh.orderDate, poh.code, poh.type, poh.supplier, poh.currency, poh.exchangeRate, poh.status,
-                        pot.itemCode, pot.itemName, pot.warehouseCode, pot.unit, pot.quantity, pot.unitCost, pot.totalAmount,
+                        pot.itemId, CAST(null as string), pot.itemName, pot.warehouseId, CAST(null as string), pot.unit, pot.quantity, pot.unitCost, pot.totalAmount,
                         pot.taxRate, pot.taxAmount, pot.totalAmountAfterTax, pot.discountPercent, pot.discount, pot.finalUnitCost,
                         pot.refHeaderCode
                     )
@@ -1636,7 +1636,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       AND ('#' IN :currencies OR poh.currency IN :currencies)
                       AND ('#' IN :types OR poh.type IN :types)
                       AND (-1 IN :statuses OR poh.status IN :statuses)
-                      AND ('#' IN :warehouseCodes OR pot.warehouseCode IN :warehouseCodes)
+                      AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
                     ORDER BY poh.orderDate DESC , poh.code ASC
                     """,
             countQuery = """
@@ -1650,7 +1650,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       AND ('#' IN :currencies OR poh.currency IN :currencies)
                       AND ('#' IN :types OR poh.type IN :types)
                       AND (-1 IN :statuses OR poh.status IN :statuses)
-                      AND ('#' IN :warehouseCodes OR pot.warehouseCode IN :warehouseCodes)
+                      AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
                     """
     )
     Page<HistoryOrderReportRowDTO> searchHistoryOrderReportRows(
@@ -1661,7 +1661,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("currencies") Set<String> currencies,
             @Param("types") Set<String> types,
             @Param("statuses") Set<Integer> statuses,
-            @Param("warehouseCodes") Set<String> warehouseCodes,
+            @Param("warehouseIds") Set<Long> warehouseIds,
             Pageable pageable
     );
 }

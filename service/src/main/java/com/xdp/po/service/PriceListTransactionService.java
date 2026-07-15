@@ -8,6 +8,7 @@ import com.xdp.po.dto.search.PriceListTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PriceListTransaction;
 import com.xdp.po.repository.PriceListTransactionRepo;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -44,6 +45,7 @@ public class PriceListTransactionService {
     final TransactionProcessor transactionProcessor;
 
     final ItemClient itemClient;
+    final EntityReferenceResolver entityReferenceResolver;
 
     public InfoResponse processSave(
             RequestContext context, Long headerId,
@@ -69,9 +71,11 @@ public class PriceListTransactionService {
     }
 
     @Transactional(readOnly = true)
-    public PriceListTransaction findById(RequestContext context, Long id) {
-        return priceListTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new EntityNotFoundException(PriceListTransaction.class, id));
+    public PriceListTransactionDTO findById(RequestContext context, Long id) {
+        List<PriceListTransactionDTO> result = priceListTransactionRepo.getByIds(context.getCompanyId(), Set.of(id)).toList();
+        if (result.isEmpty()) throw new EntityNotFoundException(PriceListTransaction.class, id);
+        entityReferenceResolver.resolvePriceListTransactionDTOs(context, result);
+        return result.getFirst();
     }
 
     @Transactional(readOnly = true)
@@ -83,6 +87,8 @@ public class PriceListTransactionService {
             if (transactions.isEmpty()) {
                 return List.of();
             }
+
+            entityReferenceResolver.resolvePriceListTransactionDTOs(context, transactions);
 
             Set<String> itemCodes = transactions.stream()
                     .map(PriceListTransactionDTO::getItemCode)
@@ -137,33 +143,43 @@ public class PriceListTransactionService {
 
     @Transactional(readOnly = true)
     public Stream<PriceListTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
-        return priceListTransactionRepo.getByHeaderId(context.getCompanyId(), headerId);
+        List<PriceListTransactionDTO> result = priceListTransactionRepo.getByHeaderId(context.getCompanyId(), headerId).toList();
+        entityReferenceResolver.resolvePriceListTransactionDTOs(context, result);
+        return result.stream();
     }
 
     @Transactional(readOnly = true)
     public Stream<PriceListTransactionDTO> findByHeaderIds(RequestContext context, Set<Long> headerIds) {
-        return priceListTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds);
+        List<PriceListTransactionDTO> result = priceListTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds).toList();
+        entityReferenceResolver.resolvePriceListTransactionDTOs(context, result);
+        return result.stream();
     }
 
     @Transactional(readOnly = true)
     public Stream<PriceListTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return priceListTransactionRepo.getByIds(context.getCompanyId(), ids);
+        List<PriceListTransactionDTO> result = priceListTransactionRepo.getByIds(context.getCompanyId(), ids).toList();
+        entityReferenceResolver.resolvePriceListTransactionDTOs(context, result);
+        return result.stream();
     }
 
     @Transactional(readOnly = true)
     public List<PriceListTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
         try (Stream<PriceListTransactionDTO> stream =
                      priceListTransactionRepo.getByHeaderCode(context.getCompanyId(), headerCode)) {
-            return stream.toList();
+            List<PriceListTransactionDTO> result = stream.toList();
+            entityReferenceResolver.resolvePriceListTransactionDTOs(context, result);
+            return result;
         }
     }
 
     @Transactional(readOnly = true)
     public Page<PriceListTransactionDTO> search(RequestContext context, PriceListTransactionSearch search, Pageable pageable) {
+        entityReferenceResolver.resolveSearchReferences(context, search);
+
         Page<PriceListTransactionDTO> page = priceListTransactionRepo.search(
                 context.getCompanyId(),
                 search.getHeaderId(),
-                search.getItemCode(),
+                search.getItemId(),
                 search.getStatus(),
                 pageable
         );
@@ -172,6 +188,8 @@ public class PriceListTransactionService {
         if (ObjectUtils.isEmpty(list)) {
             return new PageImpl<>(list, pageable, 0);
         }
+
+        entityReferenceResolver.resolvePriceListTransactionDTOs(context, list);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }

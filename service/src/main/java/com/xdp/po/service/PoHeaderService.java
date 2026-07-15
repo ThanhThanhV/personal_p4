@@ -1,6 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
@@ -87,6 +88,7 @@ public class PoHeaderService
     final WorkflowApi workflowApi;
     final ItemClient itemClient;
     final PoHeaderExtensionFactory poHeaderExtFactory;
+    final EntityReferenceResolver entityReferenceResolver;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -263,26 +265,25 @@ public class PoHeaderService
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteCode = Optional.ofNullable(siteCode).orElse("#");
+        Long siteId = "#".equals(siteCode) ? -1L : entityReferenceResolver.resolveSiteId(context, siteCode);
+        if (!"#".equals(siteCode) && siteId < 0) siteId = -2L;
 
         // Xu ly de lay thong tin du lieu Item
         List<ViewHeaderItemDTO> headerItems = poHeaderRepo
-                .getViewHeaderItemDTOs(context.getCompanyId(), context.getRequester(), keyword, siteCode, orderStatus)
+                .getViewHeaderItemDTOs(context.getCompanyId(), context.getRequester(), keyword, siteId, orderStatus)
                 .toList();
 
         // Lay du lieu la Hang hoa vat tu
-        Set<String> itemCodes = headerItems.stream()
-                .map(ViewHeaderItemDTO::getItemCode)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
-        Set<String> filterItemCodes = itemDTOs.stream()
+        Set<Long> itemIds = headerItems.stream().map(ViewHeaderItemDTO::getItemId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, ItemDTO> itemDTOs = entityReferenceResolver.getItemsMapByIds(context, itemIds);
+        Set<Long> filterItemIds = itemDTOs.values().stream()
                 .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType()))
-                .map(ItemDTO::getCode)
+                .map(ItemDTO::getId)
                 .collect(Collectors.toSet());
 
         Set<Long> ignoreTransIds = headerItems.stream()
-                .filter(o -> !filterItemCodes.contains(o.getItemCode()))
+                .filter(o -> !filterItemIds.contains(o.getItemId()))
                 .map(ViewHeaderItemDTO::getTransactionId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
@@ -295,7 +296,7 @@ public class PoHeaderService
                 context.getCompanyId(),
                 context.getRequester(),
                 keyword,
-                siteCode,
+                siteId,
                 orderStatus,
                 remainingStock,
                 ignoreTransIds,
@@ -1247,7 +1248,9 @@ public class PoHeaderService
     public List<PoTransactionDTO> getTransactionDTOs(RequestContext context, Long headerId) {
         try (Stream<PoTransactionDTO> stream = poTransactionRepo
                 .getPoTransactionDTOsBy(context.getCompanyId(), headerId, Set.of(-1L))) {
-            return stream.toList();
+            List<PoTransactionDTO> result = stream.toList();
+            entityReferenceResolver.resolvePoTransactions(context, result);
+            return result;
         }
     }
 
@@ -1338,7 +1341,13 @@ public class PoHeaderService
         if (ObjectUtils.isEmpty(itemCodes)) {
             return List.of();
         }
-        return poTransactionRepo.findOpenSupplyByItemCodes(context.getCompanyId(), itemCodes).toList();
+        Set<Long> itemIds = entityReferenceResolver.resolveItemIdsByCodes(context, itemCodes);
+        if (itemIds.isEmpty()) {
+            return List.of();
+        }
+        List<PoOpenSupplyDTO> list = poTransactionRepo.findOpenSupplyByItemIds(context.getCompanyId(), itemIds).toList();
+        entityReferenceResolver.resolvePoOpenSupplies(context, list);
+        return list;
     }
 
     private ImportHandlerFactory<PoHeaderDTO> getImportHandlerFactory() {

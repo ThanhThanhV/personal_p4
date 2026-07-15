@@ -8,6 +8,7 @@ import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.handler.transaction.BusinessHandler;
 import com.xdp.po.model.PriceListTransaction;
 import com.xdp.po.repository.PriceListTransactionRepo;
@@ -45,6 +46,9 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
     @Autowired
     PriceListTransactionCustomRepo priceListTransactionCustomRepo;
 
+    @Autowired
+    EntityReferenceResolver entityReferenceResolver;
+
     protected PriceListBusiness getBusiness() {
         return StaticContextAccessor.getBean(PriceListBusiness.class);
     }
@@ -73,6 +77,8 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
             return;
         }
 
+        entityReferenceResolver.resolvePriceListTransactionsForSave(context, records);
+
         // Lay du lieu cu de cap nhap
         Map<Long, PriceListTransactionDTO> transactionDTOByMap;
         try (Stream<PriceListTransactionDTO> stream = priceListTransactionRepo
@@ -99,13 +105,20 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
             ignoreIds.add(-1L);
         }
 
+        Set<Long> itemIds = records.stream().map(PriceListTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (itemIds.isEmpty()) {
+            itemIds.add(-1L);
+        }
+
         Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap;
         try (Stream<PriceListCheckDTO> stream = priceListTransactionRepo
                 .findCheckData(
-                        context.getCompanyId(), Set.of(headerDTO.getSupplier()), idCollector.getItemCodes(),
+                        context.getCompanyId(), Set.of(headerDTO.getSupplier()), itemIds,
                         headerDTO.getFromEffectiveDate(), headerDTO.getToEffectiveDate(), ignoreIds
                 )) {
-            priceListCheckByGroupMap = stream.collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
+            List<PriceListCheckDTO> checks = stream.toList();
+            entityReferenceResolver.resolvePriceListChecks(context, checks);
+            priceListCheckByGroupMap = checks.stream().collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
         }
         refResponse.setPriceListCheckByGroupMap(priceListCheckByGroupMap);
     }

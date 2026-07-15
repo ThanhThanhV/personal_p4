@@ -24,7 +24,7 @@ import java.time.Instant;
         name = "price_list_transaction",
         indexes = {
                 @Index(name = "price_list_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "price_list_transaction_idx_item", columnList = "companyId, itemCode"),
+                @Index(name = "price_list_transaction_idx_item", columnList = "companyId, itemId"),
                 // @Index(name = "price_list_transaction_idx_site", columnList = "companyId, siteId"),
                 // @Index(name = "price_list_transaction_idx_warehouse", columnList = "companyId, warehouseId"),
                 @Index(name = "price_list_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
@@ -48,8 +48,8 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     String headerCode;
 
     // Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    @Column(nullable = false, length = 30)
-    String itemCode;
+    @Column(name = "item_id", nullable = false)
+    Long itemId;
 
     String itemName;
 
@@ -70,7 +70,7 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     public void update(RequestContext context, PrTransactionDTO dto, PriceListHeader header) {
         Instant now = context.getRequestTime();
 
-        this.setItemCode(dto.getItemCode());
+        this.setItemId(dto.getItemId());
         this.setItemName(dto.getItemName());
         this.setUnit(dto.getUnit());
         this.setUnitBase(dto.getUnitBase());
@@ -100,7 +100,7 @@ public class PriceListTransaction extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .headerId(header.getId())
                 .headerCode(header.getCode())
-                .itemCode(dto.getItemCode())
+                .itemId(dto.getItemId())
                 .itemName(dto.getItemName())
                 .unit(dto.getUnit())
                 .unitBase(dto.getUnitBase())

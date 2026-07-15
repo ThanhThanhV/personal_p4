@@ -55,6 +55,9 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
     @Autowired
     private ExecuteCrmMdService executeCrmMdService;
 
+    @Autowired
+    private com.xdp.scm_inv.sdk.client.ItemClient itemClient;
+
     @Override
     public ApplicationConstants.BusinessType getType() {
         return ApplicationConstants.BusinessType.PRICE_LIST;
@@ -347,6 +350,11 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
     }
 
     @Override
+    protected void applyReferenceIds(PriceListTransactionDTO transaction, Long itemId, Long siteId, Long warehouseId) {
+        if (itemId != null) transaction.setItemId(itemId);
+    }
+
+    @Override
     protected void collectAllId(IdCollector idCollector, PriceListTransactionDTO transaction) {
 
     }
@@ -418,12 +426,18 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
         }
 
         // Du lieu kiem tra trung lap ma hang + nha cung cap
+        Set<Long> itemIds = Set.of(-1L);
+        if (idCollector.getItemCodes() != null && !idCollector.getItemCodes().isEmpty() && !idCollector.getItemCodes().contains("#")) {
+            List<ItemDTO> items = itemClient.getByCode(context, idCollector.getItemCodes());
+            itemIds = items.stream().map(ItemDTO::getId).collect(Collectors.toSet());
+        }
+
         Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap =
                 priceListTransactionRepo
                         .findCheckData(
                                 context.getCompanyId(),
                                 suppliers,
-                                idCollector.getItemCodes(),
+                                itemIds,
                                 minDateFrom,
                                 maxDateTo,
                                 Set.of(-1L)

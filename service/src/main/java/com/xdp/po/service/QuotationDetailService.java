@@ -8,6 +8,7 @@ import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.QuotationDetail;
 import com.xdp.po.repository.QuotationDetailRepo;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
@@ -44,6 +45,7 @@ public class QuotationDetailService {
 
     final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final EntityReferenceResolver entityReferenceResolver;
 
     public InfoResponse processSave(
             RequestContext context, Long quotationId,
@@ -69,14 +71,18 @@ public class QuotationDetailService {
     }
 
     @Transactional(readOnly = true)
-    public QuotationDetail findById(RequestContext context, Long id) {
-        return quotationDetailRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new EntityNotFoundException(QuotationDetail.class, id));
+    public QuotationDetailDTO findById(RequestContext context, Long id) {
+        List<QuotationDetailDTO> result = quotationDetailRepo.getByIds(context.getCompanyId(), Set.of(id)).toList();
+        if (result.isEmpty()) throw new EntityNotFoundException(QuotationDetail.class, id);
+        entityReferenceResolver.resolveQuotationDetails(context, result);
+        return result.getFirst();
     }
 
     @Transactional(readOnly = true)
     public Stream<QuotationDetailDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return quotationDetailRepo.getByIds(context.getCompanyId(), ids);
+        List<QuotationDetailDTO> result = quotationDetailRepo.getByIds(context.getCompanyId(), ids).toList();
+        entityReferenceResolver.resolveQuotationDetails(context, result);
+        return result.stream();
     }
 
     @Transactional(readOnly = true)
@@ -93,13 +99,17 @@ public class QuotationDetailService {
 
     @Transactional(readOnly = true)
     public Stream<QuotationDetailDTO> findByQuotationIds(RequestContext context, Set<Long> quotationIds) {
-        return quotationDetailRepo.findByQuotationIds(context.getCompanyId(), quotationIds);
+        List<QuotationDetailDTO> result = quotationDetailRepo.findByQuotationIds(context.getCompanyId(), quotationIds).toList();
+        entityReferenceResolver.resolveQuotationDetails(context, result);
+        return result.stream();
     }
 
     public void processBindData(RequestContext context, List<QuotationDetailDTO> list) {
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
+
+        entityReferenceResolver.resolveQuotationDetails(context, list);
 
         Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();

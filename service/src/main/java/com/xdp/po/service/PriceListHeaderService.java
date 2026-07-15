@@ -8,6 +8,7 @@ import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.projection.ItemPriceProjection;
+import com.xdp.po.dto.projection.ItemPriceProjectionDTO;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.search.PriceListHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
@@ -19,7 +20,9 @@ import com.xdp.po.repository.PriceListTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -50,6 +53,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     final SupportService supportService;
 
     final ExecuteCrmMdService executeCrmMdService;
+    final EntityReferenceResolver entityReferenceResolver;
 
     private PriceListTransactionService getPriceListTransactionService() {
         return StaticContextAccessor.getBean(PriceListTransactionService.class);
@@ -214,13 +218,22 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
 
     @Transactional(readOnly = true)
     public List<ItemPriceProjection> getItemPrices(RequestContext context, PriceListHeaderSearch search) {
+        Set<Long> itemIds = entityReferenceResolver.resolveItemIdsByCodes(context, search.getItemCodes());
+        if (itemIds.isEmpty()) return List.of();
+        Map<Long, ItemDTO> items = entityReferenceResolver.getItemsMapByIds(context, itemIds);
         try (Stream<ItemPriceProjection> itemPrices =
-                     priceListHeaderRepo.getItemPrices(context.getCompanyId(), search.getItemCodes(), search.getPurchaseType())
+                     priceListHeaderRepo.getItemPrices(context.getCompanyId(), itemIds, search.getPurchaseType())
         ) {
-            return itemPrices.toList();
+            return itemPrices.map(row -> ItemPriceProjectionDTO.builder()
+                    .itemId(row.getItemId())
+                    .itemCode(Optional.ofNullable(items.get(row.getItemId())).map(ItemDTO::getCode).orElse(null))
+                    .unit(row.getUnit()).purchaseType(row.getPurchaseType()).purchaseName(row.getPurchaseName())
+                    .purchaseTypeCode(row.getPurchaseTypeCode()).purchaseTypeName(row.getPurchaseTypeName())
+                    .unitCost(row.getUnitCost()).locked(row.getLocked()).source(row.getSource())
+                    .sourceType(row.getSourceType()).supplier(row.getSupplier()).build()).map(ItemPriceProjection.class::cast).toList();
         }
     }
-    
+
     @Transactional
     public ImportResult importData(RequestContext context, ImportRequest<PriceListHeaderDTO> request) {
         return getImportHandlerFactory().importData(context, request);

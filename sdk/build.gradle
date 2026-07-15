@@ -1,7 +1,9 @@
-version '4.0.2'
+version '4.0.3'
 apply plugin: 'maven-publish'
 
 dependencies {
+    compileOnly "org.projectlombok:lombok:${lombokVersion}"
+    annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
     // Lib Core
     implementation "com.xdp:md-sdk"
     implementation "com.xdp:notice-share"
@@ -14,6 +16,8 @@ dependencies {
     // Lib System
     implementation "org.springframework.boot:spring-boot-starter-data-jpa"
     implementation "org.apache.httpcomponents.client5:httpclient5"
+    // OpenAPI
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'
 }
 
 publishing {

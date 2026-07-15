@@ -7,6 +7,7 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.handler.transaction.BusinessHandler;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.custom.PrHeaderCustomRepo;
@@ -39,6 +40,7 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
     final PrHeaderCustomRepo prHeaderCustomRepo;
     final PrTransactionRepo prTransactionRepo;
     final PrTransactionCustomRepo prTransactionCustomRepo;
+    final EntityReferenceResolver entityReferenceResolver;
 
     protected PrTransactionBusiness getBusiness() {
         return StaticContextAccessor.getBean(PrTransactionBusiness.class);
@@ -47,11 +49,13 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
     protected PrTransactionHandler(
             PrHeaderCustomRepo prHeaderCustomRepo,
             PrTransactionRepo prTransactionRepo,
-            PrTransactionCustomRepo prTransactionCustomRepo
+            PrTransactionCustomRepo prTransactionCustomRepo,
+            EntityReferenceResolver entityReferenceResolver
     ) {
         this.prHeaderCustomRepo = prHeaderCustomRepo;
         this.prTransactionRepo = prTransactionRepo;
         this.prTransactionCustomRepo = prTransactionCustomRepo;
+        this.entityReferenceResolver = entityReferenceResolver;
     }
 
     @Override
@@ -77,6 +81,8 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
         if (ObjectUtils.isEmpty(records)) {
             return;
         }
+
+        entityReferenceResolver.resolvePrTransactionsForSave(context, records);
 
         // Lay du lieu cu de cap nhap
         Map<Long, PrTransactionDTO> prTransactionByMap;

@@ -545,7 +545,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                   )
               AND (:remainingStock = false 
                    OR (prt.quantity - COALESCE(prUsageSum.total_qty, 0) > 0))
-              AND ('#' = :siteCode OR prt.site_code = :siteCode)
+              AND (:siteId = -1 OR prt.site_id = :siteId)
               AND (prh.create_by = :uid 
                 OR EXISTS (
                     SELECT 1
@@ -558,7 +558,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("cid") Long cid,
             @Param("purOrgId") Long purOrgId,
             @Param("keyword") String keyword,
-            @Param("siteCode") String siteCode,
+            @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
             Pageable pageable
     );
@@ -978,8 +978,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     FROM PrTransaction pt
                     WHERE pt.headerCode = ph.code
                       AND pt.companyId = ph.companyId
-                      AND ('#' IN :itemCodes OR pt.itemCode IN :itemCodes)
-                      AND ('#' IN :warehouseCodes OR pt.warehouseCode IN :warehouseCodes)
+                      AND (-1 IN :itemIds OR pt.itemId IN :itemIds)
+                      AND (-1 IN :warehouseIds OR pt.warehouseId IN :warehouseIds)
                   )
             ORDER BY ph.requestDate ASC
             """)
@@ -993,8 +993,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("empIds") Set<Long> empIds,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("itemCodes") Set<String> itemCodes,
-            @Param("warehouseCodes") Set<String> warehouseCodes,
+            @Param("itemIds") Set<Long> itemIds,
+            @Param("warehouseIds") Set<Long> warehouseIds,
             Pageable pageable
     );
 }

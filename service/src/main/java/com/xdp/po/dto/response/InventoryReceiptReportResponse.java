@@ -1,5 +1,6 @@
 package com.xdp.po.dto.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -12,20 +13,28 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 public class InventoryReceiptReportResponse {
+    @Schema(description = "ID transaction date")
     private Instant transactionDate;          // Ngày giao dịch
 
+    @Schema(description = "Mã receipt code")
     private String receiptCode;            // Mã phiếu nhập
 
+    @Schema(description = "Tên supplier name")
     private String supplierName;           // Tên nhà cung cấp
 
+    @Schema(description = "Thông tin currency")
     private String currency;               // Loại tiền tệ
 
+    @Schema(description = "ID exchange rate")
     private BigDecimal exchangeRate;       // Tỷ giá
 
+    @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     private String itemCode;               // Mã hàng hóa vật tư (HHVT)
 
+    @Schema(description = "Tên mặt hàng/vật tư")
     private String itemName;               // Tên hàng hóa vật tư
 
+    @Schema(description = "Tên kho hàng")
     private String warehouseName;          // Tên kho
 
     private String unitOfMeasure;          // Đơn vị tính

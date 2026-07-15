@@ -1,5 +1,7 @@
 package com.xdp.po.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import lombok.*;
@@ -17,16 +19,22 @@ import java.util.Map;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Dieu kien giao hang
+@Schema(description = "Điều kiện giao hàng")
 public class DeliveryTermsDTO extends XDPBaseDTO {
 
+    @Schema(description = "Mã code")
     String code;
 
+    @Schema(description = "Tên name")
     String name;
 
+    @Schema(description = "Thông tin type")
     String type;
 
+    @Schema(description = "ID description")
     String description;
 
+    @Schema(description = "Thông tin locale")
     Map<String, Object> locale;
 
     public DeliveryTermsDTO(

@@ -47,6 +47,8 @@ import java.util.stream.Stream;
 import static com.xdp.po.utils.ApplicationConstants.*;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
 
+import com.xdp.po.service.support.EntityReferenceResolver;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -65,15 +67,18 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final EntityReferenceResolver entityReferenceResolver;
 
     @Transactional(readOnly = true)
     public Page<GrTransactionDTO> search(RequestContext context, GrTransactionSearch search, Pageable pageable) {
+        entityReferenceResolver.resolveSearchReferences(context, search);
+
         Page<GrTransactionDTO> page = grTransactionRepo.search(
                 context.getCompanyId(),
                 search.getGrHeaderId(),
-                search.getItemCode(),
-                search.getSiteCode(),
-                search.getWarehouseCode(),
+                search.getItemId(),
+                search.getSiteId(),
+                search.getWarehouseId(),
                 // search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -117,25 +122,27 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     }
 
     @Transactional
-    public GrTransaction create(RequestContext context, Long grHeaderId, GrTransactionDTO dto) {
+    public GrTransactionDTO create(RequestContext context, Long grHeaderId, GrTransactionDTO dto) {
         validate(context, null, dto);
         GrHeader grHeader = grHeaderService.findById(context, grHeaderId);
         dto.setCode(generateCode(context, grHeader));
         GrTransaction entity = GrTransaction.create(context, grHeader, dto);
-        return grTransactionRepo.save(entity);
+        grTransactionRepo.save(entity);
+        return getById(context, entity.getId());
     }
 
     @Transactional
-    public GrTransaction update(RequestContext context, Long id, GrTransactionDTO dto) {
-        GrTransaction entity = getById(context, id);
+    public GrTransactionDTO update(RequestContext context, Long id, GrTransactionDTO dto) {
+        GrTransaction entity = findEntityById(context, id);
         validate(context, entity, dto);
         entity.update(context, dto);
-        return grTransactionRepo.save(entity);
+        grTransactionRepo.save(entity);
+        return getById(context, id);
     }
 
     @Transactional
     public void delete(RequestContext context, Long id) {
-        GrTransaction entity = getById(context, id);
+        GrTransaction entity = findEntityById(context, id);
         GrHeader poHeader = grHeaderService.findById(context, entity.getHeaderId());
 
         // Chi xoa duoc khi PO Header o trang thai MOI
@@ -209,15 +216,25 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     }
 
     @Transactional(readOnly = true)
-    public GrTransaction getById(RequestContext context, Long id) {
+    private GrTransaction findEntityById(RequestContext context, Long id) {
         return grTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(GrTransaction.class, id));
     }
 
     @Transactional(readOnly = true)
+    public GrTransactionDTO getById(RequestContext context, Long id) {
+        List<GrTransactionDTO> result = grTransactionRepo.getByIds(context.getCompanyId(), Set.of(id)).toList();
+        if (result.isEmpty()) throw new EntityNotFoundException(GrTransaction.class, id);
+        entityReferenceResolver.resolveGrTransactions(context, result);
+        return result.getFirst();
+    }
+
+    @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
         try (Stream<GrTransactionDTO> stream = grTransactionRepo.getByIds(context.getCompanyId(), ids)) {
-            return stream.toList();
+            List<GrTransactionDTO> result = stream.toList();
+            entityReferenceResolver.resolveGrTransactions(context, result);
+            return result;
         }
     }
 
@@ -230,14 +247,18 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByCodes(RequestContext context, Set<String> codes) {
         try (Stream<GrTransactionDTO> stream = grTransactionRepo.getByCodes(context.getCompanyId(), codes)) {
-            return stream.toList();
+            List<GrTransactionDTO> result = stream.toList();
+            entityReferenceResolver.resolveGrTransactions(context, result);
+            return result;
         }
     }
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeader(RequestContext context, Long headerId) {
         try (Stream<GrTransactionProjection> stream = grTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
-            return stream.map(GrTransactionDTO::toDTO).toList();
+            List<GrTransactionDTO> result = stream.map(GrTransactionDTO::toDTO).toList();
+            entityReferenceResolver.resolveGrTransactions(context, result);
+            return result;
         }
     }
 
@@ -289,6 +310,8 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
+
+        entityReferenceResolver.resolveGrTransactions(context, list);
 
         Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
@@ -438,12 +461,14 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     @Override
     protected List<GrTransactionDTO> listByHeaderIds(RequestContext context, String siteCode, Set<Long> headerIds) {
-        return grTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteCode, headerIds).toList();
+        Long siteId = entityReferenceResolver.resolveSiteId(context, siteCode);
+        return grTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds).toList();
     }
 
     @Override
     protected List<GrTransactionDTO> listByTransactionIds(RequestContext context, String siteCode, Set<Long> transactionIds) {
-        return grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteCode, transactionIds).toList();
+        Long siteId = entityReferenceResolver.resolveSiteId(context, siteCode);
+        return grTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds).toList();
     }
 
     @Override

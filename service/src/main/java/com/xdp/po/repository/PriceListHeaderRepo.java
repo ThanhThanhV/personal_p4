@@ -287,7 +287,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 SELECT *
                 FROM (
                     SELECT
-                        t.item_code,
+                        t.item_id,
                         h.supplier,
                         t.unit_cost,
                         t.unit,
@@ -297,7 +297,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                         CAST(NULL AS varchar) AS pur_type_name,
                         CAST(NULL AS varchar) AS pur_type,
                         ROW_NUMBER() OVER (
-                            PARTITION BY t.item_code, t.unit
+                            PARTITION BY t.item_id, t.unit
                             ORDER BY
                                 -- 1. Uu tien priority cua Header
                                 h.priority DESC,
@@ -323,7 +323,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                     JOIN {h-schema}price_list_header h
                         ON t.header_id = h.id
                     WHERE h.company_id = :cid
-                        AND t.item_code IN (:itemCodes)
+                        AND t.item_id IN (:itemIds)
                         AND h.status = 1
                         AND t.status = 1
                         AND h.from_effective_date <= NOW()
@@ -337,24 +337,24 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 SELECT *
                 FROM (
                     SELECT
-                        b.item_code,
+                        b.item_id,
                         b.unit,
                         b.supplier,
                         b.last_cost,
                         b.last_update,
                         ROW_NUMBER() OVER (
-                            PARTITION BY b.item_code, b.unit
+                            PARTITION BY b.item_id, b.unit
                             ORDER BY b.last_update DESC, b.id DESC
                         ) AS rn
                     FROM {h-schema}item_price_bank b
                     WHERE b.company_id = :cid
-                        AND b.item_code IN (:itemCodes)
+                        AND b.item_id IN (:itemIds)
                 ) x
                 WHERE x.rn = 1
             )
             
             SELECT
-                pl.item_code        AS itemCode,
+                pl.item_id          AS itemId,
                 pl.unit             AS unit,
                 pl.pur_type_code    AS purchaseTypeCode,
                 pl.pur_type_name    AS purchaseTypeName,
@@ -374,7 +374,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 UNION ALL
             
                 SELECT
-                    pb.item_code        AS itemCode,
+                    pb.item_id          AS itemId,
                     pb.unit             AS unit,
                     'all'               AS purchaseTypeCode,
                     'all'               AS purchaseTypeName,
@@ -396,13 +396,13 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                 WHERE NOT EXISTS (
                     SELECT 1
                     FROM best_price_list pl
-                    WHERE pl.item_code = pb.item_code
+                    WHERE pl.item_id = pb.item_id
                     AND pl.unit = pb.unit
                 );
             """, nativeQuery = true)
     Stream<ItemPriceProjection> getItemPrices(
             @Param("cid") Long cid,
-            @Param("itemCodes") Set<String> itemCodes,
+            @Param("itemIds") Set<Long> itemIds,
             @Param("purchaseType") String purchaseType
     );
 
