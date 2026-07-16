@@ -324,19 +324,23 @@ public abstract class AbstractExportHandler<
                 bind(referenceLoader.loadItemMap(context, idCollector), response::setItemDTOMap)
         ));
 
-        baseTasks.add(new ReferenceTask<>(
-                "WAREHOUSE",
-                ApplicationConstants.ReferenceType.CRITICAL,
-                ApplicationConstants.ReferenceExpectation.NON_EMPTY,
-                bind(referenceLoader.loadWarehouseMap(context, idCollector), response::setWarehouseDTOMap)
-        ));
+        if (!idCollector.getWarehouseCodes().isEmpty()) {
+            baseTasks.add(new ReferenceTask<>(
+                    "WAREHOUSE",
+                    ApplicationConstants.ReferenceType.CRITICAL,
+                    ApplicationConstants.ReferenceExpectation.NON_EMPTY,
+                    bind(referenceLoader.loadWarehouseMap(context, idCollector), response::setWarehouseDTOMap)
+            ));
+        }
 
-        baseTasks.add(new ReferenceTask<>(
-                "SITE",
-                ApplicationConstants.ReferenceType.CRITICAL,
-                ApplicationConstants.ReferenceExpectation.NON_EMPTY,
-                bind(referenceLoader.loadSiteMap(context, idCollector), response::setSiteDTOMap)
-        ));
+        if (!idCollector.getSiteCodes().isEmpty()) {
+            baseTasks.add(new ReferenceTask<>(
+                    "SITE",
+                    ApplicationConstants.ReferenceType.CRITICAL,
+                    ApplicationConstants.ReferenceExpectation.NON_EMPTY,
+                    bind(referenceLoader.loadSiteMap(context, idCollector), response::setSiteDTOMap)
+            ));
+        }
 
         baseTasks.add(new ReferenceTask<>(
                 "PUR_TYPE",

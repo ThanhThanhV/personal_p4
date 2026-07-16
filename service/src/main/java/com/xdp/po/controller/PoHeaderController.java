@@ -407,6 +407,29 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
         }
     }
 
+    @PostMapping("/open-supply/by-items")
+    @Operation(
+            summary = "Tìm PO đang mở theo danh sách item",
+            description = "Trả về các dòng PO đã duyệt, chưa đóng và còn số lượng chưa nhận hàng, theo danh sách mã hàng - dùng cho các service khác (vd MRP) gộp nguồn cung PO theo item mà không cần biết trước mã PO."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getOpenSupplyByItems(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách mã hàng") @RequestBody Set<String> itemCodes
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poHeaderService.getOpenSupplyByItemCodes(RequestContext.of(cid, uid), itemCodes));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/import-data")
     @ActionMapping(action = Permission.CREATE)
     public ResponseEntity<?> importData(

@@ -3,6 +3,7 @@ package com.xdp.po.repository;
 import com.xdp.lib.repo.BaseRepo;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.InventoryReceiptReportRowDTO;
+import com.xdp.po.dto.projection.GrHeaderProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.model.GrHeader;
 import jakarta.transaction.Transactional;
@@ -23,54 +24,119 @@ import java.util.stream.Stream;
 @Repository
 public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
-    @Query("""
-            SELECT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
-                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction,
-                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId,
-                grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver
-            )
-            FROM GrHeader grh
-            WHERE grh.companyId = :cid
-              AND (
-                    LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
-                    OR :keyword = '#'
-                  )
-               AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
-               AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
-               AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
-               AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
-               AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
-               AND ('#' IN :creators OR grh.createBy IN :creators)
-               AND (-1 IN :statuses OR grh.status IN :statuses)
-               AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
-               AND (
-                :statusWork = -1
-                OR (:statusWork = 0 AND grh.createBy = :uid)
-                OR (
-                   :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowTask wt
-                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                        WHERE wt.rootId = grh.id
-                            AND wi.involveType = 'user'
-                            AND wi.role = 'responsible'
-                            AND wi.involveId = :uid
-                            AND (
-                               (:statusWork = 1 AND wt.status IN (0, 1))
-                               OR (:statusWork = 2 AND wt.status IN (2, 3))
-                           )
-                    )
-                 )
-                )
-            ORDER BY grh.createDate DESC
-            """)
-    Page<GrHeaderDTO> searchWithTask(
+    @Query(
+            value = """
+                    SELECT
+                        grh.id                    AS id,
+                        grh.code                  AS code,
+                        grh.name                  AS name,
+                        grh.type                  AS type,
+                        grh.contract_no           AS contractNo,
+                        grh.ref_code              AS refCode,
+                        grh.ref_type              AS refType,
+                        grh.trans_code            AS transCode,
+                        grh.trans_type            AS transType,
+                        grh.trans_date            AS transDate,
+                        grh.period                AS period,
+                        grh.transaction           AS transaction,
+                        grh.currency              AS currency,
+                        grh.exchange_type         AS exchangeType,
+                        grh.exchange_rate         AS exchangeRate,
+                        grh.exchange_effect_date  AS exchangeEffectDate,
+                        grh.document_date         AS documentDate,
+                        grh.expired_date          AS expiredDate,
+                        grh.close_date            AS closeDate,
+                        grh.request_status        AS requestStatus,
+                        grh.total_amount          AS totalAmount,
+                        grh.description           AS description,
+                        grh.responsible_id        AS responsibleId,
+                        grh.company_id            AS companyId,
+                        grh.create_date           AS createDate,
+                        grh.create_by             AS createBy,
+                        grh.modified_date         AS modifiedDate,
+                        grh.update_by             AS updateBy,
+                        grh.version               AS version,
+                        grh.status                AS status,
+                        grh.vendor_code           AS vendorCode,
+                        grh.receiver              AS receiver
+                    FROM {h-schema}gr_header grh
+                    WHERE grh.company_id = :cid
+                      AND (
+                            LOWER(COALESCE(grh.code, '') || COALESCE(grh.trans_code, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                       AND ('#' IN (:transCodes) OR grh.trans_code IN (:transCodes))
+                       AND (grh.create_date >= COALESCE(:fromDate, grh.create_date))
+                       AND (grh.create_date <= COALESCE(:toDate, grh.create_date))
+                       AND (grh.document_date >= COALESCE(:fromDocumentDate, grh.document_date))
+                       AND (grh.document_date <= COALESCE(:toDocumentDate, grh.document_date))
+                       AND ('#' IN (:creators) OR grh.create_by IN (:creators))
+                       AND (-1 IN (:statuses) OR grh.status IN (:statuses))
+                       AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                       AND (
+                            :statusWork = -1
+                            OR (:statusWork = 0 AND grh.create_by = :uid)
+                            OR (
+                                :statusWork IN (1, 2)
+                                AND EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND (
+                                            (:statusWork = 1 AND wt.status IN (0, 1))
+                                            OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                        )
+                                )
+                            )
+                       )
+                    ORDER BY grh.create_date DESC
+                    """,
+            countQuery = """
+                    SELECT COUNT(grh.id)
+                    FROM {h-schema}gr_header grh
+                    WHERE grh.company_id = :cid
+                      AND (
+                            LOWER(COALESCE(grh.code, '') || COALESCE(grh.trans_code, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                       AND ('#' IN (:transCodes) OR grh.trans_code IN (:transCodes))
+                       AND (grh.create_date >= COALESCE(:fromDate, grh.create_date))
+                       AND (grh.create_date <= COALESCE(:toDate, grh.create_date))
+                       AND (grh.document_date >= COALESCE(:fromDocumentDate, grh.document_date))
+                       AND (grh.document_date <= COALESCE(:toDocumentDate, grh.document_date))
+                       AND ('#' IN (:creators) OR grh.create_by IN (:creators))
+                       AND (-1 IN (:statuses) OR grh.status IN (:statuses))
+                       AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                       AND (
+                            :statusWork = -1
+                            OR (:statusWork = 0 AND grh.create_by = :uid)
+                            OR (
+                                :statusWork IN (1, 2)
+                                AND EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND (
+                                            (:statusWork = 1 AND wt.status IN (0, 1))
+                                            OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                        )
+                                )
+                            )
+                       )
+                    """,
+            nativeQuery = true
+    )
+    Page<GrHeaderProjection> searchWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -86,79 +152,231 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             Pageable pageable
     );
 
-    @Query("""
-            SELECT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
-                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction,
-                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId,
-                grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status, grh.vendorCode,grh.receiver
-            )
-            FROM GrHeader grh
-            WHERE grh.companyId = :cid
-                AND (
-                    LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
-                    OR :keyword = '#'
-                  )
-                AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
-                AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
-                AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
-                AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
-                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
-                AND ('#' IN :creators OR grh.createBy IN :creators)
-                AND (-1 IN :statuses OR grh.status IN :statuses)
-                AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
-                AND (
-                    (grh.id in (
-                        SELECT grt.headerId
-                        FROM GrTransaction grt
-                        WHERE grt.companyId = :cid
-                            AND grt.refHeaderCode IN (
-                                SELECT poh.code
-                                FROM PoHeader poh
-                                WHERE poh.companyId = :cid
-                                    AND (poh.purGroupId IN (
-                                        SELECT i.entityId
-                                        FROM Involve i
-                                        JOIN PurGroup pg ON pg.id = i.entityId
-                                        WHERE i.companyId = :cid
-                                            AND i.entity = 'PurGroup'
-                                            AND i.involveId = :uid
-                                            AND (
-                                                i.role = 'admin'
-                                                OR (
-                                                    i.role = 'member'
-                                                    AND (
-                                                        (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
-                                                        OR (pg.permission = 'READ_GROUP')
+    @Query(
+            value = """
+                    SELECT
+                        grh.id                    AS id,
+                        grh.code                  AS code,
+                        grh.name                  AS name,
+                        grh.type                  AS type,
+                        grh.contract_no           AS contractNo,
+                        grh.ref_code              AS refCode,
+                        grh.ref_type              AS refType,
+                        grh.trans_code            AS transCode,
+                        grh.trans_type            AS transType,
+                        grh.trans_date            AS transDate,
+                        grh.period                AS period,
+                        grh.transaction           AS transaction,
+                        grh.currency              AS currency,
+                        grh.exchange_type         AS exchangeType,
+                        grh.exchange_rate         AS exchangeRate,
+                        grh.exchange_effect_date  AS exchangeEffectDate,
+                        grh.document_date         AS documentDate,
+                        grh.expired_date          AS expiredDate,
+                        grh.close_date            AS closeDate,
+                        grh.request_status        AS requestStatus,
+                        grh.total_amount          AS totalAmount,
+                        grh.description           AS description,
+                        grh.responsible_id        AS responsibleId,
+                        grh.company_id            AS companyId,
+                        grh.create_date           AS createDate,
+                        grh.create_by             AS createBy,
+                        grh.modified_date         AS modifiedDate,
+                        grh.update_by             AS updateBy,
+                        grh.version               AS version,
+                        grh.status                AS status,
+                        grh.vendor_code           AS vendorCode,
+                        grh.receiver              AS receiver
+                    FROM {h-schema}gr_header grh
+                    WHERE grh.company_id = :cid
+                        AND (
+                            LOWER(COALESCE(grh.code, '') || COALESCE(grh.trans_code, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                        AND ('#' IN (:transCodes) OR grh.trans_code IN (:transCodes))
+                        AND (grh.create_date >= COALESCE(:fromDate, grh.create_date))
+                        AND (grh.create_date <= COALESCE(:toDate, grh.create_date))
+                        AND (grh.document_date >= COALESCE(:fromDocumentDate, grh.document_date))
+                        AND (grh.document_date <= COALESCE(:toDocumentDate, grh.document_date))
+                        AND ('#' IN (:creators) OR grh.create_by IN (:creators))
+                        AND (-1 IN (:statuses) OR grh.status IN (:statuses))
+                        AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                        AND (
+                            (grh.id IN (
+                                SELECT grt.header_id
+                                FROM {h-schema}gr_transaction grt
+                                LEFT JOIN {h-schema}gr_transaction orig_grt 
+                                    ON grt.ref_id = orig_grt.id 
+                                    AND orig_grt.company_id = :cid
+                                WHERE grt.company_id = :cid
+                                    AND (
+                                        -- Trường hợp 1: Phiếu nhập thông thường (khớp trực tiếp po_header.code qua grt.ref_header_code)
+                                        grt.ref_header_code IN (
+                                            SELECT poh.code
+                                            FROM {h-schema}po_header poh
+                                            WHERE poh.company_id = :cid
+                                                AND (poh.pur_group_id IN (
+                                                    SELECT i.entity_id
+                                                    FROM {h-schema}involve i
+                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                                                    WHERE i.company_id = :cid
+                                                        AND i.entity = 'PurGroup'
+                                                        AND i.involve_id = :uid
+                                                        AND (
+                                                            i.role = 'admin'
+                                                            OR (
+                                                                i.role = 'member'
+                                                                AND (
+                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
+                                                                    OR (pg.permission = 'READ_GROUP')
+                                                                )
+                                                            )
+                                                        )
                                                     )
+                                                    OR (poh.create_by = :uid AND poh.company_id = :cid)
                                                 )
-                                            )
                                         )
-                                        OR (poh.createBy = :uid AND poh.companyId = :cid)
+                                        -- Trường hợp 2: Phiếu hủy (khớp po_header.code qua orig_grt.ref_header_code của transaction gốc)
+                                        OR orig_grt.ref_header_code IN (
+                                            SELECT poh.code
+                                            FROM {h-schema}po_header poh
+                                            WHERE poh.company_id = :cid
+                                                AND (poh.pur_group_id IN (
+                                                    SELECT i.entity_id
+                                                    FROM {h-schema}involve i
+                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                                                    WHERE i.company_id = :cid
+                                                        AND i.entity = 'PurGroup'
+                                                        AND i.involve_id = :uid
+                                                        AND (
+                                                            i.role = 'admin'
+                                                            OR (
+                                                                i.role = 'member'
+                                                                AND (
+                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
+                                                                    OR (pg.permission = 'READ_GROUP')
+                                                                )
+                                                            )
+                                                        )
+                                                    )
+                                                    OR (poh.create_by = :uid AND poh.company_id = :cid)
+                                                )
+                                        )
                                     )
                                 )
+                            )
+                            OR (grh.create_by = :uid)
+                            OR (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                )
+                            )
                         )
-                    )
-                    OR (grh.createBy = :uid)
-                    OR (
-                        EXISTS (
-                            SELECT 1
-                            FROM WorkflowTask wt
-                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                            WHERE wt.rootId = grh.id
-                                AND wi.involveType = 'user'
-                                AND wi.role = 'responsible'
-                                AND wi.involveId = :uid
+                    ORDER BY grh.create_date DESC
+                    """,
+            countQuery = """
+                    SELECT COUNT(grh.id)
+                    FROM {h-schema}gr_header grh
+                    WHERE grh.company_id = :cid
+                        AND (
+                            LOWER(COALESCE(grh.code, '') || COALESCE(grh.trans_code, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                        AND ('#' IN (:transCodes) OR grh.trans_code IN (:transCodes))
+                        AND (grh.create_date >= COALESCE(:fromDate, grh.create_date))
+                        AND (grh.create_date <= COALESCE(:toDate, grh.create_date))
+                        AND (grh.document_date >= COALESCE(:fromDocumentDate, grh.document_date))
+                        AND (grh.document_date <= COALESCE(:toDocumentDate, grh.document_date))
+                        AND ('#' IN (:creators) OR grh.create_by IN (:creators))
+                        AND (-1 IN (:statuses) OR grh.status IN (:statuses))
+                        AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                        AND (
+                            (grh.id IN (
+                                SELECT grt.header_id
+                                FROM {h-schema}gr_transaction grt
+                                LEFT JOIN {h-schema}gr_transaction orig_grt 
+                                    ON grt.ref_id = orig_grt.id 
+                                    AND orig_grt.company_id = :cid
+                                WHERE grt.company_id = :cid
+                                    AND (
+                                        grt.ref_header_code IN (
+                                            SELECT poh.code
+                                            FROM {h-schema}po_header poh
+                                            WHERE poh.company_id = :cid
+                                                AND (poh.pur_group_id IN (
+                                                    SELECT i.entity_id
+                                                    FROM {h-schema}involve i
+                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                                                    WHERE i.company_id = :cid
+                                                        AND i.entity = 'PurGroup'
+                                                        AND i.involve_id = :uid
+                                                        AND (
+                                                            i.role = 'admin'
+                                                            OR (
+                                                                i.role = 'member'
+                                                                AND (
+                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
+                                                                    OR (pg.permission = 'READ_GROUP')
+                                                                )
+                                                            )
+                                                        )
+                                                    )
+                                                    OR (poh.create_by = :uid AND poh.company_id = :cid)
+                                                )
+                                        )
+                                        OR orig_grt.ref_header_code IN (
+                                            SELECT poh.code
+                                            FROM {h-schema}po_header poh
+                                            WHERE poh.company_id = :cid
+                                                AND (poh.pur_group_id IN (
+                                                    SELECT i.entity_id
+                                                    FROM {h-schema}involve i
+                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                                                    WHERE i.company_id = :cid
+                                                        AND i.entity = 'PurGroup'
+                                                        AND i.involve_id = :uid
+                                                        AND (
+                                                            i.role = 'admin'
+                                                            OR (
+                                                                i.role = 'member'
+                                                                AND (
+                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
+                                                                    OR (pg.permission = 'READ_GROUP')
+                                                                )
+                                                            )
+                                                        )
+                                                    )
+                                                    OR (poh.create_by = :uid AND poh.company_id = :cid)
+                                                )
+                                        )
+                                    )
+                                )
+                            )
+                            OR (grh.create_by = :uid)
+                            OR (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                )
+                            )
                         )
-                    )
-                )
-            ORDER BY grh.createDate DESC
-            """)
-    Page<GrHeaderDTO> searchAll(
+                    """,
+            nativeQuery = true
+    )
+    Page<GrHeaderProjection> searchAll(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -214,79 +432,136 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             Pageable pageable
     );
 
-    @Query("""
-            SELECT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
-                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction,
-                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId,
-                grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver
-            )
-            FROM GrHeader grh
-            WHERE grh.companyId = :cid
-                AND (
-                    LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
-                    OR :keyword = '#'
-                  )
-                AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
-                AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
-                AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
-                AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
-                AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
-                AND ('#' IN :creators OR grh.createBy IN :creators)
-                AND (-1 IN :statuses OR grh.status IN :statuses)
-                AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
-                AND (
-                    (grh.id in (
-                        SELECT grt.headerId
-                        FROM GrTransaction grt
-                        WHERE grt.companyId = :cid
-                            AND grt.refHeaderCode IN (
-                                SELECT poh.code
-                                FROM PoHeader poh
-                                WHERE poh.companyId = :cid
-                                    AND (poh.purGroupId IN (
-                                        SELECT i.entityId
-                                        FROM Involve i
-                                        JOIN PurGroup pg ON pg.id = i.entityId
-                                        WHERE i.companyId = :cid
-                                            AND i.entity = 'PurGroup'
-                                            AND i.involveId = :uid
-                                            AND (
-                                                i.role = 'admin'
-                                                OR (
-                                                    i.role = 'member'
-                                                    AND (
-                                                        (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
-                                                        OR (pg.permission = 'READ_GROUP')
+    @Query(
+            value = """
+                    SELECT
+                        grh.id                    AS id,
+                        grh.code                  AS code,
+                        grh.name                  AS name,
+                        grh.type                  AS type,
+                        grh.contract_no           AS contractNo,
+                        grh.ref_code              AS refCode,
+                        grh.ref_type              AS refType,
+                        grh.trans_code            AS transCode,
+                        grh.trans_type            AS transType,
+                        grh.trans_date            AS transDate,
+                        grh.period                AS period,
+                        grh.transaction           AS transaction,
+                        grh.currency              AS currency,
+                        grh.exchange_type         AS exchangeType,
+                        grh.exchange_rate         AS exchangeRate,
+                        grh.exchange_effect_date  AS exchangeEffectDate,
+                        grh.document_date         AS documentDate,
+                        grh.expired_date          AS expiredDate,
+                        grh.close_date            AS closeDate,
+                        grh.request_status        AS requestStatus,
+                        grh.total_amount          AS totalAmount,
+                        grh.description           AS description,
+                        grh.responsible_id        AS responsibleId,
+                        grh.company_id            AS companyId,
+                        grh.create_date           AS createDate,
+                        grh.create_by             AS createBy,
+                        grh.modified_date         AS modifiedDate,
+                        grh.update_by             AS updateBy,
+                        grh.version               AS version,
+                        grh.status                AS status,
+                        grh.vendor_code           AS vendorCode,
+                        grh.receiver              AS receiver
+                    FROM {h-schema}gr_header grh
+                    WHERE grh.company_id = :cid
+                        AND (
+                            LOWER(COALESCE(grh.code, '') || COALESCE(grh.trans_code, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                        AND ('#' IN (:transCodes) OR grh.trans_code IN (:transCodes))
+                        AND (grh.create_date >= COALESCE(:fromDate, grh.create_date))
+                        AND (grh.create_date <= COALESCE(:toDate, grh.create_date))
+                        AND (grh.document_date >= COALESCE(:fromDocumentDate, grh.document_date))
+                        AND (grh.document_date <= COALESCE(:toDocumentDate, grh.document_date))
+                        AND ('#' IN (:creators) OR grh.create_by IN (:creators))
+                        AND (-1 IN (:statuses) OR grh.status IN (:statuses))
+                        AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                        AND (
+                            (grh.id IN (
+                                SELECT grt.header_id
+                                FROM {h-schema}gr_transaction grt
+                                LEFT JOIN {h-schema}gr_transaction orig_grt 
+                                    ON grt.ref_id = orig_grt.id 
+                                    AND orig_grt.company_id = :cid
+                                WHERE grt.company_id = :cid
+                                    AND (
+                                        grt.ref_header_code IN (
+                                            SELECT poh.code
+                                            FROM {h-schema}po_header poh
+                                            WHERE poh.company_id = :cid
+                                                AND (poh.pur_group_id IN (
+                                                    SELECT i.entity_id
+                                                    FROM {h-schema}involve i
+                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                                                    WHERE i.company_id = :cid
+                                                        AND i.entity = 'PurGroup'
+                                                        AND i.involve_id = :uid
+                                                        AND (
+                                                            i.role = 'admin'
+                                                            OR (
+                                                                i.role = 'member'
+                                                                AND (
+                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
+                                                                    OR (pg.permission = 'READ_GROUP')
+                                                                )
+                                                            )
+                                                        )
                                                     )
+                                                    OR (poh.create_by = :uid AND poh.company_id = :cid)
                                                 )
-                                            )
                                         )
-                                        OR (poh.createBy = :uid AND poh.companyId = :cid)
+                                        OR orig_grt.ref_header_code IN (
+                                            SELECT poh.code
+                                            FROM {h-schema}po_header poh
+                                            WHERE poh.company_id = :cid
+                                                AND (poh.pur_group_id IN (
+                                                    SELECT i.entity_id
+                                                    FROM {h-schema}involve i
+                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                                                    WHERE i.company_id = :cid
+                                                        AND i.entity = 'PurGroup'
+                                                        AND i.involve_id = :uid
+                                                        AND (
+                                                            i.role = 'admin'
+                                                            OR (
+                                                                i.role = 'member'
+                                                                AND (
+                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
+                                                                    OR (pg.permission = 'READ_GROUP')
+                                                                )
+                                                            )
+                                                        )
+                                                    )
+                                                    OR (poh.create_by = :uid AND poh.company_id = :cid)
+                                                )
+                                        )
                                     )
                                 )
+                            )
+                            OR (grh.create_by = :uid)
+                            OR (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                )
+                            )
                         )
-                    )
-                    OR (grh.createBy = :uid)
-                    OR (
-                        EXISTS (
-                            SELECT 1
-                            FROM WorkflowTask wt
-                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                            WHERE wt.rootId = grh.id
-                                AND wi.involveType = 'user'
-                                AND wi.role = 'responsible'
-                                AND wi.involveId = :uid
-                        )
-                    )
-                )
-            ORDER BY grh.createDate DESC
-            """)
-    Stream<GrHeaderDTO> listAll(
+                    ORDER BY grh.create_date DESC
+                    """,
+            nativeQuery = true
+    )
+    Stream<GrHeaderProjection> listAll(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -300,54 +575,81 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("requestStatus") String requestStatus
     );
 
-    @Query("""
-            SELECT NEW com.xdp.po.dto.GrHeaderDTO(
-                grh.id, grh.code, grh.name, grh.type, grh.contractNo, grh.refCode, grh.refType,
-                grh.transCode, grh.transType, grh.transDate, grh.period, grh.transaction,
-                grh.currency, grh.exchangeType, grh.exchangeRate, grh.exchangeEffectDate, grh.documentDate,
-                grh.expiredDate, grh.closeDate, grh.requestStatus,
-                grh.totalAmount, grh.description, grh.responsibleId,
-                grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver
-            )
-            FROM GrHeader grh
-            WHERE grh.companyId = :cid
-              AND (
-                    LOWER(CONCAT(COALESCE(grh.code, ''), COALESCE(grh.transCode, '')))
-                    LIKE CONCAT('%', LOWER(:keyword), '%')
-                    OR :keyword = '#'
-                  )
-               AND ('#' IN :transCodes OR grh.transCode IN :transCodes)
-               AND (grh.createDate >= COALESCE(:fromDate, grh.createDate))
-               AND (grh.createDate <= COALESCE(:toDate, grh.createDate))
-               AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
-               AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
-               AND ('#' IN :creators OR grh.createBy IN :creators)
-               AND (-1 IN :statuses OR grh.status IN :statuses)
-               AND ('#' = :requestStatus OR grh.requestStatus = :requestStatus)
-               AND (
-                :statusWork = -1
-                OR (:statusWork = 0 AND grh.createBy = :uid)
-                OR (
-                   :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowTask wt
-                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                        WHERE wt.rootId = grh.id
-                            AND wi.involveType = 'user'
-                            AND wi.role = 'responsible'
-                            AND wi.involveId = :uid
-                            AND (
-                               (:statusWork = 1 AND wt.status IN (0, 1))
-                               OR (:statusWork = 2 AND wt.status IN (2, 3))
-                           )
-                    )
-                 )
-              )
-            ORDER BY grh.createDate DESC
-            """)
-    Stream<GrHeaderDTO> listWithTask(
+    @Query(
+            value = """
+                    SELECT
+                        grh.id                    AS id,
+                        grh.code                  AS code,
+                        grh.name                  AS name,
+                        grh.type                  AS type,
+                        grh.contract_no           AS contractNo,
+                        grh.ref_code              AS refCode,
+                        grh.ref_type              AS refType,
+                        grh.trans_code            AS transCode,
+                        grh.trans_type            AS transType,
+                        grh.trans_date            AS transDate,
+                        grh.period                AS period,
+                        grh.transaction           AS transaction,
+                        grh.currency              AS currency,
+                        grh.exchange_type         AS exchangeType,
+                        grh.exchange_rate         AS exchangeRate,
+                        grh.exchange_effect_date  AS exchangeEffectDate,
+                        grh.document_date         AS documentDate,
+                        grh.expired_date          AS expiredDate,
+                        grh.close_date            AS closeDate,
+                        grh.request_status        AS requestStatus,
+                        grh.total_amount          AS totalAmount,
+                        grh.description           AS description,
+                        grh.responsible_id        AS responsibleId,
+                        grh.company_id            AS companyId,
+                        grh.create_date           AS createDate,
+                        grh.create_by             AS createBy,
+                        grh.modified_date         AS modifiedDate,
+                        grh.update_by             AS updateBy,
+                        grh.version               AS version,
+                        grh.status                AS status,
+                        grh.vendor_code           AS vendorCode,
+                        grh.receiver              AS receiver
+                    FROM {h-schema}gr_header grh
+                    WHERE grh.company_id = :cid
+                      AND (
+                            LOWER(COALESCE(grh.code, '') || COALESCE(grh.trans_code, ''))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                       AND ('#' IN (:transCodes) OR grh.trans_code IN (:transCodes))
+                       AND (grh.create_date >= COALESCE(:fromDate, grh.create_date))
+                       AND (grh.create_date <= COALESCE(:toDate, grh.create_date))
+                       AND (grh.document_date >= COALESCE(:fromDocumentDate, grh.document_date))
+                       AND (grh.document_date <= COALESCE(:toDocumentDate, grh.document_date))
+                       AND ('#' IN (:creators) OR grh.create_by IN (:creators))
+                       AND (-1 IN (:statuses) OR grh.status IN (:statuses))
+                       AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                       AND (
+                            :statusWork = -1
+                            OR (:statusWork = 0 AND grh.create_by = :uid)
+                            OR (
+                                :statusWork IN (1, 2)
+                                AND EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND (
+                                            (:statusWork = 1 AND wt.status IN (0, 1))
+                                            OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                        )
+                                )
+                            )
+                       )
+                    ORDER BY grh.create_date DESC
+                    """,
+            nativeQuery = true
+    )
+    Stream<GrHeaderProjection> listWithTask(
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -362,86 +664,118 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("statusWork") Integer statusWork
     );
 
-    @Query("""
-                SELECT
-                    COUNT(grh.id) AS countAll,
-                    SUM(
-                        CASE WHEN
-                            EXISTS (
+    @Query(
+            value = """
+                    SELECT
+                        COUNT(grh.id) AS countAll,
+                        COALESCE(SUM(
+                            CASE WHEN EXISTS (
                                 SELECT 1
-                                FROM WorkflowTask wt
-                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                                WHERE wt.rootId = grh.id
-                                    AND wi.involveType = 'user'
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                WHERE wt.root_id = grh.id
+                                    AND wi.involve_type = 'user'
                                     AND wi.role = 'responsible'
-                                    AND wi.involveId = :uid
+                                    AND wi.involve_id = :uid
                                     AND wt.status IN (0, 1)
-                            )
-                        THEN 1 ELSE 0 END
-                    ) AS countPending,
-                    SUM(
-                        CASE WHEN
-                            EXISTS (
+                            ) THEN 1 ELSE 0 END
+                        ), 0) AS countPending,
+                        COALESCE(SUM(
+                            CASE WHEN EXISTS (
                                 SELECT 1
-                                FROM WorkflowTask wt
-                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                                WHERE wt.rootId = grh.id
-                                    AND wi.involveType = 'user'
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                WHERE wt.root_id = grh.id
+                                    AND wi.involve_type = 'user'
                                     AND wi.role = 'responsible'
-                                    AND wi.involveId = :uid
+                                    AND wi.involve_id = :uid
                                     AND wt.status IN (2, 3)
-                            )
-                        THEN 1 ELSE 0 END
-                    ) AS countApproved,
-                    SUM(
-                        CASE WHEN grh.createBy = :uid THEN 1 ELSE 0 END
-                    ) AS countRequest
-                FROM GrHeader grh
-                WHERE grh.companyId = :cid
-                AND (
-                    (grh.id in (
-                        SELECT grt.headerId
-                        FROM GrTransaction grt
-                        WHERE grt.companyId = :cid
-                            AND grt.refHeaderCode IN (
-                                SELECT poh.code
-                                FROM PoHeader poh
-                                WHERE poh.companyId = :cid
-                                    AND (poh.purGroupId IN (
-                                        SELECT i.entityId
-                                        FROM Involve i
-                                        JOIN PurGroup pg ON pg.id = i.entityId
-                                        WHERE i.companyId = :cid
-                                            AND i.entity = 'PurGroup'
-                                            AND i.involveId = :uid
-                                            AND (
-                                                i.role = 'admin'
-                                                OR (
-                                                    i.role = 'member'
+                            ) THEN 1 ELSE 0 END
+                        ), 0) AS countApproved,
+                        COALESCE(SUM(
+                            CASE WHEN grh.create_by = :uid THEN 1 ELSE 0 END
+                        ), 0) AS countRequest
+                
+                    FROM {h-schema}gr_header grh
+                    WHERE grh.company_id = :cid
+                    AND (
+                        (grh.id IN (
+                            SELECT grt.header_id
+                            FROM {h-schema}gr_transaction grt
+                            LEFT JOIN {h-schema}gr_transaction orig_grt 
+                                ON grt.ref_id = orig_grt.id 
+                                AND orig_grt.company_id = :cid
+                            WHERE grt.company_id = :cid
+                                AND (
+                                    grt.ref_header_code IN (
+                                        SELECT poh.code
+                                        FROM {h-schema}po_header poh
+                                        WHERE poh.company_id = :cid
+                                            AND (poh.pur_group_id IN (
+                                                SELECT i.entity_id
+                                                FROM {h-schema}involve i
+                                                JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                                                WHERE i.company_id = :cid
+                                                    AND i.entity = 'PurGroup'
+                                                    AND i.involve_id = :uid
                                                     AND (
-                                                        (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
-                                                        OR (pg.permission = 'READ_GROUP')
+                                                        i.role = 'admin'
+                                                        OR (
+                                                            i.role = 'member'
+                                                            AND (
+                                                                (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
+                                                                OR (pg.permission = 'READ_GROUP')
+                                                            )
+                                                        )
                                                     )
                                                 )
+                                                OR (poh.create_by = :uid AND poh.company_id = :cid)
                                             )
-                                        )
-                                        OR (poh.createBy = :uid AND poh.companyId = :cid)
+                                    )
+                                    OR orig_grt.ref_header_code IN (
+                                        SELECT poh.code
+                                        FROM {h-schema}po_header poh
+                                        WHERE poh.company_id = :cid
+                                            AND (poh.pur_group_id IN (
+                                                SELECT i.entity_id
+                                                FROM {h-schema}involve i
+                                                JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
+                                                WHERE i.company_id = :cid
+                                                    AND i.entity = 'PurGroup'
+                                                    AND i.involve_id = :uid
+                                                    AND (
+                                                        i.role = 'admin'
+                                                        OR (
+                                                            i.role = 'member'
+                                                            AND (
+                                                                (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
+                                                                OR (pg.permission = 'READ_GROUP')
+                                                            )
+                                                        )
+                                                    )
+                                                )
+                                                OR (poh.create_by = :uid AND poh.company_id = :cid)
+                                            )
                                     )
                                 )
+                            )
+                        )
+                        OR (grh.create_by = :uid)
+                        OR (
+                            EXISTS (
+                                SELECT 1
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                WHERE wt.root_id = grh.id
+                                    AND wi.involve_type = 'user'
+                                    AND wi.role = 'responsible'
+                                    AND wi.involve_id = :uid
+                            )
                         )
                     )
-                    OR (grh.createBy = :uid)
-                    OR EXISTS (
-                        SELECT 1
-                        FROM WorkflowTask wt
-                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                        WHERE wt.rootId = grh.id
-                            AND wi.involveType = 'user'
-                            AND wi.role = 'responsible'
-                            AND wi.involveId = :uid
-                    )
-                )
-            """)
+                    """,
+            nativeQuery = true
+    )
     TaskCountResponse countTaskSummary(
             @Param("cid") Long cid,
             @Param("uid") String uid
