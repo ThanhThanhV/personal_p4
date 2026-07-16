@@ -1,6 +1,7 @@
 package com.xdp.po.service.report;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.po.dto.ExecutePurchaseReportRowDTO;
 import com.xdp.po.dto.PurTypeDTO;
 import com.xdp.po.dto.response.ExecutePurchaseReportResponse;
@@ -12,10 +13,12 @@ import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
+import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
-import com.xdp.md.sdk.dto.scm.VendorDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,7 +28,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,6 +40,7 @@ public class ExecutePurchaseReportService {
     final PoHeaderRepo poHeaderRepository;
     final GrTransactionRepo grTransactionRepository;
     final PurchaseRequisitionReportService purchaseRequisitionReportService;
+    final EntityReferenceResolver entityReferenceResolver;
 
     private static final Set<String> DEFAULT_STRING_SET = Set.of("#");
     private static final Set<Integer> DEFAULT_INT_SET = Set.of(-1);
@@ -70,6 +73,16 @@ public class ExecutePurchaseReportService {
     public List<ExecutePurchaseReportResponse> getReport(RequestContext context, ReportSearch request) {
         Long companyId = context.getCompanyId();
 
+        Set<Long> warehouseIds;
+        if (ObjectUtils.isEmpty(request.getWarehouseCodes()) || request.getWarehouseCodes().contains("#")) {
+            warehouseIds = Set.of(-1L);
+        } else {
+            warehouseIds = entityReferenceResolver.resolveWarehouseIdsByCodes(context, request.getWarehouseCodes());
+            if (warehouseIds.isEmpty()) {
+                warehouseIds = Set.of(-1L);
+            }
+        }
+
         List<PoHeader> headers = poHeaderRepository.searchForPurchaseReport(
                 companyId,
                 request.getKeyword(),
@@ -79,7 +92,7 @@ public class ExecutePurchaseReportService {
                 orDefault(request.getTypes(), DEFAULT_STRING_SET),
                 orDefault(request.getVendorCodes(), DEFAULT_STRING_SET),
                 orDefault(request.getCurrencyCodes(), DEFAULT_STRING_SET),
-                orDefault(request.getWarehouseCodes(), DEFAULT_STRING_SET)
+                warehouseIds
         );
         if (headers.isEmpty()) return Collections.emptyList();
 
@@ -91,6 +104,11 @@ public class ExecutePurchaseReportService {
                 .map(PoHeader::getType).filter(Objects::nonNull).collect(Collectors.toSet());
 
         Map<String, List<PoTransaction>> poTransByHeaderCode = fetchPoTransactions(companyId, poCodes);
+        List<PoTransaction> allTransactions = poTransByHeaderCode.values().stream().flatMap(List::stream).toList();
+        Map<Long, ItemDTO> itemsById = entityReferenceResolver.getItemsMapByIds(context,
+                allTransactions.stream().map(PoTransaction::getItemId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        Map<Long, WarehouseDTO> warehousesById = entityReferenceResolver.getWarehousesMapByIds(context,
+                allTransactions.stream().map(PoTransaction::getWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet()));
 
         Map<String, VendorDTO> vendorMap = executeCrmMdService.getVendorByMap(context, supplierCodes);
 
@@ -98,7 +116,7 @@ public class ExecutePurchaseReportService {
 
         Set<String> warehouseCodes = poTransByHeaderCode.values().stream()
                 .flatMap(List::stream)
-                .map(PoTransaction::getWarehouseCode)
+                .map(PoTransaction::getWarehouseId).map(warehousesById::get).filter(Objects::nonNull).map(WarehouseDTO::getCode)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
@@ -131,7 +149,7 @@ public class ExecutePurchaseReportService {
             for (PoTransaction trans : transactions) {
                 String transCode = trans.getCode();
                 BigDecimal soLuongYc = trans.getQuantity();
-                String tenKho = Optional.ofNullable(warehouseMap.get(trans.getWarehouseCode()))
+                String tenKho = Optional.ofNullable(warehousesById.get(trans.getWarehouseId()))
                         .map(WarehouseDTO::getName).orElse(null);
                 String tenDonViTinh = unitNameMap.get(trans.getUnit());
 
@@ -148,7 +166,7 @@ public class ExecutePurchaseReportService {
                             tenNhaCungCap,
                             tenCurrency,
                             tyGia,
-                            trans.getItemCode(),
+                            Optional.ofNullable(itemsById.get(trans.getItemId())).map(ItemDTO::getCode).orElse(null),
                             trans.getItemName(),
                             tenKho,
                             tenDonViTinh,
@@ -170,7 +188,7 @@ public class ExecutePurchaseReportService {
                                 tenNhaCungCap,
                                 tenCurrency,
                                 tyGia,
-                                trans.getItemCode(),
+                                Optional.ofNullable(itemsById.get(trans.getItemId())).map(ItemDTO::getCode).orElse(null),
                                 trans.getItemName(),
                                 tenKho,
                                 tenDonViTinh,
@@ -192,6 +210,16 @@ public class ExecutePurchaseReportService {
     public Page<ExecutePurchaseReportResponse> getReport(RequestContext context, ReportSearch request, Pageable pageable) {
         Long companyId = context.getCompanyId();
 
+        Set<Long> warehouseIds;
+        if (ObjectUtils.isEmpty(request.getWarehouseCodes()) || request.getWarehouseCodes().contains("#")) {
+            warehouseIds = Set.of(-1L);
+        } else {
+            warehouseIds = entityReferenceResolver.resolveWarehouseIdsByCodes(context, request.getWarehouseCodes());
+            if (warehouseIds.isEmpty()) {
+                warehouseIds = Set.of(-1L);
+            }
+        }
+
         Page<ExecutePurchaseReportRowDTO> rows = poTransactionRepo.searchPurchaseReportRows(
                 companyId,
                 request.getKeyword(),
@@ -201,12 +229,14 @@ public class ExecutePurchaseReportService {
                 orDefault(request.getTypes(), DEFAULT_STRING_SET),
                 orDefault(request.getVendorCodes(), DEFAULT_STRING_SET),
                 orDefault(request.getCurrencyCodes(), DEFAULT_STRING_SET),
-                orDefault(request.getWarehouseCodes(), DEFAULT_STRING_SET),
+                warehouseIds,
                 pageable
         );
         if (rows.isEmpty()) return Page.empty(pageable);
 
         List<ExecutePurchaseReportRowDTO> content = rows.getContent();
+        entityReferenceResolver.resolveExecutePurchaseReportRows(context, content);
+
         Set<String> supplierCodes = content.stream()
                 .map(ExecutePurchaseReportRowDTO::getSupplierCode).filter(Objects::nonNull).collect(Collectors.toSet());
         Set<String> typeCodes = content.stream()
@@ -220,8 +250,8 @@ public class ExecutePurchaseReportService {
         Map<String, String> unitNameMap = purchaseRequisitionReportService.fetchUnits(companyId); // Mã -> tên
 
         return rows.map(row -> {
-            BigDecimal soLuongYc =row.getQuantity();
-            BigDecimal daNhap = row.getGrQuantity() != null ?row.getGrQuantity() : BigDecimal.ZERO;
+            BigDecimal soLuongYc = row.getQuantity();
+            BigDecimal daNhap = row.getGrQuantity() != null ? row.getGrQuantity() : BigDecimal.ZERO;
             BigDecimal conLai = soLuongYc.subtract(daNhap);
 
             return ExecutePurchaseReportResponse.builder()

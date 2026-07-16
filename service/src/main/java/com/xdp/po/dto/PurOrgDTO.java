@@ -1,5 +1,7 @@
 package com.xdp.po.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import lombok.*;
@@ -17,18 +19,25 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Co cau to chuc mua hang
+@Schema(description = "Tổ chức mua hàng")
 public class PurOrgDTO extends XDPBaseDTO {
 
+    @Schema(description = "ID parent id")
     Long parentId;
 
+    @Schema(description = "Mã code")
     String code;
 
+    @Schema(description = "Tên name")
     String name;
 
+    @Schema(description = "ID type")
     String type;
 
+    @Schema(description = "Ngày hoặc thời điểm description")
     String description;
 
+    @Schema(description = "Thông tin orgs")
     List<Long> orgs;
 
     public PurOrgDTO(

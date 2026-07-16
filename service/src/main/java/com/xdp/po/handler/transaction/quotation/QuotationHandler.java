@@ -7,6 +7,7 @@ import com.xdp.po.dto.QuotationDTO;
 import com.xdp.po.dto.QuotationDetailDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.handler.transaction.BusinessHandler;
 import com.xdp.po.repository.QuotationDetailRepo;
 import com.xdp.po.repository.QuotationRepo;
@@ -40,6 +41,7 @@ public class QuotationHandler extends BaseTransactionHandler<QuotationDTO, Quota
     final QuotationCustomRepo quotationCustomRepo;
     final QuotationDetailRepo quotationDetailRepo;
     final QuotationDetailCustomRepo quotationDetailCustomRepo;
+    final EntityReferenceResolver entityReferenceResolver;
 
     protected QuotationBusiness getBusiness() {
         return StaticContextAccessor.getBean(QuotationBusiness.class);
@@ -49,12 +51,14 @@ public class QuotationHandler extends BaseTransactionHandler<QuotationDTO, Quota
             QuotationRepo quotationRepo,
             QuotationCustomRepo quotationCustomRepo,
             QuotationDetailRepo quotationDetailRepo,
-            QuotationDetailCustomRepo quotationDetailCustomRepo
+            QuotationDetailCustomRepo quotationDetailCustomRepo,
+            EntityReferenceResolver entityReferenceResolver
     ) {
         this.quotationRepo = quotationRepo;
         this.quotationCustomRepo = quotationCustomRepo;
         this.quotationDetailRepo = quotationDetailRepo;
         this.quotationDetailCustomRepo = quotationDetailCustomRepo;
+        this.entityReferenceResolver = entityReferenceResolver;
     }
 
     @Override
@@ -80,6 +84,8 @@ public class QuotationHandler extends BaseTransactionHandler<QuotationDTO, Quota
         if (ObjectUtils.isEmpty(records)) {
             return;
         }
+
+        entityReferenceResolver.resolveQuotationDetailsForSave(context, records);
 
         // Lay du lieu cu de cap nhap
         Map<Long, QuotationDetailDTO> quotationDetailDTOByMap;

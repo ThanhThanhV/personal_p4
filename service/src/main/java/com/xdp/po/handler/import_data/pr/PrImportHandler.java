@@ -260,6 +260,13 @@ public class PrImportHandler extends AbstractImportHandler<PrHeaderDTO, PrTransa
     }
 
     @Override
+    protected void applyReferenceIds(PrTransactionDTO transaction, Long itemId, Long siteId, Long warehouseId) {
+        if (itemId != null) transaction.setItemId(itemId);
+        if (siteId != null) transaction.setSiteId(siteId);
+        if (warehouseId != null) transaction.setWarehouseId(warehouseId);
+    }
+
+    @Override
     protected void collectAllId(IdCollector idCollector, PrTransactionDTO transaction) {
 
     }

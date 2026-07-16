@@ -13,11 +13,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.*;
 
+import com.xdp.po.service.support.EntityReferenceResolver;
+
 @Service
 @RequiredArgsConstructor
 public class ItemPriceBankService {
 
     private final ItemPriceBankRepo repo;
+    private final EntityReferenceResolver entityReferenceResolver;
 
     @Transactional
     public void create(RequestContext context, Long poId, Map<String, Map<String, ItemPriceBankDTO>> req) {
@@ -25,9 +28,9 @@ public class ItemPriceBankService {
         Set<String> suppliers = req.keySet();
         List<ItemPriceBank> exists = repo.findByCompanyIdAndSupplierIn(context.getCompanyId(), suppliers);
 
-        Map<String, Map<String, ItemPriceBank>> existMap = new HashMap<>();
+        Map<String, Map<Long, ItemPriceBank>> existMap = new HashMap<>();
         for (ItemPriceBank e : exists) {
-            existMap.computeIfAbsent(e.getSupplier(), k -> new HashMap<>()).put(e.getItemCode(), e);
+            existMap.computeIfAbsent(e.getSupplier(), k -> new HashMap<>()).put(e.getItemId(), e);
         }
 
         List<ItemPriceBank> saves = new ArrayList<>();
@@ -44,11 +47,12 @@ public class ItemPriceBankService {
 
                 if (cost == null) continue;
 
+                Long itemId = entityReferenceResolver.resolveItemId(context, itemCode);
                 ItemPriceBank item =
-                        existMap.getOrDefault(supplier, Map.of()).get(itemCode);
+                        existMap.getOrDefault(supplier, Map.of()).get(itemId);
 
                 if (item == null) {
-                    item = ItemPriceBank.of(context, poId, cost, cost, cost, supplier, itemCode, unit);
+                    item = ItemPriceBank.of(context, poId, cost, cost, cost, supplier, itemId, unit);
                 } else {
                     if (item.getMinCost() == null || cost.compareTo(item.getMinCost()) < 0)
                         item.setMinCost(cost);
@@ -68,21 +72,28 @@ public class ItemPriceBankService {
     }
 
     @Transactional(readOnly = true)
-    public List<ItemPriceBank> list(RequestContext context, Map<String, Object> payload) {
+    public List<ItemPriceBankDTO> list(RequestContext context, Map<String, Object> payload) {
         List<String> suppliers = MapUtils.getObjectToList(payload, "suppliers");
         List<String> itemCodes = MapUtils.getObjectToList(payload, "itemCodes");
         if (suppliers.isEmpty()) {
             suppliers.add("#");
         }
-        if (itemCodes.isEmpty()) {
-            itemCodes.add("#");
-        }
-        return repo.list(context.getCompanyId(), itemCodes, suppliers);
+        Set<Long> itemIds = itemCodes.isEmpty()
+                ? Set.of(-1L)
+                : entityReferenceResolver.resolveItemIdsByCodes(context, itemCodes);
+        if (!itemCodes.isEmpty() && itemIds.isEmpty()) return List.of();
+        List<ItemPriceBank> result = repo.list(context.getCompanyId(), itemIds, suppliers);
+        Map<Long, com.xdp.scm_inv.sdk.dto.ItemDTO> items = entityReferenceResolver.getItemsMapByIds(
+                context, result.stream().map(ItemPriceBank::getItemId).filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet()));
+        return result.stream().map(row -> ItemPriceBankDTO.from(row,
+                Optional.ofNullable(items.get(row.getItemId())).map(com.xdp.scm_inv.sdk.dto.ItemDTO::getCode).orElse(null))).toList();
     }
 
     @Transactional(readOnly = true)
-    public ItemPriceBank findLatestByItem(RequestContext context, String itemCode) {
-        return repo.findTopByCompanyIdAndItemCodeOrderByLastUpdateDesc(context.getCompanyId(), itemCode);
+    public ItemPriceBankDTO findLatestByItem(RequestContext context, String itemCode) {
+        Long itemId = entityReferenceResolver.resolveItemId(context, itemCode);
+        if (itemId < 0) return null;
+        return ItemPriceBankDTO.from(repo.findTopByCompanyIdAndItemIdOrderByLastUpdateDesc(context.getCompanyId(), itemId), itemCode);
     }
 
 }

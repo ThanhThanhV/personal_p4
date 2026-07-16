@@ -213,7 +213,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         END
                     )
                   )
-              AND ('#' = :siteCode OR pot.siteCode = :siteCode)
+              AND (:siteId = -1 OR pot.siteId = :siteId)
+              AND ('#' = :supplier OR poh.supplier = :supplier)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
               AND (poh.status = 1)
@@ -232,7 +233,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
-            @Param("siteCode") String siteCode,
+            @Param("siteId") Long siteId,
+            @Param("supplier") String supplier,
             @Param("orderStatus") String orderStatus,
             @Param("remainingStock") boolean remainingStock,
             @Param("ignoreTransIds") Set<Long> ignoreTransIds,
@@ -240,7 +242,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.ViewHeaderItemDTO(poh.id, pot.id, pot.itemCode)
+            SELECT NEW com.xdp.po.dto.ViewHeaderItemDTO(poh.id, pot.id, pot.itemId)
             FROM PoHeader poh
             INNER JOIN PoTransaction pot ON pot.headerId = poh.id
             WHERE poh.companyId = :cid
@@ -249,7 +251,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     LIKE CONCAT('%', LOWER(:keyword), '%')
                     OR :keyword = '#'
                   )
-              AND ('#' = :siteCode OR pot.siteCode = :siteCode)
+              AND (:siteId = -1 OR pot.siteId = :siteId)
+              AND ('#' = :supplier OR poh.supplier = :supplier)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (poh.status = 1)
               AND (EXISTS (
@@ -267,7 +270,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
-            @Param("siteCode") String siteCode,
+            @Param("siteId") Long siteId,
+            @Param("supplier") String supplier,
             @Param("orderStatus") String orderStatus
     );
 
@@ -704,13 +708,13 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :vendorCodes OR poh.supplier IN :vendorCodes)
               AND ('#' IN :currencyCodes OR poh.currency IN :currencyCodes)
               AND (
-                    '#' IN :warehouseCodes
+                    -1 IN :warehouseIds
                     OR EXISTS (
                         SELECT 1
                         FROM PoTransaction pot
                         WHERE pot.headerId = poh.id
                           AND pot.companyId = :cid
-                          AND pot.warehouseCode IN :warehouseCodes
+                          AND pot.warehouseId IN :warehouseIds
                     )
                   )
             ORDER BY poh.orderDate DESC, poh.code ASC
@@ -724,7 +728,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("types") Set<String> types,
             @Param("vendorCodes") Set<String> vendorCodes,
             @Param("currencyCodes") Set<String> currencyCodes,
-            @Param("warehouseCodes") Set<String> warehouseCodes
+            @Param("warehouseIds") Set<Long> warehouseIds
     );
 
     @Query("""
@@ -738,13 +742,13 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :types OR poh.type IN :types)
               AND (-1 IN :statuses OR poh.status IN :statuses)
               AND (
-                     '#' IN :warehouseCodes
+                     -1 IN :warehouseIds
                     OR EXISTS (
                         SELECT 1
                         FROM PoTransaction pot
                         WHERE pot.headerId = poh.id
                           AND pot.companyId = :cid
-                          AND pot.warehouseCode IN :warehouseCodes
+                          AND pot.warehouseId IN :warehouseIds
                     )
                   )
             ORDER BY poh.orderDate DESC , poh.code ASC
@@ -757,7 +761,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("currencies") Set<String> currencies,
             @Param("types") Set<String> types,
             @Param("statuses") Set<Integer> statuses,
-            @Param("warehouseCodes") Set<String> warehouseCodes
+            @Param("warehouseIds") Set<Long> warehouseIds
     );
 
     @Transactional

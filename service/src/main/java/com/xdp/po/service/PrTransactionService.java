@@ -11,6 +11,7 @@ import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
@@ -52,6 +53,7 @@ public class PrTransactionService {
 
     final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final EntityReferenceResolver entityReferenceResolver;
 
     /*@Transactional
     public PrTransaction create(RequestContext context, Long prHeaderId, PrTransactionDTO dto) {
@@ -126,16 +128,25 @@ public class PrTransactionService {
     }*/
 
     @Transactional
-    public PrTransaction changeStatus(RequestContext context, Long id, Integer status) {
-        PrTransaction entity = findById(context, id);
+    public PrTransactionDTO changeStatus(RequestContext context, Long id, Integer status) {
+        PrTransaction entity = findEntityById(context, id);
         entity.changeStatus(context, status);
-        return prTransactionRepo.save(entity);
+        prTransactionRepo.save(entity);
+        return findById(context, id);
     }
 
     @Transactional(readOnly = true)
-    public PrTransaction findById(RequestContext context, Long id) {
+    private PrTransaction findEntityById(RequestContext context, Long id) {
         return prTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PrTransaction.class, id));
+    }
+
+    @Transactional(readOnly = true)
+    public PrTransactionDTO findById(RequestContext context, Long id) {
+        List<PrTransactionDTO> result = prTransactionRepo.getByIds(context.getCompanyId(), Set.of(id)).toList();
+        if (result.isEmpty()) throw new EntityNotFoundException(PrTransaction.class, id);
+        entityReferenceResolver.resolvePrTransactions(context, result);
+        return result.getFirst();
     }
 
     @Transactional(readOnly = true)
@@ -152,26 +163,35 @@ public class PrTransactionService {
 
     @Transactional(readOnly = true)
     public Stream<PrTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
-        return prTransactionRepo.getByHeaderId(context.getCompanyId(), headerId);
+        List<PrTransactionDTO> result = prTransactionRepo.getByHeaderId(context.getCompanyId(), headerId).toList();
+        entityReferenceResolver.resolvePrTransactions(context, result);
+        return result.stream();
     }
 
     @Transactional(readOnly = true)
     public Stream<PrTransactionDTO> findByHeaderIds(RequestContext context, Set<Long> headerIds) {
-        return prTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds);
+        List<PrTransactionDTO> result = prTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds).toList();
+        entityReferenceResolver.resolvePrTransactions(context, result);
+        return result.stream();
     }
 
     @Transactional(readOnly = true)
     public Stream<PrTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return prTransactionRepo.getByIds(context.getCompanyId(), ids);
+        List<PrTransactionDTO> result = prTransactionRepo.getByIds(context.getCompanyId(), ids).toList();
+        entityReferenceResolver.resolvePrTransactions(context, result);
+        return result.stream();
     }
 
     @Transactional(readOnly = true)
     public Page<PrTransactionDTO> search(RequestContext context, PrTransactionSearch search, Pageable pageable) {
+        entityReferenceResolver.resolveSearchReferences(context, search);
+
         Page<PrTransactionDTO> page = prTransactionRepo.search(
                 context.getCompanyId(),
                 search.getHeaderId(),
-                search.getItemCode(),
-                search.getSiteCode(),
+                search.getItemId(),
+                search.getSiteId(),
+                search.getWarehouseId(),
                 search.getStatus(),
                 search.isRemainingStock(),
                 pageable
@@ -200,6 +220,8 @@ public class PrTransactionService {
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
+
+        entityReferenceResolver.resolvePrTransactions(context, list);
 
         Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();

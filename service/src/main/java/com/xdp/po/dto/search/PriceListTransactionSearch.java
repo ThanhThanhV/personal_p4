@@ -1,5 +1,7 @@
 package com.xdp.po.dto.search;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -10,15 +12,10 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Bộ lọc chi tiết bảng giá")
 public class PriceListTransactionSearch extends BasicSearch {
 
+    @Schema(description = "ID header id")
     Long headerId;
-
-    @Builder.Default
-    String itemCode = DEFAULT_STRING;
-
-    public void setItemCode(String itemCode) {
-        this.itemCode = itemCode == null ? "#" : itemCode;
-    }
 
 }

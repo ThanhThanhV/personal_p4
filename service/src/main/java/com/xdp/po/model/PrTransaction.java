@@ -27,9 +27,9 @@ import java.util.Map;
         indexes = {
                 @Index(name = "pr_transaction_idx_code", columnList = "companyId, code"),
                 @Index(name = "pr_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "pr_transaction_idx_item", columnList = "companyId, itemCode"),
-                @Index(name = "pr_transaction_idx_site_code", columnList = "companyId, siteCode"),
-                @Index(name = "pr_transaction_idx_warehouse_code", columnList = "companyId, warehouseCode"),
+                @Index(name = "pr_transaction_idx_item", columnList = "companyId, itemId"),
+                @Index(name = "pr_transaction_idx_site_id", columnList = "companyId, siteId"),
+                @Index(name = "pr_transaction_idx_warehouse_id", columnList = "companyId, warehouseId"),
                 @Index(name = "pr_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
         }
 )
@@ -55,13 +55,15 @@ public class PrTransaction extends PersistableEntity<Long> {
     String headerCode;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    String siteCode;
+    @Column(name = "site_id")
+    Long siteId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    String warehouseCode;
+    @Column(name = "warehouse_id")
+    Long warehouseId;
 
-    @Column(nullable = false, length = 30)
-    String itemCode;
+    @Column(name = "item_id", nullable = false)
+    Long itemId;
 
     String itemName;
 
@@ -120,9 +122,9 @@ public class PrTransaction extends PersistableEntity<Long> {
                 .updateBy(context.getRequester())
                 .headerId(header.getId())
                 .headerCode(header.getCode())
-                .siteCode(transaction.getSiteCode())
-                .warehouseCode(transaction.getWarehouseCode())
-                .itemCode(transaction.getItemCode())
+                .siteId(transaction.getSiteId())
+                .warehouseId(transaction.getWarehouseId())
+                .itemId(transaction.getItemId())
                 .itemName(transaction.getItemName())
                 .unitBase(transaction.getUnitBase())
                 .unit(transaction.getUnit())

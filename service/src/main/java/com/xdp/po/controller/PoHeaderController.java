@@ -88,17 +88,50 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
             @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "Từ khóa tìm kiếm (mã hoặc tên)", example = "PO-2024") @RequestParam(value = "keyword", defaultValue = "#") String keyword,
             @Parameter(description = "Mã của kho hàng (Site)", example = "SITE_A") @RequestParam(value = "siteCode", defaultValue = "#") String siteCode,
+            @Parameter(description = "Mã nhà cung cấp", example = "SUPPLIER_A") @RequestParam(value = "supplier", defaultValue = "#") String supplier,
             @Parameter(description = "Trạng thái đơn hàng (NEW, PARTIAL, CONFIRMED, ...)", example = "NEW") @RequestParam(value = "orderStatus", defaultValue = "#") String orderStatus,
             @Parameter(description = "Chỉ tìm đơn có số dư", example = "true") @RequestParam(value = "remainingStock", defaultValue = "false") boolean remainingStock,
             @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteCode, orderStatus, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, siteCode, supplier, orderStatus, remainingStock, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
     }
 
+    @PostMapping("/search-for-ref-v2")
+    @Operation(
+            summary = "Tìm kiếm đơn mua để tham chiếu V2",
+            description = "Trả về danh sách đơn mua còn số dư để tham chiếu, sử dụng payload tìm kiếm."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tìm kiếm thành công"),
+            @ApiResponse(responseCode = "400", description = "Payload tìm kiếm không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchForRefV2(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Điều kiện tìm kiếm đơn mua tham chiếu") @RequestBody PoHeaderSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(
+                    RequestContext.of(cid, uid),
+                    search.getKeyword(),
+                    search.getSiteCode(),
+                    search.getSupplier(),
+                    search.getOrderStatus(),
+                    search.isRemainingStock(),
+                    pageable
+            ));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
     @PostMapping("/list-by")
     @Operation(
             summary = "Lấy danh sách đơn mua theo điều kiện lọc",

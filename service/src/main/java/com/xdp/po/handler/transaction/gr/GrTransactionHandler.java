@@ -9,6 +9,7 @@ import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.handler.transaction.BusinessHandler;
 import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoHeaderRepo;
@@ -49,6 +50,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
     final GrHeaderCustomRepo grHeaderCustomRepo;
     final GrTransactionRepo grTransactionRepo;
     final GrTransactionCustomRepo grTransactionCustomRepo;
+    final EntityReferenceResolver entityReferenceResolver;
 
     protected GrTransactionBusiness getBusiness() {
         return StaticContextAccessor.getBean(GrTransactionBusiness.class);
@@ -61,7 +63,8 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             PoTransactionRepo poTransactionRepo,
             GrHeaderCustomRepo grHeaderCustomRepo,
             GrTransactionRepo grTransactionRepo,
-            GrTransactionCustomRepo grTransactionCustomRepo
+            GrTransactionCustomRepo grTransactionCustomRepo,
+            EntityReferenceResolver entityReferenceResolver
     ) {
         this.refUsageService = refUsageService;
         this.grHeaderService = grHeaderService;
@@ -70,6 +73,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
         this.grHeaderCustomRepo = grHeaderCustomRepo;
         this.grTransactionRepo = grTransactionRepo;
         this.grTransactionCustomRepo = grTransactionCustomRepo;
+        this.entityReferenceResolver = entityReferenceResolver;
     }
 
     @Override
@@ -95,6 +99,8 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
         if (ObjectUtils.isEmpty(records)) {
             return;
         }
+
+        entityReferenceResolver.resolveGrTransactionsForSave(context, records);
 
         Set<String> refHeaderCodes = ConcurrentHashMap.newKeySet();
         Set<Long> refIds = ConcurrentHashMap.newKeySet();

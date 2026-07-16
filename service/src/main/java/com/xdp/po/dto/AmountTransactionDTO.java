@@ -1,5 +1,7 @@
 package com.xdp.po.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -13,19 +15,24 @@ import java.math.RoundingMode;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Thông tin tính tiền giao dịch")
 public class AmountTransactionDTO {
 
     // So luong
+    @Schema(description = "Số lượng quantity")
     BigDecimal quantity;
 
     // Don gia
+    @Schema(description = "Giá trị tiền unit cost")
     BigDecimal unitCost;
 
     // Loai thue (VD: VAT, IMPORT...)
+    @Schema(description = "ID tax type")
     String taxType;
 
     // Ty le thue (%)
     @Builder.Default
+    @Schema(description = "Tỷ lệ tax rate")
     BigDecimal taxRate = BigDecimal.valueOf(0.10); // Mac dinh 10%
 
     // Thanh tien = Don gia * So luong

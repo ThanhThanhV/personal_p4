@@ -40,13 +40,8 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
     // Ma Bang gia (Lay tu Bang gia trong {h-schema}price_list_header)
     String headerCode;
 
-    // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    // Long siteId;
-
-    // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    // Long warehouseId;
-
-
+    @Schema(description = "ID mặt hàng/vật tư", example = "3001")
+    Long itemId;
 
     @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     String itemCode;
@@ -76,16 +71,14 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
     Set<String> exchanges;
 
     public PriceListTransactionDTO(Long id, Long headerId, String headerCode,
-                                   String itemCode, String itemName,
+                                   Long itemId, String itemName,
                                    String unit, String unitBase, BigDecimal unitCost, String description,
                                    Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                                    String updateBy, Long version, Integer status) {
         this.id = id;
         this.headerId = headerId;
         this.headerCode = headerCode;
-        // this.siteId = siteId;
-        // this.warehouseId = warehouseId;
-        this.itemCode = itemCode;
+        this.itemId = itemId;
         this.itemName = itemName;
         this.unit = unit;
         this.unitBase = unitBase;
@@ -112,9 +105,8 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
                 .updateBy(context.getRequester())
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
-                //.siteId(transactionDTO.getSiteId())
-                //.warehouseId(transactionDTO.getWarehouseCode())
                 .itemCode(transactionDTO.getItemCode())
+                .itemId(transactionDTO.getItemId())
                 .itemName(transactionDTO.getItemName())
                 .unit(transactionDTO.getUnit())
                 .unitBase(transactionDTO.getUnitBase())
@@ -131,9 +123,8 @@ public class PriceListTransactionDTO extends BaseTransactionDTO {
     public void update(RequestContext context, PriceListTransactionDTO transactionDTO) {
         Instant now = context.getRequestTime();
 
-        // this.setSiteId(transactionDTO.getSiteId());
-        // this.setWarehouseId(transactionDTO.getWarehouseCode());
         this.setItemCode(transactionDTO.getItemCode());
+        this.setItemId(transactionDTO.getItemId());
         this.setItemName(transactionDTO.getItemName());
         this.setUnit(transactionDTO.getUnit());
         this.setUnitBase(transactionDTO.getUnitBase());

@@ -23,7 +23,6 @@ import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
-import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,19 +62,8 @@ public abstract class AbstractImportHandler<
     protected ExecuteErpMdService executeErpMdService;
 
     @Autowired
-    @Qualifier("ioPool")
+    @Qualifier("virtualIoPool")
     protected ExecutorService IO_POOL;
-
-    @Autowired
-    @Qualifier("cpuPool")
-    protected ExecutorService CPU_POOL;
-
-    @PreDestroy
-    public void shutdownPools() {
-        log.info("---> Shutting down common thread pools ---> AbstractImportHandler()");
-        IO_POOL.shutdown();
-        CPU_POOL.shutdown();
-    }
 
     public DataSource getDataSource(RequestContext context) {
         try {
@@ -95,11 +83,43 @@ public abstract class AbstractImportHandler<
         // 2. Query song song
         RefTransactionResponse<T> response = loadReferences(context, idCollector);
 
+        // Import uu tien code: resolve ID truoc khi doi chieu chung tu nguon theo ID.
+        resolveReferenceIds(headers, response);
+
         // 3. Bo sung lay du lieu mo rong (ItemWarehouse, LotTransaction,...)
         enrichReferences(context, headers, idCollector, response);
 
         return response;
     }
+
+    private void resolveReferenceIds(List<H> headers, RefTransactionResponse<T> response) {
+        Map<String, ItemDTO> itemMap = Optional.ofNullable(response.getItemDTOMap()).orElseGet(Map::of);
+        Map<String, SiteDTO> siteMap = Optional.ofNullable(response.getSiteDTOMap()).orElseGet(Map::of);
+        Map<String, WarehouseDTO> warehouseMap = Optional.ofNullable(response.getWarehouseDTOMap()).orElseGet(Map::of);
+
+        for (H header : headers) {
+            for (T transaction : getTransactions(header)) {
+                Long itemId = null;
+                Long siteId = null;
+                Long warehouseId = null;
+                if (ObjectUtils.isNotEmpty(transaction.getItemCode())) {
+                    ItemDTO item = itemMap.get(transaction.getItemCode());
+                    if (item != null) itemId = item.getId();
+                }
+                if (ObjectUtils.isNotEmpty(transaction.getSiteCode())) {
+                    SiteDTO site = siteMap.get(transaction.getSiteCode());
+                    if (site != null) siteId = site.getId();
+                }
+                if (ObjectUtils.isNotEmpty(transaction.getWarehouseCode())) {
+                    WarehouseDTO warehouse = warehouseMap.get(transaction.getWarehouseCode());
+                    if (warehouse != null) warehouseId = warehouse.getId();
+                }
+                applyReferenceIds(transaction, itemId, siteId, warehouseId);
+            }
+        }
+    }
+
+    protected abstract void applyReferenceIds(T transaction, Long itemId, Long siteId, Long warehouseId);
 
     @Override
     public ImportResult importData(RequestContext context, List<H> headers, boolean autoCode) {
@@ -286,29 +306,32 @@ public abstract class AbstractImportHandler<
     private IdCollector collectAllIds(List<H> headers) {
         IdCollector idCollector = new IdCollector();
 
-        List<CompletableFuture<Void>> tasks = headers.stream()
-                .map(header -> CompletableFuture.runAsync(() -> {
-                    setCheckId(header);
-                    idCollector.addDate(getDate(header));
+        // Collector dung HashSet/ArrayList va cong viec nay rat nhe. Chay tuan tu
+        // tranh race condition, mat ma tham chieu va overhead day task vao CPU pool.
+        for (H header : headers) {
+            setCheckId(header);
+            idCollector.addDate(getDate(header));
+            collectAllId(idCollector, header);
 
-                    collectAllId(idCollector, header);
-
-                    for (T transaction : getTransactions(header)) {
-                        idCollector.addItemCode(transaction.getItemCode());
-                        idCollector.addWarehouseCode(transaction.getWarehouseCode());
-                        idCollector.addSiteCode(transaction.getSiteCode());
-                        idCollector.addRefCode(transaction.getRefCode());
-
-                        collectAllId(idCollector, transaction);
-                    }
-                }, CPU_POOL))
-                .toList();
-
-        CompletableFuture.allOf(
-                tasks.toArray(new CompletableFuture[0])
-        ).join();
+            for (T transaction : getTransactions(header)) {
+                idCollector.addItemCode(transaction.getItemCode());
+                idCollector.addWarehouseCode(transaction.getWarehouseCode());
+                idCollector.addSiteCode(transaction.getSiteCode());
+                idCollector.addRefCode(transaction.getRefCode());
+                collectAllId(idCollector, transaction);
+            }
+        }
 
         return idCollector;
+    }
+
+    private void setTenantContext(RequestContext context) {
+        try {
+            TenantManager tenantManager = StaticContextAccessor.getBean(TenantManager.class);
+            tenantManager.setCurrentTenant(context.getCompanyId().toString());
+        } catch (Exception e) {
+            log.error("Failed to set tenant context for async thread: {}", e.getMessage());
+        }
     }
 
     // Lay du lieu dung chung trong DB song song
@@ -322,58 +345,58 @@ public abstract class AbstractImportHandler<
             // Lay danh sach du lieu Unit Info
             CompletableFuture<UnitInfo> unitInfoF =
                     CompletableFuture.supplyAsync(
-                            () -> unitSharedService.getUnitBaseInfo(context.getCompanyId()),
+                            () -> {
+                                setTenantContext(context);
+                                return unitSharedService.getUnitBaseInfo(context.getCompanyId());
+                            },
                             IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Unit Info", e);
-                        return new UnitInfo();
-                    });
+                    );
 
             // Lay danh sach du lieu check Dong mo Ky ngan sach
             CompletableFuture<Map<String, CheckPeriodDTO>> checkPeriodF =
                     CompletableFuture.supplyAsync(
-                            () -> executeErpMdService.getCheckPeriodByMap(
-                                    context, ApplicationConstants.MODULE_ID.PO.name(), idCollector.getDates()
-                            ),
+                            () -> {
+                                setTenantContext(context);
+                                return executeErpMdService.getCheckPeriodByMap(
+                                        context, ApplicationConstants.MODULE_ID.PO.name(), idCollector.getDates()
+                                );
+                            },
                             IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Check Period: ", e);
-                        return Map.of();
-                    });
+                    );
 
             // Lay danh sach du lieu Item
             Set<String> filterItemCodes = new HashSet<>(idCollector.getItemCodes());
             CompletableFuture<Map<String, ItemDTO>> itemF =
                     CompletableFuture.supplyAsync(
-                            () -> itemClient.getMapByCodes(context, filterItemCodes),
+                            () -> {
+                                setTenantContext(context);
+                                return itemClient.getMapByCodes(context, filterItemCodes);
+                            },
                             IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Item: ", e);
-                        return Map.of();
-                    });
+                    );
 
             // Lay du lieu Item Warehouse
             CompletableFuture<Map<String, WarehouseDTO>> warehouseF =
                     ObjectUtils.isNotEmpty(idCollector.getWarehouseCodes())
                             ? CompletableFuture.supplyAsync(
-                            () -> warehouseClient.getMapByCodes(context, idCollector.getWarehouseCodes()),
+                            () -> {
+                                setTenantContext(context);
+                                return warehouseClient.getMapByCodes(context, idCollector.getWarehouseCodes());
+                            },
                             IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Warehouse: ", e);
-                        return Map.of();
-                    })
+                    )
                             : CompletableFuture.completedFuture(Map.of());
 
             // Lay du lieu Site
             CompletableFuture<Map<String, SiteDTO>> siteF =
                     ObjectUtils.isNotEmpty(idCollector.getSiteCodes())
                             ? CompletableFuture.supplyAsync(
-                            () -> siteClient.getMapByCodes(context, idCollector.getSiteCodes()),
+                            () -> {
+                                setTenantContext(context);
+                                return siteClient.getMapByCodes(context, idCollector.getSiteCodes());
+                            },
                             IO_POOL
-                    ).exceptionally(e -> {
-                        log.error("---> Error fetching Site: ", e);
-                        return Map.of();
-                    })
+                    )
                             : CompletableFuture.completedFuture(Map.of());
 
             // Cho tat ca

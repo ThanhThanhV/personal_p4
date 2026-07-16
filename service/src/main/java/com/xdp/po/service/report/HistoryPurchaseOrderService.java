@@ -2,6 +2,7 @@ package com.xdp.po.service.report;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.UnitInfo;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.md.sdk.shared.UnitSharedService;
 import com.xdp.po.dto.HistoryOrderReportRowDTO;
 import com.xdp.po.dto.response.PurchaseOrderResponse;
@@ -13,11 +14,13 @@ import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PurTypeRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
-import com.xdp.md.sdk.dto.scm.VendorDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -70,9 +73,20 @@ public class HistoryPurchaseOrderService {
     final ExecuteCrmMdService executeCrmMdService;
     final UnitSharedService unitSharedService;
     final SharedWarehouseAPI warehouseClient;
+    final EntityReferenceResolver entityReferenceResolver;
 
     public List<PurchaseOrderResponse> getHistoryOrder(RequestContext context, ReportSearch search) {
         Long companyId = context.getCompanyId();
+
+        Set<Long> warehouseIds;
+        if (ObjectUtils.isEmpty(search.getWarehouseCodes()) || search.getWarehouseCodes().contains("#")) {
+            warehouseIds = Set.of(-1L);
+        } else {
+            warehouseIds = entityReferenceResolver.resolveWarehouseIdsByCodes(context, search.getWarehouseCodes());
+            if (warehouseIds.isEmpty()) {
+                warehouseIds = Set.of(-1L);
+            }
+        }
 
         // 1. Lấy PoHeader của công ty, áp dụng bộ lọc: từ ngày, đến ngày, nhà cung cấp,
         // loại tiền, loại đơn mua hàng, trạng thái đơn, kho lưu trữ (đẩy toàn bộ filter xuống query).
@@ -85,14 +99,19 @@ public class HistoryPurchaseOrderService {
                 orDefault(search.getCurrencyCodes(), DEFAULT_STRING_SET),
                 orDefault(search.getTypes(), DEFAULT_STRING_SET),
                 orDefault(search.getStatuses(), DEFAULT_INT_SET),
-                orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET)
+                warehouseIds
         );
         if (headers.isEmpty()) return Collections.emptyList();
 
         // 2. Gom các headerId để lấy transactions, áp dụng bộ lọc: kho (đẩy xuống query)
         Set<Long> headerIds = headers.stream().map(PoHeader::getId).collect(Collectors.toSet());
         List<PoTransaction> transactions = poTransactionRepository.searchForHistoryOrderReport(
-                companyId, headerIds, orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET));
+                companyId, headerIds, warehouseIds);
+
+        Map<Long, ItemDTO> itemsById = entityReferenceResolver.getItemsMapByIds(context,
+                transactions.stream().map(PoTransaction::getItemId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        Map<Long, WarehouseDTO> warehousesById = entityReferenceResolver.getWarehousesMapByIds(context,
+                transactions.stream().map(PoTransaction::getWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet()));
 
         // 3. Tạo Map để tra cứu nhanh transaction theo headerId
         Map<Long, List<PoTransaction>> transByHeaderId = transactions.stream()
@@ -107,7 +126,7 @@ public class HistoryPurchaseOrderService {
         // 4. Gom tất cả các mã cần lấy thông tin danh mục
         Set<String> typeCodes = headers.stream().map(PoHeader::getType).filter(Objects::nonNull).collect(Collectors.toSet());
         Set<String> supplierCodes = headers.stream().map(PoHeader::getSupplier).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<String> warehouseCodes = transactions.stream().map(PoTransaction::getWarehouseCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> warehouseCodes = warehousesById.values().stream().map(WarehouseDTO::getCode).collect(Collectors.toSet());
 
         // 5. Gọi các service để lấy Map danh mục
         Map<String, VendorDTO> vendorMap = executeCrmMdService.getVendorByMap(context, supplierCodes);
@@ -134,14 +153,14 @@ public class HistoryPurchaseOrderService {
 
             List<PoTransaction> transList = transByHeaderId.getOrDefault(header.getId(), Collections.emptyList());
             for (PoTransaction trans : transList) {
-                String warehouseName = Optional.ofNullable(warehouseMap.get(trans.getWarehouseCode()))
+                String warehouseName = Optional.ofNullable(warehousesById.get(trans.getWarehouseId()))
                         .map(WarehouseDTO::getName).orElse("");
                 String unitName = unitMap.getOrDefault(trans.getUnit(), "");
 
                 result.add(buildResponse(
                         header.getOrderDate(), header.getCode(), typeName, supplierName, currencyName,
                         header.getExchangeRate(), trangThai,
-                        trans.getItemCode(), trans.getItemName(), warehouseName, unitName,
+                        Optional.ofNullable(itemsById.get(trans.getItemId())).map(ItemDTO::getCode).orElse(null), trans.getItemName(), warehouseName, unitName,
                         trans.getQuantity(), trans.getUnitCost(), trans.getTotalAmount(),
                         trans.getTaxRate(), trans.getTaxAmount(), trans.getTotalAmountAfterTax(),
                         trans.getDiscountPercent(), trans.getDiscount(), trans.getFinalUnitCost(),
@@ -158,6 +177,16 @@ public class HistoryPurchaseOrderService {
     public Page<PurchaseOrderResponse> getHistoryOrder(RequestContext context, ReportSearch search, Pageable pageable) {
         Long companyId = context.getCompanyId();
 
+        Set<Long> warehouseIds;
+        if (ObjectUtils.isEmpty(search.getWarehouseCodes()) || search.getWarehouseCodes().contains("#")) {
+            warehouseIds = Set.of(-1L);
+        } else {
+            warehouseIds = entityReferenceResolver.resolveWarehouseIdsByCodes(context, search.getWarehouseCodes());
+            if (warehouseIds.isEmpty()) {
+                warehouseIds = Set.of(-1L);
+            }
+        }
+
         Page<HistoryOrderReportRowDTO> rows = poTransactionRepository.searchHistoryOrderReportRows(
                 companyId,
                 orDefaultFromDate(search.getFromDate()),
@@ -166,12 +195,14 @@ public class HistoryPurchaseOrderService {
                 orDefault(search.getCurrencyCodes(), DEFAULT_STRING_SET),
                 orDefault(search.getTypes(), DEFAULT_STRING_SET),
                 orDefault(search.getStatuses(), DEFAULT_INT_SET),
-                orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET),
+                warehouseIds,
                 pageable
         );
         if (rows.isEmpty()) return Page.empty(pageable);
 
         List<HistoryOrderReportRowDTO> content = rows.getContent();
+        entityReferenceResolver.resolveHistoryOrderReportRows(context, content);
+
         Set<String> typeCodes = content.stream()
                 .map(HistoryOrderReportRowDTO::getTypeCode).filter(Objects::nonNull).collect(Collectors.toSet());
         Set<String> supplierCodes = content.stream()

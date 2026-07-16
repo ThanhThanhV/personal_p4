@@ -1,5 +1,7 @@
 package com.xdp.po.dto.search;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -14,20 +16,26 @@ import java.util.Set;
 @AllArgsConstructor
 @SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Bộ lọc đơn mua hàng")
 public class PoHeaderSearch extends BasicSearch {
 
     @Builder.Default
+    @Schema(description = "Thông tin supplier")
     String supplier = DEFAULT_STRING;
 
     @Builder.Default
+    @Schema(description = "Thông tin suppliers")
     Set<String> suppliers = DEFAULT_STRING_SET;
 
     @Builder.Default
+    @Schema(description = "ID from order date")
     Instant fromOrderDate = Instant.EPOCH;
 
+    @Schema(description = "Ngày hoặc thời điểm to order date")
     Instant toOrderDate;
 
     @Builder.Default
+    @Schema(description = "Trạng thái order status")
     String orderStatus = DEFAULT_STRING;
 
     public void setOrderStatus(String orderStatus) {

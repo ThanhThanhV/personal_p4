@@ -12,6 +12,7 @@ import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.external.ExecuteErpMdService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.po.utils.MapUtils;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Component
@@ -34,6 +36,7 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
 
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
+    final EntityReferenceResolver entityReferenceResolver;
 
     // final ExecuteCrmMdService executeCrmMdService;
     // final ExecuteErpMdService executeErpMdService;
@@ -71,8 +74,10 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
     @Override
     protected List<PrHeaderDTO> getHeaders(RequestContext context, Set<Long> ids) {
         // Lay du lieu Giao dich
-        Map<Long, List<PrTransactionDTO>> transactionByHeaderId = prTransactionRepo
-                .findByHeaderIds(context.getCompanyId(), ids)
+        List<PrTransactionDTO> transactions = prTransactionRepo
+                .findByHeaderIds(context.getCompanyId(), ids).toList();
+        entityReferenceResolver.resolvePrTransactions(context, transactions);
+        Map<Long, List<PrTransactionDTO>> transactionByHeaderId = transactions.stream()
                 .collect(Collectors.groupingBy(PrTransactionDTO::getHeaderId));
 
         return prHeaderRepo.getByIds(context.getCompanyId(), ids)
@@ -194,14 +199,15 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
             IdCollector idCollector,
             ExportResponse<PrHeaderDTO> response
     ) {
-        // INFO_EXCHANGE
-        response.setInfoExchangeDTOMap(referenceLoader.getInfoExchangeMap(context, idCollector));
-
-        // ORG
-        response.setOrgMap(referenceLoader.getOrgInfoMap(context, idCollector));
-
-        // EMPLOYEE
-        response.setEmployeeMap(referenceLoader.getEmployeeMap(context, idCollector));
+        List<CompletableFuture<?>> tasks = List.of(
+                referenceLoader.loadInfoExchangeMap(context, idCollector)
+                        .thenAccept(response::setInfoExchangeDTOMap),
+                referenceLoader.loadOrgInfoMap(context, idCollector)
+                        .thenAccept(response::setOrgMap),
+                referenceLoader.loadEmployeeMap(context, idCollector)
+                        .thenAccept(response::setEmployeeMap)
+        );
+        CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new)).join();
     }
 
 }
