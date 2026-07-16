@@ -100,7 +100,7 @@ public class ReferenceLoader {
     public CompletableFuture<Map<String, UnitInfo>> loadUnitInfoMap(
             RequestContext context
     ) {
-        return supply("UNIT", () ->
+        return supply(context, "UNIT", () ->
                 unitSharedService.getUnitByCompany(context.getCompanyId())
         );
     }
@@ -111,7 +111,7 @@ public class ReferenceLoader {
     ) {
         Set<String> codes = new HashSet<>(idCollector.getItemCodes());
 
-        return supply("ITEM", () ->
+        return supply(context, "ITEM", () ->
                 itemClient.getMapByCodes(context, codes)
         );
     }
@@ -120,7 +120,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
-        return supply("WAREHOUSE", () ->
+        return supply(context, "WAREHOUSE", () ->
                 warehouseClient.getMapByCodes(context, idCollector.getWarehouseCodes())
         );
     }
@@ -129,7 +129,7 @@ public class ReferenceLoader {
             RequestContext context,
             IdCollector idCollector
     ) {
-        return supply("SITE", () ->
+        return supply(context, "SITE", () ->
                 siteClient.getMapByCodes(context, idCollector.getSiteCodes())
         );
     }
@@ -139,7 +139,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         if (idCollector.getPurTypeCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
-        return supplyOptional("PUR_TYPE", () ->
+        return supplyOptional(context, "PUR_TYPE", () ->
                 purTypeService.getMapByCodes(context, idCollector.getPurTypeCodes())
         );
     }
@@ -149,7 +149,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         if (idCollector.getPurGroupIds().isEmpty()) return CompletableFuture.completedFuture(Map.of());
-        return supplyOptional("PUR_GROUP", () ->
+        return supplyOptional(context, "PUR_GROUP", () ->
                 purGroupService.getMapByIds(context, idCollector.getPurGroupIds())
         );
     }
@@ -159,7 +159,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         if (idCollector.getPurOrgIds().isEmpty()) return CompletableFuture.completedFuture(Map.of());
-        return supplyOptional("PUR_ORG", () ->
+        return supplyOptional(context, "PUR_ORG", () ->
                 purOrgService.getMapByIds(context, idCollector.getPurOrgIds())
         );
     }
@@ -169,7 +169,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         if (idCollector.getSupplierCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
-        return supplyOptional("VENDOR", () ->
+        return supplyOptional(context, "VENDOR", () ->
                 executeCrmMdService.getVendorByMap(context, idCollector.getSupplierCodes())
         );
     }
@@ -179,7 +179,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         if (idCollector.getTaxCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
-        return supplyOptional("TAX", () ->
+        return supplyOptional(context, "TAX", () ->
                 executeErpMdService.getTaxByMap(context, idCollector.getTaxCodes())
         );
     }
@@ -189,7 +189,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         if (idCollector.getTermCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
-        return supplyOptional("TERM", () ->
+        return supplyOptional(context, "TERM", () ->
                 executeErpMdService.getTermByMap(context, idCollector.getTermCodes())
         );
     }
@@ -199,7 +199,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         if (idCollector.getDeliveryTermCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
-        return supplyOptional("DELIVERY_TERM", () ->
+        return supplyOptional(context, "DELIVERY_TERM", () ->
                 deliveryTermsService.getMapByCodes(
                         context,
                         idCollector.getDeliveryTermCodes()
@@ -212,7 +212,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         if (idCollector.getOrgIds().isEmpty()) return CompletableFuture.completedFuture(Map.of());
-        return supplyOptional("ORG", () ->
+        return supplyOptional(context, "ORG", () ->
                 orgSharedService.getOrgInfos(
                         context.getCompanyId(),
                         context.getRequester(),
@@ -226,7 +226,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         if (idCollector.getEmpIds().isEmpty()) return CompletableFuture.completedFuture(Map.of());
-        return supplyOptional("EMPLOYEE", () ->
+        return supplyOptional(context, "EMPLOYEE", () ->
                 employeeSharedService.getEmpInfos(
                         context.getCompanyId(),
                         context.getRequester(),
@@ -240,7 +240,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         if (idCollector.getExchangeDTOs().isEmpty()) return CompletableFuture.completedFuture(Map.of());
-        return supplyOptional("INFO_EXCHANGE", () -> {
+        return supplyOptional(context, "INFO_EXCHANGE", () -> {
             List<InfoExchangeDTO> infos =
                     sharedItemWarehouseAPI.getInfoExchanges(
                             context,
@@ -322,10 +322,17 @@ public class ReferenceLoader {
      * CRITICAL reference – fail fast
      */
     private <T> CompletableFuture<T> supply(
+            RequestContext context,
             String name,
             SupplierWithException<T> supplier
     ) {
         return CompletableFuture.supplyAsync(() -> {
+            try {
+                com.xdp.lib.tenant.TenantManager tenantManager = com.xdp.lib.utils.StaticContextAccessor.getBean(com.xdp.lib.tenant.TenantManager.class);
+                tenantManager.setCurrentTenant(context.getCompanyId().toString());
+            } catch (Exception e) {
+                log.error("Failed to set tenant context for async thread: {}", e.getMessage());
+            }
             long start = System.currentTimeMillis();
             try {
                 T result = supplier.get();
@@ -342,10 +349,17 @@ public class ReferenceLoader {
      * OPTIONAL reference – log & fallback
      */
     private <T> CompletableFuture<T> supplyOptional(
+            RequestContext context,
             String name,
             SupplierWithException<T> supplier
     ) {
         return CompletableFuture.supplyAsync(() -> {
+            try {
+                com.xdp.lib.tenant.TenantManager tenantManager = com.xdp.lib.utils.StaticContextAccessor.getBean(com.xdp.lib.tenant.TenantManager.class);
+                tenantManager.setCurrentTenant(context.getCompanyId().toString());
+            } catch (Exception e) {
+                log.error("Failed to set tenant context for async thread: {}", e.getMessage());
+            }
             long start = System.currentTimeMillis();
             try {
                 T result = supplier.get();

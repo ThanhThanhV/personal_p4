@@ -56,6 +56,7 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
                 item_id = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, org_code = ?, promise_date = ?, \s
                 unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, unit_cost = ?, \s
                 discount_percent = ?, discount = ?, final_unit_cost = ?, tax_type = ?, tax_rate = ?, tax_amount = ?, \s
+                total_amount_after_tax = ?, total_amount = ?, description = ?, data = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 

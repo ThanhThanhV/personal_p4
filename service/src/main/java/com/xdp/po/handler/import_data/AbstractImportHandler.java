@@ -325,6 +325,15 @@ public abstract class AbstractImportHandler<
         return idCollector;
     }
 
+    private void setTenantContext(RequestContext context) {
+        try {
+            TenantManager tenantManager = StaticContextAccessor.getBean(TenantManager.class);
+            tenantManager.setCurrentTenant(context.getCompanyId().toString());
+        } catch (Exception e) {
+            log.error("Failed to set tenant context for async thread: {}", e.getMessage());
+        }
+    }
+
     // Lay du lieu dung chung trong DB song song
     protected RefTransactionResponse<T> loadReferences(
             RequestContext context,
@@ -336,16 +345,22 @@ public abstract class AbstractImportHandler<
             // Lay danh sach du lieu Unit Info
             CompletableFuture<UnitInfo> unitInfoF =
                     CompletableFuture.supplyAsync(
-                            () -> unitSharedService.getUnitBaseInfo(context.getCompanyId()),
+                            () -> {
+                                setTenantContext(context);
+                                return unitSharedService.getUnitBaseInfo(context.getCompanyId());
+                            },
                             IO_POOL
                     );
 
             // Lay danh sach du lieu check Dong mo Ky ngan sach
             CompletableFuture<Map<String, CheckPeriodDTO>> checkPeriodF =
                     CompletableFuture.supplyAsync(
-                            () -> executeErpMdService.getCheckPeriodByMap(
-                                    context, ApplicationConstants.MODULE_ID.PO.name(), idCollector.getDates()
-                            ),
+                            () -> {
+                                setTenantContext(context);
+                                return executeErpMdService.getCheckPeriodByMap(
+                                        context, ApplicationConstants.MODULE_ID.PO.name(), idCollector.getDates()
+                                );
+                            },
                             IO_POOL
                     );
 
@@ -353,7 +368,10 @@ public abstract class AbstractImportHandler<
             Set<String> filterItemCodes = new HashSet<>(idCollector.getItemCodes());
             CompletableFuture<Map<String, ItemDTO>> itemF =
                     CompletableFuture.supplyAsync(
-                            () -> itemClient.getMapByCodes(context, filterItemCodes),
+                            () -> {
+                                setTenantContext(context);
+                                return itemClient.getMapByCodes(context, filterItemCodes);
+                            },
                             IO_POOL
                     );
 
@@ -361,7 +379,10 @@ public abstract class AbstractImportHandler<
             CompletableFuture<Map<String, WarehouseDTO>> warehouseF =
                     ObjectUtils.isNotEmpty(idCollector.getWarehouseCodes())
                             ? CompletableFuture.supplyAsync(
-                            () -> warehouseClient.getMapByCodes(context, idCollector.getWarehouseCodes()),
+                            () -> {
+                                setTenantContext(context);
+                                return warehouseClient.getMapByCodes(context, idCollector.getWarehouseCodes());
+                            },
                             IO_POOL
                     )
                             : CompletableFuture.completedFuture(Map.of());
@@ -370,7 +391,10 @@ public abstract class AbstractImportHandler<
             CompletableFuture<Map<String, SiteDTO>> siteF =
                     ObjectUtils.isNotEmpty(idCollector.getSiteCodes())
                             ? CompletableFuture.supplyAsync(
-                            () -> siteClient.getMapByCodes(context, idCollector.getSiteCodes()),
+                            () -> {
+                                setTenantContext(context);
+                                return siteClient.getMapByCodes(context, idCollector.getSiteCodes());
+                            },
                             IO_POOL
                     )
                             : CompletableFuture.completedFuture(Map.of());
