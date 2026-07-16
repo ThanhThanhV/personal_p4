@@ -55,18 +55,34 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 OR (:statusWork = 0 AND poh.createBy = :uid)
                 OR (
                    :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowTask wt
-                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                        WHERE wt.rootId = poh.id
-                            AND wi.involveType = 'user'
-                            AND wi.role = 'responsible'
-                            AND wi.involveId = :uid
-                            AND (
-                               (:statusWork = 1 AND wt.status IN (0, 1))
-                               OR (:statusWork = 2 AND wt.status IN (2, 3))
-                           )
+                    AND (
+                        EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = poh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND (
+                                   (:statusWork = 1 AND wt.status IN (0, 1))
+                                   OR (:statusWork = 2 AND wt.status IN (2, 3))
+                               )
+                        )
+                        OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                            WHERE wt.rootId = poh.id
+                                AND wi.involveType = 'group'
+                                AND wi.role = 'responsible'
+                                AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                AND (
+                                   (:statusWork = 1 AND wt.status IN (0, 1))
+                                   OR (:statusWork = 2 AND wt.status IN (2, 3))
+                               )
+                        )
                     )
                  )
               )
@@ -147,6 +163,16 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                             AND wi.involveType = 'user'
                             AND wi.role = 'responsible'
                             AND wi.involveId = :uid
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM WorkflowTask wt
+                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                        INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                        WHERE wt.rootId = poh.id
+                            AND wi.involveType = 'group'
+                            AND wi.role = 'responsible'
+                            AND function('array_position', wg.involveIds, :uid) IS NOT NULL
                     )
                 )
               )
@@ -335,6 +361,16 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                             AND wi.role = 'responsible'
                             AND wi.involveId = :uid
                     )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM WorkflowTask wt
+                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                        INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                        WHERE wt.rootId = poh.id
+                            AND wi.involveType = 'group'
+                            AND wi.role = 'responsible'
+                            AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                    )
                 )
               )
             ORDER BY poh.createDate DESC
@@ -385,18 +421,34 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 OR (:statusWork = 0 AND poh.createBy = :uid)
                 OR (
                    :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowTask wt
-                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                        WHERE wt.rootId = poh.id
-                            AND wi.involveType = 'user'
-                            AND wi.role = 'responsible'
-                            AND wi.involveId = :uid
-                            AND (
-                               (:statusWork = 1 AND wt.status IN (0, 1))
-                               OR (:statusWork = 2 AND wt.status IN (2, 3))
-                           )
+                    AND (
+                        EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = poh.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND (
+                                   (:statusWork = 1 AND wt.status IN (0, 1))
+                                   OR (:statusWork = 2 AND wt.status IN (2, 3))
+                               )
+                        )
+                        OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                            WHERE wt.rootId = poh.id
+                                AND wi.involveType = 'group'
+                                AND wi.role = 'responsible'
+                                AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                AND (
+                                   (:statusWork = 1 AND wt.status IN (0, 1))
+                                   OR (:statusWork = 2 AND wt.status IN (2, 3))
+                               )
+                        )
                     )
                  )
               )
@@ -422,29 +474,55 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     COUNT(poh.id) AS countAll,
                     SUM(
                         CASE WHEN
-                            EXISTS (
-                                SELECT 1
-                                FROM WorkflowTask wt
-                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                                WHERE wt.rootId = poh.id
-                                    AND wi.involveType = 'user'
-                                    AND wi.role = 'responsible'
-                                    AND wi.involveId = :uid
-                                    AND wt.status = 0
+                            (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    WHERE wt.rootId = poh.id
+                                        AND wi.involveType = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status = 0
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                    WHERE wt.rootId = poh.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                        AND wt.status = 0
+                                )
                             )
                         THEN 1 ELSE 0 END
                     ) AS countPending,
                     SUM(
                         CASE WHEN
-                            EXISTS (
-                                SELECT 1
-                                FROM WorkflowTask wt
-                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                                WHERE wt.rootId = poh.id
-                                    AND wi.involveType = 'user'
-                                    AND wi.role = 'responsible'
-                                    AND wi.involveId = :uid
-                                    AND wt.status IN (1, 3)
+                            (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    WHERE wt.rootId = poh.id
+                                        AND wi.involveType = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status IN (1, 3)
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                    WHERE wt.rootId = poh.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                        AND wt.status IN (1, 3)
+                                )
                             )
                         THEN 1 ELSE 0 END
                     ) AS countApproved,
@@ -484,6 +562,16 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                                 AND wi.involveType = 'user'
                                 AND wi.role = 'responsible'
                                 AND wi.involveId = :uid
+                        )
+                        OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                            WHERE wt.rootId = poh.id
+                                AND wi.involveType = 'group'
+                                AND wi.role = 'responsible'
+                                AND function('array_position', wg.involveIds, :uid) IS NOT NULL
                         )
                     )
             """)

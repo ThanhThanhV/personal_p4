@@ -79,18 +79,34 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                             OR (:statusWork = 0 AND grh.create_by = :uid)
                             OR (
                                 :statusWork IN (1, 2)
-                                AND EXISTS (
-                                    SELECT 1
-                                    FROM {h-schema}workflow_task wt
-                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
-                                    WHERE wt.root_id = grh.id
-                                        AND wi.involve_type = 'user'
-                                        AND wi.role = 'responsible'
-                                        AND wi.involve_id = :uid
-                                        AND (
-                                            (:statusWork = 1 AND wt.status IN (0, 1))
-                                            OR (:statusWork = 2 AND wt.status IN (2, 3))
-                                        )
+                                AND (
+                                    EXISTS (
+                                        SELECT 1
+                                        FROM {h-schema}workflow_task wt
+                                        INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                        WHERE wt.root_id = grh.id
+                                            AND wi.involve_type = 'user'
+                                            AND wi.role = 'responsible'
+                                            AND wi.involve_id = :uid
+                                            AND (
+                                                (:statusWork = 1 AND wt.status IN (0, 1))
+                                                OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                            )
+                                    )
+                                    OR EXISTS (
+                                        SELECT 1
+                                        FROM {h-schema}workflow_task wt
+                                        INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                        INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                        WHERE wt.root_id = grh.id
+                                            AND wi.involve_type = 'group'
+                                            AND wi.role = 'responsible'
+                                            AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                            AND (
+                                                (:statusWork = 1 AND wt.status IN (0, 1))
+                                                OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                            )
+                                    )
                                 )
                             )
                        )
@@ -118,18 +134,34 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                             OR (:statusWork = 0 AND grh.create_by = :uid)
                             OR (
                                 :statusWork IN (1, 2)
-                                AND EXISTS (
-                                    SELECT 1
-                                    FROM {h-schema}workflow_task wt
-                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
-                                    WHERE wt.root_id = grh.id
-                                        AND wi.involve_type = 'user'
-                                        AND wi.role = 'responsible'
-                                        AND wi.involve_id = :uid
-                                        AND (
-                                            (:statusWork = 1 AND wt.status IN (0, 1))
-                                            OR (:statusWork = 2 AND wt.status IN (2, 3))
-                                        )
+                                AND (
+                                    EXISTS (
+                                        SELECT 1
+                                        FROM {h-schema}workflow_task wt
+                                        INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                        WHERE wt.root_id = grh.id
+                                            AND wi.involve_type = 'user'
+                                            AND wi.role = 'responsible'
+                                            AND wi.involve_id = :uid
+                                            AND (
+                                                (:statusWork = 1 AND wt.status IN (0, 1))
+                                                OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                            )
+                                    )
+                                    OR EXISTS (
+                                        SELECT 1
+                                        FROM {h-schema}workflow_task wt
+                                        INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                        INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                        WHERE wt.root_id = grh.id
+                                            AND wi.involve_type = 'group'
+                                            AND wi.role = 'responsible'
+                                            AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                            AND (
+                                                (:statusWork = 1 AND wt.status IN (0, 1))
+                                                OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                            )
+                                    )
                                 )
                             )
                        )
@@ -277,6 +309,16 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                         AND wi.role = 'responsible'
                                         AND wi.involve_id = :uid
                                 )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                )
                             )
                         )
                     ORDER BY grh.create_date DESC
@@ -370,6 +412,16 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                         AND wi.involve_type = 'user'
                                         AND wi.role = 'responsible'
                                         AND wi.involve_id = :uid
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
                                 )
                             )
                         )
@@ -555,6 +607,16 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                         AND wi.role = 'responsible'
                                         AND wi.involve_id = :uid
                                 )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                )
                             )
                         )
                     ORDER BY grh.create_date DESC
@@ -630,18 +692,34 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                             OR (:statusWork = 0 AND grh.create_by = :uid)
                             OR (
                                 :statusWork IN (1, 2)
-                                AND EXISTS (
-                                    SELECT 1
-                                    FROM {h-schema}workflow_task wt
-                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
-                                    WHERE wt.root_id = grh.id
-                                        AND wi.involve_type = 'user'
-                                        AND wi.role = 'responsible'
-                                        AND wi.involve_id = :uid
-                                        AND (
-                                            (:statusWork = 1 AND wt.status IN (0, 1))
-                                            OR (:statusWork = 2 AND wt.status IN (2, 3))
-                                        )
+                                AND (
+                                    EXISTS (
+                                        SELECT 1
+                                        FROM {h-schema}workflow_task wt
+                                        INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                        WHERE wt.root_id = grh.id
+                                            AND wi.involve_type = 'user'
+                                            AND wi.role = 'responsible'
+                                            AND wi.involve_id = :uid
+                                            AND (
+                                                (:statusWork = 1 AND wt.status IN (0, 1))
+                                                OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                            )
+                                    )
+                                    OR EXISTS (
+                                        SELECT 1
+                                        FROM {h-schema}workflow_task wt
+                                        INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                        INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                        WHERE wt.root_id = grh.id
+                                            AND wi.involve_type = 'group'
+                                            AND wi.role = 'responsible'
+                                            AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                            AND (
+                                                (:statusWork = 1 AND wt.status IN (0, 1))
+                                                OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                            )
+                                    )
                                 )
                             )
                        )
@@ -669,27 +747,53 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     SELECT
                         COUNT(grh.id) AS countAll,
                         COALESCE(SUM(
-                            CASE WHEN EXISTS (
-                                SELECT 1
-                                FROM {h-schema}workflow_task wt
-                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
-                                WHERE wt.root_id = grh.id
-                                    AND wi.involve_type = 'user'
-                                    AND wi.role = 'responsible'
-                                    AND wi.involve_id = :uid
-                                    AND wt.status IN (0, 1)
+                            CASE WHEN (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND wt.status IN (0, 1)
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                        AND wt.status IN (0, 1)
+                                )
                             ) THEN 1 ELSE 0 END
                         ), 0) AS countPending,
                         COALESCE(SUM(
-                            CASE WHEN EXISTS (
-                                SELECT 1
-                                FROM {h-schema}workflow_task wt
-                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
-                                WHERE wt.root_id = grh.id
-                                    AND wi.involve_type = 'user'
-                                    AND wi.role = 'responsible'
-                                    AND wi.involve_id = :uid
-                                    AND wt.status IN (2, 3)
+                            CASE WHEN (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND wt.status IN (2, 3)
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = grh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                        AND wt.status IN (2, 3)
+                                )
                             ) THEN 1 ELSE 0 END
                         ), 0) AS countApproved,
                         COALESCE(SUM(
@@ -770,6 +874,16 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                     AND wi.involve_type = 'user'
                                     AND wi.role = 'responsible'
                                     AND wi.involve_id = :uid
+                            )
+                            OR EXISTS (
+                                SELECT 1
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                WHERE wt.root_id = grh.id
+                                    AND wi.involve_type = 'group'
+                                    AND wi.role = 'responsible'
+                                    AND array_position(wg.involve_ids, :uid) IS NOT NULL
                             )
                         )
                     )

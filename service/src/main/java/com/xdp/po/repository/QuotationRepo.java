@@ -46,18 +46,34 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
                 OR (:statusWork = 0 AND qt.createBy = :uid)
                 OR (
                    :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowTask wt
-                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                        WHERE wt.rootId = qt.id
-                            AND wi.involveType = 'user'
-                            AND wi.role = 'responsible'
-                            AND wi.involveId = :uid
-                            AND (
-                               (:statusWork = 1 AND wt.status IN (0, 1))
-                               OR (:statusWork = 2 AND wt.status IN (2, 3))
-                           )
+                    AND (
+                        EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = qt.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND (
+                                   (:statusWork = 1 AND wt.status IN (0, 1))
+                                   OR (:statusWork = 2 AND wt.status IN (2, 3))
+                               )
+                        )
+                        OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                            WHERE wt.rootId = qt.id
+                                AND wi.involveType = 'group'
+                                AND wi.role = 'responsible'
+                                AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                AND (
+                                   (:statusWork = 1 AND wt.status IN (0, 1))
+                                   OR (:statusWork = 2 AND wt.status IN (2, 3))
+                               )
+                        )
                     )
                  )
               )
@@ -101,18 +117,34 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
                 OR (:statusWork = 0 AND qt.createBy = :uid)
                 OR (
                    :statusWork IN (1, 2)
-                    AND EXISTS (
-                        SELECT 1
-                        FROM WorkflowTask wt
-                        INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                        WHERE wt.rootId = qt.id
-                            AND wi.involveType = 'user'
-                            AND wi.role = 'responsible'
-                            AND wi.involveId = :uid
-                            AND (
-                               (:statusWork = 1 AND wt.status IN (0, 1))
-                               OR (:statusWork = 2 AND wt.status IN (2, 3))
-                           )
+                    AND (
+                        EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            WHERE wt.rootId = qt.id
+                                AND wi.involveType = 'user'
+                                AND wi.role = 'responsible'
+                                AND wi.involveId = :uid
+                                AND (
+                                   (:statusWork = 1 AND wt.status IN (0, 1))
+                                   OR (:statusWork = 2 AND wt.status IN (2, 3))
+                               )
+                        )
+                        OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                            WHERE wt.rootId = qt.id
+                                AND wi.involveType = 'group'
+                                AND wi.role = 'responsible'
+                                AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                AND (
+                                   (:statusWork = 1 AND wt.status IN (0, 1))
+                                   OR (:statusWork = 2 AND wt.status IN (2, 3))
+                               )
+                        )
                     )
                  )
               )
@@ -134,29 +166,55 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
                     COUNT(qt.id) AS countAll,
                     SUM(
                         CASE WHEN
-                            EXISTS (
-                                SELECT 1
-                                FROM WorkflowTask wt
-                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                                WHERE wt.rootId = qt.id
-                                    AND wi.involveType = 'user'
-                                    AND wi.role = 'responsible'
-                                    AND wi.involveId = :uid
-                                    AND wt.status IN (0, 1)
+                            (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    WHERE wt.rootId = qt.id
+                                        AND wi.involveType = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status IN (0, 1)
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                    WHERE wt.rootId = qt.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                        AND wt.status IN (0, 1)
+                                )
                             )
                         THEN 1 ELSE 0 END
                     ) AS countPending,
                     SUM(
                         CASE WHEN
-                            EXISTS (
-                                SELECT 1
-                                FROM WorkflowTask wt
-                                INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
-                                WHERE wt.rootId = qt.id
-                                    AND wi.involveType = 'user'
-                                    AND wi.role = 'responsible'
-                                    AND wi.involveId = :uid
-                                    AND wt.status IN (2, 3)
+                            (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    WHERE wt.rootId = qt.id
+                                        AND wi.involveType = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involveId = :uid
+                                        AND wt.status IN (2, 3)
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM WorkflowTask wt
+                                    INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                                    INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                                    WHERE wt.rootId = qt.id
+                                        AND wi.involveType = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND function('array_position', wg.involveIds, :uid) IS NOT NULL
+                                        AND wt.status IN (2, 3)
+                                )
                             )
                         THEN 1 ELSE 0 END
                     ) AS countApproved,
@@ -175,6 +233,16 @@ public interface QuotationRepo extends BaseRepo<Quotation, Long> {
                                 AND wi.involveType = 'user'
                                 AND wi.role = 'responsible'
                                 AND wi.involveId = :uid
+                        )
+                        OR EXISTS (
+                            SELECT 1
+                            FROM WorkflowTask wt
+                            INNER JOIN WorkflowTaskInvolve wi ON wt.id = wi.taskId
+                            INNER JOIN WorkflowGroup wg ON wi.involveId = wg.code AND wg.companyId = :cid
+                            WHERE wt.rootId = qt.id
+                                AND wi.involveType = 'group'
+                                AND wi.role = 'responsible'
+                                AND function('array_position', wg.involveIds, :uid) IS NOT NULL
                         )
                     )
             """)
