@@ -382,18 +382,34 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         OR (:statusWork = 0 AND prh.create_by = :uid)
                         OR (
                            :statusWork IN (1, 2)
-                            AND EXISTS (
-                                SELECT 1
-                                FROM {h-schema}workflow_task wt
-                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
-                                WHERE wt.root_id = prh.id
-                                    AND wi.involve_type = 'user'
-                                    AND wi.role = 'responsible'
-                                    AND wi.involve_id = :uid
-                                    AND (
-                                       (:statusWork = 1 AND wt.status IN (0, 1))
-                                       OR (:statusWork = 2 AND wt.status IN (2, 3))
-                                   )
+                            AND (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = prh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND (
+                                           (:statusWork = 1 AND wt.status IN (0, 1))
+                                           OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                       )
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = prh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                        AND (
+                                           (:statusWork = 1 AND wt.status IN (0, 1))
+                                           OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                       )
+                                )
                             )
                          )
                       )
@@ -472,7 +488,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                       AND (-1 IN (:statuses) OR prh.status IN (:statuses))
                       AND (
                             prh.create_by = :uid
-                    
+
                             OR EXISTS (
                                 SELECT 1
                                 FROM {h-schema}workflow_task wt
@@ -482,7 +498,18 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     AND wi.role = 'responsible'
                                     AND wi.involve_id = :uid
                             )
-                    
+
+                            OR EXISTS (
+                                SELECT 1
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                WHERE wt.root_id = prh.id
+                                    AND wi.involve_type = 'group'
+                                    AND wi.role = 'responsible'
+                                    AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                            )
+
                             OR EXISTS (
                                  SELECT 1
                                  FROM {h-schema}involve i
@@ -621,18 +648,34 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         OR (:statusWork = 0 AND prh.create_by = :uid)
                         OR (
                            :statusWork IN (1, 2)
-                            AND EXISTS (
-                                SELECT 1
-                                FROM {h-schema}workflow_task wt
-                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
-                                WHERE wt.root_id = prh.id
-                                    AND wi.involve_type = 'user'
-                                    AND wi.role = 'responsible'
-                                    AND wi.involve_id = :uid
-                                    AND (
-                                       (:statusWork = 1 AND wt.status IN (0, 1))
-                                       OR (:statusWork = 2 AND wt.status IN (2, 3))
-                                   )
+                            AND (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = prh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND (
+                                           (:statusWork = 1 AND wt.status IN (0, 1))
+                                           OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                       )
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = prh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                        AND (
+                                           (:statusWork = 1 AND wt.status IN (0, 1))
+                                           OR (:statusWork = 2 AND wt.status IN (2, 3))
+                                       )
+                                )
                             )
                          )
                       )
@@ -711,7 +754,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                       AND (-1 IN (:statuses) OR prh.status IN (:statuses))
                       AND (
                             prh.create_by = :uid
-                    
+
                             OR EXISTS (
                                 SELECT 1
                                 FROM {h-schema}workflow_task wt
@@ -721,7 +764,18 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     AND wi.role = 'responsible'
                                     AND wi.involve_id = :uid
                             )
-                    
+
+                            OR EXISTS (
+                                SELECT 1
+                                FROM {h-schema}workflow_task wt
+                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                WHERE wt.root_id = prh.id
+                                    AND wi.involve_type = 'group'
+                                    AND wi.role = 'responsible'
+                                    AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                            )
+
                             OR EXISTS (
                                  SELECT 1
                                  FROM {h-schema}involve i
@@ -768,15 +822,28 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             
                     SUM(
                         CASE
-                            WHEN EXISTS (
-                                SELECT 1
-                                FROM {h-schema}workflow_task wt
-                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
-                                WHERE wt.root_id = prh.id
-                                    AND wi.involve_type = 'user'
-                                    AND wi.role = 'responsible'
-                                    AND wi.involve_id = :uid
-                                    AND wt.status IN (0, 1)
+                            WHEN (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = prh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND wt.status IN (0, 1)
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = prh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                        AND wt.status IN (0, 1)
+                                )
                             )
                             THEN 1 ELSE 0
                         END
@@ -784,15 +851,28 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             
                     SUM(
                         CASE
-                            WHEN EXISTS (
-                                SELECT 1
-                                FROM {h-schema}workflow_task wt
-                                INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
-                                WHERE wt.root_id = prh.id
-                                    AND wi.involve_type = 'user'
-                                    AND wi.role = 'responsible'
-                                    AND wi.involve_id = :uid
-                                    AND wt.status IN (2, 3)
+                            WHEN (
+                                EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    WHERE wt.root_id = prh.id
+                                        AND wi.involve_type = 'user'
+                                        AND wi.role = 'responsible'
+                                        AND wi.involve_id = :uid
+                                        AND wt.status IN (2, 3)
+                                )
+                                OR EXISTS (
+                                    SELECT 1
+                                    FROM {h-schema}workflow_task wt
+                                    INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                                    INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                                    WHERE wt.root_id = prh.id
+                                        AND wi.involve_type = 'group'
+                                        AND wi.role = 'responsible'
+                                        AND array_position(wg.involve_ids, :uid) IS NOT NULL
+                                        AND wt.status IN (2, 3)
+                                )
                             )
                             THEN 1 ELSE 0
                         END
@@ -814,6 +894,16 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                 AND wi.involve_type = 'user'
                                 AND wi.role = 'responsible'
                                 AND wi.involve_id = :uid
+                        )
+                        OR EXISTS (
+                            SELECT 1
+                            FROM {h-schema}workflow_task wt
+                            INNER JOIN {h-schema}workflow_task_involve wi ON wt.id = wi.task_id
+                            INNER JOIN {h-schema}workflow_group wg ON wi.involve_id = wg.code AND wg.company_id = :cid
+                            WHERE wt.root_id = prh.id
+                                AND wi.involve_type = 'group'
+                                AND wi.role = 'responsible'
+                                AND array_position(wg.involve_ids, :uid) IS NOT NULL
                         )
                         OR EXISTS (
                              SELECT 1
