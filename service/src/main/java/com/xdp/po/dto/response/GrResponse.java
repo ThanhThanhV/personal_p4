@@ -1,5 +1,7 @@
 package com.xdp.po.dto.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
@@ -16,6 +18,7 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Kết quả xử lý phiếu nhập kho")
 public class GrResponse extends BaseResponse<GrHeaderDTO, InfoResponse> {
 
 }

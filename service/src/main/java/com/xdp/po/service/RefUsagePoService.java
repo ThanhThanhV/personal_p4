@@ -10,6 +10,7 @@ import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.RefUsageRepo;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.MapUtils;
@@ -50,6 +51,7 @@ public class RefUsagePoService {
     final GrTransactionRepo grTransactionRepo;
 
     final ItemClient itemClient;
+    final EntityReferenceResolver entityReferenceResolver;
 
     record SourceKey(String type, String code, Long transId) {
     }
@@ -88,7 +90,22 @@ public class RefUsagePoService {
 
         try (Stream<PoGrInvUsageProjection> stream =
                      refUsageRepo.findPoGrInvData(context.getCompanyId(), grHeaderCodes)) {
-            return stream.map(PoGrInvUsageDTO::toDTO).toList();
+            List<PoGrInvUsageDTO> result = stream.map(PoGrInvUsageDTO::toDTO).toList();
+            Map<Long, ItemDTO> items = entityReferenceResolver.getItemsMapByIds(context,
+                    result.stream().map(PoGrInvUsageDTO::getPoItemId).filter(Objects::nonNull).collect(Collectors.toSet()));
+            var sites = entityReferenceResolver.getSitesMapByIds(context,
+                    result.stream().map(PoGrInvUsageDTO::getPoSiteId).filter(Objects::nonNull).collect(Collectors.toSet()));
+            var warehouses = entityReferenceResolver.getWarehousesMapByIds(context,
+                    result.stream().map(PoGrInvUsageDTO::getPoWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet()));
+            result.forEach(row -> {
+                ItemDTO item = items.get(row.getPoItemId());
+                if (item != null) row.setPoItemCode(item.getCode());
+                var site = sites.get(row.getPoSiteId());
+                if (site != null) row.setPoSiteCode(site.getCode());
+                var warehouse = warehouses.get(row.getPoWarehouseId());
+                if (warehouse != null) row.setPoWarehouseCode(warehouse.getCode());
+            });
+            return result;
         }
     }
 
@@ -686,12 +703,11 @@ public class RefUsagePoService {
 
         List<PrTransaction> prTransactions = prTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
-        Set<String> itemCodes = prTransactions.stream().map(PrTransaction::getItemCode).collect(Collectors.toSet());
-
-        Map<String, ItemDTO> itemMap = itemClient.getMapByCodes(context, itemCodes);
+        Set<Long> itemIds = prTransactions.stream().map(PrTransaction::getItemId).collect(Collectors.toSet());
+        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
 
         for (PrTransaction pr : prTransactions) {
-            ItemDTO item = itemMap.get(pr.getItemCode());
+            ItemDTO item = itemMap.get(pr.getItemId());
 
             Map<String, BigDecimal> exchange =
                     UnitConverter.convertAll(item, pr.getUnit(), pr.getQuantity());
@@ -706,7 +722,7 @@ public class RefUsagePoService {
                             BusinessType.PR.getValue(),
                             pr.getHeaderCode(),
                             pr.getId(),
-                            pr.getItemCode(),
+                            item.getCode(),
                             baseQty,
                             baseUnit
                     )
@@ -729,12 +745,11 @@ public class RefUsagePoService {
 
         List<PoTransaction> poTransactions = poTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
-        Set<String> itemCodes = poTransactions.stream().map(PoTransaction::getItemCode).collect(Collectors.toSet());
-
-        Map<String, ItemDTO> itemMap = itemClient.getMapByCodes(context, itemCodes);
+        Set<Long> itemIds = poTransactions.stream().map(PoTransaction::getItemId).collect(Collectors.toSet());
+        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
 
         for (PoTransaction po : poTransactions) {
-            ItemDTO item = itemMap.get(po.getItemCode());
+            ItemDTO item = itemMap.get(po.getItemId());
 
             Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, po.getUnit(), po.getQuantity());
             String baseUnit = item.getUnit();
@@ -747,7 +762,7 @@ public class RefUsagePoService {
                             BusinessType.PO.getValue(),
                             po.getHeaderCode(),
                             po.getId(),
-                            po.getItemCode(),
+                            item.getCode(),
                             baseQty,
                             baseUnit
                     )
@@ -770,12 +785,11 @@ public class RefUsagePoService {
 
         List<GrTransaction> grTransactions = grTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
-        Set<String> itemCodes = grTransactions.stream().map(GrTransaction::getItemCode).collect(Collectors.toSet());
-
-        Map<String, ItemDTO> itemMap = itemClient.getMapByCodes(context, itemCodes);
+        Set<Long> itemIds = grTransactions.stream().map(GrTransaction::getItemId).collect(Collectors.toSet());
+        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
 
         for (GrTransaction gr : grTransactions) {
-            ItemDTO item = itemMap.get(gr.getItemCode());
+            ItemDTO item = itemMap.get(gr.getItemId());
 
             Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, gr.getUnit(), gr.getQuantity());
             String baseUnit = item.getUnit();
@@ -788,7 +802,7 @@ public class RefUsagePoService {
                             BusinessType.GR.getValue(),
                             gr.getHeaderCode(),
                             gr.getId(),
-                            gr.getItemCode(),
+                            item.getCode(),
                             baseQty,
                             baseUnit
                     )

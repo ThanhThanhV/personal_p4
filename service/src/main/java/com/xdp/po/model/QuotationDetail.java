@@ -19,7 +19,7 @@ import java.math.BigDecimal;
         name = "quotation_detail",
         indexes = {
                 @Index(name = "quotation_detail_idx_status", columnList = "companyId, status"),
-                @Index(name = "quotation_detail_idx_item", columnList = "companyId, itemCode"),
+                @Index(name = "quotation_detail_idx_item", columnList = "companyId, itemId"),
                 @Index(name = "quotation_detail_idx_quotation_id", columnList = "companyId, quotationId"),
         }
 )
@@ -35,9 +35,8 @@ public class QuotationDetail extends PersistableEntity<Long> {
 
     Long quotationId;
 
-    @Column(nullable = false, length = 30)
-    String itemCode;
-
+    @Column(name = "item_id", nullable = false)
+    Long itemId;
 
     // Don vi tinh
     String unit;

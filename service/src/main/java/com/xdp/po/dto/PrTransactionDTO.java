@@ -55,13 +55,22 @@ public class PrTransactionDTO extends BaseTransactionDTO {
     // Loai yeu cau mua hang (Lay tu Yeu cau mua hang trong po_service.pr_header)
     String headerType;
 
+    @Schema(description = "ID kho/nhà máy (Site)", example = "1001")
+    Long siteId;
+
     @Schema(description = "Mã kho/nhà máy (Site)", example = "SITE_A")
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
     String siteCode;
 
+    @Schema(description = "ID kho hàng (Warehouse)", example = "2001")
+    Long warehouseId;
+
     @Schema(description = "Mã kho hàng (Warehouse)", example = "WH_01")
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     String warehouseCode;
+
+    @Schema(description = "ID mặt hàng/vật tư", example = "3001")
+    Long itemId;
 
     @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     String itemCode;
@@ -197,9 +206,12 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .headerId(z.getHeaderId())
                 .headerCode(z.getHeaderCode())
                 .itemCode(z.getItemCode())
+                .itemId(z.getItemId())
                 .itemName(z.getItemName())
                 .siteCode(z.getSiteCode())
+                .siteId(z.getSiteId())
                 .warehouseCode(z.getWarehouseCode())
+                .warehouseId(z.getWarehouseId())
                 .orgId(z.getOrgId())
                 .orgCode(z.getOrgCode())
                 .unit(z.getUnit())
@@ -221,7 +233,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     // Co Trans Type, State
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
-                            String siteCode, String warehouseCode, String itemCode, String itemName, Long orgId,
+                            Long siteId, Long warehouseId, Long itemId, String itemName, Long orgId,
                             String unit, String unitBase, BigDecimal unitCost, BigDecimal quantity, BigDecimal totalAmount,
                             BigDecimal baseAmount, Instant promiseDate, String description, String state, Map<String, Object> data,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
@@ -232,9 +244,9 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.headerCode = headerCode;
         this.headerType = headerType;
         this.transType = transType;
-        this.siteCode = siteCode;
-        this.warehouseCode = warehouseCode;
-        this.itemCode = itemCode;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.itemId = itemId;
         this.itemName = itemName;
         this.orgId = orgId;
         this.unit = unit;
@@ -254,7 +266,7 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     // Co Trans Type
     public PrTransactionDTO(Long id, String code, Long headerId, String headerCode, String headerType, String transType,
-                            String siteCode, String warehouseCode, String itemCode, String itemName, Long orgId,
+                            Long siteId, Long warehouseId, Long itemId, String itemName, Long orgId,
                             String unit, String unitBase, BigDecimal unitCost, BigDecimal quantity, BigDecimal totalAmount,
                             BigDecimal baseAmount, Instant promiseDate, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
@@ -265,9 +277,9 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         this.headerCode = headerCode;
         this.headerType = headerType;
         this.transType = transType;
-        this.siteCode = siteCode;
-        this.warehouseCode = warehouseCode;
-        this.itemCode = itemCode;
+        this.siteId = siteId;
+        this.warehouseId = warehouseId;
+        this.itemId = itemId;
         this.itemName = itemName;
         this.orgId = orgId;
         this.unit = unit;
@@ -297,8 +309,11 @@ public class PrTransactionDTO extends BaseTransactionDTO {
                 .headerId(headerDTO.getId())
                 .headerCode(headerDTO.getCode())
                 .siteCode(dto.getSiteCode())
+                .siteId(dto.getSiteId())
                 .warehouseCode(dto.getWarehouseCode())
+                .warehouseId(dto.getWarehouseId())
                 .itemCode(dto.getItemCode())
+                .itemId(dto.getItemId())
                 .itemName(dto.getItemName())
                 .unitBase(dto.getUnitBase())
                 .unit(dto.getUnit())
@@ -321,8 +336,11 @@ public class PrTransactionDTO extends BaseTransactionDTO {
         Instant now = context.getRequestTime();
 
         this.setSiteCode(dto.getSiteCode());
+        this.setSiteId(dto.getSiteId());
         this.setWarehouseCode(dto.getWarehouseCode());
+        this.setWarehouseId(dto.getWarehouseId());
         this.setItemCode(dto.getItemCode());
+        this.setItemId(dto.getItemId());
         this.setItemName(dto.getItemName());
         this.setUnitBase(dto.getUnitBase());
         this.setUnit(dto.getUnit());

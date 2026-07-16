@@ -54,8 +54,9 @@ subprojects {
     group = group
     version = version
 
-    compileJava {
-        options.compilerArgs += ["-parameters"]
+    tasks.withType(JavaCompile) {
+        options.annotationProcessorPath = configurations.annotationProcessor
+        options.compilerArgs += ["-parameters", "-proc:full", "-processor", 'lombok.launch.AnnotationProcessorHider$AnnotationProcessor', "-Xmaxerrs", "10000"]
     }
 
     idea {
@@ -94,9 +95,6 @@ subprojects {
         annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
     }
 
-    compileJava {
-        options.compilerArgs << '-parameters'
-    }
 
     configurations {
         compileOnly {

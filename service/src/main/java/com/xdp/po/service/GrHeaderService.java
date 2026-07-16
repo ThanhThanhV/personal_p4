@@ -1395,23 +1395,25 @@ public class GrHeaderService
             return;
         }
 
-        Set<String> itemCodes = cancelRefUsages.stream()
-                .map(RefUsageDTO::getTargetItemCode)
+        Set<Long> itemIds = cancelRefUsages.stream()
+                .flatMap(ref -> Stream.of(ref.getSourceItemId(), ref.getTargetItemId()))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemMap = ObjectUtils.isEmpty(itemCodes)
+        Map<Long, ItemDTO> itemMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
-                : itemClient.getMapByCodes(context, itemCodes);
+                : itemClient.getMapByIds(context, itemIds);
 
         Map<String, RefUsageDTO> restoreMap = new HashMap<>(cancelRefUsages.size());
         Set<String> keys = new HashSet<>(cancelRefUsages.size());
 
         for (RefUsageDTO ref : cancelRefUsages) {
-            ItemDTO item = itemMap.get(ref.getTargetItemCode());
+            ItemDTO item = itemMap.get(ref.getTargetItemId());
             if (ObjectUtils.isEmpty(item)) {
                 throw new BusinessException(ValidationCode.ref_usage_validate_not_found_item);
             }
+            ref.setSourceItemCode(Optional.ofNullable(itemMap.get(ref.getSourceItemId())).map(ItemDTO::getCode).orElse(null));
+            ref.setTargetItemCode(item.getCode());
 
             Map<String, BigDecimal> exchangeMap = UnitConverter.convertAll(item, ref.getUnit(), ref.getQuantity());
             if (ObjectUtils.isEmpty(exchangeMap)) {

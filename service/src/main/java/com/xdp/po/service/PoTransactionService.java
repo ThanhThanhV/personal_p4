@@ -13,6 +13,7 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.base.BaseTransactionService;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
@@ -60,6 +61,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     final ItemClient itemClient;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final EntityReferenceResolver entityReferenceResolver;
 
     @Transactional(readOnly = true)
     public Page<PoTransactionDTO> search(
@@ -67,14 +69,14 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             PoTransactionSearch search,
             Pageable pageable
     ) {
-        search.setItemCodes(resolveSearchItemCodes(context, search));
+        entityReferenceResolver.resolveSearchReferences(context, search);
 
         Page<PoTransactionDTO> page = poTransactionRepo.search(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
-                search.getItemCodes(),
-                search.getSiteCode(),
-                search.getWarehouseCode(),
+                search.getItemId(),
+                search.getSiteId(),
+                search.getWarehouseId(),
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -94,6 +96,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
         List<PoTransactionDTO> list = new ArrayList<>(page.getContent());
 
+        entityReferenceResolver.resolvePoTransactions(context, list);
         processBindData(context, list, false);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
@@ -105,14 +108,14 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             PoTransactionSearch search,
             Pageable pageable
     ) {
-        Set<String> resolvedItemCodes = resolveSearchItemCodes(context, search);
+        entityReferenceResolver.resolveSearchReferences(context, search);
 
         Page<PoTransactionRefProjection> projectionPage = poTransactionRepo.searchRefForGR(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
-                resolvedItemCodes,
-                search.getSiteCode(),
-                search.getWarehouseCode(),
+                Set.of(search.getItemId()),
+                search.getSiteId(),
+                search.getWarehouseId(),
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -127,6 +130,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 .map(PoTransactionDTO::buildRef)
                 .toList();
 
+        entityReferenceResolver.resolvePoTransactions(context, list);
         bindItemData(context, list);
 
         return new PageImpl<>(list, pageable, projectionPage.getTotalElements());
@@ -134,12 +138,13 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     @Transactional(readOnly = true)
     public Page<PoTransactionDTO> searchForGR(RequestContext context, PoTransactionSearch search, Pageable pageable) {
+        entityReferenceResolver.resolveSearchReferences(context, search);
         Page<PoTransactionProjection> page = poTransactionRepo.searchForGR(
                 context.getCompanyId(),
                 search.getPoHeaderId(),
-                search.getItemCode(),
-                search.getSiteCode(),
-                search.getWarehouseCode(),
+                search.getItemId(),
+                search.getSiteId(),
+                search.getWarehouseId(),
                 search.isRemainingStock(),
                 search.getStatus(),
                 pageable
@@ -187,20 +192,22 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     }
 
     /*@Transactional
-    public PoTransaction create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
+    public PoTransactionDTO create(RequestContext context, Long poHeaderId, PoTransactionDTO dto) {
         validate(context, null, dto);
         PoHeader poHeader = poHeaderService.findById(context, poHeaderId);
         dto.setCode(generateCode(context, poHeader));
         PoTransaction entity = PoTransaction.create(context, poHeader, dto);
-        return poTransactionRepo.save(entity);
+        poTransactionRepo.save(entity);
+        return getById(context, entity.getId());
     }*/
 
     /*@Transactional
-    public PoTransaction update(RequestContext context, Long id, PoTransactionDTO dto) {
-        PoTransaction entity = getById(context, id);
+    public PoTransactionDTO update(RequestContext context, Long id, PoTransactionDTO dto) {
+        PoTransaction entity = findEntityById(context, id);
         validate(context, entity, dto);
         entity.update(context, dto);
-        return poTransactionRepo.save(entity);
+        poTransactionRepo.save(entity);
+        return getById(context, id);
     }*/
 
     /*@Transactional
@@ -217,15 +224,25 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     }*/
 
     @Transactional(readOnly = true)
-    public PoTransaction getById(RequestContext context, Long id) {
+    private PoTransaction findEntityById(RequestContext context, Long id) {
         return poTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoTransaction.class, id));
     }
 
     @Transactional(readOnly = true)
+    public PoTransactionDTO getById(RequestContext context, Long id) {
+        List<PoTransactionDTO> result = poTransactionRepo.getByIds(context.getCompanyId(), Set.of(id)).toList();
+        if (result.isEmpty()) throw new EntityNotFoundException(PoTransaction.class, id);
+        entityReferenceResolver.resolvePoTransactions(context, result);
+        return result.getFirst();
+    }
+
+    @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByHeader(RequestContext context, Long headerId) {
         try (Stream<PoTransactionProjection> stream = poTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
-            return stream.map(PoTransactionDTO::toDTO).toList();
+            List<PoTransactionDTO> result = stream.map(PoTransactionDTO::toDTO).toList();
+            entityReferenceResolver.resolvePoTransactions(context, result);
+            return result;
         }
     }
 
@@ -521,12 +538,12 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     ) {
         final Set<String> defaultValue = Set.of("#");
 
-        Set<String> itemCodes = poTransactionRepo.getItemCodesByHeaderId(
+        Set<Long> itemIds = poTransactionRepo.getItemIdsByHeaderId(
                 context.getCompanyId(),
                 search.getPoHeaderId()
         );
 
-        if (ObjectUtils.isEmpty(itemCodes)) {
+        if (ObjectUtils.isEmpty(itemIds)) {
             return defaultValue;
         }
 
@@ -535,10 +552,11 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 .orElse(null);
 
         if (!Objects.equals(ApplicationConstants.ItemType.item.getValue(), itemType)) {
-            return itemCodes;
+            return entityReferenceResolver.getItemsMapByIds(context, itemIds).values().stream()
+                    .map(ItemDTO::getCode).collect(Collectors.toSet());
         }
 
-        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
+        Collection<ItemDTO> itemDTOs = entityReferenceResolver.getItemsMapByIds(context, itemIds).values();
 
         Set<String> filterItemCodes = itemDTOs.stream()
                 .filter(o -> ApplicationConstants.ItemType.item.getValue()
@@ -554,9 +572,11 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         if (ObjectUtils.isEmpty(headerIds)) {
             return Collections.emptyList();
         }
-        return poTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteCode, headerIds, true)
-                .map(PoTransactionDTO::toDTORef)
-                .toList();
+        Long siteId = entityReferenceResolver.resolveSiteFilterId(context, siteCode, -1L);
+        List<PoTransactionDTO> result = poTransactionRepo.getListDataByHeaderIds(context.getCompanyId(), siteId, headerIds, true)
+                .map(PoTransactionDTO::toDTORef).toList();
+        entityReferenceResolver.resolvePoTransactions(context, result);
+        return result;
     }
 
     @Override
@@ -564,9 +584,11 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         if (ObjectUtils.isEmpty(transactionIds)) {
             return Collections.emptyList();
         }
-        return poTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteCode, transactionIds, true)
-                .map(PoTransactionDTO::toDTORef)
-                .toList();
+        Long siteId = entityReferenceResolver.resolveSiteFilterId(context, siteCode, -1L);
+        List<PoTransactionDTO> result = poTransactionRepo.getListDataByTransactionIds(context.getCompanyId(), siteId, transactionIds, true)
+                .map(PoTransactionDTO::toDTORef).toList();
+        entityReferenceResolver.resolvePoTransactions(context, result);
+        return result;
     }
 
     @Override

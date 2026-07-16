@@ -18,12 +18,12 @@ public interface ItemPriceBankRepo extends JpaRepository<ItemPriceBank, Long> {
 
     @Query(" Select ib from ItemPriceBank ib" +
             " where ib.companyId = :companyId " +
-            " and (ib.itemCode in :itemCodes or '#' in :itemCodes) " +
+            " and (ib.itemId in :itemIds or -1L in :itemIds) " +
             " and (ib.supplier in :suppliers or '#' in :suppliers) ")
     List<ItemPriceBank> list(@Param("companyId") Long companyId,
-                             @Param("itemCodes") List<String> itemCodes,
+                             @Param("itemIds") Set<Long> itemIds,
                              @Param("suppliers") List<String> suppliers);
 
-    ItemPriceBank findTopByCompanyIdAndItemCodeOrderByLastUpdateDesc(Long cid, String itemCode);
+    ItemPriceBank findTopByCompanyIdAndItemIdOrderByLastUpdateDesc(Long cid, Long itemId);
 
 }

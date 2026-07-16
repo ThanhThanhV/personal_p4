@@ -40,9 +40,10 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         sql.append("INSERT INTO {db_schema}.gr_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
-        sql.append("item_code, item_name, site_code, warehouse_code, org_id, unit, \n");
+        sql.append("item_id, item_name, site_id, warehouse_id, org_id, unit, \n");
         sql.append("quantity, used_qty_at_time, remain_qty_at_time, location, \n");
-        sql.append("unit_cost, discount_percent, discount, final_unit_cost, tax_type, tax_rate, tax_amount, total_amount_after_tax, total_amount, description, data) \n");
+        sql.append("unit_cost, discount_percent, discount, final_unit_cost, tax_type, tax_rate, tax_amount, \n");
+        sql.append("total_amount_after_tax, total_amount, description, data) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -53,7 +54,7 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.gr_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_code = ?, item_name = ?, site_code = ?, warehouse_code = ?, org_id = ?, \s
+                item_id = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, \s
                 unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, location = ?, \s
                 unit_cost = ?, discount_percent = ?, discount = ?, final_unit_cost = ?, tax_type = ?, tax_rate = ?, tax_amount = ?, total_amount_after_tax = ?, total_amount = ?, description = ?, data = ? \s
                 WHERE company_id = ? AND id = ? \s
@@ -124,10 +125,10 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(12, dto.getRefId());
         ps.setObject(13, DbSanitizer.clean(dto.getRefCode()));
         ps.setObject(14, DbSanitizer.clean(dto.getRefHeaderCode()));
-        ps.setObject(15, DbSanitizer.clean(dto.getItemCode()));
+        ps.setObject(15, dto.getItemId());
         ps.setObject(16, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(17, DbSanitizer.clean(dto.getSiteCode()));
-        ps.setObject(18, DbSanitizer.clean(dto.getWarehouseCode()));
+        ps.setObject(17, dto.getSiteId());
+        ps.setObject(18, dto.getWarehouseId());
         ps.setObject(19, dto.getOrgId());
         ps.setObject(20, DbSanitizer.clean(dto.getUnit()));
         ps.setObject(21, dto.getQuantity());
@@ -154,10 +155,10 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(2, now, Types.TIMESTAMP);
         ps.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         ps.setObject(4, dto.getStatus());
-        ps.setObject(5, DbSanitizer.clean(dto.getItemCode()));
+        ps.setObject(5, dto.getItemId());
         ps.setObject(6, DbSanitizer.clean(dto.getItemName()));
-        ps.setObject(7, DbSanitizer.clean(dto.getSiteCode()));
-        ps.setObject(8, DbSanitizer.clean(dto.getWarehouseCode()));
+        ps.setObject(7, dto.getSiteId());
+        ps.setObject(8, dto.getWarehouseId());
         ps.setObject(9, dto.getOrgId());
         ps.setObject(10, DbSanitizer.clean(dto.getUnit()));
         ps.setObject(11, dto.getQuantity());

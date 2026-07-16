@@ -942,7 +942,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     SELECT NEW com.xdp.po.dto.InventoryReceiptReportRowDTO(
                         grh.transDate, grh.documentDate, grh.code, grh.status, grh.transCode, grh.currency, grh.exchangeRate,
                         poh.supplier, poh.code, pot.refHeaderCode,
-                        grt.itemCode, grt.itemName, grt.warehouseCode, grt.unit,
+                        grt.itemId, null, grt.itemName, grt.warehouseId, null, grt.unit,
                         grt.quantity, grt.unitCost, grt.totalAmount,
                         grt.discountPercent, grt.discount, grt.finalUnitCost, grt.taxAmount, grt.totalAmountAfterTax,
                         grh.receiver
@@ -959,8 +959,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                       AND ('#' IN :types OR grh.type IN :types)
                       AND ('#' IN :vendorCodes OR grh.vendorCode IN :vendorCodes)
                       AND ('#' IN :currencyCodes OR grh.currency IN :currencyCodes)
-                      AND ('#' IN :itemCodes OR grt.itemCode IN :itemCodes)
-                      AND ('#' IN :warehouseCodes OR grt.warehouseCode IN :warehouseCodes)
+                      AND (-1 IN :itemIds OR grt.itemId IN :itemIds)
+                      AND (-1 IN :warehouseIds OR grt.warehouseId IN :warehouseIds)
                     ORDER BY grh.documentDate DESC , grh.code ASC
                     """,
             countQuery = """
@@ -977,8 +977,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                       AND ('#' IN :types OR grh.type IN :types)
                       AND ('#' IN :vendorCodes OR grh.vendorCode IN :vendorCodes)
                       AND ('#' IN :currencyCodes OR grh.currency IN :currencyCodes)
-                      AND ('#' IN :itemCodes OR grt.itemCode IN :itemCodes)
-                      AND ('#' IN :warehouseCodes OR grt.warehouseCode IN :warehouseCodes)
+                      AND (-1 IN :itemIds OR grt.itemId IN :itemIds)
+                      AND (-1 IN :warehouseIds OR grt.warehouseId IN :warehouseIds)
                     """
     )
     Page<InventoryReceiptReportRowDTO> searchInventoryReceiptReportRows(
@@ -989,8 +989,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("types") Set<String> types,
             @Param("vendorCodes") Set<String> vendorCodes,
             @Param("currencyCodes") Set<String> currencyCodes,
-            @Param("itemCodes") Set<String> itemCodes,
-            @Param("warehouseCodes") Set<String> warehouseCodes,
+            @Param("itemIds") Set<Long> itemIds,
+            @Param("warehouseIds") Set<Long> warehouseIds,
             Pageable pageable
     );
     @Transactional

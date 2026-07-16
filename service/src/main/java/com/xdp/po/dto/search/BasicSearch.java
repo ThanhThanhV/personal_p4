@@ -4,6 +4,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
 import java.util.Set;
@@ -14,76 +15,129 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Bộ lọc tìm kiếm cơ sở; code được ưu tiên, ID là dự phòng")
 public class BasicSearch {
 
     // ===== Default constants =====
+    @Schema(description = "Thông tin default_string")
     static final String DEFAULT_STRING = "#";
+
+    @Schema(description = "Thông tin default_long")
     static final Long DEFAULT_LONG = -1L;
+
+    @Schema(description = "Thông tin default_int")
     static final Integer DEFAULT_INT = -1;
+
+    @Schema(description = "Thông tin default_string_set")
     static final Set<String> DEFAULT_STRING_SET = Set.of(DEFAULT_STRING);
+
+    @Schema(description = "Thông tin default_long_set")
     static final Set<Long> DEFAULT_LONG_SET = Set.of(DEFAULT_LONG);
+
+    @Schema(description = "ID default_int_set")
     static final Set<Integer> DEFAULT_INT_SET = Set.of(DEFAULT_INT);
 
+    @Schema(description = "ID ids")
     Set<Long> ids;
 
-    // Tìm kiếm theo mã giao dịch, mã hóa đơn , số chứng từ
     @Builder.Default
-    String keyword = DEFAULT_STRING;
+    @Schema(description = "ID mặt hàng; chỉ dùng khi không có itemCode", example = "3001")
+    Long itemId = DEFAULT_LONG;
 
     @Builder.Default
-    Integer status = DEFAULT_INT;
+    @Schema(description = "Mã mặt hàng, được ưu tiên khi tìm kiếm", example = "ITEM-001")
+    String itemCode = DEFAULT_STRING;
 
     @Builder.Default
+    @Schema(description = "ID site; chỉ dùng khi không có siteCode", example = "1001")
+    Long siteId = DEFAULT_LONG;
+
+    @Builder.Default
+    @Schema(description = "Mã site, được ưu tiên khi tìm kiếm", example = "SITE_A")
     String siteCode = DEFAULT_STRING;
 
     @Builder.Default
+    @Schema(description = "ID kho; chỉ dùng khi không có warehouseCode", example = "2001")
+    Long warehouseId = DEFAULT_LONG;
+
+    @Builder.Default
+    @Schema(description = "Mã kho, được ưu tiên khi tìm kiếm", example = "WH_01")
+    String warehouseCode = DEFAULT_STRING;
+
+    // Tìm kiếm theo mã giao dịch, mã hóa đơn , số chứng từ
+    @Builder.Default
+    @Schema(description = "Thông tin keyword")
+    String keyword = DEFAULT_STRING;
+
+    @Builder.Default
+    @Schema(description = "Trạng thái status")
+    Integer status = DEFAULT_INT;
+
+    @Builder.Default
+    @Schema(description = "ID site codes")
     Set<String> siteCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
+    @Schema(description = "Mã warehouse codes")
     Set<String> warehouseCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
+    @Schema(description = "Mã item codes")
     Set<String> itemCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
+    @Schema(description = "ID code")
     String code = DEFAULT_STRING;
 
     @Builder.Default
+    @Schema(description = "Tên name")
     String name = DEFAULT_STRING;
 
     @Builder.Default
+    @Schema(description = "Thông tin type")
     String type = DEFAULT_STRING;
 
     @Builder.Default
+    @Schema(description = "ID types")
     Set<String> types = DEFAULT_STRING_SET;
 
     @Builder.Default
+    @Schema(description = "Mã trans codes")
     Set<String> transCodes = DEFAULT_STRING_SET;
 
     // 0: Viec toi yeu cau, 1: Viec toi phai lam, 2: Viec toi da hoan thanh
     @Builder.Default
+    @Schema(description = "Trạng thái status work")
     Integer statusWork = DEFAULT_INT;
 
     @Builder.Default
+    @Schema(description = "ID statuses")
     Set<Integer> statuses = DEFAULT_INT_SET;
 
     @Builder.Default
+    @Schema(description = "Thông tin creators")
     Set<String> creators = DEFAULT_STRING_SET;
 
     @Builder.Default
+    @Schema(description = "Mã pr header codes")
     Set<String> prHeaderCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
+    @Schema(description = "ID po header codes")
     Set<String> poHeaderCodes = DEFAULT_STRING_SET;
 
     @Builder.Default
+    @Schema(description = "Mã gr header codes")
     Set<String> grHeaderCodes = DEFAULT_STRING_SET;
 
+    @Schema(description = "Ngày hoặc thời điểm from date")
     Instant fromDate;
 
+    @Schema(description = "Ngày hoặc thời điểm to date")
     Instant toDate;
 
     @Builder.Default
+    @Schema(description = "ID remaining stock")
     boolean remainingStock = false;
 
     public String getKeyword() {
@@ -92,6 +146,30 @@ public class BasicSearch {
 
     public Integer getStatus() {
         return status == null ? DEFAULT_INT : status;
+    }
+
+    public Long getItemId() {
+        return itemId == null ? DEFAULT_LONG : itemId;
+    }
+
+    public String getItemCode() {
+        return normalizeCode(itemCode);
+    }
+
+    public Long getSiteId() {
+        return siteId == null ? DEFAULT_LONG : siteId;
+    }
+
+    public String getSiteCode() {
+        return normalizeCode(siteCode);
+    }
+
+    public Long getWarehouseId() {
+        return warehouseId == null ? DEFAULT_LONG : warehouseId;
+    }
+
+    public String getWarehouseCode() {
+        return normalizeCode(warehouseCode);
     }
 
     public String getCode() {
@@ -114,8 +192,28 @@ public class BasicSearch {
         this.status = status == null ? DEFAULT_INT : status;
     }
 
+    public void setItemId(Long itemId) {
+        this.itemId = itemId == null ? DEFAULT_LONG : itemId;
+    }
+
+    public void setItemCode(String itemCode) {
+        this.itemCode = normalizeCode(itemCode);
+    }
+
+    public void setSiteId(Long siteId) {
+        this.siteId = siteId == null ? DEFAULT_LONG : siteId;
+    }
+
     public void setSiteCode(String siteCode) {
-        this.siteCode = siteCode == null ? DEFAULT_STRING : siteCode;
+        this.siteCode = normalizeCode(siteCode);
+    }
+
+    public void setWarehouseId(Long warehouseId) {
+        this.warehouseId = warehouseId == null ? DEFAULT_LONG : warehouseId;
+    }
+
+    public void setWarehouseCode(String warehouseCode) {
+        this.warehouseCode = normalizeCode(warehouseCode);
     }
 
     public void setSiteCodes(Set<String> siteCodes) {
@@ -160,6 +258,10 @@ public class BasicSearch {
 
     public void setGrHeaderCodes(Set<String> grHeaderCodes) {
         this.grHeaderCodes = ObjectUtils.isEmpty(grHeaderCodes) ? DEFAULT_STRING_SET : grHeaderCodes;
+    }
+
+    private String normalizeCode(String value) {
+        return value == null || value.isBlank() ? DEFAULT_STRING : value.trim();
     }
 
 }

@@ -34,7 +34,8 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
     @Schema(description = "ID chứng từ báo giá cha", example = "600001")
     Long quotationId;
 
-
+    @Schema(description = "ID mặt hàng/vật tư", example = "3001")
+    Long itemId;
 
     @Schema(description = "Mã mặt hàng/vật tư", example = "ITEM-001")
     String itemCode;
@@ -83,13 +84,13 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
     @Schema(description = "Danh sách thông tin tỷ giá liên quan")
     List<InfoExchangeDTO> infoExchanges = new ArrayList<>();
 
-    public QuotationDetailDTO(Long id, Long quotationId, String itemCode, String unit, BigDecimal quantity,
+    public QuotationDetailDTO(Long id, Long quotationId, Long itemId, String unit, BigDecimal quantity,
                               BigDecimal unitCost, BigDecimal tax, BigDecimal discount, BigDecimal netPrice, BigDecimal totalAmount,
                               String description, Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                               String updateBy, Long version, Integer status) {
         this.id = id;
         this.quotationId = quotationId;
-        this.itemCode = itemCode;
+        this.itemId = itemId;
         this.unit = unit;
         this.quantity = quantity;
         this.unitCost = unitCost;
@@ -122,6 +123,7 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
                 .updateBy(context.getRequester())
                 .quotationId(quotationDTO.getId())
                 .itemCode(dto.getItemCode())
+                .itemId(dto.getItemId())
                 .unit(dto.getUnit())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
@@ -141,6 +143,7 @@ public class QuotationDetailDTO extends BaseTransactionDTO {
         Instant now = context.getRequestTime();
 
         this.setItemCode(dto.getItemCode());
+        this.setItemId(dto.getItemId());
         this.setUnit(dto.getUnit());
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());

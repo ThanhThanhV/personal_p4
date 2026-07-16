@@ -38,7 +38,7 @@ public class PriceListTransactionCustomRepo extends AbstractSqlProvider {
         String textSymbol = "(" + StringUtils.generateSymbolByQuantity(16, "?") + ")";
         sql.append("INSERT INTO {db_schema}.price_list_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, header_id, header_code, item_code, item_name, \n");
+        sql.append("id, header_id, header_code, item_id, item_name, \n");
         sql.append("unit, unit_base, unit_cost, description) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
@@ -50,7 +50,7 @@ public class PriceListTransactionCustomRepo extends AbstractSqlProvider {
         String sql = """
                 UPDATE {db_schema}.price_list_transaction SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_code = ?, item_name = ?, \s
+                item_id = ?, item_name = ?, \s
                 unit = ?, unit_base = ?, unit_cost = ?, description = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
@@ -97,7 +97,7 @@ public class PriceListTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(8, dto.getId());
         ps.setObject(9, dto.getHeaderId());
         ps.setObject(10, DbSanitizer.clean(dto.getHeaderCode()));
-        ps.setObject(11, DbSanitizer.clean(dto.getItemCode()));
+        ps.setObject(11, dto.getItemId());
         ps.setObject(12, DbSanitizer.clean(dto.getItemName()));
         ps.setObject(13, DbSanitizer.clean(dto.getUnit()));
         ps.setObject(14, DbSanitizer.clean(dto.getUnitBase()));
@@ -112,7 +112,7 @@ public class PriceListTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(2, now, Types.TIMESTAMP);
         ps.setObject(3, Optional.ofNullable(dto.getVersion()).orElse(0L) + 1);
         ps.setObject(4, dto.getStatus());
-        ps.setObject(5, DbSanitizer.clean(dto.getItemCode()));
+        ps.setObject(5, dto.getItemId());
         ps.setObject(6, DbSanitizer.clean(dto.getItemName()));
         ps.setObject(7, DbSanitizer.clean(dto.getUnit()));
         ps.setObject(8, DbSanitizer.clean(dto.getUnitBase()));

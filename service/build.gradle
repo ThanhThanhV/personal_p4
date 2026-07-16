@@ -3,6 +3,11 @@ apply plugin: "org.springframework.boot"
 compileJava { options.encoding = "UTF-8" }
 
 dependencies {
+    compileOnly "org.projectlombok:lombok:${lombokVersion}"
+    annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+    testCompileOnly "org.projectlombok:lombok:${lombokVersion}"
+    testAnnotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+
     // Lib Core
     implementation 'com.xdp:config-share'
     implementation 'com.xdp:md-sdk'
@@ -35,6 +40,8 @@ dependencies {
 
     // Hibernate Types
     implementation "io.hypersistence:hypersistence-utils-hibernate-71"
+
+    implementation "org.hibernate.orm:hibernate-envers"
 
     // OpenAPI
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'
@@ -124,6 +131,13 @@ tasks.register('inspectClasses') {
         printClass("com.xdp.scm_inv.sdk.client.WarehouseClient")
         printClass("com.xdp.scm_inv.sdk.api.SharedSiteAPI")
         printClass("com.xdp.scm_inv.sdk.api.SharedWarehouseAPI")
+    }
+}
+
+tasks.register('printAnnotationProcessorPath') {
+    doLast {
+        println "JavaCompile compileJava compilerArgs:"
+        tasks.compileJava.options.compilerArgs.each { println it }
     }
 }
 

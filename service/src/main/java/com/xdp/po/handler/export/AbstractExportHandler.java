@@ -317,12 +317,14 @@ public abstract class AbstractExportHandler<
                 bind(referenceLoader.loadUnitInfoMap(context), response::setUnitInfoMap)
         ));
 
-        baseTasks.add(new ReferenceTask<>(
-                "ITEM",
-                ApplicationConstants.ReferenceType.CRITICAL,
-                ApplicationConstants.ReferenceExpectation.NON_EMPTY,
-                bind(referenceLoader.loadItemMap(context, idCollector), response::setItemDTOMap)
-        ));
+        if (!idCollector.getItemCodes().isEmpty()) {
+            baseTasks.add(new ReferenceTask<>(
+                    "ITEM",
+                    ApplicationConstants.ReferenceType.CRITICAL,
+                    ApplicationConstants.ReferenceExpectation.NON_EMPTY,
+                    bind(referenceLoader.loadItemMap(context, idCollector), response::setItemDTOMap)
+            ));
+        }
 
         if (!idCollector.getWarehouseCodes().isEmpty()) {
             baseTasks.add(new ReferenceTask<>(
@@ -349,14 +351,8 @@ public abstract class AbstractExportHandler<
                 bind(referenceLoader.loadPurTypeMap(context, idCollector), response::setPurTypeCodeDTOMap)
         ));
 
-        // Run Base
-        CompletableFuture.allOf(
-                baseTasks.stream()
-                        .map(ReferenceTask::future)
-                        .toArray(CompletableFuture[]::new)
-        ).join();
-
-        // validate base
+        // Tat ca future da duoc khoi tao song song. Join qua ReferenceTask de
+        // vua cho du du lieu, vua chuan hoa loi critical theo tung nguon.
         baseTasks.forEach(ReferenceTask::join);
 
         // ADDITIONAL

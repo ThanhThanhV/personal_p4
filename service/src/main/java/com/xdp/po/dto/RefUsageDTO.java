@@ -1,5 +1,7 @@
 package com.xdp.po.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
@@ -19,43 +21,63 @@ import java.time.Instant;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Bang tham chieu so luong giua cac loai
+@Schema(description = "Chi tiết quan hệ tham chiếu và sử dụng chứng từ")
 public class RefUsageDTO extends XDPBaseDTO {
 
     // Loai Nguon tham chieu PR
+    @Schema(description = "Thông tin source type")
     String sourceType;
 
     // Ma header cua giao dich Nguon
+    @Schema(description = "Mã source code")
     String sourceCode;
 
     // ID cua giao dich Nguon
+    @Schema(description = "ID source trans id")
     Long sourceTransId;
 
     // ID cua item trong giao dich Nguon
+    @Schema(description = "ID source item id")
+    Long sourceItemId;
+
+    @Schema(description = "Mã source item code")
     String sourceItemCode;
 
     // Loai Dich tham chieu PO
+    @Schema(description = "ID target type")
     String targetType;
 
     // ID cua giao dich Dich
+    @Schema(description = "Mã target code")
     String targetCode;
 
     // ID cua giao dich Dich
+    @Schema(description = "ID target trans id")
     Long targetTransId;
 
     // ID cua item trong giao dich Dich
+    @Schema(description = "ID target item id")
+    Long targetItemId;
+
+    @Schema(description = "Mã target item code")
     String targetItemCode;
 
+    @Schema(description = "Số lượng quantity")
     BigDecimal quantity;
 
+    @Schema(description = "Số lượng remain quantity")
     BigDecimal remainQuantity;
 
     // Don vi hien tai
+    @Schema(description = "ID unit")
     String unit;
 
     // So luong co so da quy doi
+    @Schema(description = "Số lượng base quantity")
     BigDecimal baseQuantity;
 
     // Don vi co so
+    @Schema(description = "Thông tin base unit")
     String baseUnit;
 
     public RefUsageDTO(
@@ -71,6 +93,23 @@ public class RefUsageDTO extends XDPBaseDTO {
         this.targetCode = targetCode;
         this.targetTransId = targetTransId;
         this.targetItemCode = targetItemCode;
+        this.quantity = quantity;
+        this.unit = unit;
+    }
+
+    public RefUsageDTO(
+            String sourceType, String sourceCode, Long sourceTransId, Long sourceItemId,
+            String targetType, String targetCode, Long targetTransId, Long targetItemId,
+            BigDecimal quantity, String unit
+    ) {
+        this.sourceType = sourceType;
+        this.sourceCode = sourceCode;
+        this.sourceTransId = sourceTransId;
+        this.sourceItemId = sourceItemId;
+        this.targetType = targetType;
+        this.targetCode = targetCode;
+        this.targetTransId = targetTransId;
+        this.targetItemId = targetItemId;
         this.quantity = quantity;
         this.unit = unit;
     }

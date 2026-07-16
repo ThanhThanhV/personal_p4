@@ -225,6 +225,11 @@ public class QuotationImportHandler extends AbstractImportHandler<QuotationDTO, 
     }
 
     @Override
+    protected void applyReferenceIds(QuotationDetailDTO transaction, Long itemId, Long siteId, Long warehouseId) {
+        if (itemId != null) transaction.setItemId(itemId);
+    }
+
+    @Override
     protected void collectAllId(IdCollector idCollector, QuotationDetailDTO transaction) {
 
     }

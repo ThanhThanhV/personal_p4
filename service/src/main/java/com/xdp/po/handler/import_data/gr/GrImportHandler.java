@@ -262,6 +262,13 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
     }
 
     @Override
+    protected void applyReferenceIds(GrTransactionDTO transaction, Long itemId, Long siteId, Long warehouseId) {
+        if (itemId != null) transaction.setItemId(itemId);
+        if (siteId != null) transaction.setSiteId(siteId);
+        if (warehouseId != null) transaction.setWarehouseId(warehouseId);
+    }
+
+    @Override
     protected void collectAllId(IdCollector idCollector, GrTransactionDTO transaction) {
         // Thu thap refHeaderCode (PO header code) de query PO transaction
         idCollector.addRefCode(transaction.getRefHeaderCode());
@@ -282,11 +289,11 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
             return;
         }
 
-        // Build map: "headerCode|itemCode" -> PoTransaction, lay phan tu dau tien khi trung key
+        // Build map: "headerCode|itemId" -> PoTransaction, lay phan tu dau tien khi trung key
         Map<String, PoTransaction> poTransactionLookup = new LinkedHashMap<>();
         for (PoTransaction pot : poTransactions) {
-            if (pot.getHeaderCode() == null || pot.getItemCode() == null) continue;
-            String key = pot.getHeaderCode() + "|" + pot.getItemCode();
+            if (pot.getHeaderCode() == null || pot.getItemId() == null) continue;
+            String key = pot.getHeaderCode() + "|" + pot.getItemId();
             poTransactionLookup.putIfAbsent(key, pot);
         }
 
@@ -294,10 +301,10 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
         for (GrHeaderDTO header : headers) {
             for (GrTransactionDTO transaction : getTransactions(header)) {
                 String refHeaderCode = transaction.getRefHeaderCode();
-                String itemCode = transaction.getItemCode();
-                if (ObjectUtils.isEmpty(refHeaderCode) || ObjectUtils.isEmpty(itemCode)) continue;
+                Long itemId = transaction.getItemId();
+                if (ObjectUtils.isEmpty(refHeaderCode) || ObjectUtils.isEmpty(itemId)) continue;
 
-                PoTransaction matched = poTransactionLookup.get(refHeaderCode + "|" + itemCode);
+                PoTransaction matched = poTransactionLookup.get(refHeaderCode + "|" + itemId);
                 if (matched != null) {
                     transaction.setRefId(matched.getId());
                     transaction.setRefCode(matched.getCode());

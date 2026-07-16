@@ -25,7 +25,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -36,17 +36,17 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
             WHERE grt.companyId = :cid
               AND (grt.headerId = :headerId)
-              AND (:itemCode = '#' OR grt.itemCode = :itemCode)
-              AND (:siteCode = '#' OR grt.siteCode = :siteCode)
-              AND (:warehouseCode = '#' OR grt.warehouseCode = :warehouseCode)
+              AND (:itemId = -1L OR grt.itemId = :itemId)
+              AND (:siteId = -1L OR grt.siteId = :siteId)
+              AND (:warehouseId = -1L OR grt.warehouseId = :warehouseId)
               AND (:status = -1 OR grt.status = :status)
             """)
     Page<GrTransactionDTO> search(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("itemCode") String itemCode,
-            @Param("siteCode") String siteCode,
-            @Param("warehouseCode") String warehouseCode,
+            @Param("itemId") Long itemId,
+            @Param("siteId") Long siteId,
+            @Param("warehouseId") Long warehouseId,
             @Param("status") Integer status,
             Pageable pageable
     );
@@ -55,7 +55,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode, pot.refHeaderCode,
                 grt.refId, grt.refCode, grt.refHeaderCode, poh.supplier,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, pot.unit, pot.taxType, pot.orgId, grt.location, grt.quantity, COALESCE(r.usedQuantity, 0),
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -100,7 +100,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode, pot.refHeaderCode,
                 grt.refId, grt.refCode, grt.refHeaderCode, poh.supplier,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, pot.unit, pot.taxType, pot.orgId, grt.location, grt.quantity, COALESCE(r.usedQuantity, 0),
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -187,7 +187,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -334,11 +334,14 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         grt.ref_code AS refCode,
                         grt.ref_header_code AS refHeaderCode,
                     
-                        grt.item_code AS itemCode,
+                        grt.item_id AS itemId,
                         grt.item_name AS itemName,
+                        CAST(null AS text) AS itemCode,
                     
-                        grt.site_code AS siteCode,
-                        grt.warehouse_code AS warehouseCode,
+                        grt.site_id AS siteId,
+                        CAST(null AS text) AS siteCode,
+                        grt.warehouse_id AS warehouseId,
+                        CAST(null AS text) AS warehouseCode,
                         grt.org_id AS orgId,
                     
                         grt.unit AS unit,
@@ -404,7 +407,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -424,7 +427,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -446,7 +449,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -469,7 +472,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -491,7 +494,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -515,7 +518,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -539,7 +542,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT DISTINCT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode, pot.refHeaderCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity, grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
@@ -566,7 +569,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -589,7 +592,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -600,13 +603,13 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             JOIN GrHeader grh ON grh.id = grt.headerId
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
             WHERE grt.companyId = :cid
-              AND ('#' = :siteCode OR grt.siteCode = :siteCode)
+              AND (-1L = :siteId OR grt.siteId = :siteId)
               AND (grt.headerId IN :headerIds)
               AND (grt.status = 1)
             """)
     Stream<GrTransactionDTO> getListDataByHeaderIds(
             @Param("cid") Long cid,
-            @Param("siteCode") String siteCode,
+            @Param("siteId") Long siteId,
             @Param("headerIds") Set<Long> headerIds
     );
 
@@ -614,7 +617,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
-                grt.itemCode, grt.itemName, grt.siteCode, grt.warehouseCode, grt.orgId,
+                grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, grt.location, grt.quantity,
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
@@ -625,13 +628,13 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             JOIN GrHeader grh ON grh.id = grt.headerId
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
             WHERE grt.companyId = :cid
-              AND ('#' = :siteCode OR grt.siteCode = :siteCode)
+              AND (-1L = :siteId OR grt.siteId = :siteId)
               AND (-1 IN :transactionIds OR grt.id IN :transactionIds)
               AND (grt.status = 1)
             """)
     Stream<GrTransactionDTO> getListDataByTransactionIds(
             @Param("cid") Long cid,
-            @Param("siteCode") String siteCode,
+            @Param("siteId") Long siteId,
             @Param("transactionIds") Set<Long> transactionIds
     );
 
@@ -719,13 +722,13 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             FROM GrTransaction grt
             WHERE grt.companyId = :cid
               AND grt.headerId IN :headerIds
-              AND ('#' IN :itemCodes OR grt.itemCode IN :itemCodes)
-              AND ('#' IN :warehouseCodes OR grt.warehouseCode IN :warehouseCodes)
+              AND (-1 IN :itemIds OR grt.itemId IN :itemIds)
+              AND (-1 IN :warehouseIds OR grt.warehouseId IN :warehouseIds)
             """)
-    List<GrTransaction> findByCompanyIdAndHeaderIdInAndItemCodeInAndWarehouseCodeIn(
+    List<GrTransaction> findByCompanyIdAndHeaderIdInAndItemIdInAndWarehouseIdIn(
             @Param("cid") Long cid,
             @Param("headerIds") Set<Long> headerIds,
-            @Param("itemCodes") Set<String> itemCodes,
-            @Param("warehouseCodes") Set<String> warehouseCodes
+            @Param("itemIds") Set<Long> itemIds,
+            @Param("warehouseIds") Set<Long> warehouseIds
     );
 }

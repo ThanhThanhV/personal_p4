@@ -80,6 +80,24 @@ public class PurchaseRequisitionReportService {
     private final UnitSharedService unitSharedService;
     private final SharedWarehouseAPI warehouseClient;
 
+    private Set<Long> resolveItemIds(RequestContext context, Set<String> itemCodes) {
+        if (itemCodes == null || itemCodes.isEmpty() || itemCodes.contains("#")) {
+            return Set.of(-1L);
+        }
+        return itemClient.getByCode(context, itemCodes).stream()
+                .map(ItemDTO::getId)
+                .collect(Collectors.toSet());
+    }
+
+    private Set<Long> resolveWarehouseIds(RequestContext context, Set<String> warehouseCodes) {
+        if (warehouseCodes == null || warehouseCodes.isEmpty() || warehouseCodes.contains("#")) {
+            return Set.of(-1L);
+        }
+        return warehouseClient.getByCodes(context, warehouseCodes).stream()
+                .map(WarehouseDTO::getId)
+                .collect(Collectors.toSet());
+    }
+
     public List<PurchaseRequisitionReportGroupResponse> getPRDetails(RequestContext context, ReportSearch search) {
         Long companyId = context.getCompanyId();
 
@@ -107,8 +125,8 @@ public class PurchaseRequisitionReportService {
         List<PrTransaction> allTransactions = prTransactionRepository.searchForPurchaseRequisitionReport(
                 companyId,
                 headerCodes,
-                orDefault(search.getItemCodes(), DEFAULT_STRING_SET),
-                orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET));
+                resolveItemIds(context, search.getItemCodes()),
+                resolveWarehouseIds(context, search.getWarehouseCodes()));
 
         Map<String, List<PrTransaction>> transactionsByHeader = allTransactions.stream()
                 .collect(Collectors.groupingBy(PrTransaction::getHeaderCode));
@@ -132,13 +150,13 @@ public class PurchaseRequisitionReportService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Set<String> itemCodes = allTransactions.stream()
-                .map(PrTransaction::getItemCode)
+        Set<Long> itemIds = allTransactions.stream()
+                .map(PrTransaction::getItemId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Set<String> warehouseCodes = allTransactions.stream()
-                .map(PrTransaction::getWarehouseCode)
+        Set<Long> warehouseIds = allTransactions.stream()
+                .map(PrTransaction::getWarehouseId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
@@ -158,14 +176,13 @@ public class PurchaseRequisitionReportService {
         Map<Long, OrgDTO> orgMap =
                 fetchOrgs(context.getCompanyId(), context.getRequester(), orgIds);
 
-        Map<String, ItemDTO> itemMap =
-                fetchItems(context, itemCodes);
+        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
 
         Map<String, String> unitNameMap =
                 fetchUnits(context.getCompanyId());
 
-        Map<String, WarehouseDTO> whMap =
-                fetchWarehouses(context, warehouseCodes);
+        Map<Long, WarehouseDTO> whMap = warehouseClient.getByIds(context, warehouseIds).stream()
+                .collect(Collectors.toMap(WarehouseDTO::getId, Function.identity()));
 
         Map<String, PurTypeDTO> typeMap =
                 fetchPurTypes(context.getCompanyId(), prTypes);
@@ -213,8 +230,8 @@ public class PurchaseRequisitionReportService {
                 orDefault(search.getEmpIds(), DEFAULT_LONG_SET),
                 orDefault(search.getCreators(), DEFAULT_STRING_SET),
                 orDefault(search.getStatuses(), DEFAULT_INT_SET),
-                orDefault(search.getItemCodes(), DEFAULT_STRING_SET),
-                orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET),
+                resolveItemIds(context, search.getItemCodes()),
+                resolveWarehouseIds(context, search.getWarehouseCodes()),
                 pageable);
         if (headerPage.isEmpty()) {
             return Page.empty(pageable);
@@ -228,8 +245,8 @@ public class PurchaseRequisitionReportService {
         List<PrTransaction> allTransactions = prTransactionRepository.searchForPurchaseRequisitionReport(
                 companyId,
                 headerCodes,
-                orDefault(search.getItemCodes(), DEFAULT_STRING_SET),
-                orDefault(search.getWarehouseCodes(), DEFAULT_STRING_SET));
+                resolveItemIds(context, search.getItemCodes()),
+                resolveWarehouseIds(context, search.getWarehouseCodes()));
 
         Map<String, List<PrTransaction>> transactionsByHeader = allTransactions.stream()
                 .collect(Collectors.groupingBy(PrTransaction::getHeaderCode));
@@ -238,10 +255,10 @@ public class PurchaseRequisitionReportService {
                 .map(PrHeader::getEmpId).filter(Objects::nonNull).collect(Collectors.toSet());
         Set<Long> orgIds = headers.stream()
                 .map(PrHeader::getOrgId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<String> itemCodes = allTransactions.stream()
-                .map(PrTransaction::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<String> warehouseCodes = allTransactions.stream()
-                .map(PrTransaction::getWarehouseCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> itemIds = allTransactions.stream()
+                .map(PrTransaction::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> warehouseIds = allTransactions.stream()
+                .map(PrTransaction::getWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet());
         Set<String> prTypes = headers.stream()
                 .map(PrHeader::getType).filter(Objects::nonNull).collect(Collectors.toSet());
         Set<String> prTransactionCodes = allTransactions.stream()
@@ -249,9 +266,9 @@ public class PurchaseRequisitionReportService {
 
         Map<Long, Map<String, Object>> empMap = fetchEmployees(companyId, context.getRequester(), empIds);
         Map<Long, OrgDTO> orgMap = fetchOrgs(companyId, context.getRequester(), orgIds);
-        Map<String, ItemDTO> itemMap = fetchItems(context, itemCodes);
+        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
         Map<String, String> unitNameMap = fetchUnits(companyId);
-        Map<String, WarehouseDTO> whMap = fetchWarehouses(context, warehouseCodes);
+        Map<Long, WarehouseDTO> whMap = warehouseClient.getByIds(context, warehouseIds).stream().collect(Collectors.toMap(WarehouseDTO::getId, Function.identity()));
         Map<String, PurTypeDTO> typeMap = fetchPurTypes(companyId, prTypes);
         Map<String, List<PoTransaction>> poMap = fetchPoTransactions(companyId, prTransactionCodes);
 
@@ -373,17 +390,17 @@ public class PurchaseRequisitionReportService {
     }
 
     public PurchaseRequisitionReportDetail mapToDetail(PrTransaction trans,
-                                                       Map<String, ItemDTO> itemMap,
+                                                       Map<Long, ItemDTO> itemMap,
                                                        Map<String, String> unitNameMap,
-                                                       Map<String, WarehouseDTO> whMap,
+                                                       Map<Long, WarehouseDTO> whMap,
                                                        Map<String, List<PoTransaction>> poMap) {
         PurchaseRequisitionReportDetail detail = new PurchaseRequisitionReportDetail();
 
-        ItemDTO item = itemMap.get(trans.getItemCode());
-        detail.setItemCode(item != null ? item.getCode() : trans.getItemCode());
+        ItemDTO item = itemMap.get(trans.getItemId());
+        detail.setItemCode(item != null ? item.getCode() : null);
         detail.setItemName(item != null ? item.getName() : trans.getItemName());
 
-        WarehouseDTO wh = whMap.get(trans.getWarehouseCode());
+        WarehouseDTO wh = whMap.get(trans.getWarehouseId());
         detail.setWarehouseName(wh != null ? wh.getName() : null);
 
         detail.setUnit(unitNameMap.get(trans.getUnit()));

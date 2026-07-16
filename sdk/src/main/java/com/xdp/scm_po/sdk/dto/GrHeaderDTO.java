@@ -1,5 +1,7 @@
 package com.xdp.scm_po.sdk.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -15,48 +17,65 @@ import java.time.Instant;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Phieu nhap kho tu PO (Goods Receipt Header)
+@Schema(description = "Thông tin phiếu nhập kho")
 public class GrHeaderDTO extends XDPBaseDTO {
 
     // Ma giao dich (La so chung tu)
+    @Schema(description = "Mã code")
     String code;
 
+    @Schema(description = "Tên name")
     String name;
 
     // Loai IN/OUT
+    @Schema(description = "ID type")
     String type;
 
+    @Schema(description = "Thông tin supplier")
     String supplier;
 
     // So hop dong
+    @Schema(description = "Thông tin contract no")
     String contractNo;
 
+    @Schema(description = "Mã ref code")
     String refCode;
 
+    @Schema(description = "ID ref type")
     String refType;
 
     // Loai giao dich lay tu MD transactionType lay truong Code
+    @Schema(description = "Mã trans code")
     String transCode;
 
     // Loai giao dich lay tu MD transactionType lay truong Type
+    @Schema(description = "Thông tin trans type")
     String transType;
 
     // Ngay giao dich
+    @Schema(description = "ID trans date")
     Instant transDate;
 
+    @Schema(description = "Ngày hoặc thời điểm transaction")
     String transaction;
 
+    @Schema(description = "Mã site code")
     String siteCode;
 
     // Ky hach toan
+    @Schema(description = "Thông tin period")
     String period;
 
     // Loai tien te
+    @Schema(description = "ID currency")
     String currency;
 
     // Loai ty gia (Lay tu MD Category Loai ty gia)
+    @Schema(description = "Thông tin exchange type")
     String exchangeType;
 
     // Ty gia
+    @Schema(description = "Tỷ lệ exchange rate")
     BigDecimal exchangeRate;
 
     // Ngay hieu luc ty giaInstant exchangeEffectDate;
@@ -68,14 +87,18 @@ public class GrHeaderDTO extends XDPBaseDTO {
     // Ngay dong yeu cauInstant closeDate;
 
     // Trang thai yeu cau
+    @Schema(description = "ID request status")
     String requestStatus;
 
     // Tong gia von hang hoa
+    @Schema(description = "Giá trị tiền total amount")
     BigDecimal totalAmount;
 
+    @Schema(description = "Ngày hoặc thời điểm description")
     String description;
 
     // Nguoi phu trach
+    @Schema(description = "ID responsible id")
     String responsibleId;
 
 }

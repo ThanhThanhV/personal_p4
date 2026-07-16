@@ -25,6 +25,7 @@ import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.KeyMapper;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
@@ -61,6 +62,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final PrTransactionRepo prTransactionRepo;
 
     final SupportService supportService;
+    final EntityReferenceResolver entityReferenceResolver;
     final WorkflowService workflowService;
     final WorkflowApi workflowApi;
 
@@ -309,11 +311,13 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteCode = Optional.ofNullable(siteCode).orElse("#");
+        Long siteId = "#".equals(siteCode) ? -1L : entityReferenceResolver.resolveSiteId(context, siteCode);
+        if (!"#".equals(siteCode) && siteId < 0) siteId = -2L;
         return prHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 purOrgId,
                 keyword,
-                siteCode,
+                siteId,
                 remainingStock,
                 pageable
         );

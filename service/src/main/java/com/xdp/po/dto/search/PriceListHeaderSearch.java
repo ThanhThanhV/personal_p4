@@ -18,14 +18,17 @@ import java.util.Set;
 public class PriceListHeaderSearch extends BasicSearch {
 
     @Builder.Default
+    @Schema(description = "ID suppliers")
     Set<String> suppliers = DEFAULT_STRING_SET;
 
     @Schema(description = "Loại mua hàng: Mua sắm tập trung (centralized) / Bộ phận tự thực hiện (decentralized)", example = "centralized")
     String purchaseType;
 
     @Builder.Default
+    @Schema(description = "Ngày hoặc thời điểm from effective date")
     Instant fromEffectiveDate = Instant.EPOCH;
 
+    @Schema(description = "Ngày hoặc thời điểm to effective date")
     Instant toEffectiveDate;
 
     public void setSuppliers(Set<String> suppliers) {

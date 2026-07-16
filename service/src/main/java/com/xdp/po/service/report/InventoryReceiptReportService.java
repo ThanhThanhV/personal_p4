@@ -2,9 +2,8 @@ package com.xdp.po.service.report;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.scm.VendorDTO;
-import com.xdp.po.dto.md.TransactionTypeDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.po.dto.InventoryReceiptReportRowDTO;
+import com.xdp.po.dto.md.TransactionTypeDTO;
 import com.xdp.po.dto.response.InventoryReceiptReportResponse;
 import com.xdp.po.dto.search.ReportSearch;
 import com.xdp.po.integration.MasterDataService;
@@ -17,6 +16,8 @@ import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
+import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import lombok.RequiredArgsConstructor;
@@ -76,6 +77,7 @@ public class InventoryReceiptReportService {
     final MasterDataService masterDataService;
     final PurchaseRequisitionReportService purchaseRequisitionReportService;
     final com.xdp.scm_inv.sdk.client.ItemClient itemClient;
+    final EntityReferenceResolver entityReferenceResolver;
 
     public List<InventoryReceiptReportResponse> report(RequestContext context, ReportSearch request) {
         Long companyId = context.getCompanyId();
@@ -100,8 +102,13 @@ public class InventoryReceiptReportService {
         Set<Long> grHeaderIds = grHeaders.stream().map(GrHeader::getId).collect(Collectors.toSet());
 
         // 3. Lấy chi tiết giao dịch nhập, đẩy filter (hàng hóa, kho) xuống query.
-        List<GrTransaction> grTransactions = grTransactionRepository.findByCompanyIdAndHeaderIdInAndItemCodeInAndWarehouseCodeIn(
-                companyId, grHeaderIds, itemCodeFilter, warehouseCodeFilter);
+        Set<Long> itemIds = itemCodeFilter.contains("#") ? Set.of(-1L)
+                : entityReferenceResolver.resolveItemIdsByCodes(context, itemCodeFilter);
+        Set<Long> warehouseIds = warehouseCodeFilter.contains("#") ? Set.of(-1L)
+                : entityReferenceResolver.resolveWarehouseIdsByCodes(context, warehouseCodeFilter);
+        if (itemIds.isEmpty() || warehouseIds.isEmpty()) return Collections.emptyList();
+        List<GrTransaction> grTransactions = grTransactionRepository.findByCompanyIdAndHeaderIdInAndItemIdInAndWarehouseIdIn(
+                companyId, grHeaderIds, itemIds, warehouseIds);
         if (grTransactions.isEmpty()) {
             return Collections.emptyList();
         }
@@ -112,10 +119,13 @@ public class InventoryReceiptReportService {
 
         // 4. Lấy thông tin danh mục
         // 4a. Item
-        Set<String> itemCodes = new HashSet<>();
-        grTransactions.forEach(t -> itemCodes.add(t.getItemCode()));
+        Map<Long, ItemDTO> itemsById = entityReferenceResolver.getItemsMapByIds(context,
+                grTransactions.stream().map(GrTransaction::getItemId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        Map<Long, WarehouseDTO> warehousesById = entityReferenceResolver.getWarehousesMapByIds(context,
+                grTransactions.stream().map(GrTransaction::getWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        Set<String> itemCodes = itemsById.values().stream().map(ItemDTO::getCode).collect(Collectors.toSet());
         Map<String, ItemDTO> itemMap = purchaseRequisitionReportService.fetchItems(context, itemCodes);
-        Map<String, com.xdp.scm_inv.sdk.dto.ItemDTO> scmItemMap = Collections.emptyMap();
+        Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
                 scmItemMap = itemClient.getMapByCodes(context, itemCodes);
@@ -125,8 +135,7 @@ public class InventoryReceiptReportService {
         }
 
         // 4b. Warehouse
-        Set<String> warehouseCodes = new HashSet<>();
-        grTransactions.forEach(t -> warehouseCodes.add(t.getWarehouseCode()));
+        Set<String> warehouseCodes = warehousesById.values().stream().map(WarehouseDTO::getCode).collect(Collectors.toSet());
         Map<String, WarehouseDTO> warehouseMap = purchaseRequisitionReportService.fetchWarehouses(context, warehouseCodes);
 
         // 4c. Unit (dùng cho cả đơn vị tính và loại tiền)
@@ -180,7 +189,7 @@ public class InventoryReceiptReportService {
             List<GrTransaction> currentGrTrans = grTransByHeaderId.getOrDefault(grHeader.getId(), Collections.emptyList());
 
             for (GrTransaction grt : currentGrTrans) {
-                com.xdp.scm_inv.sdk.dto.ItemDTO scmItem = scmItemMap.get(grt.getItemCode());
+                ItemDTO scmItem = itemsById.get(grt.getItemId());
 
                 // Lấy po_transaction match với ref_id của dòng này (refId là khóa chính PoTransaction.id
                 // nên chỉ có tối đa 1 match — không thể fan-out do trùng mã).
@@ -222,6 +231,11 @@ public class InventoryReceiptReportService {
         Set<String> itemCodeFilter = CollectionUtils.isEmpty(search.getItemCodes()) ? DEFAULT_STRING_FILTER : search.getItemCodes();
         Set<String> warehouseCodeFilter = CollectionUtils.isEmpty(search.getWarehouseCodes()) ? DEFAULT_STRING_FILTER : search.getWarehouseCodes();
 
+        Set<Long> itemIds = itemCodeFilter.contains("#") ? Set.of(-1L)
+                : entityReferenceResolver.resolveItemIdsByCodes(context, itemCodeFilter);
+        Set<Long> warehouseIds = warehouseCodeFilter.contains("#") ? Set.of(-1L)
+                : entityReferenceResolver.resolveWarehouseIdsByCodes(context, warehouseCodeFilter);
+        if (itemIds.isEmpty() || warehouseIds.isEmpty()) return Page.empty(pageable);
         Page<InventoryReceiptReportRowDTO> rows = grHeaderRepository.searchInventoryReceiptReportRows(
                 companyId,
                 orDefaultFromDate(search.getFromDate()),
@@ -230,19 +244,29 @@ public class InventoryReceiptReportService {
                 orDefault(search.getTypes(), DEFAULT_STRING_FILTER),
                 orDefault(search.getVendorCodes(), DEFAULT_STRING_FILTER),
                 orDefault(search.getCurrencyCodes(), DEFAULT_STRING_FILTER),
-                itemCodeFilter,
-                warehouseCodeFilter,
+                itemIds,
+                warehouseIds,
                 pageable);
         if (rows.isEmpty()) {
             return Page.empty(pageable);
         }
 
         List<InventoryReceiptReportRowDTO> content = rows.getContent();
+        Map<Long, ItemDTO> itemsById = entityReferenceResolver.getItemsMapByIds(context,
+                content.stream().map(InventoryReceiptReportRowDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        Map<Long, WarehouseDTO> warehousesById = entityReferenceResolver.getWarehousesMapByIds(context,
+                content.stream().map(InventoryReceiptReportRowDTO::getWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        content.forEach(row -> {
+            ItemDTO item = itemsById.get(row.getItemId());
+            if (item != null) row.setItemCode(item.getCode());
+            WarehouseDTO warehouse = warehousesById.get(row.getWarehouseId());
+            if (warehouse != null) row.setWarehouseCode(warehouse.getCode());
+        });
 
         Set<String> itemCodes = content.stream()
                 .map(InventoryReceiptReportRowDTO::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
         Map<String, ItemDTO> itemMap = purchaseRequisitionReportService.fetchItems(context, itemCodes);
-        Map<String, com.xdp.scm_inv.sdk.dto.ItemDTO> scmItemMap = Collections.emptyMap();
+        Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
                 scmItemMap = itemClient.getMapByCodes(context, itemCodes);
@@ -313,7 +337,11 @@ public class InventoryReceiptReportService {
         dto.setCurrency(currencyName);
         dto.setExchangeRate(grHeader.getExchangeRate() != null ? grHeader.getExchangeRate() : BigDecimal.ZERO);
 
-        applyPurchaseInfo(dto, grt.getItemCode(), grt.getItemName(), grt.getWarehouseCode(), grt.getUnit(),
+        String itemCode = scmItem != null ? scmItem.getCode() : null;
+        String warehouseCode = warehouseMap.values().stream()
+                .filter(warehouse -> Objects.equals(warehouse.getId(), grt.getWarehouseId()))
+                .map(WarehouseDTO::getCode).findFirst().orElse(null);
+        applyPurchaseInfo(dto, itemCode, grt.getItemName(), warehouseCode, grt.getUnit(),
                 grt.getUnitCost(), grt.getQuantity(), grt.getTotalAmount(),
                 itemMap, scmItem, warehouseMap, unitNameMap);
 

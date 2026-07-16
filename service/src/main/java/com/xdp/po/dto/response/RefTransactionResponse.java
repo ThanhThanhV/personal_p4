@@ -1,5 +1,7 @@
 package com.xdp.po.dto.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.po.dto.*;
 import com.xdp.scm_inv.sdk.dto.*;
@@ -19,66 +21,86 @@ import java.util.*;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Thong tin du lieu chung
+@Schema(description = "Dữ liệu tham chiếu phục vụ xử lý/import giao dịch")
 public class RefTransactionResponse<H extends BaseTransactionDTO> {
 
+    @Schema(description = "Thông tin unit info")
     UnitInfo unitInfo;
 
     @Builder.Default
+    @Schema(description = "Thông tin info messages")
     Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "ID item dtomap")
     Map<String, ItemDTO> itemDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "Thông tin warehouse dtomap")
     Map<String, WarehouseDTO> warehouseDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "Thông tin site dtomap")
     Map<String, SiteDTO> siteDTOMap = new HashMap<>();
 
     // Du lieu map cua Ky ngan sach
     @Builder.Default
+    @Schema(description = "ID period dtomap")
     Map<String, PeriodDTO> periodDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "Thông tin check period dtomap")
     Map<String, CheckPeriodDTO> checkPeriodDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "Thông tin vendor dtomap")
     Map<String, VendorDTO> vendorDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "ID pr header dtomap")
     Map<String, PrHeaderDTO> prHeaderDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "Thông tin pr transaction dtomap")
     Map<Long, PrTransactionDTO> prTransactionDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "Thông tin po header dtomap")
     Map<String, PoHeaderDTO> poHeaderDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "ID po transaction dtomap")
     Map<Long, PoTransactionDTO> poTransactionDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "Giá trị tiền price list dtogroup map")
     Map<String, List<PriceListHeaderDTO>> priceListDTOGroupMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "Giá trị tiền price list check by group map")
     Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "ID transaction dtomap")
     Map<Long, H> transactionDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "Thông tin process transaction dtomap")
     Map<Long, H> processTransactionDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "ID header ids")
     Set<Long> headerIds = new HashSet<>();
 
     // @Builder.Default
     // Set<String> exitsItemCode = new HashSet<>();
 
     @Builder.Default
+    @Schema(description = "ID delete ids")
     Set<Long> deleteIds = new HashSet<>();
 
     @Builder.Default
+    @Schema(description = "ID delete transaction ids")
     Set<Long> deleteTransactionIds = new HashSet<>();
 
 }

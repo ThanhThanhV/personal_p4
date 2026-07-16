@@ -29,7 +29,7 @@ import java.util.Optional;
         indexes = {
                 @Index(name = "gr_transaction_idx_code", columnList = "companyId, code"),
                 @Index(name = "gr_transaction_idx_status", columnList = "companyId, status"),
-                @Index(name = "gr_transaction_idx_site_warehouse", columnList = "companyId, warehouseCode, siteCode"),
+                @Index(name = "gr_transaction_idx_site_warehouse", columnList = "companyId, warehouseId, siteId"),
                 @Index(name = "gr_transaction_idx_header", columnList = "companyId, headerId, headerCode"),
                 @Index(name = "gr_transaction_idx_ref_id", columnList = "companyId, refId"),
                 @Index(name = "gr_transaction_idx_ref_code", columnList = "companyId, refCode"),
@@ -66,18 +66,20 @@ public class GrTransaction extends PersistableEntity<Long> {
     // Ma tham chieu cua Phieu
     String refHeaderCode;
 
-    // Ma Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
-    @Column(nullable = false, length = 30)
-    String itemCode;
+    // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
+    @Column(name = "item_id", nullable = false)
+    Long itemId;
 
     // Ten Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     String itemName;
 
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site)
-    String siteCode;
+    @Column(name = "site_id")
+    Long siteId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
-    String warehouseCode;
+    @Column(name = "warehouse_id")
+    Long warehouseId;
 
     // Don vi phong ban
     Long orgId;
@@ -156,10 +158,10 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .refId(dto.getRefId())
                 .refCode(dto.getRefCode())
                 .refHeaderCode(dto.getRefHeaderCode())
-                .itemCode(dto.getItemCode())
+                .itemId(dto.getItemId())
                 .itemName(dto.getItemName())
-                .siteCode(dto.getSiteCode())
-                .warehouseCode(dto.getWarehouseCode())
+                .siteId(dto.getSiteId())
+                .warehouseId(dto.getWarehouseId())
                 .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .location(dto.getLocation())
@@ -193,10 +195,10 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .taxRate(Optional.ofNullable(dto.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
 
-        this.setItemCode(dto.getItemCode());
+        this.setItemId(dto.getItemId());
         this.setItemName(dto.getItemName());
-        this.setSiteCode(dto.getSiteCode());
-        this.setWarehouseCode(dto.getWarehouseCode());
+        this.setSiteId(dto.getSiteId());
+        this.setWarehouseId(dto.getWarehouseId());
         this.setOrgId(dto.getOrgId());
         this.setUnit(dto.getUnit());
         this.setLocation(dto.getLocation());
