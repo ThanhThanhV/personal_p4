@@ -214,6 +214,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     )
                   )
               AND (:siteId = -1 OR pot.siteId = :siteId)
+              AND ('#' = :supplier OR poh.supplier = :supplier)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
               AND (poh.status = 1)
@@ -233,6 +234,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
+            @Param("supplier") String supplier,
             @Param("orderStatus") String orderStatus,
             @Param("remainingStock") boolean remainingStock,
             @Param("ignoreTransIds") Set<Long> ignoreTransIds,
@@ -250,6 +252,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     OR :keyword = '#'
                   )
               AND (:siteId = -1 OR pot.siteId = :siteId)
+              AND ('#' = :supplier OR poh.supplier = :supplier)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (poh.status = 1)
               AND (EXISTS (
@@ -268,6 +271,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
+            @Param("supplier") String supplier,
             @Param("orderStatus") String orderStatus
     );
 

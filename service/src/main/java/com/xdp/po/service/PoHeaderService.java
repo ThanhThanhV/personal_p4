@@ -261,16 +261,17 @@ public class PoHeaderService
     @Transactional(readOnly = true)
     public Page<PoHeader> searchForRef(
             RequestContext context, String keyword, String siteCode,
-            String orderStatus, boolean remainingStock, Pageable pageable
+            String supplier, String orderStatus, boolean remainingStock, Pageable pageable
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
         siteCode = Optional.ofNullable(siteCode).orElse("#");
+        supplier = Optional.ofNullable(supplier).orElse("#");
         Long siteId = "#".equals(siteCode) ? -1L : entityReferenceResolver.resolveSiteId(context, siteCode);
         if (!"#".equals(siteCode) && siteId < 0) siteId = -2L;
 
         // Xu ly de lay thong tin du lieu Item
         List<ViewHeaderItemDTO> headerItems = poHeaderRepo
-                .getViewHeaderItemDTOs(context.getCompanyId(), context.getRequester(), keyword, siteId, orderStatus)
+                .getViewHeaderItemDTOs(context.getCompanyId(), context.getRequester(), keyword, siteId, supplier, orderStatus)
                 .toList();
 
         // Lay du lieu la Hang hoa vat tu
@@ -297,6 +298,7 @@ public class PoHeaderService
                 context.getRequester(),
                 keyword,
                 siteId,
+                supplier,
                 orderStatus,
                 remainingStock,
                 ignoreTransIds,
