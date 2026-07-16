@@ -36,6 +36,7 @@ import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
+import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
 import com.xdp.user.share.UserService;
 import com.xdp.po.factory.PoHeaderExtensionFactory;
 import com.xdp.po.provider.IPoHeaderExtension;
@@ -1330,6 +1331,14 @@ public class PoHeaderService
     public List<PoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
         return poHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoOpenSupplyDTO> getOpenSupplyByItemCodes(RequestContext context, Set<String> itemCodes) {
+        if (ObjectUtils.isEmpty(itemCodes)) {
+            return List.of();
+        }
+        return poTransactionRepo.findOpenSupplyByItemCodes(context.getCompanyId(), itemCodes).toList();
     }
 
     private ImportHandlerFactory<PoHeaderDTO> getImportHandlerFactory() {

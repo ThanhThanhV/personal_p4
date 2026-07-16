@@ -8,6 +8,7 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.*;
+import com.xdp.po.dto.projection.GrHeaderProjection;
 import com.xdp.po.dto.projection.RefUsageCloseProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.GrRequest;
@@ -125,22 +126,26 @@ public class GrHeaderService
             headers = grHeaderRepo.getByIds(cid, headerIds, -1).toList();
         } else {
             if (search.getStatusWork() == -1) {
-                headers = grHeaderRepo.listAll(
+                try (Stream<GrHeaderProjection> stream = grHeaderRepo.listAll(
                         cid, uid,
                         search.getKeyword(), search.getTransCodes(),
                         search.getFromDate(), search.getToDate(),
                         search.getFromDocumentDate(), search.getToDocumentDate(),
                         search.getCreators(), search.getStatuses(), search.getRequestStatus()
-                ).toList();
+                )) {
+                    headers = stream.map(GrHeaderDTO::toDTO).toList();
+                }
             } else {
-                headers = grHeaderRepo.listWithTask(
+                try (Stream<GrHeaderProjection> stream = grHeaderRepo.listWithTask(
                         cid, uid,
                         search.getKeyword(), search.getTransCodes(),
                         search.getFromDate(), search.getToDate(),
                         search.getFromDocumentDate(), search.getToDocumentDate(),
                         search.getCreators(), search.getStatuses(),
                         search.getRequestStatus(), search.getStatusWork()
-                ).toList();
+                )) {
+                    headers = stream.map(GrHeaderDTO::toDTO).toList();
+                }
             }
 
             headerIds = headers.stream()
@@ -200,7 +205,7 @@ public class GrHeaderService
                     search.getStatuses(),
                     search.getRequestStatus(),
                     pageable
-            );
+            ).map(GrHeaderDTO::toDTO);
         }
         return grHeaderRepo.searchWithTask(
                 context.getCompanyId(),
@@ -216,7 +221,7 @@ public class GrHeaderService
                 search.getRequestStatus(),
                 search.getStatusWork(),
                 pageable
-        );
+        ).map(GrHeaderDTO::toDTO);
     }
 
     @Transactional(readOnly = true)
