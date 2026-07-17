@@ -3,6 +3,8 @@ package com.xdp.scm_po.sdk.api;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
+import com.xdp.scm_po.sdk.dto.request.PrCreateRequest;
+import com.xdp.scm_po.sdk.dto.response.PrCreateResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
@@ -61,6 +63,19 @@ public class SharedPoHeaderAPI extends XDPAbstractApiClient {
                 .toUriString();
         return exchange(URI, HttpMethod.POST, itemCodes, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
+        );
+    }
+
+    // Tao moi 1 de xuat mua (PR) - goi PrHeaderController.createV2 (POST /pr-header/create).
+    // Nem exception (isThrow = true) khi goi API that bai de caller (vd MrpProposalService) bat
+    // duoc va giu nguyen trang thai PENDING_EXTERNAL thay vi coi nhu da tao thanh cong.
+    public PrCreateResponse createPr(RequestContext context, PrCreateRequest request) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmPoServiceURL)
+                .path("/pr-header/create")
+                .toUriString();
+        return exchange(URI, HttpMethod.POST, request, createHeader(context), new ParameterizedTypeReference<>() {
+                }, true
         );
     }
 
