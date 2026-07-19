@@ -54,9 +54,9 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
 
     protected final ExecutorService executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
 
-    protected Map<String, ItemDTO> loadItemMap(RequestContext context, Collection<String> itemCodes) {
-        if (ObjectUtils.isEmpty(itemCodes)) return Collections.emptyMap();
-        return itemClient.getMapByCodes(context, new HashSet<>(itemCodes));
+    protected Map<Long, ItemDTO> loadItemMap(RequestContext context, Collection<Long> itemIds) {
+        if (ObjectUtils.isEmpty(itemIds)) return Collections.emptyMap();
+        return itemClient.getMapByIds(context, new HashSet<>(itemIds));
     }
 
     protected Map<Long, Map<String, Object>> loadOrgInfos(RequestContext context, Collection<Long> orgIds) {
@@ -106,20 +106,20 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
     public IntegratedTransactionRequest convertData(RequestContext context, H header, Z transactions, Set<String> deleteKeys) {
         validateInputs(header, transactions);
 
-        Collection<String> itemCodes = extractItemCodes(transactions);
+        Collection<Long> itemIds = extractItemIds(transactions);
         Collection<Long> orgIds = extractOrgIds(header, transactions);
 
         // Hang hoa
-        Map<String, ItemDTO> itemDTOMap = loadItemMap(context, itemCodes);
+        Map<Long, ItemDTO> itemDTOMap = loadItemMap(context, itemIds);
 
         // Hang hoa
         Map<Long, Map<String, Object>> orgDTOMap = loadOrgInfos(context, orgIds);
 
         // Goi du lieu song song
-        // CompletableFuture<Map<String, ItemDTO>> itemFuture = CompletableFuture.supplyAsync(() -> loadItemMap(context, itemCodes), executor);
+        // CompletableFuture<Map<String, ItemDTO>> itemFuture = CompletableFuture.supplyAsync(() -> loadItemMap(context, itemIds), executor);
         // CompletableFuture<Map<Long, Map<String, Object>>> orgFuture = CompletableFuture.supplyAsync(() -> loadOrgInfos(context, orgIds), executor);
 
-        // Map<String, ItemDTO> itemMap = itemFuture.join();
+        // Map<Long, ItemDTO> itemMap = itemFuture.join();
         // Map<Long, Map<String, Object>> orgMap = orgFuture.join();
 
         // Build du lieu giao dich
@@ -137,7 +137,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
                 .build();
     }
 
-    protected abstract Collection<String> extractItemCodes(Z transactions);
+    protected abstract Collection<Long> extractItemIds(Z transactions);
 
     protected abstract Collection<Long> extractOrgIds(H header, Z transactions);
 
@@ -152,7 +152,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
     protected abstract List<BudgetTransactionDTO> buildBudgetTransactions(RequestContext ctx,
                                                                           H header,
                                                                           Z transactions,
-                                                                          Map<String, ItemDTO> itemMap,
+                                                                          Map<Long, ItemDTO> itemMap,
                                                                           Map<Long, Map<String, Object>> orgMap,
                                                                           Set<String> deleteKeys
     );

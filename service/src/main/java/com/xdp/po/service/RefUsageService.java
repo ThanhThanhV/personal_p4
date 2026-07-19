@@ -33,7 +33,6 @@ import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static com.xdp.po.utils.ApplicationConstants.EPSILON;
 import static com.xdp.po.utils.ValidateUtils.handleInfoMessages;
@@ -90,8 +89,10 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         Map<String, TAR> targetMap = mapBy(request.getTargetTransactions(), TAR::getHeaderCode, TAR::getId, request.getTargetType());
 
         // Load Item
-        Set<String> itemCodes = collectItemCodes(request.getSourceTransactions(), request.getTargetTransactions());
-        Map<String, ItemDTO> itemDTOByMap = itemClient.getMapByCodes(context, itemCodes);
+        Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isEmpty(itemIds)
+                ? Collections.emptyMap()
+                : itemClient.getMapByIds(context, itemIds);
 
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
@@ -150,7 +151,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
 
             // Xu ly khi la loai hang hoa
             if (!isAsset) {
-                ItemDTO itemDTO = itemDTOByMap.get(target.getItemCode());
+                ItemDTO itemDTO = itemDTOByMap.get(target.getItemId());
                 if (ObjectUtils.isEmpty(itemDTO)) {
                     handleInfoMessages(showError, infoMessages, checkId, "item", ValidationCode.ref_usage_validate_not_found_item);
                     continue;
@@ -302,10 +303,10 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         };
     }
 
-    private Set<String> collectItemCodes(List<SRC> source, List<TAR> target) {
-        return Stream.concat(
-                        source.stream().map(SRC::getItemCode),
-                        target.stream().map(TAR::getItemCode)
+    private Set<Long> collectItemIds(List<SRC> source, List<TAR> target) {
+        return java.util.stream.Stream.concat(
+                        source.stream().map(SRC::getItemId),
+                        target.stream().map(TAR::getItemId)
                 )
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
