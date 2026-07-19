@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
 import java.util.Set;
 
 @Setter
@@ -28,4 +29,10 @@ public class ReportSearch extends BasicSearch {
 
     @Schema(description = "Danh sách mã tiền tệ", example = "[\"VND\", \"USD\"]")
     Set<String> currencyCodes;
+
+    @Schema(description = "Danh sách ID kho", example = "[301, 302]")
+    List<Long> warehouseIds;
+
+    @Schema(description = "Danh sách ID mặt hàng", example = "[401, 402]")
+    List<Long> itemIds;
 }

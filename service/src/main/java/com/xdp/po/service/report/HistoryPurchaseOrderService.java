@@ -78,15 +78,9 @@ public class HistoryPurchaseOrderService {
     public List<PurchaseOrderResponse> getHistoryOrder(RequestContext context, ReportSearch search) {
         Long companyId = context.getCompanyId();
 
-        Set<Long> warehouseIds;
-        if (ObjectUtils.isEmpty(search.getWarehouseCodes()) || search.getWarehouseCodes().contains("#")) {
-            warehouseIds = Set.of(-1L);
-        } else {
-            warehouseIds = entityReferenceResolver.resolveWarehouseIdsByCodes(context, search.getWarehouseCodes());
-            if (warehouseIds.isEmpty()) {
-                warehouseIds = Set.of(-1L);
-            }
-        }
+        Set<Long> warehouseIds = ObjectUtils.isEmpty(search.getWarehouseIds())
+                ? Set.of(-1L)
+                : new HashSet<>(search.getWarehouseIds());
 
         // 1. Lấy PoHeader của công ty, áp dụng bộ lọc: từ ngày, đến ngày, nhà cung cấp,
         // loại tiền, loại đơn mua hàng, trạng thái đơn, kho lưu trữ (đẩy toàn bộ filter xuống query).
@@ -177,15 +171,9 @@ public class HistoryPurchaseOrderService {
     public Page<PurchaseOrderResponse> getHistoryOrder(RequestContext context, ReportSearch search, Pageable pageable) {
         Long companyId = context.getCompanyId();
 
-        Set<Long> warehouseIds;
-        if (ObjectUtils.isEmpty(search.getWarehouseCodes()) || search.getWarehouseCodes().contains("#")) {
-            warehouseIds = Set.of(-1L);
-        } else {
-            warehouseIds = entityReferenceResolver.resolveWarehouseIdsByCodes(context, search.getWarehouseCodes());
-            if (warehouseIds.isEmpty()) {
-                warehouseIds = Set.of(-1L);
-            }
-        }
+        Set<Long> warehouseIds = ObjectUtils.isEmpty(search.getWarehouseIds())
+                ? Set.of(-1L)
+                : new HashSet<>(search.getWarehouseIds());
 
         Page<HistoryOrderReportRowDTO> rows = poTransactionRepository.searchHistoryOrderReportRows(
                 companyId,

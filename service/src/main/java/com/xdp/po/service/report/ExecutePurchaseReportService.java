@@ -73,15 +73,9 @@ public class ExecutePurchaseReportService {
     public List<ExecutePurchaseReportResponse> getReport(RequestContext context, ReportSearch request) {
         Long companyId = context.getCompanyId();
 
-        Set<Long> warehouseIds;
-        if (ObjectUtils.isEmpty(request.getWarehouseCodes()) || request.getWarehouseCodes().contains("#")) {
-            warehouseIds = Set.of(-1L);
-        } else {
-            warehouseIds = entityReferenceResolver.resolveWarehouseIdsByCodes(context, request.getWarehouseCodes());
-            if (warehouseIds.isEmpty()) {
-                warehouseIds = Set.of(-1L);
-            }
-        }
+        Set<Long> warehouseIds = ObjectUtils.isEmpty(request.getWarehouseIds())
+                ? Set.of(-1L)
+                : new HashSet<>(request.getWarehouseIds());
 
         List<PoHeader> headers = poHeaderRepository.searchForPurchaseReport(
                 companyId,
@@ -210,15 +204,9 @@ public class ExecutePurchaseReportService {
     public Page<ExecutePurchaseReportResponse> getReport(RequestContext context, ReportSearch request, Pageable pageable) {
         Long companyId = context.getCompanyId();
 
-        Set<Long> warehouseIds;
-        if (ObjectUtils.isEmpty(request.getWarehouseCodes()) || request.getWarehouseCodes().contains("#")) {
-            warehouseIds = Set.of(-1L);
-        } else {
-            warehouseIds = entityReferenceResolver.resolveWarehouseIdsByCodes(context, request.getWarehouseCodes());
-            if (warehouseIds.isEmpty()) {
-                warehouseIds = Set.of(-1L);
-            }
-        }
+        Set<Long> warehouseIds = ObjectUtils.isEmpty(request.getWarehouseIds())
+                ? Set.of(-1L)
+                : new HashSet<>(request.getWarehouseIds());
 
         Page<ExecutePurchaseReportRowDTO> rows = poTransactionRepo.searchPurchaseReportRows(
                 companyId,
