@@ -83,9 +83,6 @@ public class InventoryReceiptReportService {
         Long companyId = context.getCompanyId();
         ReportSearch search = request != null ? request : new ReportSearch();
 
-        Set<String> itemCodeFilter = CollectionUtils.isEmpty(search.getItemCodes()) ? DEFAULT_STRING_FILTER : search.getItemCodes();
-        Set<String> warehouseCodeFilter = CollectionUtils.isEmpty(search.getWarehouseCodes()) ? DEFAULT_STRING_FILTER : search.getWarehouseCodes();
-
         // 2. Lấy phiếu nhập (GR) của công ty trong khoảng thời gian, đẩy filter xuống query
         List<GrHeader> grHeaders = grHeaderRepository.searchForInventoryReceiptReport(
                 companyId, "GR",
@@ -102,10 +99,8 @@ public class InventoryReceiptReportService {
         Set<Long> grHeaderIds = grHeaders.stream().map(GrHeader::getId).collect(Collectors.toSet());
 
         // 3. Lấy chi tiết giao dịch nhập, đẩy filter (hàng hóa, kho) xuống query.
-        Set<Long> itemIds = itemCodeFilter.contains("#") ? Set.of(-1L)
-                : entityReferenceResolver.resolveItemIdsByCodes(context, itemCodeFilter);
-        Set<Long> warehouseIds = warehouseCodeFilter.contains("#") ? Set.of(-1L)
-                : entityReferenceResolver.resolveWarehouseIdsByCodes(context, warehouseCodeFilter);
+        Set<Long> itemIds = CollectionUtils.isEmpty(search.getItemIds()) ? DEFAULT_ID_FILTER : new HashSet<>(search.getItemIds());
+        Set<Long> warehouseIds = CollectionUtils.isEmpty(search.getWarehouseIds()) ? DEFAULT_ID_FILTER : new HashSet<>(search.getWarehouseIds());
         if (itemIds.isEmpty() || warehouseIds.isEmpty()) return Collections.emptyList();
         List<GrTransaction> grTransactions = grTransactionRepository.findByCompanyIdAndHeaderIdInAndItemIdInAndWarehouseIdIn(
                 companyId, grHeaderIds, itemIds, warehouseIds);
@@ -228,13 +223,8 @@ public class InventoryReceiptReportService {
         Long companyId = context.getCompanyId();
         ReportSearch search = request != null ? request : new ReportSearch();
 
-        Set<String> itemCodeFilter = CollectionUtils.isEmpty(search.getItemCodes()) ? DEFAULT_STRING_FILTER : search.getItemCodes();
-        Set<String> warehouseCodeFilter = CollectionUtils.isEmpty(search.getWarehouseCodes()) ? DEFAULT_STRING_FILTER : search.getWarehouseCodes();
-
-        Set<Long> itemIds = itemCodeFilter.contains("#") ? Set.of(-1L)
-                : entityReferenceResolver.resolveItemIdsByCodes(context, itemCodeFilter);
-        Set<Long> warehouseIds = warehouseCodeFilter.contains("#") ? Set.of(-1L)
-                : entityReferenceResolver.resolveWarehouseIdsByCodes(context, warehouseCodeFilter);
+        Set<Long> itemIds = CollectionUtils.isEmpty(search.getItemIds()) ? DEFAULT_ID_FILTER : new HashSet<>(search.getItemIds());
+        Set<Long> warehouseIds = CollectionUtils.isEmpty(search.getWarehouseIds()) ? DEFAULT_ID_FILTER : new HashSet<>(search.getWarehouseIds());
         if (itemIds.isEmpty() || warehouseIds.isEmpty()) return Page.empty(pageable);
         Page<InventoryReceiptReportRowDTO> rows = grHeaderRepository.searchInventoryReceiptReportRows(
                 companyId,
