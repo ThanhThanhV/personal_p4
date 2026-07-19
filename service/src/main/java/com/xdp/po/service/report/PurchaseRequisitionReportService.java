@@ -51,6 +51,10 @@ public class PurchaseRequisitionReportService {
         return (values == null || values.isEmpty()) ? defaultValues : values;
     }
 
+    private static Set<Long> orDefaultIds(List<Long> values, Set<Long> defaultValues) {
+        return (values == null || values.isEmpty()) ? defaultValues : new HashSet<>(values);
+    }
+
     private static Instant orDefaultFromDate(Instant fromDate) {
         return Objects.requireNonNullElseGet(fromDate, () -> {
             int year = LocalDate.now(ZONE_VN).getYear();
@@ -80,24 +84,6 @@ public class PurchaseRequisitionReportService {
     private final UnitSharedService unitSharedService;
     private final SharedWarehouseAPI warehouseClient;
 
-    private Set<Long> resolveItemIds(RequestContext context, Set<String> itemCodes) {
-        if (itemCodes == null || itemCodes.isEmpty() || itemCodes.contains("#")) {
-            return Set.of(-1L);
-        }
-        return itemClient.getByCode(context, itemCodes).stream()
-                .map(ItemDTO::getId)
-                .collect(Collectors.toSet());
-    }
-
-    private Set<Long> resolveWarehouseIds(RequestContext context, Set<String> warehouseCodes) {
-        if (warehouseCodes == null || warehouseCodes.isEmpty() || warehouseCodes.contains("#")) {
-            return Set.of(-1L);
-        }
-        return warehouseClient.getByCodes(context, warehouseCodes).stream()
-                .map(WarehouseDTO::getId)
-                .collect(Collectors.toSet());
-    }
-
     public List<PurchaseRequisitionReportGroupResponse> getPRDetails(RequestContext context, ReportSearch search) {
         Long companyId = context.getCompanyId();
 
@@ -125,8 +111,8 @@ public class PurchaseRequisitionReportService {
         List<PrTransaction> allTransactions = prTransactionRepository.searchForPurchaseRequisitionReport(
                 companyId,
                 headerCodes,
-                resolveItemIds(context, search.getItemCodes()),
-                resolveWarehouseIds(context, search.getWarehouseCodes()));
+                orDefaultIds(search.getItemIds(), DEFAULT_LONG_SET),
+                orDefaultIds(search.getWarehouseIds(), DEFAULT_LONG_SET));
 
         Map<String, List<PrTransaction>> transactionsByHeader = allTransactions.stream()
                 .collect(Collectors.groupingBy(PrTransaction::getHeaderCode));
@@ -230,8 +216,8 @@ public class PurchaseRequisitionReportService {
                 orDefault(search.getEmpIds(), DEFAULT_LONG_SET),
                 orDefault(search.getCreators(), DEFAULT_STRING_SET),
                 orDefault(search.getStatuses(), DEFAULT_INT_SET),
-                resolveItemIds(context, search.getItemCodes()),
-                resolveWarehouseIds(context, search.getWarehouseCodes()),
+                orDefaultIds(search.getItemIds(), DEFAULT_LONG_SET),
+                orDefaultIds(search.getWarehouseIds(), DEFAULT_LONG_SET),
                 pageable);
         if (headerPage.isEmpty()) {
             return Page.empty(pageable);
@@ -245,8 +231,8 @@ public class PurchaseRequisitionReportService {
         List<PrTransaction> allTransactions = prTransactionRepository.searchForPurchaseRequisitionReport(
                 companyId,
                 headerCodes,
-                resolveItemIds(context, search.getItemCodes()),
-                resolveWarehouseIds(context, search.getWarehouseCodes()));
+                orDefaultIds(search.getItemIds(), DEFAULT_LONG_SET),
+                orDefaultIds(search.getWarehouseIds(), DEFAULT_LONG_SET));
 
         Map<String, List<PrTransaction>> transactionsByHeader = allTransactions.stream()
                 .collect(Collectors.groupingBy(PrTransaction::getHeaderCode));
