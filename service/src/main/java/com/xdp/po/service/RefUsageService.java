@@ -152,7 +152,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
 
             // Xu ly khi la loai hang hoa
             if (!isAsset) {
-                ItemDTO itemDTO = itemDTOByMap.get(target.getItemCode());
+                ItemDTO itemDTO = itemDTOByMap.get(target.getItemId());
                 if (ObjectUtils.isEmpty(itemDTO)) {
                     handleInfoMessages(showError, infoMessages, checkId, "item", ValidationCode.ref_usage_validate_not_found_item);
                     continue;
