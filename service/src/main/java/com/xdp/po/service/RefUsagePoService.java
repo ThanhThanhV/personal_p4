@@ -28,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -55,7 +56,7 @@ public class RefUsagePoService {
     record SourceKey(String type, String code, Long transId) {
     }
 
-    record ItemMaps(Map<Long, ItemDTO> itemById) {
+    record ItemMaps(Map<Long, ItemDTO> itemById, Map<String, ItemDTO> itemByCode) {
     }
 
     @Getter
@@ -822,17 +823,32 @@ public class RefUsagePoService {
                         .filter(Objects::nonNull)
                         .collect(Collectors.toSet());
 
+        Set<String> targetItemCodes =
+                DTOs.stream()
+                        .map(RefUsagePoDTO::getTargetItemCode)
+                        .filter(StringUtils::hasText)
+                        .collect(Collectors.toSet());
+
         Map<Long, ItemDTO> itemById = ObjectUtils.isEmpty(targetItemIds) ? Map.of() : itemClient.getMapByIds(context, targetItemIds);
 
-        return new ItemMaps(itemById);
+        Map<String, ItemDTO> itemByCode = ObjectUtils.isEmpty(targetItemCodes) ? Map.of() : itemClient.getMapByCodes(context, targetItemCodes);
+
+        return new ItemMaps(itemById, itemByCode);
     }
 
-
     private ItemDTO resolveTargetItem(RefUsagePoDTO dto, ItemMaps itemMaps) {
-        if (dto.getTargetItemId() != null) {
+        if (ObjectUtils.isNotEmpty(dto.getTargetItemId())) {
             ItemDTO item = itemMaps.itemById.get(dto.getTargetItemId());
             if (ObjectUtils.isEmpty(item)) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_with_code, dto.getTargetItemId());
+                throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_with_id, String.valueOf(dto.getTargetItemId()));
+            }
+            return item;
+        }
+
+        if (StringUtils.hasText(dto.getTargetItemCode())) {
+            ItemDTO item = itemMaps.itemByCode.get(dto.getTargetItemCode());
+            if (ObjectUtils.isEmpty(item)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_with_code, dto.getTargetItemCode());
             }
             return item;
         }
