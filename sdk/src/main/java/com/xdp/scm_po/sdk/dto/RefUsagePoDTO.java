@@ -45,6 +45,9 @@ public class RefUsagePoDTO extends XDPBaseDTO {
     @Schema(description = "Mã target item code")
     String targetItemCode;
 
+    @Schema(description = "ID target item")
+    Long targetItemId;
+
     @Schema(description = "Số lượng quantity")
     BigDecimal quantity;
 

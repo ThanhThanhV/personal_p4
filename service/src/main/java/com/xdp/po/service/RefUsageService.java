@@ -90,10 +90,11 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         Map<String, TAR> targetMap = mapBy(request.getTargetTransactions(), TAR::getHeaderCode, TAR::getId, request.getTargetType());
 
         // Load Item
-//        Set<String> itemCodes = collectItemCodes(request.getSourceTransactions(), request.getTargetTransactions());
-//        Map<String, ItemDTO> itemDTOByMap = itemClient.getMapByCodes(context, itemCodes);
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
-        Map<Long, ItemDTO> itemDTOByMap = itemClient.getMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isEmpty(itemIds)
+                ? Collections.emptyMap()
+                : itemClient.getMapByIds(context, itemIds);
+
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
                 .map(TAR::getRefId).filter(Objects::nonNull).collect(Collectors.toSet());
@@ -151,7 +152,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
 
             // Xu ly khi la loai hang hoa
             if (!isAsset) {
-                ItemDTO itemDTO = itemDTOByMap.get(target.getItemId());
+                ItemDTO itemDTO = itemDTOByMap.get(target.getItemCode());
                 if (ObjectUtils.isEmpty(itemDTO)) {
                     handleInfoMessages(showError, infoMessages, checkId, "item", ValidationCode.ref_usage_validate_not_found_item);
                     continue;
@@ -301,15 +302,6 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
             case missing_delivery -> sourceQty.multiply(BigDecimal.ONE.subtract(percent));
             case over_delivery -> sourceQty.multiply(BigDecimal.ONE.add(percent));
         };
-    }
-
-    private Set<String> collectItemCodes(List<SRC> source, List<TAR> target) {
-        return Stream.concat(
-                        source.stream().map(SRC::getItemCode),
-                        target.stream().map(TAR::getItemCode)
-                )
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
     }
 
     private Set<Long> collectItemIds(List<SRC> source, List<TAR> target) {

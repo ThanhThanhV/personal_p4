@@ -40,8 +40,8 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
     }
 
     @Override
-    protected Collection<String> extractItemCodes(List<PoTransactionDTO> transactions) {
-        return transactions.stream().map(PoTransactionDTO::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet());
+    protected Collection<Long> extractItemIds(List<PoTransactionDTO> transactions) {
+        return transactions.stream().map(PoTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
     @Override
@@ -74,12 +74,12 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
             RequestContext context,
             PoHeaderDTO header,
             List<PoTransactionDTO> transactions,
-            Map<String, ItemDTO> itemMap,
+            Map<Long, ItemDTO> itemMap,
             Map<Long, Map<String, Object>> orgMap,
             Set<String> deleteKeys
     ) {
         return transactions.stream().map(transaction -> {
-            ItemDTO item = itemMap.getOrDefault(transaction.getItemCode(), new ItemDTO());
+            ItemDTO item = itemMap.getOrDefault(transaction.getItemId(), new ItemDTO());
             if (ObjectUtils.isEmpty(item)) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_found_item);
             }

@@ -96,7 +96,6 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
         List<PoTransactionDTO> list = new ArrayList<>(page.getContent());
 
-        entityReferenceResolver.resolvePoTransactions(context, list);
         processBindData(context, list, false);
 
         return new PageImpl<>(list, pageable, page.getTotalElements());
@@ -388,6 +387,8 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
+
+        entityReferenceResolver.resolvePoTransactions(context, list);
 
         Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();

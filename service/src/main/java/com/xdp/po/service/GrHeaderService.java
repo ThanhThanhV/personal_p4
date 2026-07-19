@@ -26,6 +26,7 @@ import com.xdp.po.model.*;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
@@ -81,6 +82,7 @@ public class GrHeaderService
     final InventoryProcess inventoryProcess;
 
     final ItemClient itemClient;
+    final EntityReferenceResolver entityReferenceResolver;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     protected TransactionProcessor getTransactionProcessor() {
@@ -1169,6 +1171,8 @@ public class GrHeaderService
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
+
+        entityReferenceResolver.resolveGrTransactions(context, list);
 
         Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeRequests = new ArrayList<>();
