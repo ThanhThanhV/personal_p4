@@ -28,7 +28,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -56,7 +55,7 @@ public class RefUsagePoService {
     record SourceKey(String type, String code, Long transId) {
     }
 
-    record ItemMaps(Map<String, ItemDTO> itemByCode) {
+    record ItemMaps(Map<Long, ItemDTO> itemById) {
     }
 
     @Getter
@@ -65,8 +64,7 @@ public class RefUsagePoService {
         String sourceType;
         String sourceCode;
         Long sourceTransId;
-
-        String itemCode;
+        Long itemId;
         BigDecimal baseQuantity;
         String baseUnit;
     }
@@ -722,7 +720,7 @@ public class RefUsagePoService {
                             BusinessType.PR.getValue(),
                             pr.getHeaderCode(),
                             pr.getId(),
-                            item.getCode(),
+                            pr.getItemId(),
                             baseQty,
                             baseUnit
                     )
@@ -762,7 +760,7 @@ public class RefUsagePoService {
                             BusinessType.PO.getValue(),
                             po.getHeaderCode(),
                             po.getId(),
-                            item.getCode(),
+                            po.getItemId(),
                             baseQty,
                             baseUnit
                     )
@@ -802,7 +800,7 @@ public class RefUsagePoService {
                             BusinessType.GR.getValue(),
                             gr.getHeaderCode(),
                             gr.getId(),
-                            item.getCode(),
+                            gr.getItemId(),
                             baseQty,
                             baseUnit
                     )
@@ -818,23 +816,23 @@ public class RefUsagePoService {
     }
 
     private ItemMaps loadTargetItems(RequestContext context, List<RefUsagePoDTO> DTOs) {
-        Set<String> targetItemCodes =
+        Set<Long> targetItemIds =
                 DTOs.stream()
-                        .map(RefUsagePoDTO::getTargetItemCode)
-                        .filter(StringUtils::hasText)
+                        .map(RefUsagePoDTO::getTargetItemId)
+                        .filter(Objects::nonNull)
                         .collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCode = ObjectUtils.isEmpty(targetItemCodes) ? Map.of() : itemClient.getMapByCodes(context, targetItemCodes);
+        Map<Long, ItemDTO> itemById = ObjectUtils.isEmpty(targetItemIds) ? Map.of() : itemClient.getMapByIds(context, targetItemIds);
 
-        return new ItemMaps(itemByCode);
+        return new ItemMaps(itemById);
     }
 
 
     private ItemDTO resolveTargetItem(RefUsagePoDTO dto, ItemMaps itemMaps) {
-        if (StringUtils.hasText(dto.getTargetItemCode())) {
-            ItemDTO item = itemMaps.itemByCode.get(dto.getTargetItemCode());
+        if (dto.getTargetItemId() != null) {
+            ItemDTO item = itemMaps.itemById.get(dto.getTargetItemId());
             if (ObjectUtils.isEmpty(item)) {
-                throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_with_code, dto.getTargetItemCode());
+                throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_with_code, dto.getTargetItemId());
             }
             return item;
         }
