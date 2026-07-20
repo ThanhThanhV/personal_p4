@@ -229,6 +229,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             log.error("---> {}.updateHeader() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
             throw new BusinessException("1997", e.getMessage());
         } finally {
+            grHeaderRepo.updateTotalAmount(context.getCompanyId(), Set.of(headerDTO.getId()));
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
     }
