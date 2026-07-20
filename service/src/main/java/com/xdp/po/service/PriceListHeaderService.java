@@ -219,11 +219,42 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
 
     @Transactional(readOnly = true)
     public List<ItemPriceProjection> getItemPrices(RequestContext context, PriceListHeaderSearch search) {
-        Set<Long> itemIds = entityReferenceResolver.resolveItemIdsByCodes(context, search.getItemCodes());
-        if (itemIds.isEmpty()) return List.of();
-        Map<Long, ItemDTO> items = entityReferenceResolver.getItemsMapByIds(context, itemIds);
+        long startTime = System.currentTimeMillis();
+        int inputCodesCount = search != null && search.getItemCodes() != null ? search.getItemCodes().size() : 0;
+        log.info("[getItemPrices] === START === CompanyId: {}, Input itemCodes count: {}, purchaseType: {}",
+                context.getCompanyId(), inputCodesCount, search != null ? search.getPurchaseType() : null);
+
+        if (search == null || search.getItemCodes() == null || search.getItemCodes().isEmpty()) {
+            log.info("[getItemPrices] Empty input itemCodes, returning empty list (Time: {}ms)", System.currentTimeMillis() - startTime);
+            return List.of();
+        }
+
+        long step1Start = System.currentTimeMillis();
+        Map<String, ItemDTO> itemByCodeMap = entityReferenceResolver.getItemsMapByCodes(context, search.getItemCodes());
+        long step1Time = System.currentTimeMillis() - step1Start;
+        log.info("[getItemPrices] Step 1: Resolved ItemDTOs from Kho (scm-inv-service): {} items found in {}ms",
+                itemByCodeMap.size(), step1Time);
+
+        if (itemByCodeMap.isEmpty()) {
+            log.info("[getItemPrices] No items resolved from Kho, returning empty list (Total Time: {}ms)", System.currentTimeMillis() - startTime);
+            return List.of();
+        }
+
+        Map<Long, ItemDTO> items = new HashMap<>();
+        Set<Long> itemIds = new HashSet<>();
+        for (ItemDTO item : itemByCodeMap.values()) {
+            if (item != null && item.getId() != null) {
+                items.put(item.getId(), item);
+                itemIds.add(item.getId());
+            }
+        }
+
+        long step2Start = System.currentTimeMillis();
         try (Stream<ItemPriceProjection> itemPrices = priceListHeaderRepo.getItemPrices(context.getCompanyId(), itemIds, search.getPurchaseType())) {
-            return itemPrices.map(row -> ItemPriceProjectionDTO.builder()
+            long dbQueryTime = System.currentTimeMillis() - step2Start;
+            
+            long step3Start = System.currentTimeMillis();
+            List<ItemPriceProjection> result = itemPrices.map(row -> ItemPriceProjectionDTO.builder()
                     .itemId(row.getItemId())
                     .itemCode(Optional.ofNullable(items.get(row.getItemId())).map(ItemDTO::getCode).orElse(null))
                     .unit(row.getUnit())
@@ -238,6 +269,16 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
                     .supplier(row.getSupplier())
                     .build()
             ).map(ItemPriceProjection.class::cast).toList();
+            long mappingTime = System.currentTimeMillis() - step3Start;
+            long totalTime = System.currentTimeMillis() - startTime;
+
+            log.info("[getItemPrices] === FINISH === Found {} price records. Breakdown: [Step 1 Kho: {}ms] [Step 2 DB Query: {}ms] [Step 3 Mapping: {}ms] [TOTAL: {}ms]",
+                    result.size(), step1Time, dbQueryTime, mappingTime, totalTime);
+
+            return result;
+        } catch (Exception e) {
+            log.error("[getItemPrices] ERROR after {}ms: {}", System.currentTimeMillis() - startTime, e.getMessage(), e);
+            throw e;
         }
     }
 
