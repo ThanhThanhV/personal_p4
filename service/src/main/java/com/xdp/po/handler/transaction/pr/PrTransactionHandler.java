@@ -7,6 +7,7 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
+import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.handler.transaction.BusinessHandler;
 import com.xdp.po.repository.PrTransactionRepo;
@@ -41,6 +42,7 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
     final PrTransactionRepo prTransactionRepo;
     final PrTransactionCustomRepo prTransactionCustomRepo;
     final EntityReferenceResolver entityReferenceResolver;
+    final PrHeaderRepo prHeaderRepo;
 
     protected PrTransactionBusiness getBusiness() {
         return StaticContextAccessor.getBean(PrTransactionBusiness.class);
@@ -50,12 +52,14 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
             PrHeaderCustomRepo prHeaderCustomRepo,
             PrTransactionRepo prTransactionRepo,
             PrTransactionCustomRepo prTransactionCustomRepo,
-            EntityReferenceResolver entityReferenceResolver
+            EntityReferenceResolver entityReferenceResolver,
+            PrHeaderRepo prHeaderRepo
     ) {
         this.prHeaderCustomRepo = prHeaderCustomRepo;
         this.prTransactionRepo = prTransactionRepo;
         this.prTransactionCustomRepo = prTransactionCustomRepo;
         this.entityReferenceResolver = entityReferenceResolver;
+        this.prHeaderRepo = prHeaderRepo;
     }
 
     @Override
@@ -113,10 +117,10 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
             }
 
             // Tinh tong
-            TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
-            headerDTO.setTotalAmount(totalDTO.getTotalAmount());
+            //TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
+            //headerDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu PrHeader
-            prHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
+            //prHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
@@ -126,6 +130,8 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
             log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
             throw new BusinessException("1997", e.getMessage());
         } finally {
+            // Luu InvHeader
+            prHeaderRepo.updateTotalAmount(context.getCompanyId(), headerDTO.getId());
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
     }
