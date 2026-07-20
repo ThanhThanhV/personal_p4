@@ -398,8 +398,10 @@ public class GrHeaderService
     }
 
     @Transactional(readOnly = true)
-    public Stream<GrHeader> getByIds(RequestContext context, Set<Long> ids) {
-        return grHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
+    public List<GrHeader> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<GrHeader> stream = grHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)

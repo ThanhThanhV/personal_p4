@@ -152,7 +152,9 @@ public class PurOrgService {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();
         }
-        return repo.findByIds(context.getCompanyId(), ids).collect(Collectors.toList());
+        try (Stream<BasePurOrg> stream = repo.findByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -168,7 +170,9 @@ public class PurOrgService {
         if (codes == null || codes.isEmpty()) {
             return Collections.emptyList();
         }
-        return repo.getPurOrgByCodes(context.getCompanyId(), type, codes).collect(Collectors.toList());
+        try (Stream<PurOrg> stream = repo.getPurOrgByCodes(context.getCompanyId(), type, codes)) {
+            return stream.toList();
+        }
     }
 
     @Transactional

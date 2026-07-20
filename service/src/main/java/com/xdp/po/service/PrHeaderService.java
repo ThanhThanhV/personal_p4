@@ -264,8 +264,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     }
 
     @Transactional(readOnly = true)
-    public Stream<PrHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return prHeaderRepo.getByIds(context.getCompanyId(), ids);
+    public List<PrHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<PrHeaderDTO> stream = prHeaderRepo.getByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)

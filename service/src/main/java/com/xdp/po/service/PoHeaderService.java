@@ -451,8 +451,10 @@ public class PoHeaderService
     }
 
     @Transactional(readOnly = true)
-    public Stream<PoHeader> getByIds(RequestContext context, Set<Long> ids) {
-        return poHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
+    public List<PoHeader> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<PoHeader> stream = poHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     /*@Transactional

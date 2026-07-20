@@ -230,7 +230,10 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     @Transactional(readOnly = true)
     public PoTransactionDTO getById(RequestContext context, Long id) {
-        List<PoTransactionDTO> result = poTransactionRepo.getByIds(context.getCompanyId(), Set.of(id)).toList();
+        List<PoTransactionDTO> result;
+        try (Stream<PoTransactionDTO> stream = poTransactionRepo.getByIds(context.getCompanyId(), Set.of(id))) {
+            result = stream.toList();
+        }
         if (result.isEmpty()) throw new EntityNotFoundException(PoTransaction.class, id);
         entityReferenceResolver.resolvePoTransactions(context, result);
         return result.getFirst();
