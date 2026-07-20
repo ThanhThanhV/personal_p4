@@ -160,7 +160,9 @@ public class PurGroupService {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();
         }
-        return repo.findByIds(context.getCompanyId(), ids).collect(Collectors.toList());
+        try (Stream<BasePurGroup> stream = repo.findByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -176,7 +178,9 @@ public class PurGroupService {
         if (codes == null || codes.isEmpty()) {
             return Collections.emptyList();
         }
-        return repo.getPurGroupByCodes(context.getCompanyId(), type, codes).collect(Collectors.toList());
+        try (Stream<PurGroup> stream = repo.getPurGroupByCodes(context.getCompanyId(), type, codes)) {
+            return stream.toList();
+        }
     }
 
     @Transactional
