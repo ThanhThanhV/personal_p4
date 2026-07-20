@@ -9,6 +9,7 @@ import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
+import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.handler.transaction.BusinessHandler;
 import com.xdp.po.repository.GrTransactionRepo;
@@ -51,6 +52,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
     final GrTransactionRepo grTransactionRepo;
     final GrTransactionCustomRepo grTransactionCustomRepo;
     final EntityReferenceResolver entityReferenceResolver;
+    final GrHeaderRepo grHeaderRepo;
 
     protected GrTransactionBusiness getBusiness() {
         return StaticContextAccessor.getBean(GrTransactionBusiness.class);
@@ -64,7 +66,8 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             GrHeaderCustomRepo grHeaderCustomRepo,
             GrTransactionRepo grTransactionRepo,
             GrTransactionCustomRepo grTransactionCustomRepo,
-            EntityReferenceResolver entityReferenceResolver
+            EntityReferenceResolver entityReferenceResolver,
+            GrHeaderRepo grHeaderRepo
     ) {
         this.refUsageService = refUsageService;
         this.grHeaderService = grHeaderService;
@@ -74,6 +77,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
         this.grTransactionRepo = grTransactionRepo;
         this.grTransactionCustomRepo = grTransactionCustomRepo;
         this.entityReferenceResolver = entityReferenceResolver;
+        this.grHeaderRepo = grHeaderRepo;
     }
 
     @Override
@@ -170,10 +174,10 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             }
 
             // Tinh tong
-            TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
-            grHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
+            //TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
+            //grHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
             // Luu PrHeader
-            grHeaderCustomRepo.processSaveAll(connection, context, List.of(grHeaderDTO));
+            //grHeaderCustomRepo.processSaveAll(connection, context, List.of(grHeaderDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
@@ -183,6 +187,8 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
             throw new BusinessException("1997", e.getMessage());
         } finally {
+            // Luu InvHeader
+            grHeaderRepo.updateTotalAmount(context.getCompanyId(), Set.of(grHeaderDTO.getId()));
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
     }
