@@ -1087,4 +1087,24 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             @Param("warehouseIds") Set<Long> warehouseIds,
             Pageable pageable
     );
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+            WITH transaction_summary AS (
+                SELECT
+                    header_id,
+                    SUM(total_amount) AS sum_total_amount
+                FROM {h-schema}pr_transaction
+                WHERE company_id=:companyId and header_id = :headerId
+                GROUP BY header_id
+            )
+            UPDATE {h-schema}pr_header h
+            SET total_amount = t.sum_total_amount
+            FROM transaction_summary t
+            WHERE h.id = t.header_id
+              and h.company_id= :companyId
+              AND h.id = :headerId
+            """, nativeQuery = true)
+    void updateTotalAmount(@Param("companyId") Long companyId, @Param("headerId") Long headerId);
 }
