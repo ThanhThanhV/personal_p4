@@ -328,7 +328,7 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                         AND t.status = 1
                         AND h.from_effective_date <= NOW()
                         AND (h.to_effective_date IS NULL OR h.to_effective_date >= NOW())
-                        AND (:purchaseType IS NULL OR :purchaseType = '' OR :purchaseType = '#' OR :purchaseType = 'decentralized' OR h.type = :purchaseType)
+                        AND ('#' = :purchaseType OR :purchaseType = 'decentralized')
                 ) x
                 WHERE rn = 1
             ),
