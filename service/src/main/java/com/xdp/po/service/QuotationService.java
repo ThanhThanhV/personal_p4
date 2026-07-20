@@ -199,8 +199,10 @@ public class QuotationService implements IBaseHeaderService<QuotationDTO, Quotat
     }
 
     @Transactional(readOnly = true)
-    public Stream<QuotationDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return quotationRepo.getByIds(context.getCompanyId(), ids);
+    public List<QuotationDTO> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<QuotationDTO> stream = quotationRepo.getByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional

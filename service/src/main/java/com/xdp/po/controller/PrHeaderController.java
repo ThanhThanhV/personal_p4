@@ -180,7 +180,7 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
             @Parameter(description = "Danh sách ID của đề xuất") @RequestBody Set<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(prHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
+            return ResponseUtils.handlerSuccess(prHeaderService.getByIds(RequestContext.of(cid, uid), ids));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

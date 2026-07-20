@@ -114,7 +114,9 @@ public class PurTypeService {
 
     @Transactional(readOnly = true)
     public List<SelectInfo> getListBySelect(RequestContext context, BasicSearch search) {
-        return repo.getListBySelect(context.getCompanyId(), ApplicationConstants.ENTITY_ACTIVE).toList();
+        try (Stream<SelectInfo> stream = repo.getListBySelect(context.getCompanyId(), ApplicationConstants.ENTITY_ACTIVE)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -154,7 +156,9 @@ public class PurTypeService {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();
         }
-        return repo.findByIds(context.getCompanyId(), ids).collect(Collectors.toList());
+        try (Stream<BaseType> stream = repo.findByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -170,7 +174,9 @@ public class PurTypeService {
         if (codes == null || codes.isEmpty()) {
             return Collections.emptyList();
         }
-        return repo.getTypeByCodes(context.getCompanyId(), codes).collect(Collectors.toList());
+        try (Stream<PurType> stream = repo.getTypeByCodes(context.getCompanyId(), codes)) {
+            return stream.toList();
+        }
     }
 
     @Transactional

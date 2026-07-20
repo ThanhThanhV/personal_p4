@@ -146,7 +146,7 @@ public class QuotationController extends BaseHeaderController<QuotationDTO, Quot
             @Parameter(description = "Payload Ids") @RequestBody Set<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(quotationService.getByIds(RequestContext.of(cid, uid), ids).toList());
+            return ResponseUtils.handlerSuccess(quotationService.getByIds(RequestContext.of(cid, uid), ids));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

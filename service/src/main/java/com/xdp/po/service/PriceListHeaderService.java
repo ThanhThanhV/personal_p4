@@ -9,6 +9,7 @@ import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.projection.ItemPriceProjection;
 import com.xdp.po.dto.projection.ItemPriceProjectionDTO;
+import com.xdp.po.dto.projection.PriceListHeaderProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.search.PriceListHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
@@ -198,22 +199,22 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     }
 
     @Transactional(readOnly = true)
-    public Stream<PriceListHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return priceListHeaderRepo.getByIds(context.getCompanyId(), ids).map(PriceListHeaderDTO::toDTO);
+    public List<PriceListHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<PriceListHeaderProjection> stream = priceListHeaderRepo.getByIds(context.getCompanyId(), ids)) {
+            return stream.map(PriceListHeaderDTO::toDTO).toList();
+        }
     }
 
     @Transactional(readOnly = true)
     public List<PriceListHeaderDTO> getBySupplier(RequestContext context, String supplier) {
-        return Stream.ofNullable(supplier)
-                .filter(s -> !s.isBlank())
-                .flatMap(s -> priceListHeaderRepo
-                        .getBySupplierCodes(
-                                context.getCompanyId(),
-                                Collections.singleton(s),
-                                ApplicationConstants.STATE_ACTIVE
-                        ).map(PriceListHeaderDTO::toDTO)
-                )
-                .toList();
+        if (supplier == null || supplier.isBlank()) return Collections.emptyList();
+        try (Stream<PriceListHeaderProjection> stream = priceListHeaderRepo.getBySupplierCodes(
+                context.getCompanyId(),
+                Collections.singleton(supplier),
+                ApplicationConstants.STATE_ACTIVE
+        )) {
+            return stream.map(PriceListHeaderDTO::toDTO).toList();
+        }
     }
 
     @Transactional(readOnly = true)

@@ -321,7 +321,7 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
             @Parameter(description = "Danh sách ID của đơn mua") @RequestBody Set<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(poHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
+            return ResponseUtils.handlerSuccess(poHeaderService.getByIds(RequestContext.of(cid, uid), ids));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

@@ -163,21 +163,30 @@ public class PrTransactionService {
 
     @Transactional(readOnly = true)
     public Stream<PrTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
-        List<PrTransactionDTO> result = prTransactionRepo.getByHeaderId(context.getCompanyId(), headerId).toList();
+        List<PrTransactionDTO> result;
+        try (Stream<PrTransactionDTO> stream = prTransactionRepo.getByHeaderId(context.getCompanyId(), headerId)) {
+            result = stream.toList();
+        }
         entityReferenceResolver.resolvePrTransactions(context, result);
         return result.stream();
     }
 
     @Transactional(readOnly = true)
     public Stream<PrTransactionDTO> findByHeaderIds(RequestContext context, Set<Long> headerIds) {
-        List<PrTransactionDTO> result = prTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds).toList();
+        List<PrTransactionDTO> result;
+        try (Stream<PrTransactionDTO> stream = prTransactionRepo.findByHeaderIds(context.getCompanyId(), headerIds)) {
+            result = stream.toList();
+        }
         entityReferenceResolver.resolvePrTransactions(context, result);
         return result.stream();
     }
 
     @Transactional(readOnly = true)
     public Stream<PrTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
-        List<PrTransactionDTO> result = prTransactionRepo.getByIds(context.getCompanyId(), ids).toList();
+        List<PrTransactionDTO> result;
+        try (Stream<PrTransactionDTO> stream = prTransactionRepo.getByIds(context.getCompanyId(), ids)) {
+            result = stream.toList();
+        }
         entityReferenceResolver.resolvePrTransactions(context, result);
         return result.stream();
     }
