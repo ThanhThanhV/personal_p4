@@ -104,58 +104,76 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             return;
         }
 
-        entityReferenceResolver.resolveGrTransactionsForSave(context, records);
+        long start = System.currentTimeMillis();
+        log.info("[GrTransactionHandler.enrichReferences] START for headerId: {}, records count: {}", headerDTO.getId(), records.size());
 
-        Set<String> refHeaderCodes = ConcurrentHashMap.newKeySet();
-        Set<Long> refIds = ConcurrentHashMap.newKeySet();
+        try {
+            long t1 = System.currentTimeMillis();
+            entityReferenceResolver.resolveGrTransactionsForSave(context, records);
+            log.info("[GrTransactionHandler.enrichReferences] resolveGrTransactionsForSave completed in {}ms", System.currentTimeMillis() - t1);
 
-        records.parallelStream().forEach(record -> {
-            if (ObjectUtils.isNotEmpty(record.getRefHeaderCode())) {
-                refHeaderCodes.add(record.getRefHeaderCode());
-            }
-            if (ObjectUtils.isNotEmpty(record.getRefId())) {
-                refIds.add(record.getRefId());
-            }
-        });
+            Set<String> refHeaderCodes = ConcurrentHashMap.newKeySet();
+            Set<Long> refIds = ConcurrentHashMap.newKeySet();
 
-        // Lay du lieu cu de cap nhap
-        Map<Long, GrTransactionDTO> grTransactionByMap;
-        try (Stream<GrTransactionDTO> stream = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())) {
-            grTransactionByMap = stream.collect(Collectors.toMap(GrTransactionDTO::getId, transaction -> transaction));
-        }
-        refResponse.setTransactionDTOMap(grTransactionByMap);
-
-        // Lay du lieu PoHeader theo poHeaderCodes
-        Map<String, PoHeaderDTO> poHeaderDTOByMap;
-        try (Stream<PoHeaderDTO> stream = poHeaderRepo.getByCodes(context.getCompanyId(), refHeaderCodes)) {
-            poHeaderDTOByMap = stream.collect(Collectors.toMap(PoHeaderDTO::getCode, header -> header));
-        }
-        refResponse.setPoHeaderDTOMap(poHeaderDTOByMap);
-
-        // Lay du lieu PoTransaction theo poTransactionIds (Nguon)
-        List<PoTransactionDTO> poTransactionDTOs = new ArrayList<>();
-        Map<Long, PoTransactionDTO> poTransactionDTOMap = new HashMap<>();
-        try (Stream<PoTransactionDTO> stream = poTransactionRepo.getByIds(context.getCompanyId(), refIds)) {
-            stream.forEach(transactionDTO -> {
-                poTransactionDTOs.add(transactionDTO);
-                poTransactionDTOMap.put(transactionDTO.getId(), transactionDTO);
+            records.parallelStream().forEach(record -> {
+                if (ObjectUtils.isNotEmpty(record.getRefHeaderCode())) {
+                    refHeaderCodes.add(record.getRefHeaderCode());
+                }
+                if (ObjectUtils.isNotEmpty(record.getRefId())) {
+                    refIds.add(record.getRefId());
+                }
             });
-        }
-        refResponse.setPoTransactionDTOMap(poTransactionDTOMap);
 
-        // Xu ly check du lieu
-        if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
-            Map<Long, List<InfoMessageDTO>> checkInfoMessages = grHeaderService.handleRefUsageWithData(
-                    context, showError, headerDTO.getCode(), poTransactionDTOs, records,
-                    BaseRefUsageService.ActionType.CHECK
-            );
-            infoMessages.putAll(checkInfoMessages);
+            long t2 = System.currentTimeMillis();
+            Map<Long, GrTransactionDTO> grTransactionByMap;
+            try (Stream<GrTransactionDTO> stream = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())) {
+                grTransactionByMap = stream.collect(Collectors.toMap(GrTransactionDTO::getId, transaction -> transaction));
+            }
+            refResponse.setTransactionDTOMap(grTransactionByMap);
+            log.info("[GrTransactionHandler.enrichReferences] getGrTransactionDTOsBy completed in {}ms", System.currentTimeMillis() - t2);
+
+            long t3 = System.currentTimeMillis();
+            Map<String, PoHeaderDTO> poHeaderDTOByMap;
+            try (Stream<PoHeaderDTO> stream = poHeaderRepo.getByCodes(context.getCompanyId(), refHeaderCodes)) {
+                poHeaderDTOByMap = stream.collect(Collectors.toMap(PoHeaderDTO::getCode, header -> header));
+            }
+            refResponse.setPoHeaderDTOMap(poHeaderDTOByMap);
+            log.info("[GrTransactionHandler.enrichReferences] poHeaderRepo.getByCodes completed in {}ms", System.currentTimeMillis() - t3);
+
+            long t4 = System.currentTimeMillis();
+            List<PoTransactionDTO> poTransactionDTOs = new ArrayList<>();
+            Map<Long, PoTransactionDTO> poTransactionDTOMap = new HashMap<>();
+            try (Stream<PoTransactionDTO> stream = poTransactionRepo.getByIds(context.getCompanyId(), refIds)) {
+                stream.forEach(transactionDTO -> {
+                    poTransactionDTOs.add(transactionDTO);
+                    poTransactionDTOMap.put(transactionDTO.getId(), transactionDTO);
+                });
+            }
+            refResponse.setPoTransactionDTOMap(poTransactionDTOMap);
+            log.info("[GrTransactionHandler.enrichReferences] poTransactionRepo.getByIds completed in {}ms", System.currentTimeMillis() - t4);
+
+            if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
+                long t5 = System.currentTimeMillis();
+                Map<Long, List<InfoMessageDTO>> checkInfoMessages = grHeaderService.handleRefUsageWithData(
+                        context, showError, headerDTO.getCode(), poTransactionDTOs, records,
+                        BaseRefUsageService.ActionType.CHECK
+                );
+                if (ObjectUtils.isNotEmpty(checkInfoMessages)) {
+                    infoMessages.putAll(checkInfoMessages);
+                }
+                log.info("[GrTransactionHandler.enrichReferences] handleRefUsageWithData completed in {}ms", System.currentTimeMillis() - t5);
+            }
+
+            log.info("[GrTransactionHandler.enrichReferences] FINISHED in {}ms", System.currentTimeMillis() - start);
+        } catch (Exception e) {
+            log.error("[GrTransactionHandler.enrichReferences] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
+            throw e;
         }
     }
 
     @Override
     protected void persistAll(RequestContext context, GrHeaderDTO grHeaderDTO, RefTransactionResponse<GrTransactionDTO> response, Set<Long> deleteIds) {
-        List<GrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        // List<GrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
         List<GrTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
@@ -169,15 +187,16 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
                 grTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(processTransactionDTOs)) {
-                grTransactionCustomRepo.processSaveAll(connection, context, processTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                grTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
             }
 
             // Tinh tong
-            //TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
-            //grHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
+            // TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
+            // grHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
+
             // Luu PrHeader
-            //grHeaderCustomRepo.processSaveAll(connection, context, List.of(grHeaderDTO));
+            grHeaderCustomRepo.processSaveAll(connection, context, List.of(grHeaderDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);

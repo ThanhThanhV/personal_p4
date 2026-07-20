@@ -9,11 +9,9 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
+import com.xdp.po.repository.*;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.handler.transaction.BusinessHandler;
-import com.xdp.po.repository.PoTransactionRepo;
-import com.xdp.po.repository.PrHeaderRepo;
-import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.custom.PoHeaderCustomRepo;
 import com.xdp.po.repository.custom.PoTransactionCustomRepo;
 import com.xdp.po.service.PoHeaderService;
@@ -45,6 +43,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     final RefUsageService<PrTransactionDTO, PoTransactionDTO> refUsageService;
     final PoHeaderService poHeaderService;
     final PrHeaderRepo prHeaderRepo;
+    final PoHeaderRepo poHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
     final PoHeaderCustomRepo poHeaderCustomRepo;
     final PoTransactionRepo poTransactionRepo;
@@ -58,7 +57,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     protected PoTransactionHandler(
             RefUsageService<PrTransactionDTO, PoTransactionDTO> refUsageService,
             PoHeaderService poHeaderService,
-            PrHeaderRepo prHeaderRepo,
+            PrHeaderRepo prHeaderRepo, PoHeaderRepo poHeaderRepo,
             PrTransactionRepo prTransactionRepo,
             PoHeaderCustomRepo poHeaderCustomRepo,
             PoTransactionRepo poTransactionRepo,
@@ -68,6 +67,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         this.refUsageService = refUsageService;
         this.poHeaderService = poHeaderService;
         this.prHeaderRepo = prHeaderRepo;
+        this.poHeaderRepo = poHeaderRepo;
         this.prTransactionRepo = prTransactionRepo;
         this.poHeaderCustomRepo = poHeaderCustomRepo;
         this.poTransactionRepo = poTransactionRepo;
@@ -99,58 +99,76 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             return;
         }
 
-        entityReferenceResolver.resolvePoTransactionsForSave(context, records);
+        long start = System.currentTimeMillis();
+        log.info("[PoTransactionHandler.enrichReferences] START for headerId: {}, records count: {}", headerDTO.getId(), records.size());
 
-        Set<String> refHeaderCodes = ConcurrentHashMap.newKeySet();
-        Set<Long> refIds = ConcurrentHashMap.newKeySet();
+        try {
+            long t1 = System.currentTimeMillis();
+            entityReferenceResolver.resolvePoTransactionsForSave(context, records);
+            log.info("[PoTransactionHandler.enrichReferences] resolvePoTransactionsForSave completed in {}ms", System.currentTimeMillis() - t1);
 
-        records.parallelStream().forEach(record -> {
-            if (ObjectUtils.isNotEmpty(record.getRefHeaderCode())) {
-                refHeaderCodes.add(record.getRefHeaderCode());
-            }
-            if (ObjectUtils.isNotEmpty(record.getRefId())) {
-                refIds.add(record.getRefId());
-            }
-        });
+            Set<String> refHeaderCodes = ConcurrentHashMap.newKeySet();
+            Set<Long> refIds = ConcurrentHashMap.newKeySet();
 
-        // Lay du lieu cu de cap nhap
-        Map<Long, PoTransactionDTO> poTransactionByMap;
-        try (Stream<PoTransactionDTO> stream = poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())) {
-            poTransactionByMap = stream.collect(Collectors.toMap(PoTransactionDTO::getId, transaction -> transaction));
-        }
-        refResponse.setTransactionDTOMap(poTransactionByMap);
-
-        // Lay du lieu PrHeader theo prHeaderCodes
-        Map<String, PrHeaderDTO> prHeaderDTOByMap;
-        try (Stream<PrHeaderDTO> stream = prHeaderRepo.getByCodes(context.getCompanyId(), refHeaderCodes)) {
-            prHeaderDTOByMap = stream.collect(Collectors.toMap(PrHeaderDTO::getCode, header -> header));
-        }
-        refResponse.setPrHeaderDTOMap(prHeaderDTOByMap);
-
-        // Lay du lieu PrTransaction theo prTransactionIds (Nguon)
-        List<PrTransactionDTO> prTransactionDTOs = new ArrayList<>();
-        Map<Long, PrTransactionDTO> prTransactionDTOMap = new HashMap<>();
-        try (Stream<PrTransactionDTO> stream = prTransactionRepo.getByIds(context.getCompanyId(), refIds)) {
-            stream.forEach(transactionDTO -> {
-                prTransactionDTOs.add(transactionDTO);
-                prTransactionDTOMap.put(transactionDTO.getId(), transactionDTO);
+            records.parallelStream().forEach(record -> {
+                if (ObjectUtils.isNotEmpty(record.getRefHeaderCode())) {
+                    refHeaderCodes.add(record.getRefHeaderCode());
+                }
+                if (ObjectUtils.isNotEmpty(record.getRefId())) {
+                    refIds.add(record.getRefId());
+                }
             });
-        }
-        refResponse.setPrTransactionDTOMap(prTransactionDTOMap);
 
-        // Xu ly check du lieu
-        if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
-            Map<Long, List<InfoMessageDTO>> checkInfoMessages = poHeaderService.handleRefUsageWithData(
-                    context, showError, headerDTO.getCode(), prTransactionDTOs, records,
-                    BaseRefUsageService.ActionType.CHECK
-            );
-            infoMessages.putAll(checkInfoMessages);
+            long t2 = System.currentTimeMillis();
+            Map<Long, PoTransactionDTO> poTransactionByMap;
+            try (Stream<PoTransactionDTO> stream = poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())) {
+                poTransactionByMap = stream.collect(Collectors.toMap(PoTransactionDTO::getId, transaction -> transaction));
+            }
+            refResponse.setTransactionDTOMap(poTransactionByMap);
+            log.info("[PoTransactionHandler.enrichReferences] getPoTransactionDTOsBy completed in {}ms", System.currentTimeMillis() - t2);
+
+            long t3 = System.currentTimeMillis();
+            Map<String, PrHeaderDTO> prHeaderDTOByMap;
+            try (Stream<PrHeaderDTO> stream = prHeaderRepo.getByCodes(context.getCompanyId(), refHeaderCodes)) {
+                prHeaderDTOByMap = stream.collect(Collectors.toMap(PrHeaderDTO::getCode, header -> header));
+            }
+            refResponse.setPrHeaderDTOMap(prHeaderDTOByMap);
+            log.info("[PoTransactionHandler.enrichReferences] prHeaderRepo.getByCodes completed in {}ms", System.currentTimeMillis() - t3);
+
+            long t4 = System.currentTimeMillis();
+            List<PrTransactionDTO> prTransactionDTOs = new ArrayList<>();
+            Map<Long, PrTransactionDTO> prTransactionDTOMap = new HashMap<>();
+            try (Stream<PrTransactionDTO> stream = prTransactionRepo.getByIds(context.getCompanyId(), refIds)) {
+                stream.forEach(transactionDTO -> {
+                    prTransactionDTOs.add(transactionDTO);
+                    prTransactionDTOMap.put(transactionDTO.getId(), transactionDTO);
+                });
+            }
+            refResponse.setPrTransactionDTOMap(prTransactionDTOMap);
+            log.info("[PoTransactionHandler.enrichReferences] prTransactionRepo.getByIds completed in {}ms", System.currentTimeMillis() - t4);
+
+            if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
+                long t5 = System.currentTimeMillis();
+                Map<Long, List<InfoMessageDTO>> checkInfoMessages = poHeaderService.handleRefUsageWithData(
+                        context, showError, headerDTO.getCode(), prTransactionDTOs, records,
+                        BaseRefUsageService.ActionType.CHECK
+                );
+                if (ObjectUtils.isNotEmpty(checkInfoMessages)) {
+                    infoMessages.putAll(checkInfoMessages);
+                }
+                log.info("[PoTransactionHandler.enrichReferences] handleRefUsageWithData completed in {}ms", System.currentTimeMillis() - t5);
+            }
+
+            log.info("[PoTransactionHandler.enrichReferences] FINISHED in {}ms", System.currentTimeMillis() - start);
+        } catch (Exception e) {
+            log.error("[PoTransactionHandler.enrichReferences] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
+            throw e;
         }
     }
 
     @Override
-    protected void persistAll(RequestContext context, PoHeaderDTO poHeaderDTO, RefTransactionResponse<PoTransactionDTO> response, Set<Long> deleteIds) {
-        List<PoTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+    protected void persistAll(RequestContext context, PoHeaderDTO headerDTO, RefTransactionResponse<PoTransactionDTO> response, Set<Long> deleteIds) {
+        // List<PoTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
         List<PoTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
@@ -164,14 +182,15 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                 poTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(processTransactionDTOs)) {
-                poTransactionCustomRepo.processSaveAll(connection, context, processTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                poTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
             }
 
             // Tinh tong
-            calculateTotals(poHeaderDTO, transactionDTOs);
-            // Luu PrHeader
-            poHeaderCustomRepo.processSaveAll(connection, context, List.of(poHeaderDTO));
+            // calculateTotals(poHeaderDTO, transactionDTOs);
+
+            // Luu PrHeader (Khong doc xoa)
+            poHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
@@ -181,6 +200,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
             throw new BusinessException("1997", e.getMessage());
         } finally {
+            // Luu InvHeader
+            poHeaderRepo.updateTotalAmount(context.getCompanyId(), headerDTO.getId());
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
     }

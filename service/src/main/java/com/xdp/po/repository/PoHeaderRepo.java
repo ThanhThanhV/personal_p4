@@ -859,20 +859,60 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     WITH transaction_summary AS (
                         SELECT
                             header_id,
-                            SUM(total_amount) AS sum_total_amount
+                            SUM(COALESCE(total_amount_after_tax, 0)) AS sum_total_after_tax,
+                            SUM(COALESCE(total_amount, 0)) AS sum_total_before_discount,
+                            SUM(COALESCE(discount, 0)) AS sum_discount,
+                            SUM(COALESCE(tax_amount, 0)) AS sum_tax_amount
                         FROM {h-schema}po_transaction
                         WHERE company_id = :cid
                             AND header_id IN (:headerIds)
                         GROUP BY header_id
                     )
                     UPDATE {h-schema}po_header h
-                    SET total_amount = t.sum_total_amount
+                    SET total_amount = t.sum_total_after_tax,
+                        total_discount = t.sum_discount,
+                        total_amount_after_discount = (t.sum_total_before_discount - t.sum_discount),
+                        total_tax_amount = t.sum_tax_amount,
+                        total_amount_after_tax = ((t.sum_total_before_discount - t.sum_discount) - t.sum_tax_amount),
+                        base_amount = (t.sum_total_after_tax * COALESCE(h.exchange_rate, 1))
                     FROM transaction_summary t
                     WHERE h.id = t.header_id
-                      and h.company_id = :cid
+                      AND h.company_id = :cid
                       AND h.id IN (:headerIds)
                     """,
             nativeQuery = true
     )
     void updateTotalAmount(@Param("cid") Long cid, @Param("headerIds") Set<Long> headerIds);
+
+    @Transactional
+    @Modifying
+    @Query(
+            value = """
+                    WITH transaction_summary AS (
+                        SELECT
+                            header_id,
+                            SUM(COALESCE(total_amount_after_tax, 0)) AS sum_total_after_tax,
+                            SUM(COALESCE(total_amount, 0)) AS sum_total_before_discount,
+                            SUM(COALESCE(discount, 0)) AS sum_discount,
+                            SUM(COALESCE(tax_amount, 0)) AS sum_tax_amount
+                        FROM {h-schema}po_transaction
+                        WHERE company_id = :companyId
+                            AND header_id = :headerId
+                        GROUP BY header_id
+                    )
+                    UPDATE {h-schema}po_header h
+                    SET total_amount = t.sum_total_after_tax,
+                        total_discount = t.sum_discount,
+                        total_amount_after_discount = (t.sum_total_before_discount - t.sum_discount),
+                        total_tax_amount = t.sum_tax_amount,
+                        total_amount_after_tax = ((t.sum_total_before_discount - t.sum_discount) - t.sum_tax_amount),
+                        base_amount = (t.sum_total_after_tax * COALESCE(h.exchange_rate, 1))
+                    FROM transaction_summary t
+                    WHERE h.id = t.header_id
+                      AND h.company_id = :companyId
+                      AND h.id = :headerId
+                    """,
+            nativeQuery = true
+    )
+    void updateTotalAmount(@Param("companyId") Long companyId, @Param("headerId") Long headerId);
 }
