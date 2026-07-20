@@ -9,11 +9,9 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
+import com.xdp.po.repository.*;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.handler.transaction.BusinessHandler;
-import com.xdp.po.repository.PoTransactionRepo;
-import com.xdp.po.repository.PrHeaderRepo;
-import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.custom.PoHeaderCustomRepo;
 import com.xdp.po.repository.custom.PoTransactionCustomRepo;
 import com.xdp.po.service.PoHeaderService;
@@ -45,6 +43,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     final RefUsageService<PrTransactionDTO, PoTransactionDTO> refUsageService;
     final PoHeaderService poHeaderService;
     final PrHeaderRepo prHeaderRepo;
+    final PoHeaderRepo poHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
     final PoHeaderCustomRepo poHeaderCustomRepo;
     final PoTransactionRepo poTransactionRepo;
@@ -58,7 +57,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     protected PoTransactionHandler(
             RefUsageService<PrTransactionDTO, PoTransactionDTO> refUsageService,
             PoHeaderService poHeaderService,
-            PrHeaderRepo prHeaderRepo,
+            PrHeaderRepo prHeaderRepo, PoHeaderRepo poHeaderRepo,
             PrTransactionRepo prTransactionRepo,
             PoHeaderCustomRepo poHeaderCustomRepo,
             PoTransactionRepo poTransactionRepo,
@@ -68,6 +67,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         this.refUsageService = refUsageService;
         this.poHeaderService = poHeaderService;
         this.prHeaderRepo = prHeaderRepo;
+        this.poHeaderRepo = poHeaderRepo;
         this.prTransactionRepo = prTransactionRepo;
         this.poHeaderCustomRepo = poHeaderCustomRepo;
         this.poTransactionRepo = poTransactionRepo;
@@ -167,8 +167,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     }
 
     @Override
-    protected void persistAll(RequestContext context, PoHeaderDTO poHeaderDTO, RefTransactionResponse<PoTransactionDTO> response, Set<Long> deleteIds) {
-        List<PoTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+    protected void persistAll(RequestContext context, PoHeaderDTO headerDTO, RefTransactionResponse<PoTransactionDTO> response, Set<Long> deleteIds) {
+        // List<PoTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
         List<PoTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
@@ -182,14 +182,15 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                 poTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(processTransactionDTOs)) {
-                poTransactionCustomRepo.processSaveAll(connection, context, processTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                poTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
             }
 
             // Tinh tong
-            calculateTotals(poHeaderDTO, transactionDTOs);
-            // Luu PrHeader
-            poHeaderCustomRepo.processSaveAll(connection, context, List.of(poHeaderDTO));
+            // calculateTotals(poHeaderDTO, transactionDTOs);
+
+            // Luu PrHeader (Khong doc xoa)
+            poHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
@@ -199,6 +200,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
             throw new BusinessException("1997", e.getMessage());
         } finally {
+            // Luu InvHeader
+            poHeaderRepo.updateTotalAmount(context.getCompanyId(), headerDTO.getId());
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
     }

@@ -173,7 +173,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
 
     @Override
     protected void persistAll(RequestContext context, GrHeaderDTO grHeaderDTO, RefTransactionResponse<GrTransactionDTO> response, Set<Long> deleteIds) {
-        List<GrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        // List<GrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
         List<GrTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
@@ -187,15 +187,16 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
                 grTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(processTransactionDTOs)) {
-                grTransactionCustomRepo.processSaveAll(connection, context, processTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                grTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
             }
 
             // Tinh tong
-            //TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
-            //grHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
+            // TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
+            // grHeaderDTO.setTotalAmount(totalDTO.getTotalAmount());
+
             // Luu PrHeader
-            //grHeaderCustomRepo.processSaveAll(connection, context, List.of(grHeaderDTO));
+            grHeaderCustomRepo.processSaveAll(connection, context, List.of(grHeaderDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);

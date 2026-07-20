@@ -7,15 +7,14 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
-import com.xdp.po.repository.PrHeaderRepo;
-import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.handler.transaction.BusinessHandler;
+import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.custom.PrHeaderCustomRepo;
 import com.xdp.po.repository.custom.PrTransactionCustomRepo;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -111,7 +110,7 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
 
     @Override
     protected void persistAll(RequestContext context, PrHeaderDTO headerDTO, RefTransactionResponse<PrTransactionDTO> response, Set<Long> deleteIds) {
-        List<PrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
+        // List<PrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
         List<PrTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
 
         DataSource dataSource = null;
@@ -125,15 +124,16 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
                 prTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
             }
 
-            if (ObjectUtils.isNotEmpty(processTransactionDTOs)) {
-                prTransactionCustomRepo.processSaveAll(connection, context, processTransactionDTOs);
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                prTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
             }
 
             // Tinh tong
-            //TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
-            //headerDTO.setTotalAmount(totalDTO.getTotalAmount());
-            // Luu PrHeader
-            //prHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
+            // TransactionTotalDTO totalDTO = calculateTotals(transactionDTOs);
+            // headerDTO.setTotalAmount(totalDTO.getTotalAmount());
+
+            // Luu PrHeader (Khong xoa duoc)
+            prHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
 
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
