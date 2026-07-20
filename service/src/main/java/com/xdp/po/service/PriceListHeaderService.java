@@ -19,8 +19,8 @@ import com.xdp.po.repository.PriceListHeaderRepo;
 import com.xdp.po.repository.PriceListTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
-import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.RequiredArgsConstructor;
@@ -221,16 +221,22 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         Set<Long> itemIds = entityReferenceResolver.resolveItemIdsByCodes(context, search.getItemCodes());
         if (itemIds.isEmpty()) return List.of();
         Map<Long, ItemDTO> items = entityReferenceResolver.getItemsMapByIds(context, itemIds);
-        try (Stream<ItemPriceProjection> itemPrices =
-                     priceListHeaderRepo.getItemPrices(context.getCompanyId(), itemIds, search.getPurchaseType())
-        ) {
+        try (Stream<ItemPriceProjection> itemPrices = priceListHeaderRepo.getItemPrices(context.getCompanyId(), itemIds, search.getPurchaseType())) {
             return itemPrices.map(row -> ItemPriceProjectionDTO.builder()
                     .itemId(row.getItemId())
                     .itemCode(Optional.ofNullable(items.get(row.getItemId())).map(ItemDTO::getCode).orElse(null))
-                    .unit(row.getUnit()).purchaseType(row.getPurchaseType()).purchaseName(row.getPurchaseName())
-                    .purchaseTypeCode(row.getPurchaseTypeCode()).purchaseTypeName(row.getPurchaseTypeName())
-                    .unitCost(row.getUnitCost()).locked(row.getLocked()).source(row.getSource())
-                    .sourceType(row.getSourceType()).supplier(row.getSupplier()).build()).map(ItemPriceProjection.class::cast).toList();
+                    .unit(row.getUnit())
+                    .purchaseType(row.getPurchaseType())
+                    .purchaseName(row.getPurchaseName())
+                    .purchaseTypeCode(row.getPurchaseTypeCode())
+                    .purchaseTypeName(row.getPurchaseTypeName())
+                    .unitCost(row.getUnitCost())
+                    .locked(row.getLocked())
+                    .source(row.getSource())
+                    .sourceType(row.getSourceType())
+                    .supplier(row.getSupplier())
+                    .build()
+            ).map(ItemPriceProjection.class::cast).toList();
         }
     }
 
