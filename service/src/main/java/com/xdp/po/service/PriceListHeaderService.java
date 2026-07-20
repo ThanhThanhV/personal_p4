@@ -23,6 +23,7 @@ import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -55,6 +56,8 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
 
     final ExecuteCrmMdService executeCrmMdService;
     final EntityReferenceResolver entityReferenceResolver;
+
+    final SharedItemAPI sharedItemAPI;
 
     private PriceListTransactionService getPriceListTransactionService() {
         return StaticContextAccessor.getBean(PriceListTransactionService.class);
@@ -220,17 +223,13 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     @Transactional(readOnly = true)
     public List<ItemPriceProjection> getItemPrices(RequestContext context, PriceListHeaderSearch search) {
         long startTime = System.currentTimeMillis();
-        int inputCodesCount = search != null && search.getItemCodes() != null ? search.getItemCodes().size() : 0;
-        log.info("[getItemPrices] === START === CompanyId: {}, Input itemCodes count: {}, purchaseType: {}",
-                context.getCompanyId(), inputCodesCount, search != null ? search.getPurchaseType() : null);
-
         if (search == null || search.getItemCodes() == null || search.getItemCodes().isEmpty()) {
             log.info("[getItemPrices] Empty input itemCodes, returning empty list (Time: {}ms)", System.currentTimeMillis() - startTime);
             return List.of();
         }
 
         long step1Start = System.currentTimeMillis();
-        Map<String, ItemDTO> itemByCodeMap = entityReferenceResolver.getItemsMapByCodes(context, search.getItemCodes());
+        Map<String, ItemDTO> itemByCodeMap = sharedItemAPI.getMapByCodes(context, search.getItemCodes());
         long step1Time = System.currentTimeMillis() - step1Start;
         log.info("[getItemPrices] Step 1: Resolved ItemDTOs from Kho (scm-inv-service): {} items found in {}ms",
                 itemByCodeMap.size(), step1Time);
@@ -252,7 +251,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         long step2Start = System.currentTimeMillis();
         try (Stream<ItemPriceProjection> itemPrices = priceListHeaderRepo.getItemPrices(context.getCompanyId(), itemIds, search.getPurchaseType())) {
             long dbQueryTime = System.currentTimeMillis() - step2Start;
-            
+
             long step3Start = System.currentTimeMillis();
             List<ItemPriceProjection> result = itemPrices.map(row -> ItemPriceProjectionDTO.builder()
                     .itemId(row.getItemId())
