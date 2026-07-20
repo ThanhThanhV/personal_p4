@@ -82,14 +82,27 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
             return;
         }
 
-        entityReferenceResolver.resolvePrTransactionsForSave(context, records);
+        long start = System.currentTimeMillis();
+        log.info("[PrTransactionHandler.enrichReferences] START for headerId: {}, records count: {}", prHeaderDTO.getId(), records.size());
 
-        // Lay du lieu cu de cap nhap
-        Map<Long, PrTransactionDTO> prTransactionByMap;
-        try (Stream<PrTransactionDTO> stream = prTransactionRepo.getPrTransactionDTOsBy(context.getCompanyId(), prHeaderDTO.getId(), refResponse.getDeleteIds())) {
-            prTransactionByMap = stream.collect(Collectors.toMap(PrTransactionDTO::getId, transaction -> transaction));
+        try {
+            long t1 = System.currentTimeMillis();
+            entityReferenceResolver.resolvePrTransactionsForSave(context, records);
+            log.info("[PrTransactionHandler.enrichReferences] resolvePrTransactionsForSave completed in {}ms", System.currentTimeMillis() - t1);
+
+            long t2 = System.currentTimeMillis();
+            Map<Long, PrTransactionDTO> prTransactionByMap;
+            try (Stream<PrTransactionDTO> stream = prTransactionRepo.getPrTransactionDTOsBy(context.getCompanyId(), prHeaderDTO.getId(), refResponse.getDeleteIds())) {
+                prTransactionByMap = stream.collect(Collectors.toMap(PrTransactionDTO::getId, transaction -> transaction));
+            }
+            refResponse.setTransactionDTOMap(prTransactionByMap);
+            log.info("[PrTransactionHandler.enrichReferences] getPrTransactionDTOsBy completed in {}ms", System.currentTimeMillis() - t2);
+
+            log.info("[PrTransactionHandler.enrichReferences] FINISHED in {}ms", System.currentTimeMillis() - start);
+        } catch (Exception e) {
+            log.error("[PrTransactionHandler.enrichReferences] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
+            throw e;
         }
-        refResponse.setTransactionDTOMap(prTransactionByMap);
     }
 
     @Override
