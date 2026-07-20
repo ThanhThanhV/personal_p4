@@ -427,6 +427,11 @@ public class EntityReferenceResolver {
                 .collect(Collectors.toSet());
     }
 
+    public Map<String, ItemDTO> getItemsMapByCodes(RequestContext context, Collection<String> codes) {
+        if (CollectionUtils.isEmpty(codes)) return Collections.emptyMap();
+        return itemClient.getMapByCodes(context, new HashSet<>(codes));
+    }
+
     public Set<Long> resolveSiteIdsByCodes(RequestContext context, Collection<String> codes) {
         if (CollectionUtils.isEmpty(codes)) return Collections.emptySet();
         return siteClient.getMapByCodes(context, new HashSet<>(codes)).values().stream()
