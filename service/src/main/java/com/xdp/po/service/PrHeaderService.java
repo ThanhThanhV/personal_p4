@@ -934,11 +934,14 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             }
 
         }
-        String userName = Optional.ofNullable(requester)
-                .map(map -> map.get(entity.getCreateBy()))
-                .map(userMap -> (String) userMap.get("username"))
+        String fullName = Optional.ofNullable(requester)
+                // Lấy giá trị đầu tiên trong Map (object user bên trong)
+                .flatMap(map -> map.values().stream().findFirst())
+                .filter(userObj -> userObj instanceof Map)
+                .map(userMap -> (Map<?, ?>) userMap)
+                .map(userMap -> (String) userMap.get("fullName"))
                 .orElse(null);
-        data.put("userName", userName);
+        data.put("fullName", fullName);
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
