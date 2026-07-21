@@ -921,22 +921,22 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Map<String, Map<String, Object>> requester = null;
-        try {
-            requester = userService.getUserInfo(
-                    context.getCompanyId(),
-                    context.getRequester(),
-                    entity.getCreateBy()
-            );
-        } catch (Exception e) {
-//            throw new RuntimeException(e);
-        }
+//        Map<String, Map<String, Object>> requester = null;
+//        try {
+//            requester = userService.getUserInfo(
+//                    context.getCompanyId(),
+//                    context.getRequester(),
+//                    entity.getCreateBy()
+//            );
+//        } catch (Exception e) {
+////            throw new RuntimeException(e);
+//        }
 
-        String userName = Optional.ofNullable(requester)
-                .map(map -> map.get(entity.getCreateBy()))
-                .map(userMap -> (String) userMap.get("username"))
-                .orElse(null);
-        data.put("userName", userName);
+//        String userName = Optional.ofNullable(requester)
+//                .map(map -> map.get(entity.getCreateBy()))
+//                .map(userMap -> (String) userMap.get("username"))
+//                .orElse(null);
+//        data.put("userName", userName);
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
