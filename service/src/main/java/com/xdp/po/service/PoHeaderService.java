@@ -1379,47 +1379,64 @@ public class PoHeaderService
         data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
         data.put("created_by", entity.getCreateBy());
 
-        String entityName = StringUtils.toEntityName(PrHeader.class);
+        // 1. Lấy lịch sử workflow của PO
+        String entityName = StringUtils.toEntityName(PoHeader.class); // Đã sửa: PoHeader.class
         List<Map<String, Object>> workflowApiHistoryByApps = workflowApi.getHistoryByApp(
-                context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PR.name()
+                context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PO.name()
         );
         Map<String, Object> workflow = ObjectUtils.isNotEmpty(workflowApiHistoryByApps) ? workflowApiHistoryByApps.getLast() : null;
         String lastApproved = MapUtils.getLatestApproved(workflow);
         data.put("last_approved", lastApproved);
+
+        // 2. Gom các User ID cần query thông tin (lọc null & lấy trùng lặp)
+        List<String> userIdsToFetch = Stream.of(lastApproved, entity.getCreateBy())
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        Map<String, Map<String, Object>> userInfoMap = null;
+        if (ObjectUtils.isNotEmpty(userIdsToFetch)) {
+            try {
+                // Chuyển List sang mảng String[] để truyền vào varargs String... users
+                userInfoMap = userService.getUserInfo(
+                        context.getCompanyId(),
+                        userIdsToFetch.toArray(new String[0])
+                );
+            } catch (Exception e) {
+                // Log lỗi nếu cần thiết
+            }
+        }
+
+        // 3. Lấy tên/username tương ứng của từng người
+        String lastedUserApprovedName = Optional.ofNullable(userInfoMap)
+                .map(map -> map.get(lastApproved))
+                .map(userMap -> (String) userMap.get("fullName"))
+                .orElse(null);
+
+        String createdByName = Optional.ofNullable(userInfoMap)
+                .map(map -> map.get(entity.getCreateBy()))
+                .map(userMap -> (String) userMap.get("fullName"))
+                .orElse(null);
+
+        // Đưa tên vào map data
+        data.put("lasted_user_approved", lastedUserApprovedName);
+        data.put("created_by_name", createdByName);
+
+        // 4. Gom danh sách nhận thông báo (involves)
         Set<String> involves = Stream.of(entity.getCreateBy())
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Map<String, Map<String, Object>> requester = null;
-        if (lastApproved != null) {
-            try {
-                requester = userService.getUserInfo(
-                        context.getCompanyId(),
-                        context.getRequester(),
-                        lastApproved
-                );
-            } catch (Exception e) {
-//            throw new RuntimeException(e);
-            }
-        }
-
-        String userName = Optional.ofNullable(requester)
-                .map(map -> map.get(entity.getCreateBy()))
-                .map(userMap -> (String) userMap.get("username"))
-                .orElse(null);
-        data.put("userName", userName);
-
-        // Build du lieu
+        // 5. Build dữ liệu thông báo cho PO
         NoticeRequest request = NoticeRequest.build(
                 ApplicationConstants.Entity.po_header.getValue(), "WF_TASK", "close", data, involves
         );
 
-        // Gui thong bao
+        // 6. Gửi thông báo
         getNoticeFactory().send(
                 context,
                 request,
                 Set.of(ApplicationConstants.KeyMapper.web.getKey(), ApplicationConstants.KeyMapper.email.getKey())
         );
     }
-
 }
