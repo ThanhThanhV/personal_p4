@@ -1,10 +1,10 @@
 package com.xdp.po.handler.notice;
 
-import com.xdp.config.share.ConfigApi;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.notice.share.NoticeConfigShare;
 import com.xdp.user.share.UserService;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -27,8 +27,8 @@ public class BaseNoticeHandler {
         return StaticContextAccessor.getBean(UserService.class);
     }
 
-    protected ConfigApi getConfigApi() {
-        return StaticContextAccessor.getBean(ConfigApi.class);
+    protected NoticeConfigShare getConfigApi() {
+        return StaticContextAccessor.getBean(NoticeConfigShare.class);
     }
 
     protected Map<String, Map<String, Object>> getLocaleUsers(RequestContext context, Set<String> userIds) {
