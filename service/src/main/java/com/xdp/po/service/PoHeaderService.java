@@ -1,7 +1,6 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
@@ -12,6 +11,7 @@ import com.xdp.po.dto.request.PoRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.response.PoResponse;
 import com.xdp.po.dto.search.PoHeaderSearch;
+import com.xdp.po.factory.PoHeaderExtensionFactory;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.handler.import_data.dto.ImportResult;
@@ -25,9 +25,11 @@ import com.xdp.po.model.LogSyncData;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
+import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
@@ -35,12 +37,9 @@ import com.xdp.po.utils.ApplicationConstants.ItemType;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
 import com.xdp.user.share.UserService;
-import com.xdp.po.factory.PoHeaderExtensionFactory;
-import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
@@ -1385,12 +1384,30 @@ public class PoHeaderService
                 context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PR.name()
         );
         Map<String, Object> workflow = ObjectUtils.isNotEmpty(workflowApiHistoryByApps) ? workflowApiHistoryByApps.getLast() : null;
-        String lastApproved = MapUtils.getLatestResponsibleId(workflow);
+        String lastApproved = MapUtils.getLatestApproved(workflow);
         data.put("last_approved", lastApproved);
-
-        Set<String> involves = Stream.of(entity.getCreateBy(), lastApproved)
+        Set<String> involves = Stream.of(entity.getCreateBy())
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
+
+        Map<String, Map<String, Object>> requester = null;
+        if (lastApproved != null) {
+            try {
+                requester = userService.getUserInfo(
+                        context.getCompanyId(),
+                        context.getRequester(),
+                        lastApproved
+                );
+            } catch (Exception e) {
+//            throw new RuntimeException(e);
+            }
+        }
+
+        String userName = Optional.ofNullable(requester)
+                .map(map -> map.get(entity.getCreateBy()))
+                .map(userMap -> (String) userMap.get("username"))
+                .orElse(null);
+        data.put("userName", userName);
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(

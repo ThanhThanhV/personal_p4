@@ -42,6 +42,37 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
                 .orElse(null);
     }
 
+    public static String getLatestApproved(Map<String, Object> data) {
+        try {
+
+            if (data == null) return null;
+
+            Object activitiesObj = data.get("activities");
+            if (!(activitiesObj instanceof List)) return null;
+
+            List<?> activities = (List<?>) activitiesObj;
+
+            return activities.stream()
+                    // Lọc các phần tử là Map trong danh sách activities
+                    .filter(act -> act instanceof Map)
+                    .map(act -> ((Map<?, ?>) act).get("tasks"))
+                    // Lọc các mảng tasks hợp lệ
+                    .filter(tasksObj -> tasksObj instanceof List)
+                    .flatMap(tasksObj -> ((List<?>) tasksObj).stream())
+                    // Lọc các task hợp lệ có createDate
+                    .filter(task -> task instanceof Map)
+                    .map(task -> (Map<?, ?>) task)
+                    .filter(task -> task.get("createDate") != null)
+                    // Lấy task có createDate LỚN NHẤT (người phê duyệt cuối cùng)
+                    .max(Comparator.comparing(task -> String.valueOf(task.get("createDate"))))
+                    // Lấy ra responsibleId
+                    .map(task -> Objects.toString(task.get("responsibleId"), null))
+                    .orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public static Map<String, Object> processMapperData(
             Map<String, Object> data
     ) {

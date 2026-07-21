@@ -24,8 +24,8 @@ import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
-import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.KeyMapper;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
@@ -913,30 +913,32 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         List<Map<String, Object>> workflowApiHistoryByApps = workflowApi.getHistoryByApp(
                 context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PR.name()
         );
-//        Map<String, Object> workflow = ObjectUtils.isNotEmpty(workflowApiHistoryByApps) ? workflowApiHistoryByApps.getLast() : null;
-//        String lastApproved = MapUtils.getLatestResponsibleId(workflow);
-//        data.put("last_approved", lastApproved);
-
+        Map<String, Object> workflow = ObjectUtils.isNotEmpty(workflowApiHistoryByApps) ? workflowApiHistoryByApps.getLast() : null;
+        String lastApproved = MapUtils.getLatestApproved(workflow);
+        data.put("last_approved", lastApproved);
         Set<String> involves = Stream.of(entity.getCreateBy())
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-//        Map<String, Map<String, Object>> requester = null;
-//        try {
-//            requester = userService.getUserInfo(
-//                    context.getCompanyId(),
-//                    context.getRequester(),
-//                    entity.getCreateBy()
-//            );
-//        } catch (Exception e) {
-////            throw new RuntimeException(e);
-//        }
+        Map<String, Map<String, Object>> requester = null;
+        if (lastApproved != null) {
+            try {
+                requester = userService.getUserInfo(
+                        context.getCompanyId(),
+                        context.getRequester(),
+                        lastApproved
+                );
 
-//        String userName = Optional.ofNullable(requester)
-//                .map(map -> map.get(entity.getCreateBy()))
-//                .map(userMap -> (String) userMap.get("username"))
-//                .orElse(null);
-//        data.put("userName", userName);
+            } catch (Exception e) {
+//            throw new RuntimeException(e);
+            }
+
+        }
+        String userName = Optional.ofNullable(requester)
+                .map(map -> map.get(entity.getCreateBy()))
+                .map(userMap -> (String) userMap.get("username"))
+                .orElse(null);
+        data.put("userName", userName);
 
         // Build du lieu
         NoticeRequest request = NoticeRequest.build(
