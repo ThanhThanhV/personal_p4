@@ -306,6 +306,29 @@ public class PoHeaderService
     }
 
     @Transactional(readOnly = true)
+    public List<PoHeaderDTO> getPoHeadersForReqGr(RequestContext context, Set<String> suppliers, Set<String> poHeaderCodes) {
+        Set<String> cleanSuppliers = ObjectUtils.isEmpty(suppliers) ? Set.of("#") : suppliers;
+        Set<String> cleanPoHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? Set.of("#") : poHeaderCodes;
+
+        try (Stream<PoHeaderDTO> stream = poHeaderRepo.findPoHeadersForReqGr(
+                context.getCompanyId(),
+                cleanSuppliers,
+                cleanPoHeaderCodes
+        )) {
+            return stream.collect(Collectors.toList());
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoTransactionDTO> getPoTransactionsForReqGr(RequestContext context, Long headerId, boolean remainingOnly) {
+        return poTransactionRepo.findPoTransactionsForReqGr(
+                context.getCompanyId(),
+                headerId,
+                remainingOnly
+        );
+    }
+
+    @Transactional(readOnly = true)
     public List<PoHeaderDTO> getListBy(RequestContext context, PoHeaderSearch search) {
         Set<String> prHeaderCodes = ObjectUtils.isEmpty(search.getPrHeaderCodes()) ? Set.of("#") : search.getPrHeaderCodes();
         Set<String> poHeaderCodes = ObjectUtils.isEmpty(search.getPoHeaderCodes()) ? Set.of("#") : search.getPoHeaderCodes();
