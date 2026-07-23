@@ -177,15 +177,13 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
             @Parameter(description = "Mã người dùng") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "ID của PO Header") @PathVariable("id") Long headerId,
             @Parameter(description = "Điều kiện lọc dòng đơn mua tham chiếu REQ-GR") @RequestBody(required = false) PoHeaderSearch search,
-            @Parameter(description = "Chỉ lấy dòng còn số lượng") @RequestParam(value = "remainingOnly", required = false) Boolean remainingOnly,
             @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
-            boolean isRemainingOnly = Boolean.TRUE.equals(remainingOnly) || (search != null && search.isRemainingStock());
             return ResponseUtils.handlerSuccess(poHeaderService.getPoTransactionsForReqGr(
                     RequestContext.of(cid, uid),
                     headerId,
-                    isRemainingOnly,
+                    search != null ? search : new PoHeaderSearch(),
                     pageable
             ));
         } catch (Exception e) {

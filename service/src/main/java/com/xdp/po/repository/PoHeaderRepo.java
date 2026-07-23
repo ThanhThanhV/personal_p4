@@ -939,6 +939,11 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             WHERE poh.companyId = :cid
               AND poh.status = 1
               AND pot.status = 1
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
               AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (pot.quantity - COALESCE(r.usedQuantity, 0) > 0)
@@ -958,12 +963,18 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             WHERE poh.companyId = :cid
               AND poh.status = 1
               AND pot.status = 1
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
               AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (pot.quantity - COALESCE(r.usedQuantity, 0) > 0)
             """)
     Page<PoHeaderDTO> findPoHeadersForReqGr(
             @Param("cid") Long cid,
+            @Param("keyword") String keyword,
             @Param("suppliers") Set<String> suppliers,
             @Param("poHeaderCodes") Set<String> poHeaderCodes,
             Pageable pageable
