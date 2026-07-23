@@ -1668,7 +1668,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             Pageable pageable
     );
 
-    @Query("""
+    @Query(value = """
             SELECT DISTINCT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
                 pot.itemId, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
@@ -1690,10 +1690,27 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
               AND pot.headerId = :headerId
               AND pot.status = 1
               AND (:remainingOnly = false OR (pot.quantity - COALESCE(r.usedQuantity, 0) > 0))
+            """,
+            countQuery = """
+            SELECT COUNT(pot.id)
+            FROM PoTransaction pot
+            INNER JOIN PoHeader poh ON poh.id = pot.headerId
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS sid,
+                       SUM(ru.quantity) AS usedQuantity
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'REQ-GR' AND ru.companyId = :cid
+                GROUP BY ru.sourceTransId
+            ) r ON r.sid = pot.id
+            WHERE pot.companyId = :cid
+              AND pot.headerId = :headerId
+              AND pot.status = 1
+              AND (:remainingOnly = false OR (pot.quantity - COALESCE(r.usedQuantity, 0) > 0))
             """)
-    List<PoTransactionDTO> findPoTransactionsForReqGr(
+    Page<PoTransactionDTO> findPoTransactionsForReqGr(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("remainingOnly") boolean remainingOnly
+            @Param("remainingOnly") boolean remainingOnly,
+            Pageable pageable
     );
 }

@@ -133,10 +133,10 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
         }
     }
 
-    @GetMapping("/ref-req-gr")
+    @PostMapping("/ref-req-gr")
     @Operation(
             summary = "Lấy danh sách PO header để tham chiếu REQ-GR",
-            description = "Trả về danh sách PO header còn số lượng có thể nhập kho (đối chiếu ref_usage REQ-GR)."
+            description = "Trả về danh sách PO header còn số lượng có thể nhập kho (đối chiếu ref_usage REQ-GR) có phân trang."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lấy danh sách thành công"),
@@ -147,24 +147,24 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     public ResponseEntity<?> getPoHeadersForReqGr(
             @Parameter(description = "Mã công ty (Tenant ID)") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Danh sách mã nhà cung cấp") @RequestParam(value = "suppliers", required = false) Set<String> suppliers,
-            @Parameter(description = "Danh sách mã PO header") @RequestParam(value = "poHeaderCodes", required = false) Set<String> poHeaderCodes
+            @Parameter(description = "Điều kiện lọc đơn mua tham chiếu REQ-GR") @RequestBody(required = false) PoHeaderSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.getPoHeadersForReqGr(
                     RequestContext.of(cid, uid),
-                    suppliers,
-                    poHeaderCodes
+                    search != null ? search : new PoHeaderSearch(),
+                    pageable
             ));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
     }
 
-    @GetMapping("/{id}/transactions-req-gr")
+    @PostMapping("/{id}/transactions-req-gr")
     @Operation(
             summary = "Lấy danh sách PO transaction để tham chiếu REQ-GR",
-            description = "Trả về danh sách PO transaction của PO header cùng số lượng đã sử dụng trong REQ-GR."
+            description = "Trả về danh sách PO transaction của PO header cùng số lượng đã sử dụng trong REQ-GR có phân trang."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lấy danh sách thành công"),
@@ -176,13 +176,15 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
             @Parameter(description = "Mã công ty (Tenant ID)") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng") @RequestHeader(name = "uid", defaultValue = "system") String uid,
             @Parameter(description = "ID của PO Header") @PathVariable("id") Long headerId,
-            @Parameter(description = "Chỉ lấy dòng còn số lượng") @RequestParam(value = "remainingOnly", required = false, defaultValue = "false") boolean remainingOnly
+            @Parameter(description = "Điều kiện lọc dòng đơn mua tham chiếu REQ-GR") @RequestBody(required = false) PoHeaderSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.getPoTransactionsForReqGr(
                     RequestContext.of(cid, uid),
                     headerId,
-                    remainingOnly
+                    search != null ? search : new PoHeaderSearch(),
+                    pageable
             ));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);

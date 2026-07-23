@@ -306,26 +306,53 @@ public class PoHeaderService
     }
 
     @Transactional(readOnly = true)
-    public List<PoHeaderDTO> getPoHeadersForReqGr(RequestContext context, Set<String> suppliers, Set<String> poHeaderCodes) {
+    public Page<PoHeaderDTO> getPoHeadersForReqGr(RequestContext context, PoHeaderSearch search, Pageable pageable) {
+        String keyword = search != null ? search.getKeyword() : "#";
+        Set<String> suppliers = search != null ? search.getSuppliers() : null;
+        Set<String> poHeaderCodes = search != null ? search.getPoHeaderCodes() : null;
         Set<String> cleanSuppliers = ObjectUtils.isEmpty(suppliers) ? Set.of("#") : suppliers;
         Set<String> cleanPoHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? Set.of("#") : poHeaderCodes;
 
-        try (Stream<PoHeaderDTO> stream = poHeaderRepo.findPoHeadersForReqGr(
+        return poHeaderRepo.findPoHeadersForReqGr(
                 context.getCompanyId(),
+                keyword,
                 cleanSuppliers,
-                cleanPoHeaderCodes
-        )) {
-            return stream.collect(Collectors.toList());
-        }
+                cleanPoHeaderCodes,
+                pageable
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoHeaderDTO> getPoHeadersForReqGr(RequestContext context, Set<String> suppliers, Set<String> poHeaderCodes) {
+        PoHeaderSearch search = new PoHeaderSearch();
+        search.setSuppliers(suppliers);
+        search.setPoHeaderCodes(poHeaderCodes);
+        return getPoHeadersForReqGr(context, search, Pageable.unpaged()).getContent();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PoTransactionDTO> getPoTransactionsForReqGr(RequestContext context, Long headerId, PoHeaderSearch search, Pageable pageable) {
+        boolean remainingOnly = search != null && search.isRemainingOnly();
+        return poTransactionRepo.findPoTransactionsForReqGr(
+                context.getCompanyId(),
+                headerId,
+                remainingOnly,
+                pageable
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PoTransactionDTO> getPoTransactionsForReqGr(RequestContext context, Long headerId, boolean remainingOnly, Pageable pageable) {
+        PoHeaderSearch search = new PoHeaderSearch();
+        search.setRemainingOnly(remainingOnly);
+        return getPoTransactionsForReqGr(context, headerId, search, pageable);
     }
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getPoTransactionsForReqGr(RequestContext context, Long headerId, boolean remainingOnly) {
-        return poTransactionRepo.findPoTransactionsForReqGr(
-                context.getCompanyId(),
-                headerId,
-                remainingOnly
-        );
+        PoHeaderSearch search = new PoHeaderSearch();
+        search.setRemainingOnly(remainingOnly);
+        return getPoTransactionsForReqGr(context, headerId, search, Pageable.unpaged()).getContent();
     }
 
     @Transactional(readOnly = true)
