@@ -336,8 +336,7 @@ public class PoHeaderService
         return poTransactionRepo.findPoTransactionsForReqGr(
                 context.getCompanyId(),
                 headerId,
-                remainingOnly,
-                pageable
+                remainingOnly
         );
     }
 

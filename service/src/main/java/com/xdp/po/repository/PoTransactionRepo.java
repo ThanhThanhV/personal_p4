@@ -1694,7 +1694,6 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     List<PoTransactionDTO> findPoTransactionsForReqGr(
             @Param("cid") Long cid,
             @Param("headerId") Long headerId,
-            @Param("remainingOnly") boolean remainingOnly,
-            Pageable pageable
+            @Param("remainingOnly") boolean remainingOnly
     );
 }
