@@ -915,7 +915,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
     )
     void updateTotalAmount(@Param("companyId") Long companyId, @Param("headerId") Long headerId);
 
-    @Query("""
+    @Query(value = """
             SELECT DISTINCT NEW com.xdp.po.dto.PoHeaderDTO(
                 poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType,
                 poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
