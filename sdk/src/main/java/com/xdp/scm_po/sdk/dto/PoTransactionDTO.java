@@ -65,12 +65,18 @@ public class PoTransactionDTO {
     @Schema(description = "ID site code")
     String siteCode;
 
+    @Schema(description = "Tên site name")
+    String siteName;
+
     @Schema(description = "ID warehouse id")
     Long warehouseId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     @Schema(description = "Mã warehouse code")
     String warehouseCode;
+
+    @Schema(description = "Tên warehouse name")
+    String warehouseName;
 
     // OrgId lay ngam theo du lieu cua thang PR_Header
     @Schema(description = "ID org id")
