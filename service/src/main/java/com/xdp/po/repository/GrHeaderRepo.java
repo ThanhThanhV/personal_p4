@@ -1063,8 +1063,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     )
                     FROM GrHeader grh
                     JOIN GrTransaction grt ON grt.headerId = grh.id AND grt.companyId = grh.companyId
-                    JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
-                    JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
+                    LEFT JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
+                    LEFT JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
                     WHERE grh.companyId = :cid
                       AND grh.transaction = 'GR'
                       AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
@@ -1081,8 +1081,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     SELECT COUNT(grt.id)
                     FROM GrHeader grh
                     JOIN GrTransaction grt ON grt.headerId = grh.id AND grt.companyId = grh.companyId
-                    JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
-                    JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
+                    LEFT JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
+                    LEFT JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
                     WHERE grh.companyId = :cid
                       AND grh.transaction = 'GR'
                       AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
