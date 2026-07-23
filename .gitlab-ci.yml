@@ -22,7 +22,7 @@ variables:
   PROD_BUILD: jdk
   PROD_APPLICATION: application-prod.yml
   # STAVIAN
-  STAVIAN_TAG: 4.0.0
+  STAVIAN_TAG: 1.0.0
   STAVIAN_BUILD: jdk
   STAVIAN_APPLICATION: application-stavian.yml
   # KUBE
