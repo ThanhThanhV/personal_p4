@@ -223,7 +223,10 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     @Transactional(readOnly = true)
     public GrTransactionDTO getById(RequestContext context, Long id) {
-        List<GrTransactionDTO> result = grTransactionRepo.getByIds(context.getCompanyId(), Set.of(id)).toList();
+        List<GrTransactionDTO> result;
+        try (Stream<GrTransactionDTO> stream = grTransactionRepo.getByIds(context.getCompanyId(), Set.of(id))) {
+            result = stream.toList();
+        }
         if (result.isEmpty()) throw new EntityNotFoundException(GrTransaction.class, id);
         entityReferenceResolver.resolveGrTransactions(context, result);
         return result.getFirst();

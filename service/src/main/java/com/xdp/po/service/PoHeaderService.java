@@ -1,7 +1,6 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
@@ -12,6 +11,7 @@ import com.xdp.po.dto.request.PoRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.response.PoResponse;
 import com.xdp.po.dto.search.PoHeaderSearch;
+import com.xdp.po.factory.PoHeaderExtensionFactory;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.handler.import_data.dto.ImportResult;
@@ -25,9 +25,11 @@ import com.xdp.po.model.LogSyncData;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrHeader;
+import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
@@ -35,12 +37,9 @@ import com.xdp.po.utils.ApplicationConstants.ItemType;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.XDPBaseDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
 import com.xdp.user.share.UserService;
-import com.xdp.po.factory.PoHeaderExtensionFactory;
-import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
@@ -451,8 +450,10 @@ public class PoHeaderService
     }
 
     @Transactional(readOnly = true)
-    public Stream<PoHeader> getByIds(RequestContext context, Set<Long> ids) {
-        return poHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
+    public List<PoHeader> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<PoHeader> stream = poHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     /*@Transactional
@@ -1378,29 +1379,64 @@ public class PoHeaderService
         data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
         data.put("created_by", entity.getCreateBy());
 
-        String entityName = StringUtils.toEntityName(PrHeader.class);
+        // 1. Lấy lịch sử workflow của PO
+        String entityName = StringUtils.toEntityName(PoHeader.class); // Đã sửa: PoHeader.class
         List<Map<String, Object>> workflowApiHistoryByApps = workflowApi.getHistoryByApp(
-                context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PR.name()
+                context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PO.name()
         );
         Map<String, Object> workflow = ObjectUtils.isNotEmpty(workflowApiHistoryByApps) ? workflowApiHistoryByApps.getLast() : null;
-        String lastApproved = MapUtils.getLatestResponsibleId(workflow);
+        String lastApproved = MapUtils.getLatestApproved(workflow);
         data.put("last_approved", lastApproved);
 
-        Set<String> involves = Stream.of(entity.getCreateBy(), lastApproved)
+        // 2. Gom các User ID cần query thông tin (lọc null & lấy trùng lặp)
+        List<String> userIdsToFetch = Stream.of(lastApproved, entity.getCreateBy())
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        Map<String, Map<String, Object>> userInfoMap = null;
+        if (ObjectUtils.isNotEmpty(userIdsToFetch)) {
+            try {
+                // Chuyển List sang mảng String[] để truyền vào varargs String... users
+                userInfoMap = userService.getUserInfo(
+                        context.getCompanyId(),
+                        userIdsToFetch.toArray(new String[0])
+                );
+            } catch (Exception e) {
+                // Log lỗi nếu cần thiết
+            }
+        }
+
+        // 3. Lấy tên/username tương ứng của từng người
+        String lastedUserApprovedName = Optional.ofNullable(userInfoMap)
+                .map(map -> map.get(lastApproved))
+                .map(userMap -> (String) userMap.get("fullName"))
+                .orElse(null);
+
+        String createdByName = Optional.ofNullable(userInfoMap)
+                .map(map -> map.get(entity.getCreateBy()))
+                .map(userMap -> (String) userMap.get("fullName"))
+                .orElse(null);
+
+        // Đưa tên vào map data
+        data.put("lasted_user_approved", lastedUserApprovedName);
+        data.put("created_by_name", createdByName);
+
+        // 4. Gom danh sách nhận thông báo (involves)
+        Set<String> involves = Stream.of(entity.getCreateBy())
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        // Build du lieu
+        // 5. Build dữ liệu thông báo cho PO
         NoticeRequest request = NoticeRequest.build(
                 ApplicationConstants.Entity.po_header.getValue(), "WF_TASK", "close", data, involves
         );
 
-        // Gui thong bao
+        // 6. Gửi thông báo
         getNoticeFactory().send(
                 context,
                 request,
                 Set.of(ApplicationConstants.KeyMapper.web.getKey(), ApplicationConstants.KeyMapper.email.getKey())
         );
     }
-
 }

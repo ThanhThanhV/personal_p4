@@ -114,8 +114,10 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public Stream<BaseCategory> findByIds(RequestContext context, Set<Long> ids) {
-        return repo.findByIds(context.getCompanyId(), ids);
+    public List<BaseCategory> findByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<BaseCategory> stream = repo.findByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     /**

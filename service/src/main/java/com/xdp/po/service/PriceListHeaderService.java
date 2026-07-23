@@ -9,6 +9,7 @@ import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.projection.ItemPriceProjection;
 import com.xdp.po.dto.projection.ItemPriceProjectionDTO;
+import com.xdp.po.dto.projection.PriceListHeaderProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.search.PriceListHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
@@ -19,9 +20,10 @@ import com.xdp.po.repository.PriceListHeaderRepo;
 import com.xdp.po.repository.PriceListTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
-import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -54,6 +56,8 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
 
     final ExecuteCrmMdService executeCrmMdService;
     final EntityReferenceResolver entityReferenceResolver;
+
+    final SharedItemAPI sharedItemAPI;
 
     private PriceListTransactionService getPriceListTransactionService() {
         return StaticContextAccessor.getBean(PriceListTransactionService.class);
@@ -198,39 +202,82 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     }
 
     @Transactional(readOnly = true)
-    public Stream<PriceListHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return priceListHeaderRepo.getByIds(context.getCompanyId(), ids).map(PriceListHeaderDTO::toDTO);
+    public List<PriceListHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<PriceListHeaderProjection> stream = priceListHeaderRepo.getByIds(context.getCompanyId(), ids)) {
+            return stream.map(PriceListHeaderDTO::toDTO).toList();
+        }
     }
 
     @Transactional(readOnly = true)
     public List<PriceListHeaderDTO> getBySupplier(RequestContext context, String supplier) {
-        return Stream.ofNullable(supplier)
-                .filter(s -> !s.isBlank())
-                .flatMap(s -> priceListHeaderRepo
-                        .getBySupplierCodes(
-                                context.getCompanyId(),
-                                Collections.singleton(s),
-                                ApplicationConstants.STATE_ACTIVE
-                        ).map(PriceListHeaderDTO::toDTO)
-                )
-                .toList();
+        if (supplier == null || supplier.isBlank()) return Collections.emptyList();
+        try (Stream<PriceListHeaderProjection> stream = priceListHeaderRepo.getBySupplierCodes(
+                context.getCompanyId(),
+                Collections.singleton(supplier),
+                ApplicationConstants.STATE_ACTIVE
+        )) {
+            return stream.map(PriceListHeaderDTO::toDTO).toList();
+        }
     }
 
     @Transactional(readOnly = true)
     public List<ItemPriceProjection> getItemPrices(RequestContext context, PriceListHeaderSearch search) {
-        Set<Long> itemIds = entityReferenceResolver.resolveItemIdsByCodes(context, search.getItemCodes());
-        if (itemIds.isEmpty()) return List.of();
-        Map<Long, ItemDTO> items = entityReferenceResolver.getItemsMapByIds(context, itemIds);
-        try (Stream<ItemPriceProjection> itemPrices =
-                     priceListHeaderRepo.getItemPrices(context.getCompanyId(), itemIds, search.getPurchaseType())
-        ) {
-            return itemPrices.map(row -> ItemPriceProjectionDTO.builder()
+        long startTime = System.currentTimeMillis();
+        if (search == null || search.getItemCodes() == null || search.getItemCodes().isEmpty()) {
+            log.info("[getItemPrices] Empty input itemCodes, returning empty list (Time: {}ms)", System.currentTimeMillis() - startTime);
+            return List.of();
+        }
+
+        long step1Start = System.currentTimeMillis();
+        Map<String, ItemDTO> itemByCodeMap = sharedItemAPI.getMapByCodes(context, search.getItemCodes());
+        long step1Time = System.currentTimeMillis() - step1Start;
+        log.info("[getItemPrices] Step 1: Resolved ItemDTOs from Kho (scm-inv-service): {} items found in {}ms",
+                itemByCodeMap.size(), step1Time);
+
+        if (itemByCodeMap.isEmpty()) {
+            log.info("[getItemPrices] No items resolved from Kho, returning empty list (Total Time: {}ms)", System.currentTimeMillis() - startTime);
+            return List.of();
+        }
+
+        Map<Long, ItemDTO> items = new HashMap<>();
+        Set<Long> itemIds = new HashSet<>();
+        for (ItemDTO item : itemByCodeMap.values()) {
+            if (item != null && item.getId() != null) {
+                items.put(item.getId(), item);
+                itemIds.add(item.getId());
+            }
+        }
+
+        long step2Start = System.currentTimeMillis();
+        try (Stream<ItemPriceProjection> itemPrices = priceListHeaderRepo.getItemPrices(context.getCompanyId(), itemIds, search.getPurchaseType())) {
+            long dbQueryTime = System.currentTimeMillis() - step2Start;
+
+            long step3Start = System.currentTimeMillis();
+            List<ItemPriceProjection> result = itemPrices.map(row -> ItemPriceProjectionDTO.builder()
                     .itemId(row.getItemId())
                     .itemCode(Optional.ofNullable(items.get(row.getItemId())).map(ItemDTO::getCode).orElse(null))
-                    .unit(row.getUnit()).purchaseType(row.getPurchaseType()).purchaseName(row.getPurchaseName())
-                    .purchaseTypeCode(row.getPurchaseTypeCode()).purchaseTypeName(row.getPurchaseTypeName())
-                    .unitCost(row.getUnitCost()).locked(row.getLocked()).source(row.getSource())
-                    .sourceType(row.getSourceType()).supplier(row.getSupplier()).build()).map(ItemPriceProjection.class::cast).toList();
+                    .unit(row.getUnit())
+                    .purchaseType(row.getPurchaseType())
+                    .purchaseName(row.getPurchaseName())
+                    .purchaseTypeCode(row.getPurchaseTypeCode())
+                    .purchaseTypeName(row.getPurchaseTypeName())
+                    .unitCost(row.getUnitCost())
+                    .locked(row.getLocked())
+                    .source(row.getSource())
+                    .sourceType(row.getSourceType())
+                    .supplier(row.getSupplier())
+                    .build()
+            ).map(ItemPriceProjection.class::cast).toList();
+            long mappingTime = System.currentTimeMillis() - step3Start;
+            long totalTime = System.currentTimeMillis() - startTime;
+
+            log.info("[getItemPrices] === FINISH === Found {} price records. Breakdown: [Step 1 Kho: {}ms] [Step 2 DB Query: {}ms] [Step 3 Mapping: {}ms] [TOTAL: {}ms]",
+                    result.size(), step1Time, dbQueryTime, mappingTime, totalTime);
+
+            return result;
+        } catch (Exception e) {
+            log.error("[getItemPrices] ERROR after {}ms: {}", System.currentTimeMillis() - startTime, e.getMessage(), e);
+            throw e;
         }
     }
 

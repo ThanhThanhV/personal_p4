@@ -9,12 +9,12 @@ import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
+import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.util.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
+import org.springframework.util.CollectionUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -44,7 +44,9 @@ public class EntityReferenceResolver {
     private final SiteClient siteClient;
     private final WarehouseClient warehouseClient;
 
-    /** Chuẩn hóa ba cặp code/ID trên search DTO trước khi gọi repository. */
+    /**
+     * Chuẩn hóa ba cặp code/ID trên search DTO trước khi gọi repository.
+     */
     public <S extends BasicSearch> S resolveSearchReferences(RequestContext context, S search) {
         search.setItemId(resolveItemFilterId(context, search.getItemCode(), search.getItemId()));
         search.setSiteId(resolveSiteFilterId(context, search.getSiteCode(), search.getSiteId()));
@@ -427,6 +429,11 @@ public class EntityReferenceResolver {
                 .collect(Collectors.toSet());
     }
 
+    public Map<String, ItemDTO> getItemsMapByCodes(RequestContext context, Collection<String> codes) {
+        if (CollectionUtils.isEmpty(codes)) return Collections.emptyMap();
+        return itemClient.getMapByCodes(context, new HashSet<>(codes));
+    }
+
     public Set<Long> resolveSiteIdsByCodes(RequestContext context, Collection<String> codes) {
         if (CollectionUtils.isEmpty(codes)) return Collections.emptySet();
         return siteClient.getMapByCodes(context, new HashSet<>(codes)).values().stream()
@@ -524,155 +531,272 @@ public class EntityReferenceResolver {
 
     public void resolvePrTransactionsForSave(RequestContext context, Collection<PrTransactionDTO> dtos) {
         if (CollectionUtils.isEmpty(dtos)) return;
-        Set<String> itemCodes = dtos.stream().map(PrTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> itemIds = dtos.stream().map(PrTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<String> siteCodes = dtos.stream().map(PrTransactionDTO::getSiteCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> siteIds = dtos.stream().map(PrTransactionDTO::getSiteId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<String> whCodes = dtos.stream().map(PrTransactionDTO::getWarehouseCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> whIds = dtos.stream().map(PrTransactionDTO::getWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet());
+        long start = System.currentTimeMillis();
+        log.info("[resolvePrTransactionsForSave] START resolving for {} DTOs", dtos.size());
+        try {
+            Set<String> itemCodes = dtos.stream().map(PrTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
+            Set<String> siteCodes = dtos.stream().map(PrTransactionDTO::getSiteCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
+            Set<String> whCodes = dtos.stream().map(PrTransactionDTO::getWarehouseCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemById = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
-        Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
-        Map<Long, SiteDTO> siteById = siteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, siteIds);
-        Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, whCodes);
-        Map<Long, WarehouseDTO> whById = whIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, whIds);
+            long tItem = System.currentTimeMillis();
+            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
+            Set<Long> remainingItemIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
+                    .map(PrTransactionDTO::getItemId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, remainingItemIds);
+            long itemTime = System.currentTimeMillis() - tItem;
 
-        for (PrTransactionDTO dto : dtos) {
-            ItemDTO item = StringUtils.isNotBlank(dto.getItemCode()) ? itemByCode.get(dto.getItemCode()) : null;
-            if (item == null && dto.getItemId() != null) item = itemById.get(dto.getItemId());
-            if (item != null) {
-                dto.setItemCode(item.getCode());
-                dto.setItemId(item.getId());
-                dto.setItemName(item.getName());
+            long tSite = System.currentTimeMillis();
+            Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
+            Set<Long> remainingSiteIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getSiteCode()) || !siteByCode.containsKey(dto.getSiteCode()))
+                    .map(PrTransactionDTO::getSiteId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, SiteDTO> siteById = remainingSiteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, remainingSiteIds);
+            long siteTime = System.currentTimeMillis() - tSite;
+
+            long tWh = System.currentTimeMillis();
+            Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, whCodes);
+            Set<Long> remainingWhIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getWarehouseCode()) || !whByCode.containsKey(dto.getWarehouseCode()))
+                    .map(PrTransactionDTO::getWarehouseId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, WarehouseDTO> whById = remainingWhIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, remainingWhIds);
+            long whTime = System.currentTimeMillis() - tWh;
+
+            for (PrTransactionDTO dto : dtos) {
+                ItemDTO item = StringUtils.isNotBlank(dto.getItemCode()) ? itemByCode.get(dto.getItemCode()) : null;
+                if (item == null && dto.getItemId() != null) item = itemById.get(dto.getItemId());
+                if (item != null) {
+                    dto.setItemCode(item.getCode());
+                    dto.setItemId(item.getId());
+                    dto.setItemName(item.getName());
+                }
+                SiteDTO site = StringUtils.isNotBlank(dto.getSiteCode()) ? siteByCode.get(dto.getSiteCode()) : null;
+                if (site == null && dto.getSiteId() != null) site = siteById.get(dto.getSiteId());
+                if (site != null) {
+                    dto.setSiteCode(site.getCode());
+                    dto.setSiteId(site.getId());
+                }
+                WarehouseDTO wh = StringUtils.isNotBlank(dto.getWarehouseCode()) ? whByCode.get(dto.getWarehouseCode()) : null;
+                if (wh == null && dto.getWarehouseId() != null) wh = whById.get(dto.getWarehouseId());
+                if (wh != null) {
+                    dto.setWarehouseCode(wh.getCode());
+                    dto.setWarehouseId(wh.getId());
+                }
             }
-            SiteDTO site = StringUtils.isNotBlank(dto.getSiteCode()) ? siteByCode.get(dto.getSiteCode()) : null;
-            if (site == null && dto.getSiteId() != null) site = siteById.get(dto.getSiteId());
-            if (site != null) {
-                dto.setSiteCode(site.getCode());
-                dto.setSiteId(site.getId());
-            }
-            WarehouseDTO wh = StringUtils.isNotBlank(dto.getWarehouseCode()) ? whByCode.get(dto.getWarehouseCode()) : null;
-            if (wh == null && dto.getWarehouseId() != null) wh = whById.get(dto.getWarehouseId());
-            if (wh != null) {
-                dto.setWarehouseCode(wh.getCode());
-                dto.setWarehouseId(wh.getId());
-            }
+            log.info("[resolvePrTransactionsForSave] FINISHED in {}ms (Item: {}ms, Site: {}ms, WH: {}ms) [byCode: {}, byId: {}]",
+                    System.currentTimeMillis() - start, itemTime, siteTime, whTime, itemByCode.size(), itemById.size());
+        } catch (Exception e) {
+            log.error("[resolvePrTransactionsForSave] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
+            throw e;
         }
     }
 
     public void resolvePoTransactionsForSave(RequestContext context, Collection<PoTransactionDTO> dtos) {
         if (CollectionUtils.isEmpty(dtos)) return;
-        Set<String> itemCodes = dtos.stream().map(PoTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> itemIds = dtos.stream().map(PoTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<String> siteCodes = dtos.stream().map(PoTransactionDTO::getSiteCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> siteIds = dtos.stream().map(PoTransactionDTO::getSiteId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<String> whCodes = dtos.stream().map(PoTransactionDTO::getWarehouseCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> whIds = dtos.stream().map(PoTransactionDTO::getWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet());
+        long start = System.currentTimeMillis();
+        log.info("[resolvePoTransactionsForSave] START resolving for {} DTOs", dtos.size());
+        try {
+            Set<String> itemCodes = dtos.stream().map(PoTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
+            Set<String> siteCodes = dtos.stream().map(PoTransactionDTO::getSiteCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
+            Set<String> whCodes = dtos.stream().map(PoTransactionDTO::getWarehouseCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemById = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
-        Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
-        Map<Long, SiteDTO> siteById = siteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, siteIds);
-        Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, whCodes);
-        Map<Long, WarehouseDTO> whById = whIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, whIds);
+            long tItem = System.currentTimeMillis();
+            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
+            Set<Long> remainingItemIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
+                    .map(PoTransactionDTO::getItemId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, remainingItemIds);
+            long itemTime = System.currentTimeMillis() - tItem;
 
-        for (PoTransactionDTO dto : dtos) {
-            ItemDTO item = StringUtils.isNotBlank(dto.getItemCode()) ? itemByCode.get(dto.getItemCode()) : null;
-            if (item == null && dto.getItemId() != null) item = itemById.get(dto.getItemId());
-            if (item != null) {
-                dto.setItemCode(item.getCode());
-                dto.setItemId(item.getId());
-                dto.setItemName(item.getName());
+            long tSite = System.currentTimeMillis();
+            Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
+            Set<Long> remainingSiteIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getSiteCode()) || !siteByCode.containsKey(dto.getSiteCode()))
+                    .map(PoTransactionDTO::getSiteId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, SiteDTO> siteById = remainingSiteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, remainingSiteIds);
+            long siteTime = System.currentTimeMillis() - tSite;
+
+            long tWh = System.currentTimeMillis();
+            Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, whCodes);
+            Set<Long> remainingWhIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getWarehouseCode()) || !whByCode.containsKey(dto.getWarehouseCode()))
+                    .map(PoTransactionDTO::getWarehouseId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, WarehouseDTO> whById = remainingWhIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, remainingWhIds);
+            long whTime = System.currentTimeMillis() - tWh;
+
+            for (PoTransactionDTO dto : dtos) {
+                ItemDTO item = StringUtils.isNotBlank(dto.getItemCode()) ? itemByCode.get(dto.getItemCode()) : null;
+                if (item == null && dto.getItemId() != null) item = itemById.get(dto.getItemId());
+                if (item != null) {
+                    dto.setItemCode(item.getCode());
+                    dto.setItemId(item.getId());
+                    dto.setItemName(item.getName());
+                }
+                SiteDTO site = StringUtils.isNotBlank(dto.getSiteCode()) ? siteByCode.get(dto.getSiteCode()) : null;
+                if (site == null && dto.getSiteId() != null) site = siteById.get(dto.getSiteId());
+                if (site != null) {
+                    dto.setSiteCode(site.getCode());
+                    dto.setSiteId(site.getId());
+                }
+                WarehouseDTO wh = StringUtils.isNotBlank(dto.getWarehouseCode()) ? whByCode.get(dto.getWarehouseCode()) : null;
+                if (wh == null && dto.getWarehouseId() != null) wh = whById.get(dto.getWarehouseId());
+                if (wh != null) {
+                    dto.setWarehouseCode(wh.getCode());
+                    dto.setWarehouseId(wh.getId());
+                }
             }
-            SiteDTO site = StringUtils.isNotBlank(dto.getSiteCode()) ? siteByCode.get(dto.getSiteCode()) : null;
-            if (site == null && dto.getSiteId() != null) site = siteById.get(dto.getSiteId());
-            if (site != null) {
-                dto.setSiteCode(site.getCode());
-                dto.setSiteId(site.getId());
-            }
-            WarehouseDTO wh = StringUtils.isNotBlank(dto.getWarehouseCode()) ? whByCode.get(dto.getWarehouseCode()) : null;
-            if (wh == null && dto.getWarehouseId() != null) wh = whById.get(dto.getWarehouseId());
-            if (wh != null) {
-                dto.setWarehouseCode(wh.getCode());
-                dto.setWarehouseId(wh.getId());
-            }
+            log.info("[resolvePoTransactionsForSave] FINISHED in {}ms (Item: {}ms, Site: {}ms, WH: {}ms) [byCode: {}, byId: {}]",
+                    System.currentTimeMillis() - start, itemTime, siteTime, whTime, itemByCode.size(), itemById.size());
+        } catch (Exception e) {
+            log.error("[resolvePoTransactionsForSave] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
+            throw e;
         }
     }
 
     public void resolveGrTransactionsForSave(RequestContext context, Collection<GrTransactionDTO> dtos) {
         if (CollectionUtils.isEmpty(dtos)) return;
-        Set<String> itemCodes = dtos.stream().map(GrTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> itemIds = dtos.stream().map(GrTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<String> siteCodes = dtos.stream().map(GrTransactionDTO::getSiteCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> siteIds = dtos.stream().map(GrTransactionDTO::getSiteId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<String> whCodes = dtos.stream().map(GrTransactionDTO::getWarehouseCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> whIds = dtos.stream().map(GrTransactionDTO::getWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet());
+        long start = System.currentTimeMillis();
+        log.info("[resolveGrTransactionsForSave] START resolving for {} DTOs", dtos.size());
+        try {
+            Set<String> itemCodes = dtos.stream().map(GrTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
+            Set<String> siteCodes = dtos.stream().map(GrTransactionDTO::getSiteCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
+            Set<String> whCodes = dtos.stream().map(GrTransactionDTO::getWarehouseCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemById = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
-        Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
-        Map<Long, SiteDTO> siteById = siteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, siteIds);
-        Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, whCodes);
-        Map<Long, WarehouseDTO> whById = whIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, whIds);
+            long tItem = System.currentTimeMillis();
+            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
+            Set<Long> remainingItemIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
+                    .map(GrTransactionDTO::getItemId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, remainingItemIds);
+            long itemTime = System.currentTimeMillis() - tItem;
 
-        for (GrTransactionDTO dto : dtos) {
-            ItemDTO item = StringUtils.isNotBlank(dto.getItemCode()) ? itemByCode.get(dto.getItemCode()) : null;
-            if (item == null && dto.getItemId() != null) item = itemById.get(dto.getItemId());
-            if (item != null) {
-                dto.setItemCode(item.getCode());
-                dto.setItemId(item.getId());
-                dto.setItemName(item.getName());
+            long tSite = System.currentTimeMillis();
+            Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
+            Set<Long> remainingSiteIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getSiteCode()) || !siteByCode.containsKey(dto.getSiteCode()))
+                    .map(GrTransactionDTO::getSiteId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, SiteDTO> siteById = remainingSiteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, remainingSiteIds);
+            long siteTime = System.currentTimeMillis() - tSite;
+
+            long tWh = System.currentTimeMillis();
+            Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, whCodes);
+            Set<Long> remainingWhIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getWarehouseCode()) || !whByCode.containsKey(dto.getWarehouseCode()))
+                    .map(GrTransactionDTO::getWarehouseId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, WarehouseDTO> whById = remainingWhIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, remainingWhIds);
+            long whTime = System.currentTimeMillis() - tWh;
+
+            for (GrTransactionDTO dto : dtos) {
+                ItemDTO item = StringUtils.isNotBlank(dto.getItemCode()) ? itemByCode.get(dto.getItemCode()) : null;
+                if (item == null && dto.getItemId() != null) item = itemById.get(dto.getItemId());
+                if (item != null) {
+                    dto.setItemCode(item.getCode());
+                    dto.setItemId(item.getId());
+                    dto.setItemName(item.getName());
+                }
+                SiteDTO site = StringUtils.isNotBlank(dto.getSiteCode()) ? siteByCode.get(dto.getSiteCode()) : null;
+                if (site == null && dto.getSiteId() != null) site = siteById.get(dto.getSiteId());
+                if (site != null) {
+                    dto.setSiteCode(site.getCode());
+                    dto.setSiteId(site.getId());
+                }
+                WarehouseDTO wh = StringUtils.isNotBlank(dto.getWarehouseCode()) ? whByCode.get(dto.getWarehouseCode()) : null;
+                if (wh == null && dto.getWarehouseId() != null) wh = whById.get(dto.getWarehouseId());
+                if (wh != null) {
+                    dto.setWarehouseCode(wh.getCode());
+                    dto.setWarehouseId(wh.getId());
+                }
             }
-            SiteDTO site = StringUtils.isNotBlank(dto.getSiteCode()) ? siteByCode.get(dto.getSiteCode()) : null;
-            if (site == null && dto.getSiteId() != null) site = siteById.get(dto.getSiteId());
-            if (site != null) {
-                dto.setSiteCode(site.getCode());
-                dto.setSiteId(site.getId());
-            }
-            WarehouseDTO wh = StringUtils.isNotBlank(dto.getWarehouseCode()) ? whByCode.get(dto.getWarehouseCode()) : null;
-            if (wh == null && dto.getWarehouseId() != null) wh = whById.get(dto.getWarehouseId());
-            if (wh != null) {
-                dto.setWarehouseCode(wh.getCode());
-                dto.setWarehouseId(wh.getId());
-            }
+            log.info("[resolveGrTransactionsForSave] FINISHED in {}ms (Item: {}ms, Site: {}ms, WH: {}ms) [byCode: {}, byId: {}]",
+                    System.currentTimeMillis() - start, itemTime, siteTime, whTime, itemByCode.size(), itemById.size());
+        } catch (Exception e) {
+            log.error("[resolveGrTransactionsForSave] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
+            throw e;
         }
     }
 
     public void resolvePriceListTransactionsForSave(RequestContext context, Collection<PriceListTransactionDTO> dtos) {
         if (CollectionUtils.isEmpty(dtos)) return;
-        Set<String> itemCodes = dtos.stream().map(PriceListTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> itemIds = dtos.stream().map(PriceListTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+        long start = System.currentTimeMillis();
+        log.info("[resolvePriceListTransactionsForSave] START resolving for {} DTOs", dtos.size());
+        try {
+            Set<String> itemCodes = dtos.stream().map(PriceListTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemById = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
+            long tItem = System.currentTimeMillis();
+            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
+            Set<Long> remainingItemIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
+                    .map(PriceListTransactionDTO::getItemId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, remainingItemIds);
+            long itemTime = System.currentTimeMillis() - tItem;
 
-        for (PriceListTransactionDTO dto : dtos) {
-            ItemDTO item = StringUtils.isNotBlank(dto.getItemCode()) ? itemByCode.get(dto.getItemCode()) : null;
-            if (item == null && dto.getItemId() != null) item = itemById.get(dto.getItemId());
-            if (item != null) {
-                dto.setItemCode(item.getCode());
-                dto.setItemId(item.getId());
-                dto.setItemName(item.getName());
+            for (PriceListTransactionDTO dto : dtos) {
+                ItemDTO item = StringUtils.isNotBlank(dto.getItemCode()) ? itemByCode.get(dto.getItemCode()) : null;
+                if (item == null && dto.getItemId() != null) item = itemById.get(dto.getItemId());
+                if (item != null) {
+                    dto.setItemCode(item.getCode());
+                    dto.setItemId(item.getId());
+                    dto.setItemName(item.getName());
+                }
             }
+            log.info("[resolvePriceListTransactionsForSave] FINISHED in {}ms (Item: {}ms) [byCode: {}, byId: {}]",
+                    System.currentTimeMillis() - start, itemTime, itemByCode.size(), itemById.size());
+        } catch (Exception e) {
+            log.error("[resolvePriceListTransactionsForSave] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
+            throw e;
         }
     }
 
     public void resolveQuotationDetailsForSave(RequestContext context, Collection<QuotationDetailDTO> dtos) {
         if (CollectionUtils.isEmpty(dtos)) return;
-        Set<String> itemCodes = dtos.stream().map(QuotationDetailDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
-        Set<Long> itemIds = dtos.stream().map(QuotationDetailDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+        long start = System.currentTimeMillis();
+        log.info("[resolveQuotationDetailsForSave] START resolving for {} DTOs", dtos.size());
+        try {
+            Set<String> itemCodes = dtos.stream().map(QuotationDetailDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemById = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
+            long tItem = System.currentTimeMillis();
+            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
+            Set<Long> remainingItemIds = dtos.stream()
+                    .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
+                    .map(QuotationDetailDTO::getItemId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, remainingItemIds);
+            long itemTime = System.currentTimeMillis() - tItem;
 
-        for (QuotationDetailDTO dto : dtos) {
-            ItemDTO item = StringUtils.isNotBlank(dto.getItemCode()) ? itemByCode.get(dto.getItemCode()) : null;
-            if (item == null && dto.getItemId() != null) item = itemById.get(dto.getItemId());
-            if (item != null) {
-                dto.setItemCode(item.getCode());
-                dto.setItemId(item.getId());
+            for (QuotationDetailDTO dto : dtos) {
+                ItemDTO item = StringUtils.isNotBlank(dto.getItemCode()) ? itemByCode.get(dto.getItemCode()) : null;
+                if (item == null && dto.getItemId() != null) item = itemById.get(dto.getItemId());
+                if (item != null) {
+                    dto.setItemCode(item.getCode());
+                    dto.setItemId(item.getId());
+                }
             }
+            log.info("[resolveQuotationDetailsForSave] FINISHED in {}ms (Item: {}ms) [byCode: {}, byId: {}]",
+                    System.currentTimeMillis() - start, itemTime, itemByCode.size(), itemById.size());
+        } catch (Exception e) {
+            log.error("[resolveQuotationDetailsForSave] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
+            throw e;
         }
     }
 }

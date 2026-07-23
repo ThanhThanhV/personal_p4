@@ -72,6 +72,9 @@ public class SupportService {
 
         if (MapUtils.isNotEmpty(dataReplace)) {
             payload.put("dataReplace", dataReplace);
+            if (dataReplace.containsKey("date")) {
+                payload.put("date", dataReplace.get("date"));
+            }
         }
 
         try {
@@ -122,10 +125,15 @@ public class SupportService {
         validateCount(count);
 
         try {
+            Map<String, Object> extraParams = new HashMap<>();
+            if (MapUtils.isNotEmpty(dataReplace)) {
+                    extraParams.put("date", dataReplace.get("date"));
+            }
+
             List<String> codes = mdServiceShare.genCodesByRef(
                     context.getCompanyId(), context.getRequester(),
                     this.application, "autoCode", entityType.getValue(), count,
-                    new HashMap<>(), dataReplace, true
+                    extraParams, dataReplace, true
             );
             if (ObjectUtils.isEmpty(codes)) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.not_found_config_generate_code);

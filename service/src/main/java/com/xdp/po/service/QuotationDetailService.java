@@ -80,26 +80,33 @@ public class QuotationDetailService {
 
     @Transactional(readOnly = true)
     public Stream<QuotationDetailDTO> getByIds(RequestContext context, Set<Long> ids) {
-        List<QuotationDetailDTO> result = quotationDetailRepo.getByIds(context.getCompanyId(), ids).toList();
+        List<QuotationDetailDTO> result;
+        try (Stream<QuotationDetailDTO> stream = quotationDetailRepo.getByIds(context.getCompanyId(), ids)) {
+            result = stream.toList();
+        }
         entityReferenceResolver.resolveQuotationDetails(context, result);
         return result.stream();
     }
 
     @Transactional(readOnly = true)
     public List<QuotationDetailDTO> findByQuotationId(RequestContext context, Long quotationId) {
-        List<QuotationDetailDTO> list = quotationDetailRepo.getByQuotationId(context.getCompanyId(), quotationId).toList();
+        List<QuotationDetailDTO> list;
+        try (Stream<QuotationDetailDTO> stream = quotationDetailRepo.getByQuotationId(context.getCompanyId(), quotationId)) {
+            list = stream.toList();
+        }
         if (ObjectUtils.isEmpty(list)) {
             return Collections.emptyList();
         }
-
         processBindData(context, list);
-
         return list;
     }
 
     @Transactional(readOnly = true)
     public Stream<QuotationDetailDTO> findByQuotationIds(RequestContext context, Set<Long> quotationIds) {
-        List<QuotationDetailDTO> result = quotationDetailRepo.findByQuotationIds(context.getCompanyId(), quotationIds).toList();
+        List<QuotationDetailDTO> result;
+        try (Stream<QuotationDetailDTO> stream = quotationDetailRepo.findByQuotationIds(context.getCompanyId(), quotationIds)) {
+            result = stream.toList();
+        }
         entityReferenceResolver.resolveQuotationDetails(context, result);
         return result.stream();
     }

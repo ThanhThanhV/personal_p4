@@ -55,6 +55,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -398,8 +400,10 @@ public class GrHeaderService
     }
 
     @Transactional(readOnly = true)
-    public Stream<GrHeader> getByIds(RequestContext context, Set<Long> ids) {
-        return grHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids);
+    public List<GrHeader> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<GrHeader> stream = grHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -1229,7 +1233,21 @@ public class GrHeaderService
     }
 
     public String generateCode(RequestContext context, GrHeaderDTO dto) {
-        return supportService.generateCode(context, EntityType.gr_header, Map.of(GenCodeType.TRANSTYPE.getValue(), dto.getTransType()));
+        Map<String, Object> dataReplace = new HashMap<>();
+        if (dto != null) {
+            if (StringUtils.isNotBlank(dto.getTransType())) {
+                dataReplace.put(GenCodeType.TRANSTYPE.getValue(), dto.getTransType());
+            }
+
+            Instant transDate = dto.getTransDate() != null ? dto.getTransDate() : context.getRequestTime();
+
+            String dateIso = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")
+                    .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
+                    .format(transDate);
+
+            dataReplace.put("date", dateIso);
+        }
+        return supportService.generateCode(context, EntityType.gr_header, dataReplace);
     }
 
     private void validateHasTransaction(RequestContext context, Long headerId) {

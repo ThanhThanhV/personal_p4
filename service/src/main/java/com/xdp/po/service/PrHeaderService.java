@@ -24,12 +24,13 @@ import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
-import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.KeyMapper;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
+import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
@@ -65,6 +66,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final EntityReferenceResolver entityReferenceResolver;
     final WorkflowService workflowService;
     final WorkflowApi workflowApi;
+    final UserService userService;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -264,8 +266,10 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     }
 
     @Transactional(readOnly = true)
-    public Stream<PrHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
-        return prHeaderRepo.getByIds(context.getCompanyId(), ids);
+    public List<PrHeaderDTO> getByIds(RequestContext context, Set<Long> ids) {
+        try (Stream<PrHeaderDTO> stream = prHeaderRepo.getByIds(context.getCompanyId(), ids)) {
+            return stream.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -905,29 +909,64 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         data.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
         data.put("created_by", entity.getCreateBy());
 
+        // 1. Lấy lịch sử workflow & người duyệt cuối
         String entityName = StringUtils.toEntityName(PrHeader.class);
         List<Map<String, Object>> workflowApiHistoryByApps = workflowApi.getHistoryByApp(
                 context, entity.getId(), entityName, ApplicationConstants.WorkflowRootType.PR.name()
         );
         Map<String, Object> workflow = ObjectUtils.isNotEmpty(workflowApiHistoryByApps) ? workflowApiHistoryByApps.getLast() : null;
-        String lastApproved = MapUtils.getLatestResponsibleId(workflow);
+        String lastApproved = MapUtils.getLatestApproved(workflow);
         data.put("last_approved", lastApproved);
 
-        Set<String> involves = Stream.of(entity.getCreateBy(), lastApproved)
+        // 2. Gom danh sách ID user để truy vấn thông tin (dùng Varargs chuẩn)
+        List<String> userIdsToFetch = Stream.of(lastApproved, entity.getCreateBy())
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        Map<String, Map<String, Object>> userInfoMap = null;
+        if (ObjectUtils.isNotEmpty(userIdsToFetch)) {
+            try {
+                // Chuyển List thành mảng String[] để truyền vào varargs String... users
+                userInfoMap = userService.getUserInfo(
+                        context.getCompanyId(),
+                        userIdsToFetch.toArray(new String[0])
+                );
+            } catch (Exception e) {
+                // Handle / log exception nếu cần
+            }
+        }
+
+        // 3. Lấy fullName chuẩn xác theo ID từng người
+        String lastedUserApprovedName = Optional.ofNullable(userInfoMap)
+                .map(map -> map.get(lastApproved))
+                .map(userMap -> (String) userMap.get("fullName"))
+                .orElse(null);
+
+        String createdByName = Optional.ofNullable(userInfoMap)
+                .map(map -> map.get(entity.getCreateBy()))
+                .map(userMap -> (String) userMap.get("fullName"))
+                .orElse(null);
+
+        // Đưa tên 2 người vào map data
+        data.put("lasted_user_approved", lastedUserApprovedName);
+        data.put("created_by_name", createdByName);
+
+        // 4. Gom danh sách nhận thông báo (involves)
+        Set<String> involves = Stream.of(entity.getCreateBy())
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        // Build du lieu
+        // 5. Build dữ liệu thông báo
         NoticeRequest request = NoticeRequest.build(
                 ApplicationConstants.Entity.pr_header.getValue(), "WF_TASK", "close", data, involves
         );
 
-        // Gui thong bao
+        // 6. Gửi thông báo
         getNoticeFactory().send(
                 context,
                 request,
                 Set.of(KeyMapper.web.getKey(), KeyMapper.email.getKey())
         );
     }
-
 }

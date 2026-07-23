@@ -233,7 +233,7 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
             @Parameter(description = "Danh sách ID") @RequestBody Set<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grHeaderService.getByIds(RequestContext.of(cid, uid), ids).toList());
+            return ResponseUtils.handlerSuccess(grHeaderService.getByIds(RequestContext.of(cid, uid), ids));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

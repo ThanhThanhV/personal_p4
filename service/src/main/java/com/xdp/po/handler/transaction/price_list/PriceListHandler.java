@@ -77,50 +77,66 @@ public class PriceListHandler extends BaseTransactionHandler<PriceListHeaderDTO,
             return;
         }
 
-        entityReferenceResolver.resolvePriceListTransactionsForSave(context, records);
+        long start = System.currentTimeMillis();
+        log.info("[PriceListHandler.enrichReferences] START for headerId: {}, records count: {}", headerDTO.getId(), records.size());
 
-        // Lay du lieu cu de cap nhap
-        Map<Long, PriceListTransactionDTO> transactionDTOByMap;
-        try (Stream<PriceListTransactionDTO> stream = priceListTransactionRepo
-                .getPriceListTransactionDTOsBy(
-                        context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds()
-                )) {
-            transactionDTOByMap = stream.collect(Collectors.toMap(PriceListTransactionDTO::getId, transaction -> transaction));
-        }
-        refResponse.setTransactionDTOMap(transactionDTOByMap);
+        try {
+            long t1 = System.currentTimeMillis();
+            entityReferenceResolver.resolvePriceListTransactionsForSave(context, records);
+            log.info("[PriceListHandler.enrichReferences] resolvePriceListTransactionsForSave completed in {}ms", System.currentTimeMillis() - t1);
 
-        Set<Long> ignoreIds = new HashSet<>();
-        if (ObjectUtils.isNotEmpty(refResponse.getDeleteIds())) {
-            ignoreIds.addAll(refResponse.getDeleteIds());
-        }
-
-        records.forEach(record -> {
-            PriceListTransactionDTO existingRecord = transactionDTOByMap.get(record.getId());
-            if (ObjectUtils.isNotEmpty(existingRecord) && Objects.equals(existingRecord.getItemCode(), record.getItemCode())) {
-                ignoreIds.add(record.getId());
+            long t2 = System.currentTimeMillis();
+            Map<Long, PriceListTransactionDTO> transactionDTOByMap;
+            try (Stream<PriceListTransactionDTO> stream = priceListTransactionRepo
+                    .getPriceListTransactionDTOsBy(
+                            context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds()
+                    )) {
+                transactionDTOByMap = stream.collect(Collectors.toMap(PriceListTransactionDTO::getId, transaction -> transaction));
             }
-        });
+            refResponse.setTransactionDTOMap(transactionDTOByMap);
+            log.info("[PriceListHandler.enrichReferences] getPriceListTransactionDTOsBy completed in {}ms", System.currentTimeMillis() - t2);
 
-        if (ObjectUtils.isEmpty(ignoreIds)) {
-            ignoreIds.add(-1L);
-        }
+            Set<Long> ignoreIds = new HashSet<>();
+            if (ObjectUtils.isNotEmpty(refResponse.getDeleteIds())) {
+                ignoreIds.addAll(refResponse.getDeleteIds());
+            }
 
-        Set<Long> itemIds = records.stream().map(PriceListTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
-        if (itemIds.isEmpty()) {
-            itemIds.add(-1L);
-        }
+            records.forEach(record -> {
+                PriceListTransactionDTO existingRecord = transactionDTOByMap.get(record.getId());
+                if (ObjectUtils.isNotEmpty(existingRecord) && Objects.equals(existingRecord.getItemCode(), record.getItemCode())) {
+                    ignoreIds.add(record.getId());
+                }
+            });
 
-        Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap;
-        try (Stream<PriceListCheckDTO> stream = priceListTransactionRepo
-                .findCheckData(
-                        context.getCompanyId(), Set.of(headerDTO.getSupplier()), itemIds,
-                        headerDTO.getFromEffectiveDate(), headerDTO.getToEffectiveDate(), ignoreIds
-                )) {
-            List<PriceListCheckDTO> checks = stream.toList();
-            entityReferenceResolver.resolvePriceListChecks(context, checks);
-            priceListCheckByGroupMap = checks.stream().collect(Collectors.groupingBy(x -> StringUtils.buildMultiKey(x.getSupplier(), x.getItemCode())));
+            if (ObjectUtils.isEmpty(ignoreIds)) {
+                ignoreIds.add(-1L);
+            }
+
+            Set<Long> itemIds = records.stream().map(PriceListTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+            if (itemIds.isEmpty()) {
+                itemIds.add(-1L);
+            }
+
+            long t3 = System.currentTimeMillis();
+            Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap;
+            try (Stream<PriceListCheckDTO> stream = priceListTransactionRepo
+                    .findCheckData(
+                            context.getCompanyId(), Set.of(headerDTO.getSupplier()), itemIds,
+                            headerDTO.getFromEffectiveDate(), headerDTO.getToEffectiveDate(), ignoreIds
+                    )) {
+                List<PriceListCheckDTO> checks = stream.toList();
+                entityReferenceResolver.resolvePriceListChecks(context, checks);
+                priceListCheckByGroupMap = checks.stream()
+                        .collect(Collectors.groupingBy(PriceListCheckDTO::getItemCode, LinkedHashMap::new, Collectors.toList()));
+            }
+            refResponse.setPriceListCheckByGroupMap(priceListCheckByGroupMap);
+            log.info("[PriceListHandler.enrichReferences] findCheckData completed in {}ms", System.currentTimeMillis() - t3);
+
+            log.info("[PriceListHandler.enrichReferences] FINISHED in {}ms", System.currentTimeMillis() - start);
+        } catch (Exception e) {
+            log.error("[PriceListHandler.enrichReferences] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
+            throw e;
         }
-        refResponse.setPriceListCheckByGroupMap(priceListCheckByGroupMap);
     }
 
     @Override
