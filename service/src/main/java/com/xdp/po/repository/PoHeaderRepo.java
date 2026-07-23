@@ -943,10 +943,29 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
               AND (pot.quantity - COALESCE(r.usedQuantity, 0) > 0)
             ORDER BY poh.createDate DESC
+            """,
+            countQuery = """
+            SELECT COUNT(DISTINCT poh.id)
+            FROM PoHeader poh
+            INNER JOIN PoTransaction pot ON pot.headerId = poh.id
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS pid,
+                       SUM(ru.quantity) AS usedQuantity
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'REQ-GR' AND ru.companyId = :cid
+                GROUP BY ru.sourceTransId
+            ) r ON r.pid = pot.id
+            WHERE poh.companyId = :cid
+              AND poh.status = 1
+              AND pot.status = 1
+              AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
+              AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
+              AND (pot.quantity - COALESCE(r.usedQuantity, 0) > 0)
             """)
-    Stream<PoHeaderDTO> findPoHeadersForReqGr(
+    Page<PoHeaderDTO> findPoHeadersForReqGr(
             @Param("cid") Long cid,
             @Param("suppliers") Set<String> suppliers,
-            @Param("poHeaderCodes") Set<String> poHeaderCodes
+            @Param("poHeaderCodes") Set<String> poHeaderCodes,
+            Pageable pageable
     );
 }
