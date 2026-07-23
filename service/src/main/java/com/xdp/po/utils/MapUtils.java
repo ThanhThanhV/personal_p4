@@ -1,11 +1,21 @@
 package com.xdp.po.utils;
 
+import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.xdp.lib.utils.Constants;
 import org.apache.commons.lang3.ObjectUtils;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -227,9 +237,8 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     }
 
     public static Map<String, Object> convertStringToMap(String str) {
-        ObjectMapper objectMapper = new ObjectMapper();
         try {
-            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {
+            return MAPPER.readValue(str, new TypeReference<Map<String, Object>>() {
             });
         } catch (Exception e) {
             e.printStackTrace();
@@ -238,8 +247,33 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
     }
 
     public static Map<String, Object> toMap(Object obj) {
-        return new ObjectMapper().convertValue(obj, new TypeReference<Map<String, Object>>() {
+        return MAPPER.convertValue(obj, new TypeReference<Map<String, Object>>() {
         });
     }
+
+    // Format Instant khớp MDM ns-lib InstantValueDeserializer
+    // (DATE_FORMAT env = yyyy-MM-dd'T'HH:mm:ssZ, TZ = Asia/Ho_Chi_Minh).
+    // JavaTimeModule default xuất ISO nanos 2026-07-14T04:32:22.753962Z
+    // → MDM SyncEntityHandler throw "Error deserialize date" trên pur_org/pur_group/category.
+    private static final DateTimeFormatter XDP_INSTANT_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")
+                    .withZone(ZoneId.of(System.getenv().getOrDefault("TZ", "Asia/Ho_Chi_Minh")));
+
+    private static final JsonSerializer<Instant> XDP_INSTANT_SERIALIZER = new JsonSerializer<>() {
+        @Override
+        public void serialize(Instant value, JsonGenerator gen, SerializerProvider p) throws IOException {
+            if (value == null) {
+                gen.writeNull();
+                return;
+            }
+            gen.writeString(XDP_INSTANT_FORMAT.format(value));
+        }
+    };
+
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .registerModule(new SimpleModule("XdpInstantModule")
+                    .addSerializer(Instant.class, XDP_INSTANT_SERIALIZER))
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
 }
