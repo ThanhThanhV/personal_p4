@@ -1640,6 +1640,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       AND ('#' IN :types OR poh.type IN :types)
                       AND (-1 IN :statuses OR poh.status IN :statuses)
                       AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
+                      AND (-1 IN :itemIds OR pot.itemId IN :itemIds)
                     ORDER BY poh.orderDate DESC , poh.code ASC
                     """,
             countQuery = """
@@ -1654,6 +1655,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       AND ('#' IN :types OR poh.type IN :types)
                       AND (-1 IN :statuses OR poh.status IN :statuses)
                       AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
+                      AND (-1 IN :itemIds OR pot.itemId IN :itemIds)
                     """
     )
     Page<HistoryOrderReportRowDTO> searchHistoryOrderReportRows(
@@ -1665,6 +1667,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("types") Set<String> types,
             @Param("statuses") Set<Integer> statuses,
             @Param("warehouseIds") Set<Long> warehouseIds,
+            @Param("itemIds") Set<Long> itemIds,
             Pageable pageable
     );
 

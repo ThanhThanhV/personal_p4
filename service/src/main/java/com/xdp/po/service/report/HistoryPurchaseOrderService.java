@@ -175,6 +175,10 @@ public class HistoryPurchaseOrderService {
                 ? Set.of(-1L)
                 : new HashSet<>(search.getWarehouseIds());
 
+        Set<Long> itemIds = ObjectUtils.isEmpty(search.getItemIds())
+                ? Set.of(-1L)
+                : new HashSet<>(search.getItemIds());
+
         Page<HistoryOrderReportRowDTO> rows = poTransactionRepository.searchHistoryOrderReportRows(
                 companyId,
                 orDefaultFromDate(search.getFromDate()),
@@ -184,6 +188,7 @@ public class HistoryPurchaseOrderService {
                 orDefault(search.getTypes(), DEFAULT_STRING_SET),
                 orDefault(search.getStatuses(), DEFAULT_INT_SET),
                 warehouseIds,
+                itemIds,
                 pageable
         );
         if (rows.isEmpty()) return Page.empty(pageable);
