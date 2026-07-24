@@ -1553,11 +1553,13 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             WHERE pot.companyId = :cid
               AND pot.headerId IN :headerIds
               AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
+              AND (-1 IN :itemIds OR pot.itemId IN :itemIds)
             """)
     List<PoTransaction> searchForHistoryOrderReport(
             @Param("cid") Long cid,
             @Param("headerIds") Collection<Long> headerIds,
-            @Param("warehouseIds") Set<Long> warehouseIds
+            @Param("warehouseIds") Set<Long> warehouseIds,
+            @Param("itemIds") Set<Long> itemIds
     );
 
     @Query(
@@ -1585,6 +1587,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       AND ('#' IN :vendorCodes OR poh.supplier IN :vendorCodes)
                       AND ('#' IN :currencyCodes OR poh.currency IN :currencyCodes)
                       AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
+                      AND (-1 IN :itemIds OR pot.itemId IN :itemIds)
                     ORDER BY poh.orderDate DESC, poh.code ASC, pot.code ASC
                     """,
             countQuery = """
@@ -1607,6 +1610,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       AND ('#' IN :vendorCodes OR poh.supplier IN :vendorCodes)
                       AND ('#' IN :currencyCodes OR poh.currency IN :currencyCodes)
                       AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
+                      AND (-1 IN :itemIds OR pot.itemId IN :itemIds)
                     """
     )
     Page<ExecutePurchaseReportRowDTO> searchPurchaseReportRows(
@@ -1619,6 +1623,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("vendorCodes") Set<String> vendorCodes,
             @Param("currencyCodes") Set<String> currencyCodes,
             @Param("warehouseIds") Set<Long> warehouseIds,
+            @Param("itemIds") Set<Long> itemIds,
             Pageable pageable
     );
 
@@ -1640,6 +1645,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       AND ('#' IN :types OR poh.type IN :types)
                       AND (-1 IN :statuses OR poh.status IN :statuses)
                       AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
+                      AND (-1 IN :itemIds OR pot.itemId IN :itemIds)
                     ORDER BY poh.orderDate DESC , poh.code ASC
                     """,
             countQuery = """
@@ -1654,6 +1660,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       AND ('#' IN :types OR poh.type IN :types)
                       AND (-1 IN :statuses OR poh.status IN :statuses)
                       AND (-1 IN :warehouseIds OR pot.warehouseId IN :warehouseIds)
+                      AND (-1 IN :itemIds OR pot.itemId IN :itemIds)
                     """
     )
     Page<HistoryOrderReportRowDTO> searchHistoryOrderReportRows(
@@ -1665,6 +1672,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("types") Set<String> types,
             @Param("statuses") Set<Integer> statuses,
             @Param("warehouseIds") Set<Long> warehouseIds,
+            @Param("itemIds") Set<Long> itemIds,
             Pageable pageable
     );
 

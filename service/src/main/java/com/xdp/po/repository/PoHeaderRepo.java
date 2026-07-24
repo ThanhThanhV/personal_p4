@@ -804,6 +804,16 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                           AND pot.warehouseId IN :warehouseIds
                     )
                   )
+              AND (
+                    -1 IN :itemIds
+                    OR EXISTS (
+                        SELECT 1
+                        FROM PoTransaction pot
+                        WHERE pot.headerId = poh.id
+                          AND pot.companyId = :cid
+                          AND pot.itemId IN :itemIds
+                    )
+                  )
             ORDER BY poh.orderDate DESC, poh.code ASC
             """)
     List<PoHeader> searchForPurchaseReport(
@@ -815,7 +825,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("types") Set<String> types,
             @Param("vendorCodes") Set<String> vendorCodes,
             @Param("currencyCodes") Set<String> currencyCodes,
-            @Param("warehouseIds") Set<Long> warehouseIds
+            @Param("warehouseIds") Set<Long> warehouseIds,
+            @Param("itemIds") Set<Long> itemIds
     );
 
     @Query("""
@@ -838,6 +849,16 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                           AND pot.warehouseId IN :warehouseIds
                     )
                   )
+              AND (
+                     -1 IN :itemIds
+                    OR EXISTS (
+                        SELECT 1
+                        FROM PoTransaction pot
+                        WHERE pot.headerId = poh.id
+                          AND pot.companyId = :cid
+                          AND pot.itemId IN :itemIds
+                    )
+                  )
             ORDER BY poh.orderDate DESC , poh.code ASC
             """)
     List<PoHeader> searchHistoryOrder(
@@ -848,7 +869,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("currencies") Set<String> currencies,
             @Param("types") Set<String> types,
             @Param("statuses") Set<Integer> statuses,
-            @Param("warehouseIds") Set<Long> warehouseIds
+            @Param("warehouseIds") Set<Long> warehouseIds,
+            @Param("itemIds") Set<Long> itemIds
     );
 
     @Transactional
