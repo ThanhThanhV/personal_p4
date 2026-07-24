@@ -192,7 +192,7 @@ public class RefUsagePoService {
 
     @Transactional
     public void processCancelRollback(RequestContext context, List<RefUsagePoDTO> DTOs) {
-        processCancelInternal(context, DTOs, +1, -1);
+        processCancelInternal(context, DTOs, +1, ApplicationConstants.ENTITY_ACTIVE);
     }
 
     private void processCancelInternal(

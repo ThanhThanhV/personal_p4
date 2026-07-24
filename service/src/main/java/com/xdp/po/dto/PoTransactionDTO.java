@@ -99,12 +99,18 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site) || Tai san se khong can nha may
     String siteCode;
 
+    @Schema(description = "Tên kho/nhà máy (Site)", example = "Nhà máy A")
+    String siteName;
+
     @Schema(description = "ID kho hàng (Warehouse)", example = "2001")
     Long warehouseId;
 
     @Schema(description = "Mã kho hàng (Warehouse)", example = "WH_01")
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse) || Tai san se khong can kho
     String warehouseCode;
+
+    @Schema(description = "Tên kho hàng (Warehouse)", example = "Kho vật tư")
+    String warehouseName;
 
     // OrgId lay ngam theo du lieu cua thang PR_Header
     @Schema(description = "ID org id")
