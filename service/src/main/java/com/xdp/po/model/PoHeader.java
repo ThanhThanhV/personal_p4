@@ -45,6 +45,10 @@ public class PoHeader extends PersistableEntity<Long> {
     @Column(nullable = false, length = 50)
     String code;
 
+    /** #5.1 — Số PO trên SAP (EBELN), write-back từ CREATE_PO qua ack. null cho tới khi SAP trả về. */
+    @Column(length = 20)
+    String sapPoNumber;
+
     String name;
 
     @Column(nullable = false, length = 15)
