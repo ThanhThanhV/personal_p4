@@ -218,10 +218,13 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     );
                 }
 
-                if (sign == -1
-                        && (MapUtils.safe(refUsageDTO.getBaseQuantity()).compareTo(BigDecimal.ZERO) == 0
-                        || MapUtils.safe(refUsageDTO.getQuantity()).compareTo(BigDecimal.ZERO) == 0)) {
+                if (MapUtils.safe(refUsageDTO.getBaseQuantity()).compareTo(EPSILON) <= 0
+                        || MapUtils.safe(refUsageDTO.getQuantity()).compareTo(EPSILON) <= 0) {
+                    refUsageDTO.setBaseQuantity(BigDecimal.ZERO);
+                    refUsageDTO.setQuantity(BigDecimal.ZERO);
                     refUsageDTO.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+                } else {
+                    refUsageDTO.setStatus(ApplicationConstants.ENTITY_ACTIVE);
                 }
             }
 

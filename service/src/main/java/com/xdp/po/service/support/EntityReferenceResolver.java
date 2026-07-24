@@ -75,19 +75,19 @@ public class EntityReferenceResolver {
     }
 
     public Long resolveSiteId(RequestContext context, String siteCode) {
-        if (org.apache.commons.lang3.StringUtils.isBlank(siteCode) || "#".equals(siteCode)) return -1L;
+        if (StringUtils.isBlank(siteCode) || "#".equals(siteCode)) return -1L;
         List<SiteDTO> sites = siteClient.getByCode(context, siteCode);
         return sites.isEmpty() ? -1L : sites.getFirst().getId();
     }
 
     public Long resolveItemId(RequestContext context, String itemCode) {
-        if (org.apache.commons.lang3.StringUtils.isBlank(itemCode) || "#".equals(itemCode)) return -1L;
+        if (StringUtils.isBlank(itemCode) || "#".equals(itemCode)) return -1L;
         List<ItemDTO> items = itemClient.getByCode(context, itemCode);
         return items.isEmpty() ? -1L : items.getFirst().getId();
     }
 
     public Long resolveWarehouseId(RequestContext context, String warehouseCode) {
-        if (org.apache.commons.lang3.StringUtils.isBlank(warehouseCode) || "#".equals(warehouseCode)) return -1L;
+        if (StringUtils.isBlank(warehouseCode) || "#".equals(warehouseCode)) return -1L;
         List<WarehouseDTO> warehouses = warehouseClient.getByCode(context, warehouseCode);
         return warehouses.isEmpty() ? -1L : warehouses.getFirst().getId();
     }
@@ -148,6 +148,7 @@ public class EntityReferenceResolver {
             if (site != null) {
                 dto.setSiteCode(site.getCode());
                 dto.setSiteId(site.getId());
+                dto.setSiteName(site.getName());
             }
 
             // Resolve Warehouse
@@ -161,6 +162,7 @@ public class EntityReferenceResolver {
             if (warehouse != null) {
                 dto.setWarehouseCode(warehouse.getCode());
                 dto.setWarehouseId(warehouse.getId());
+                dto.setWarehouseName(warehouse.getName());
             }
         }
     }
@@ -649,12 +651,14 @@ public class EntityReferenceResolver {
                 if (site != null) {
                     dto.setSiteCode(site.getCode());
                     dto.setSiteId(site.getId());
+                    dto.setSiteName(site.getName());
                 }
                 WarehouseDTO wh = StringUtils.isNotBlank(dto.getWarehouseCode()) ? whByCode.get(dto.getWarehouseCode()) : null;
                 if (wh == null && dto.getWarehouseId() != null) wh = whById.get(dto.getWarehouseId());
                 if (wh != null) {
                     dto.setWarehouseCode(wh.getCode());
                     dto.setWarehouseId(wh.getId());
+                    dto.setWarehouseName(wh.getName());
                 }
             }
             log.info("[resolvePoTransactionsForSave] FINISHED in {}ms (Item: {}ms, Site: {}ms, WH: {}ms) [byCode: {}, byId: {}]",

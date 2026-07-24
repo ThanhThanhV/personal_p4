@@ -82,6 +82,10 @@ public class HistoryPurchaseOrderService {
                 ? Set.of(-1L)
                 : new HashSet<>(search.getWarehouseIds());
 
+        Set<Long> itemIds = ObjectUtils.isEmpty(search.getItemIds())
+                ? Set.of(-1L)
+                : new HashSet<>(search.getItemIds());
+
         // 1. Lấy PoHeader của công ty, áp dụng bộ lọc: từ ngày, đến ngày, nhà cung cấp,
         // loại tiền, loại đơn mua hàng, trạng thái đơn, kho lưu trữ (đẩy toàn bộ filter xuống query).
         // Sắp xếp theo orderDate, code ngay trong query.
@@ -93,14 +97,15 @@ public class HistoryPurchaseOrderService {
                 orDefault(search.getCurrencyCodes(), DEFAULT_STRING_SET),
                 orDefault(search.getTypes(), DEFAULT_STRING_SET),
                 orDefault(search.getStatuses(), DEFAULT_INT_SET),
-                warehouseIds
+                warehouseIds,
+                itemIds
         );
         if (headers.isEmpty()) return Collections.emptyList();
 
         // 2. Gom các headerId để lấy transactions, áp dụng bộ lọc: kho (đẩy xuống query)
         Set<Long> headerIds = headers.stream().map(PoHeader::getId).collect(Collectors.toSet());
         List<PoTransaction> transactions = poTransactionRepository.searchForHistoryOrderReport(
-                companyId, headerIds, warehouseIds);
+                companyId, headerIds, warehouseIds, itemIds);
 
         Map<Long, ItemDTO> itemsById = entityReferenceResolver.getItemsMapByIds(context,
                 transactions.stream().map(PoTransaction::getItemId).filter(Objects::nonNull).collect(Collectors.toSet()));
@@ -175,6 +180,10 @@ public class HistoryPurchaseOrderService {
                 ? Set.of(-1L)
                 : new HashSet<>(search.getWarehouseIds());
 
+        Set<Long> itemIds = ObjectUtils.isEmpty(search.getItemIds())
+                ? Set.of(-1L)
+                : new HashSet<>(search.getItemIds());
+
         Page<HistoryOrderReportRowDTO> rows = poTransactionRepository.searchHistoryOrderReportRows(
                 companyId,
                 orDefaultFromDate(search.getFromDate()),
@@ -184,6 +193,7 @@ public class HistoryPurchaseOrderService {
                 orDefault(search.getTypes(), DEFAULT_STRING_SET),
                 orDefault(search.getStatuses(), DEFAULT_INT_SET),
                 warehouseIds,
+                itemIds,
                 pageable
         );
         if (rows.isEmpty()) return Page.empty(pageable);

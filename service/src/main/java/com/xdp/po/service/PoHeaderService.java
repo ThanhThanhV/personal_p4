@@ -24,7 +24,6 @@ import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.LogSyncData;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
-import com.xdp.po.model.PrHeader;
 import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
@@ -303,6 +302,43 @@ public class PoHeaderService
                 ignoreTransIds,
                 pageable
         );
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PoHeaderDTO> getPoHeadersForReqGr(RequestContext context, PoHeaderSearch search, Pageable pageable) {
+        String keyword = search != null ? search.getKeyword() : "#";
+        Set<String> suppliers = search != null ? search.getSuppliers() : null;
+        Set<String> poHeaderCodes = search != null ? search.getPoHeaderCodes() : null;
+        Set<String> cleanSuppliers = ObjectUtils.isEmpty(suppliers) ? Set.of("#") : suppliers;
+        Set<String> cleanPoHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? Set.of("#") : poHeaderCodes;
+
+        return poHeaderRepo.findPoHeadersForReqGr(
+                context.getCompanyId(),
+                keyword,
+                cleanSuppliers,
+                cleanPoHeaderCodes,
+                pageable
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoHeaderDTO> getPoHeadersForReqGr(RequestContext context, Set<String> suppliers, Set<String> poHeaderCodes) {
+        PoHeaderSearch search = new PoHeaderSearch();
+        search.setSuppliers(suppliers);
+        search.setPoHeaderCodes(poHeaderCodes);
+        return getPoHeadersForReqGr(context, search, Pageable.unpaged()).getContent();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoTransactionDTO> getPoTransactionsForReqGr(RequestContext context, Long headerId, PoHeaderSearch search, Pageable pageable) {
+        boolean remainingOnly = search != null && search.isRemainingOnly();
+        List<PoTransactionDTO> list = poTransactionRepo.findPoTransactionsForReqGr(
+                context.getCompanyId(),
+                headerId,
+                remainingOnly
+        );
+        entityReferenceResolver.resolvePoTransactions(context, list);
+        return list;
     }
 
     @Transactional(readOnly = true)

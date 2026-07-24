@@ -100,6 +100,7 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
                         ru.status
                     FROM {db_schema}.ref_usage ru
                     WHERE ru.company_id = :cid
+                      AND ru.status = 1
                       AND (:sourceType = '#' OR ru.source_type = :sourceType)
                       AND (-1 IN (:sourceTransIds) OR ru.source_trans_id IN (:sourceTransIds))
                       AND (:targetType = '#' OR ru.target_type = :targetType)

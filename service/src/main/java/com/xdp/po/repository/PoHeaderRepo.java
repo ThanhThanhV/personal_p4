@@ -14,7 +14,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -252,7 +251,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         AND i.entityId = poh.purGroupId
                         AND i.involveId = :uid
                   ))
-
+            
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeader> searchForRef(
@@ -805,6 +804,16 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                           AND pot.warehouseId IN :warehouseIds
                     )
                   )
+              AND (
+                    -1 IN :itemIds
+                    OR EXISTS (
+                        SELECT 1
+                        FROM PoTransaction pot
+                        WHERE pot.headerId = poh.id
+                          AND pot.companyId = :cid
+                          AND pot.itemId IN :itemIds
+                    )
+                  )
             ORDER BY poh.orderDate DESC, poh.code ASC
             """)
     List<PoHeader> searchForPurchaseReport(
@@ -816,7 +825,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("types") Set<String> types,
             @Param("vendorCodes") Set<String> vendorCodes,
             @Param("currencyCodes") Set<String> currencyCodes,
-            @Param("warehouseIds") Set<Long> warehouseIds
+            @Param("warehouseIds") Set<Long> warehouseIds,
+            @Param("itemIds") Set<Long> itemIds
     );
 
     @Query("""
@@ -839,6 +849,16 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                           AND pot.warehouseId IN :warehouseIds
                     )
                   )
+              AND (
+                     -1 IN :itemIds
+                    OR EXISTS (
+                        SELECT 1
+                        FROM PoTransaction pot
+                        WHERE pot.headerId = poh.id
+                          AND pot.companyId = :cid
+                          AND pot.itemId IN :itemIds
+                    )
+                  )
             ORDER BY poh.orderDate DESC , poh.code ASC
             """)
     List<PoHeader> searchHistoryOrder(
@@ -849,7 +869,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("currencies") Set<String> currencies,
             @Param("types") Set<String> types,
             @Param("statuses") Set<Integer> statuses,
-            @Param("warehouseIds") Set<Long> warehouseIds
+            @Param("warehouseIds") Set<Long> warehouseIds,
+            @Param("itemIds") Set<Long> itemIds
     );
 
     @Transactional
@@ -915,4 +936,69 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             nativeQuery = true
     )
     void updateTotalAmount(@Param("companyId") Long companyId, @Param("headerId") Long headerId);
+
+    @Query(value = """
+            SELECT DISTINCT NEW com.xdp.po.dto.PoHeaderDTO(
+                poh.id, poh.code, poh.name, poh.type, poh.transCode, poh.transType,
+                poh.priceListCode, poh.supplier, poh.contractNo, poh.address, poh.purOrgId, poh.purGroupId, poh.currency,
+                poh.exchangeType, poh.exchangeRateEffectDate, poh.exchangeRate, poh.orderRequestDate,
+                poh.orderDate, poh.deliveryDate, poh.latestGoodsReceiptDate, poh.closeDate, poh.paymentTerm,
+                poh.deliveryTerms, poh.toleranceType, poh.toleranceRate, poh.totalGoodsReceiptValue,
+                poh.totalAmount, poh.baseAmount, poh.requester,
+                poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
+                poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
+                poh.updateBy, poh.version, poh.status
+            )
+            FROM PoHeader poh
+            INNER JOIN PoTransaction pot ON pot.headerId = poh.id
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS pid,
+                       SUM(ru.quantity) AS usedQuantity
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'REQ-GR' AND ru.companyId = :cid
+                GROUP BY ru.sourceTransId
+            ) r ON r.pid = pot.id
+            WHERE poh.companyId = :cid
+              AND poh.status = 1
+              AND pot.status = 1
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
+              AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
+              AND (pot.quantity - COALESCE(r.usedQuantity, 0) > 0)
+            ORDER BY poh.createDate DESC
+            """,
+            countQuery = """
+            SELECT COUNT(DISTINCT poh.id)
+            FROM PoHeader poh
+            INNER JOIN PoTransaction pot ON pot.headerId = poh.id
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS pid,
+                       SUM(ru.quantity) AS usedQuantity
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'REQ-GR' AND ru.companyId = :cid
+                GROUP BY ru.sourceTransId
+            ) r ON r.pid = pot.id
+            WHERE poh.companyId = :cid
+              AND poh.status = 1
+              AND pot.status = 1
+              AND (
+                    LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                    LIKE CONCAT('%', LOWER(:keyword), '%')
+                    OR :keyword = '#'
+                  )
+              AND ('#' IN :suppliers OR poh.supplier IN :suppliers)
+              AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
+              AND (pot.quantity - COALESCE(r.usedQuantity, 0) > 0)
+            """)
+    Page<PoHeaderDTO> findPoHeadersForReqGr(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("suppliers") Set<String> suppliers,
+            @Param("poHeaderCodes") Set<String> poHeaderCodes,
+            Pageable pageable
+    );
 }

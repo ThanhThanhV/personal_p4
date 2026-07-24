@@ -132,6 +132,65 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
             return ResponseUtils.handlerException(e);
         }
     }
+
+    @PostMapping("/ref-req-gr")
+    @Operation(
+            summary = "Lấy danh sách PO header để tham chiếu REQ-GR",
+            description = "Trả về danh sách PO header còn số lượng có thể nhập kho (đối chiếu ref_usage REQ-GR) có phân trang."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy danh sách thành công"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getPoHeadersForReqGr(
+            @Parameter(description = "Mã công ty (Tenant ID)") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Điều kiện lọc đơn mua tham chiếu REQ-GR") @RequestBody(required = false) PoHeaderSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poHeaderService.getPoHeadersForReqGr(
+                    RequestContext.of(cid, uid),
+                    search != null ? search : new PoHeaderSearch(),
+                    pageable
+            ));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/{id}/transactions-req-gr")
+    @Operation(
+            summary = "Lấy danh sách PO transaction để tham chiếu REQ-GR",
+            description = "Trả về danh sách PO transaction của PO header cùng số lượng đã sử dụng trong REQ-GR có phân trang."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy danh sách thành công"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getPoTransactionsForReqGr(
+            @Parameter(description = "Mã công ty (Tenant ID)") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "ID của PO Header") @PathVariable("id") Long headerId,
+            @Parameter(description = "Điều kiện lọc dòng đơn mua tham chiếu REQ-GR") @RequestBody(required = false) PoHeaderSearch search,
+            @Parameter(description = "Thông tin phân trang") Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poHeaderService.getPoTransactionsForReqGr(
+                    RequestContext.of(cid, uid),
+                    headerId,
+                    search != null ? search : new PoHeaderSearch(),
+                    pageable
+            ));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/list-by")
     @Operation(
             summary = "Lấy danh sách đơn mua theo điều kiện lọc",
