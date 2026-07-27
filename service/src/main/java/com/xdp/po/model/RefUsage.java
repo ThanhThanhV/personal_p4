@@ -74,6 +74,11 @@ public class RefUsage extends PersistableEntity<Long> {
     @Column(name = "base_unit", length = 50, nullable = false)
     String baseUnit;
 
+    @PostPersist
+    void markPersisted() {
+        markNotNew();
+    }
+
     public static RefUsage of(RequestContext context, RefUsagePoDTO dto) {
         Instant now = context.getRequestTime();
 
@@ -100,6 +105,7 @@ public class RefUsage extends PersistableEntity<Long> {
                 .createDate(now)
                 .modifiedDate(now)
                 .status(ApplicationConstants.ENTITY_ACTIVE)
+                .isNew(true)
                 .build();
     }
 
