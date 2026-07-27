@@ -68,6 +68,10 @@ public class RefUsagePoService {
         Long itemId;
         BigDecimal baseQuantity;
         String baseUnit;
+
+        public BigDecimal getBaseQuantity() {
+            return MapUtils.safe(baseQuantity);
+        }
     }
 
     private SourceKey buildSourceKey(RefUsage usage) {
@@ -708,11 +712,9 @@ public class RefUsagePoService {
         for (PrTransaction pr : prTransactions) {
             ItemDTO item = itemMap.get(pr.getItemId());
 
-            Map<String, BigDecimal> exchange =
-                    UnitConverter.convertAll(item, pr.getUnit(), pr.getQuantity());
-
-            String baseUnit = item.getUnit();
-            BigDecimal baseQty = exchange.get(baseUnit);
+            String baseUnit = item != null ? item.getUnit() : null;
+            Map<String, BigDecimal> exchange = item != null ? UnitConverter.convertAll(item, pr.getUnit(), pr.getQuantity()) : null;
+            BigDecimal baseQty = MapUtils.safe((exchange != null && baseUnit != null) ? exchange.get(baseUnit) : null);
 
             SourceKey key = new SourceKey(BusinessType.PR.getValue(), pr.getHeaderCode(), pr.getId());
 
@@ -750,9 +752,9 @@ public class RefUsagePoService {
         for (PoTransaction po : poTransactions) {
             ItemDTO item = itemMap.get(po.getItemId());
 
-            Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, po.getUnit(), po.getQuantity());
-            String baseUnit = item.getUnit();
-            BigDecimal baseQty = exchange.get(baseUnit);
+            String baseUnit = item != null ? item.getUnit() : null;
+            Map<String, BigDecimal> exchange = item != null ? UnitConverter.convertAll(item, po.getUnit(), po.getQuantity()) : null;
+            BigDecimal baseQty = MapUtils.safe((exchange != null && baseUnit != null) ? exchange.get(baseUnit) : null);
 
             SourceKey key = new SourceKey(BusinessType.PO.getValue(), po.getHeaderCode(), po.getId());
 
@@ -790,9 +792,9 @@ public class RefUsagePoService {
         for (GrTransaction gr : grTransactions) {
             ItemDTO item = itemMap.get(gr.getItemId());
 
-            Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, gr.getUnit(), gr.getQuantity());
-            String baseUnit = item.getUnit();
-            BigDecimal baseQty = exchange.getOrDefault(baseUnit, BigDecimal.ZERO);
+            String baseUnit = item != null ? item.getUnit() : null;
+            Map<String, BigDecimal> exchange = item != null ? UnitConverter.convertAll(item, gr.getUnit(), gr.getQuantity()) : null;
+            BigDecimal baseQty = MapUtils.safe((exchange != null && baseUnit != null) ? exchange.get(baseUnit) : null);
 
             SourceKey key = new SourceKey(BusinessType.GR.getValue(), gr.getHeaderCode(), gr.getId());
 
@@ -811,9 +813,10 @@ public class RefUsagePoService {
     }
 
     private void convertDTOToBase(RefUsagePoDTO dto, ItemDTO itemDTO) {
-        Map<String, BigDecimal> exchange = UnitConverter.convertAll(itemDTO, dto.getUnit(), dto.getQuantity());
-        dto.setBaseUnit(itemDTO.getUnit());
-        dto.setBaseQuantity(exchange.getOrDefault(itemDTO.getUnit(), BigDecimal.ZERO));
+        String baseUnit = itemDTO != null ? itemDTO.getUnit() : null;
+        Map<String, BigDecimal> exchange = itemDTO != null ? UnitConverter.convertAll(itemDTO, dto.getUnit(), dto.getQuantity()) : null;
+        dto.setBaseUnit(baseUnit);
+        dto.setBaseQuantity(MapUtils.safe((exchange != null && baseUnit != null) ? exchange.get(baseUnit) : null));
     }
 
     private ItemMaps loadTargetItems(RequestContext context, List<RefUsagePoDTO> DTOs) {
