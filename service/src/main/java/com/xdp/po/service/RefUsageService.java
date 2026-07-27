@@ -114,7 +114,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     refUsageDTOByMap.put(key1, record);
 
                     String key2 = key(request.getSourceType(), record.getSourceTransId());
-                    usedQuantityByMap.merge(key2, record.getQuantity(), BigDecimal::add);
+                    usedQuantityByMap.merge(key2, MapUtils.safe(record.getQuantity()), BigDecimal::add);
                 });
 
         for (Map.Entry<String, TAR> entry : targetMap.entrySet()) {
@@ -207,7 +207,9 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     continue;
                 }
 
-                ToleranceConfigDTO tolerance = request.getToleranceConfigByTransId().get(source.getId());
+                ToleranceConfigDTO tolerance = Optional.ofNullable(request.getToleranceConfigByTransId())
+                        .map(configByTransId -> configByTransId.get(source.getId()))
+                        .orElse(null);
                 BigDecimal quantityAllowed = calculateQuantityAllowed(source, tolerance);
 
                 if (usedQuantity.compareTo(quantityAllowed.add(EPSILON)) > 0
@@ -255,9 +257,9 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
     }
 
     private void validate(RefUsageRequest<SRC, TAR> request) {
-        if (ObjectUtils.isEmpty(request) ||
-                request.getSourceTransactions().isEmpty() ||
-                request.getTargetTransactions().isEmpty()) {
+        if (ObjectUtils.isEmpty(request)
+                || ObjectUtils.isEmpty(request.getSourceTransactions())
+                || ObjectUtils.isEmpty(request.getTargetTransactions())) {
             throw new BusinessException(ValidationCode.request_required);
         }
         if (ObjectUtils.isEmpty(request.getSourceType())) {
