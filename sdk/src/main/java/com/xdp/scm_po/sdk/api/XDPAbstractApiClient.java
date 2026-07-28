@@ -88,7 +88,7 @@ public abstract class XDPAbstractApiClient {
 
             if (ObjectUtils.isEmpty(base) || ObjectUtils.isEmpty(base.getData())) {
                 if (isThrow) {
-                    throw new BusinessException(ApplicationConstants.ValidationCode.not_found_data);
+                    throw buildBusinessException(new BusinessException(ApplicationConstants.ValidationCode.not_found_data));
                 }
                 return null;
             }
@@ -154,9 +154,22 @@ public abstract class XDPAbstractApiClient {
                 );
     }
 
+    protected String formatErrorMessage(String message) {
+        if (ObjectUtils.isEmpty(message)) {
+            return "[SCM-PO] Call API error";
+        }
+        if (message.startsWith("[SCM-PO]")) {
+            return message;
+        }
+        return "[SCM-PO] " + message;
+    }
+
     protected BusinessException buildBusinessException(Exception e) {
         if (e instanceof BusinessException be) {
-            return be;
+            String formattedMsg = formatErrorMessage(be.getMessage());
+            return ObjectUtils.isNotEmpty(be.getCode())
+                    ? new BusinessException(be.getCode(), formattedMsg)
+                    : new BusinessException(formattedMsg);
         }
 
         String rawString = e.getMessage();
@@ -179,17 +192,18 @@ public abstract class XDPAbstractApiClient {
                     message = jsonNode.get("title").asText();
                 }
 
-                if (ObjectUtils.isNotEmpty(code) && ObjectUtils.isNotEmpty(message)) {
-                    return new BusinessException(code, message);
-                } else if (ObjectUtils.isNotEmpty(message)) {
-                    return new BusinessException(message);
+                if (ObjectUtils.isNotEmpty(message)) {
+                    String formattedMsg = formatErrorMessage(message);
+                    return ObjectUtils.isNotEmpty(code)
+                            ? new BusinessException(code, formattedMsg)
+                            : new BusinessException(formattedMsg);
                 }
             } catch (Exception ex) {
                 log.error("---> Error parsing JSON response body: {}", ex.getMessage());
             }
         }
 
-        String errorMessage = getErrorMessage(rawString);
+        String errorMessage = formatErrorMessage(getErrorMessage(rawString));
         return new BusinessException(errorMessage);
     }
 
