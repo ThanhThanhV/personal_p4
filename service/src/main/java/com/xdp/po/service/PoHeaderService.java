@@ -48,6 +48,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,6 +76,7 @@ public class PoHeaderService
     final PrTransactionRepo prTransactionRepo;
     final PriceListHeaderRepo priceListHeaderRepo;
     final RefUsageRepo refUsageRepo;
+    final RefUsagePoService refUsagePoService;
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
@@ -304,7 +306,7 @@ public class PoHeaderService
         );
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Page<PoHeaderDTO> getPoHeadersForReqGr(RequestContext context, PoHeaderSearch search, Pageable pageable) {
         String keyword = search != null ? search.getKeyword() : "#";
         Set<String> suppliers = search != null ? search.getSuppliers() : null;
@@ -312,13 +314,24 @@ public class PoHeaderService
         Set<String> cleanSuppliers = ObjectUtils.isEmpty(suppliers) ? Set.of("#") : suppliers;
         Set<String> cleanPoHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? Set.of("#") : poHeaderCodes;
 
-        return poHeaderRepo.findPoHeadersForReqGr(
-                context.getCompanyId(),
-                keyword,
-                cleanSuppliers,
-                cleanPoHeaderCodes,
-                pageable
-        );
+        List<PoHeaderDTO> candidates = poHeaderRepo.findPoHeadersForReqGr(
+                context.getCompanyId(), keyword, cleanSuppliers, cleanPoHeaderCodes, Pageable.unpaged()
+        ).getContent();
+        List<PoHeaderDTO> remainingHeaders = candidates.stream()
+                .filter(header -> {
+                    List<PoTransactionDTO> transactions = poTransactionRepo.findPoTransactionsForReqGr(
+                            context.getCompanyId(), header.getId()
+                    );
+                    return !refUsagePoService.applyPoReqGrRemaining(context, transactions).isEmpty();
+                })
+                .toList();
+
+        if (pageable.isUnpaged()) {
+            return new PageImpl<>(remainingHeaders);
+        }
+        int from = Math.min((int) pageable.getOffset(), remainingHeaders.size());
+        int to = Math.min(from + pageable.getPageSize(), remainingHeaders.size());
+        return new PageImpl<>(remainingHeaders.subList(from, to), pageable, remainingHeaders.size());
     }
 
     @Transactional(readOnly = true)
@@ -329,16 +342,20 @@ public class PoHeaderService
         return getPoHeadersForReqGr(context, search, Pageable.unpaged()).getContent();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<PoTransactionDTO> getPoTransactionsForReqGr(RequestContext context, Long headerId, PoHeaderSearch search, Pageable pageable) {
-        boolean remainingOnly = search != null && search.isRemainingOnly();
+        boolean remainingOnly = search == null
+                || search.getRemainingOnly() == null
+                || search.isRemainingOnly();
         List<PoTransactionDTO> list = poTransactionRepo.findPoTransactionsForReqGr(
-                context.getCompanyId(),
-                headerId,
-                remainingOnly
+                context.getCompanyId(), headerId
         );
-        entityReferenceResolver.resolvePoTransactions(context, list);
-        return list;
+        Set<Long> remainingIds = refUsagePoService.applyPoReqGrRemaining(context, list);
+        List<PoTransactionDTO> result = remainingOnly
+                ? list.stream().filter(row -> remainingIds.contains(row.getId())).toList()
+                : list;
+        entityReferenceResolver.resolvePoTransactions(context, result);
+        return result;
     }
 
     @Transactional(readOnly = true)
