@@ -1031,7 +1031,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             SELECT grh
             FROM GrHeader grh
             WHERE grh.companyId = :cid
-              AND grh.transaction = :transaction
+              AND grh.transaction IN ('GR', 'GI')
               AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
               AND grh.transDate <= COALESCE(:toDate, grh.transDate)
               AND (-1 IN :statuses OR grh.status IN :statuses)
@@ -1042,7 +1042,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             """)
     List<GrHeader> searchForInventoryReceiptReport(
             @Param("cid") Long cid,
-            @Param("transaction") String transaction,
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate,
             @Param("statuses") Set<Integer> statuses,
@@ -1066,7 +1065,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     LEFT JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
                     LEFT JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
                     WHERE grh.companyId = :cid
-                      AND grh.transaction = 'GR'
+                      AND grh.transaction IN ('GR', 'GI')
                       AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
                       AND grh.transDate <= COALESCE(:toDate, grh.transDate)
                       AND (-1 IN :statuses OR grh.status IN :statuses)
@@ -1084,7 +1083,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     LEFT JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
                     LEFT JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
                     WHERE grh.companyId = :cid
-                      AND grh.transaction = 'GR'
+                      AND grh.transaction IN ('GR', 'GI')
                       AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
                       AND grh.transDate <= COALESCE(:toDate, grh.transDate)
                       AND (-1 IN :statuses OR grh.status IN :statuses)

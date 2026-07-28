@@ -85,7 +85,7 @@ public class InventoryReceiptReportService {
 
         // 2. Lấy phiếu nhập (GR) của công ty trong khoảng thời gian, đẩy filter xuống query
         List<GrHeader> grHeaders = grHeaderRepository.searchForInventoryReceiptReport(
-                companyId, "GR",
+                companyId,
                 orDefaultFromDate(search.getFromDate()),
                 orDefaultToDate(search.getToDate()),
                 orDefault(search.getStatuses(), DEFAULT_STATUS_FILTER),
