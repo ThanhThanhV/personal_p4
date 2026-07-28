@@ -334,6 +334,7 @@ public class InventoryReceiptReportService {
         dto.setTransactionType(loaiGiaoDich);
         dto.setReferencePoCode(poCode);
         dto.setReferencePrCode(referencePrCode);
+        dto.setTransaction(grHeader.getTransaction());
 
         return dto;
     }
@@ -368,6 +369,7 @@ public class InventoryReceiptReportService {
         dto.setTransactionType(loaiGiaoDich);
         dto.setReferencePoCode(row.getPoCode());
         dto.setReferencePrCode(row.getReferencePrCode());
+        dto.setTransaction(row.getTransaction());
 
         return dto;
     }
