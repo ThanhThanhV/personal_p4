@@ -118,6 +118,8 @@ public class RefUsagePoService {
             return;
         }
 
+        sanitizeTextFields(DTOs);
+
         // Nhom theo Source
         Map<SourceKey, List<RefUsagePoDTO>> grouped = DTOs.stream()
                 .collect(Collectors.groupingBy(dto ->
@@ -208,6 +210,8 @@ public class RefUsagePoService {
         if (ObjectUtils.isEmpty(DTOs)) {
             return;
         }
+
+        sanitizeTextFields(DTOs);
 
         Map<SourceKey, List<RefUsagePoDTO>> grouped = DTOs.stream()
                 .collect(Collectors.groupingBy(dto ->
@@ -600,22 +604,23 @@ public class RefUsagePoService {
             RequestContext context,
             List<RefUsagePoDTO> DTOs
     ) {
-        Set<String> usageKeys = DTOs.stream().map(RefUsagePoDTO::buildUsageKey).collect(Collectors.toSet());
+        Set<String> usageKeys = new HashSet<>();
+        if (ObjectUtils.isNotEmpty(DTOs)) {
+            for (RefUsagePoDTO dto : DTOs) {
+                String key = dto.buildUsageKey();
+                if (!usageKeys.add(key)) {
+                    throw new BusinessException(
+                            ApplicationConstants.ValidationCode.ref_usage_validate_exists_data_with_key,
+                            key
+                    );
+                }
+            }
+        }
 
         Map<String, RefUsage> usageMap = new HashMap<>();
 
         try (Stream<RefUsage> stream = refUsageRepo.findExistingUsageKeys(context.getCompanyId(), usageKeys)) {
             stream.forEach(usage -> {
-                // Validate quantity
-                if (ObjectUtils.isNotEmpty(usage.getBaseQuantity())
-                        && usage.getBaseQuantity().compareTo(EPSILON) > 0) {
-
-                    throw new BusinessException(
-                            ApplicationConstants.ValidationCode.ref_usage_validate_exists_data_with_key,
-                            usage.buildUsageKey()
-                    );
-                }
-
                 usageMap.put(usage.buildUsageKey(), usage);
             });
         }
@@ -813,10 +818,91 @@ public class RefUsagePoService {
     }
 
     private void convertDTOToBase(RefUsagePoDTO dto, ItemDTO itemDTO) {
-        String baseUnit = itemDTO != null ? itemDTO.getUnit() : null;
+        String baseUnit = itemDTO != null ? normalizeNullableText(itemDTO.getUnit()) : null;
         Map<String, BigDecimal> exchange = itemDTO != null ? UnitConverter.convertAll(itemDTO, dto.getUnit(), dto.getQuantity()) : null;
         dto.setBaseUnit(baseUnit);
         dto.setBaseQuantity(MapUtils.safe((exchange != null && baseUnit != null) ? exchange.get(baseUnit) : null));
+    }
+
+    private void sanitizeTextFields(List<RefUsagePoDTO> DTOs) {
+        int sanitizedRecords = 0;
+
+        for (RefUsagePoDTO dto : DTOs) {
+            Map<String, String> originalValues = new LinkedHashMap<>();
+            originalValues.put("sourceType", dto.getSourceType());
+            originalValues.put("sourceCode", dto.getSourceCode());
+            originalValues.put("targetType", dto.getTargetType());
+            originalValues.put("targetCode", dto.getTargetCode());
+            originalValues.put("targetItemCode", dto.getTargetItemCode());
+            originalValues.put("unit", dto.getUnit());
+            originalValues.put("baseUnit", dto.getBaseUnit());
+
+            dto.setSourceType(normalizeNullableText(dto.getSourceType()));
+            dto.setSourceCode(normalizeNullableText(dto.getSourceCode()));
+            dto.setTargetType(normalizeNullableText(dto.getTargetType()));
+            dto.setTargetCode(normalizeNullableText(dto.getTargetCode()));
+            dto.setTargetItemCode(normalizeNullableText(dto.getTargetItemCode()));
+            dto.setUnit(normalizeNullableText(dto.getUnit()));
+            dto.setBaseUnit(normalizeNullableText(dto.getBaseUnit()));
+
+            Map<String, String> normalizedValues = new LinkedHashMap<>();
+            normalizedValues.put("sourceType", dto.getSourceType());
+            normalizedValues.put("sourceCode", dto.getSourceCode());
+            normalizedValues.put("targetType", dto.getTargetType());
+            normalizedValues.put("targetCode", dto.getTargetCode());
+            normalizedValues.put("targetItemCode", dto.getTargetItemCode());
+            normalizedValues.put("unit", dto.getUnit());
+            normalizedValues.put("baseUnit", dto.getBaseUnit());
+
+            List<String> changes = originalValues.entrySet().stream()
+                    .filter(entry -> !Objects.equals(entry.getValue(), normalizedValues.get(entry.getKey())))
+                    .map(entry -> entry.getKey()
+                            + "=[" + toVisibleLogValue(entry.getValue())
+                            + " -> " + toVisibleLogValue(normalizedValues.get(entry.getKey())) + "]")
+                    .toList();
+
+            if (!changes.isEmpty()) {
+                sanitizedRecords++;
+                log.warn(
+                        "Normalized RefUsage SDK input: sourceTransId={}, targetTransId={}, changes={}",
+                        dto.getSourceTransId(),
+                        dto.getTargetTransId(),
+                        changes
+                );
+            }
+        }
+
+        if (sanitizedRecords > 0) {
+            log.warn("Removed NUL characters from {} RefUsage request record(s)", sanitizedRecords);
+        }
+    }
+
+    static String normalizeNullableText(String value) {
+        if (value == null) {
+            return null;
+        }
+
+        String sanitized = value.indexOf('\0') < 0
+                ? value
+                : value.replace("\0", "");
+
+        return StringUtils.hasText(sanitized) ? sanitized : null;
+    }
+
+    static String toVisibleLogValue(String value) {
+        if (value == null) {
+            return "<null>";
+        }
+
+        StringBuilder visible = new StringBuilder();
+        value.codePoints().forEach(codePoint -> {
+            if (Character.isISOControl(codePoint)) {
+                visible.append(String.format("\\u%04X", codePoint));
+            } else {
+                visible.appendCodePoint(codePoint);
+            }
+        });
+        return '"' + visible.toString() + '"';
     }
 
     private ItemMaps loadTargetItems(RequestContext context, List<RefUsagePoDTO> DTOs) {
