@@ -51,12 +51,32 @@ public class ItemPriceBankDTO {
     @Schema(description = "Ngày hoặc thời điểm last update")
     Instant lastUpdate;
 
+    @Schema(description = "Tên mặt hàng/vật tư", example = "Bánh kẹo Kombucha")
+    String itemName;
+
+    @Schema(description = "Tên nhà cung cấp", example = "Công ty TNHH Vận Tải")
+    String supplierName;
+
     public static ItemPriceBankDTO from(com.xdp.po.model.ItemPriceBank entity, String itemCode) {
+        return from(entity, itemCode, null, null);
+    }
+
+    public static ItemPriceBankDTO from(com.xdp.po.model.ItemPriceBank entity, String itemCode, String itemName, String supplierName) {
         if (entity == null) return null;
-        return ItemPriceBankDTO.builder().id(entity.getId()).itemId(entity.getItemId()).itemCode(itemCode)
-                .unit(entity.getUnit()).lastCost(entity.getLastCost()).maxCost(entity.getMaxCost())
-                .minCost(entity.getMinCost()).supplier(entity.getSupplier()).poId(entity.getPoId())
-                .lastUpdate(entity.getLastUpdate()).build();
+        return ItemPriceBankDTO.builder()
+                .id(entity.getId())
+                .itemId(entity.getItemId())
+                .itemCode(itemCode)
+                .itemName(itemName)
+                .unit(entity.getUnit())
+                .lastCost(entity.getLastCost())
+                .maxCost(entity.getMaxCost())
+                .minCost(entity.getMinCost())
+                .supplier(entity.getSupplier())
+                .supplierName(supplierName)
+                .poId(entity.getPoId())
+                .lastUpdate(entity.getLastUpdate())
+                .build();
     }
 
 }
