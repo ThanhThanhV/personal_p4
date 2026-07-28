@@ -2,6 +2,7 @@ package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrTransaction;
@@ -110,6 +111,74 @@ public class RefUsagePoService {
             });
             return result;
         }
+    }
+
+    @Transactional
+    public Set<Long> applyPoReqGrRemaining(RequestContext context, List<PoTransactionDTO> transactions) {
+        if (ObjectUtils.isEmpty(transactions)) {
+            return Set.of();
+        }
+
+        Set<Long> transactionIds = transactions.stream()
+                .map(PoTransactionDTO::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, ItemDTO> items = itemClient.getMapByIds(
+                context,
+                transactions.stream().map(PoTransactionDTO::getItemId)
+                        .filter(Objects::nonNull).collect(Collectors.toSet())
+        );
+        List<RefUsage> usages = refUsageRepo.findActivePoReqGrUsages(context.getCompanyId(), transactionIds);
+        Map<Long, List<RefUsage>> usagesBySource = usages.stream()
+                .collect(Collectors.groupingBy(RefUsage::getSourceTransId));
+        List<RefUsage> repaired = new ArrayList<>();
+        Set<Long> remainingIds = new HashSet<>();
+
+        for (PoTransactionDTO transaction : transactions) {
+            ItemDTO item = items.get(transaction.getItemId());
+            String baseUnit = item != null ? normalizeNullableText(item.getUnit()) : null;
+            BigDecimal sourceBase = convertToBaseQuantity(
+                    item, transaction.getUnit(), transaction.getQuantity(), baseUnit
+            );
+            BigDecimal usedBase = BigDecimal.ZERO;
+
+            for (RefUsage usage : usagesBySource.getOrDefault(transaction.getId(), List.of())) {
+                BigDecimal usageBase = normalizeStoredBaseQuantity(item, usage, baseUnit);
+                usedBase = usedBase.add(usageBase);
+                if (!Objects.equals(usage.getBaseQuantity(), usageBase)
+                        || !Objects.equals(usage.getBaseUnit(), baseUnit)) {
+                    usage.setBaseQuantity(usageBase);
+                    usage.setBaseUnit(baseUnit);
+                    usage.setUpdateBy(context.getRequester());
+                    usage.setModifiedDate(Instant.now());
+                    repaired.add(usage);
+                }
+            }
+
+            BigDecimal remainBase = sourceBase.subtract(usedBase).max(BigDecimal.ZERO);
+            transaction.setUnitBase(baseUnit);
+            transaction.setBaseQuantity(sourceBase);
+            transaction.setUsedQtyAtTime(convertToBaseQuantity(item, baseUnit, usedBase, transaction.getUnit()));
+            transaction.setRemainQtyAtTime(convertToBaseQuantity(item, baseUnit, remainBase, transaction.getUnit()));
+            if (remainBase.compareTo(EPSILON) > 0) {
+                remainingIds.add(transaction.getId());
+            }
+        }
+
+        if (!repaired.isEmpty()) {
+            refUsageRepo.saveAll(repaired);
+        }
+        return remainingIds;
+    }
+
+    private BigDecimal normalizeStoredBaseQuantity(ItemDTO item, RefUsage usage, String expectedBaseUnit) {
+        BigDecimal stored = MapUtils.safe(usage.getBaseQuantity());
+        String storedBaseUnit = normalizeNullableText(usage.getBaseUnit());
+        if (stored.compareTo(BigDecimal.ZERO) > 0 && expectedBaseUnit != null
+                && expectedBaseUnit.equalsIgnoreCase(storedBaseUnit)) {
+            return stored;
+        }
+        return convertToBaseQuantity(item, usage.getUnit(), usage.getQuantity(), expectedBaseUnit);
     }
 
     @Transactional
@@ -244,17 +313,18 @@ public class RefUsagePoService {
             }
 
             ItemDTO item = resolveTargetItem(dto, itemMaps);
+            String baseUnit = normalizeNullableText(item.getUnit());
+            BigDecimal currentBaseQuantity = normalizeStoredBaseQuantity(item, usage, baseUnit);
+            usage.setBaseQuantity(currentBaseQuantity);
+            usage.setBaseUnit(baseUnit);
 
-            Map<String, BigDecimal> exchange =
-                    UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
-
-            BigDecimal baseDelta = exchange.getOrDefault(usage.getBaseUnit(), BigDecimal.ZERO);
+            BigDecimal baseDelta = convertToBaseQuantity(
+                    item, dto.getUnit(), dto.getQuantity(), baseUnit
+            );
             BigDecimal quantityDelta = Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO);
 
             BigDecimal newBaseQuantity =
-                    Optional.ofNullable(usage.getBaseQuantity()).orElse(BigDecimal.ZERO)
-                            .add(BigDecimal.valueOf(sign).multiply(baseDelta));
-
+                    currentBaseQuantity.add(BigDecimal.valueOf(sign).multiply(baseDelta));
             BigDecimal newQuantity =
                     Optional.ofNullable(usage.getQuantity()).orElse(BigDecimal.ZERO)
                             .add(quantityDelta.multiply(BigDecimal.valueOf(sign)));
@@ -718,8 +788,7 @@ public class RefUsagePoService {
             ItemDTO item = itemMap.get(pr.getItemId());
 
             String baseUnit = item != null ? item.getUnit() : null;
-            Map<String, BigDecimal> exchange = item != null ? UnitConverter.convertAll(item, pr.getUnit(), pr.getQuantity()) : null;
-            BigDecimal baseQty = MapUtils.safe((exchange != null && baseUnit != null) ? exchange.get(baseUnit) : null);
+            BigDecimal baseQty = convertToBaseQuantity(item, pr.getUnit(), pr.getQuantity(), baseUnit);
 
             SourceKey key = new SourceKey(BusinessType.PR.getValue(), pr.getHeaderCode(), pr.getId());
 
@@ -758,8 +827,7 @@ public class RefUsagePoService {
             ItemDTO item = itemMap.get(po.getItemId());
 
             String baseUnit = item != null ? item.getUnit() : null;
-            Map<String, BigDecimal> exchange = item != null ? UnitConverter.convertAll(item, po.getUnit(), po.getQuantity()) : null;
-            BigDecimal baseQty = MapUtils.safe((exchange != null && baseUnit != null) ? exchange.get(baseUnit) : null);
+            BigDecimal baseQty = convertToBaseQuantity(item, po.getUnit(), po.getQuantity(), baseUnit);
 
             SourceKey key = new SourceKey(BusinessType.PO.getValue(), po.getHeaderCode(), po.getId());
 
@@ -798,8 +866,7 @@ public class RefUsagePoService {
             ItemDTO item = itemMap.get(gr.getItemId());
 
             String baseUnit = item != null ? item.getUnit() : null;
-            Map<String, BigDecimal> exchange = item != null ? UnitConverter.convertAll(item, gr.getUnit(), gr.getQuantity()) : null;
-            BigDecimal baseQty = MapUtils.safe((exchange != null && baseUnit != null) ? exchange.get(baseUnit) : null);
+            BigDecimal baseQty = convertToBaseQuantity(item, gr.getUnit(), gr.getQuantity(), baseUnit);
 
             SourceKey key = new SourceKey(BusinessType.GR.getValue(), gr.getHeaderCode(), gr.getId());
 
@@ -819,9 +886,31 @@ public class RefUsagePoService {
 
     private void convertDTOToBase(RefUsagePoDTO dto, ItemDTO itemDTO) {
         String baseUnit = itemDTO != null ? normalizeNullableText(itemDTO.getUnit()) : null;
-        Map<String, BigDecimal> exchange = itemDTO != null ? UnitConverter.convertAll(itemDTO, dto.getUnit(), dto.getQuantity()) : null;
         dto.setBaseUnit(baseUnit);
-        dto.setBaseQuantity(MapUtils.safe((exchange != null && baseUnit != null) ? exchange.get(baseUnit) : null));
+        dto.setBaseQuantity(convertToBaseQuantity(itemDTO, dto.getUnit(), dto.getQuantity(), baseUnit));
+    }
+
+    static BigDecimal convertToBaseQuantity(ItemDTO item, String unit, BigDecimal quantity, String baseUnit) {
+        if (item == null) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item);
+        }
+
+        String normalizedUnit = normalizeNullableText(unit);
+        String normalizedBaseUnit = normalizeNullableText(baseUnit);
+        BigDecimal safeQuantity = MapUtils.safe(quantity);
+        if (!StringUtils.hasText(normalizedUnit) || !StringUtils.hasText(normalizedBaseUnit)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_exchange);
+        }
+        if (normalizedUnit.equalsIgnoreCase(normalizedBaseUnit)) {
+            return safeQuantity;
+        }
+
+        Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, normalizedUnit, safeQuantity);
+        BigDecimal converted = exchange != null ? exchange.get(normalizedBaseUnit) : null;
+        if (converted == null) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_exchange);
+        }
+        return converted;
     }
 
     private void sanitizeTextFields(List<RefUsagePoDTO> DTOs) {

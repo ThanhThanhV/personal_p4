@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -419,6 +420,19 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             @Param("cid") Long cid, @Param("keys") Set<String> keys, @Param("status") Integer status
     );
 
+    @Query("""
+            SELECT ru
+            FROM RefUsage ru
+            WHERE ru.companyId = :cid
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.targetType = 'REQ-GR'
+              AND ru.sourceTransId IN :sourceTransIds
+            """)
+    List<RefUsage> findActivePoReqGrUsages(
+            @Param("cid") Long cid,
+            @Param("sourceTransIds") Set<Long> sourceTransIds
+    );
     @Query("""
                 SELECT ru
                 FROM RefUsage ru
