@@ -15,6 +15,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.Collections;
 import java.util.List;
@@ -60,7 +61,7 @@ public abstract class XDPAbstractApiClient {
 
         } catch (Exception e) {
             logError(url, e);
-            throw new RuntimeException(getErrorMessage(e.getMessage()), e);
+            throw buildBusinessException(e);
         }
     }
 
@@ -98,7 +99,7 @@ public abstract class XDPAbstractApiClient {
             logError(url, e);
 
             if (isThrow) {
-                throw new RuntimeException(getErrorMessage(e.getMessage()), e);
+                throw buildBusinessException(e);
             }
 
             return null;
@@ -136,7 +137,7 @@ public abstract class XDPAbstractApiClient {
             logError(url, e);
 
             if (isThrow) {
-                throw new RuntimeException(getErrorMessage(e.getMessage()), e);
+                throw buildBusinessException(e);
             }
 
             return Collections.emptyList();
@@ -153,33 +154,85 @@ public abstract class XDPAbstractApiClient {
                 );
     }
 
+    protected BusinessException buildBusinessException(Exception e) {
+        if (e instanceof BusinessException be) {
+            return be;
+        }
+
+        String rawString = e.getMessage();
+        if (e instanceof RestClientResponseException resEx) {
+            rawString = resEx.getResponseBodyAsString();
+        }
+
+        if (ObjectUtils.isNotEmpty(rawString)) {
+            try {
+                String jsonString = extractJson(rawString);
+                ObjectMapper objectMapper = new ObjectMapper();
+                JsonNode jsonNode = objectMapper.readTree(jsonString);
+
+                String code = jsonNode.hasNonNull("code") ? jsonNode.get("code").asText() : null;
+                String message = null;
+
+                if (jsonNode.hasNonNull("message")) {
+                    message = jsonNode.get("message").asText();
+                } else if (jsonNode.hasNonNull("title")) {
+                    message = jsonNode.get("title").asText();
+                }
+
+                if (ObjectUtils.isNotEmpty(code) && ObjectUtils.isNotEmpty(message)) {
+                    return new BusinessException(code, message);
+                } else if (ObjectUtils.isNotEmpty(message)) {
+                    return new BusinessException(message);
+                }
+            } catch (Exception ex) {
+                log.error("---> Error parsing JSON response body: {}", ex.getMessage());
+            }
+        }
+
+        String errorMessage = getErrorMessage(rawString);
+        return new BusinessException(errorMessage);
+    }
+
     protected String getErrorMessage(String message) {
         if (ObjectUtils.isEmpty(message)) {
             return "Call API error";
         }
 
-        String errorMessage = message;
+        try {
+            String jsonString = extractJson(message);
+            ObjectMapper objectMapper = new ObjectMapper();
+            JsonNode jsonNode = objectMapper.readTree(jsonString);
 
+            if (jsonNode.hasNonNull("message")) {
+                return jsonNode.get("message").asText();
+            }
+
+            if (jsonNode.hasNonNull("title")) {
+                return jsonNode.get("title").asText();
+            }
+
+            if (jsonNode.hasNonNull("code")) {
+                return jsonNode.get("code").asText();
+            }
+        } catch (Exception ex) {
+            log.warn("---> Cannot parse error response: {}", ex.getMessage());
+        }
+
+        return message;
+    }
+
+    protected String extractJson(String message) {
+        if (ObjectUtils.isEmpty(message)) {
+            return "";
+        }
         int startIndex = message.indexOf("{");
         int endIndex = message.lastIndexOf("}") + 1;
 
         if (startIndex != -1 && endIndex > startIndex) {
-            String jsonString = message.substring(startIndex, endIndex);
-
-            try {
-                ObjectMapper objectMapper = new ObjectMapper();
-                JsonNode jsonNode = objectMapper.readTree(jsonString);
-
-                if (jsonNode.has("message")) {
-                    errorMessage = jsonNode.get("message").asText();
-                }
-
-            } catch (Exception ex) {
-                log.error("---> Error parsing JSON message: {}", ex.getMessage());
-            }
+            return message.substring(startIndex, endIndex);
         }
 
-        return errorMessage;
+        return message;
     }
 
 }

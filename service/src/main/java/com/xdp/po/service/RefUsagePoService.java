@@ -600,22 +600,23 @@ public class RefUsagePoService {
             RequestContext context,
             List<RefUsagePoDTO> DTOs
     ) {
-        Set<String> usageKeys = DTOs.stream().map(RefUsagePoDTO::buildUsageKey).collect(Collectors.toSet());
+        Set<String> usageKeys = new HashSet<>();
+        if (ObjectUtils.isNotEmpty(DTOs)) {
+            for (RefUsagePoDTO dto : DTOs) {
+                String key = dto.buildUsageKey();
+                if (!usageKeys.add(key)) {
+                    throw new BusinessException(
+                            ApplicationConstants.ValidationCode.ref_usage_validate_exists_data_with_key,
+                            key
+                    );
+                }
+            }
+        }
 
         Map<String, RefUsage> usageMap = new HashMap<>();
 
         try (Stream<RefUsage> stream = refUsageRepo.findExistingUsageKeys(context.getCompanyId(), usageKeys)) {
             stream.forEach(usage -> {
-                // Validate quantity
-                if (ObjectUtils.isNotEmpty(usage.getBaseQuantity())
-                        && usage.getBaseQuantity().compareTo(EPSILON) > 0) {
-
-                    throw new BusinessException(
-                            ApplicationConstants.ValidationCode.ref_usage_validate_exists_data_with_key,
-                            usage.buildUsageKey()
-                    );
-                }
-
                 usageMap.put(usage.buildUsageKey(), usage);
             });
         }
