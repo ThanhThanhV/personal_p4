@@ -8,7 +8,7 @@ import com.xdp.po.dto.RefUsageDTO;
 import com.xdp.po.dto.request.RefUsageRequest;
 import com.xdp.po.repository.RefUsageRepo;
 import com.xdp.po.repository.custom.RefUsageCustomRepo;
-import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
@@ -53,9 +53,9 @@ class RefUsageServiceTest {
     @Test
     void processCheckReplacesExistingUsageInTotalInsteadOfCountingItTwice() {
         RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
-        ItemClient itemClient = mock(ItemClient.class);
+        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
         RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
-                mock(RefUsageRepo.class), customRepo, itemClient, mock(DataSource.class)
+                mock(RefUsageRepo.class), customRepo, sharedItemAPI, mock(DataSource.class)
         );
         RequestContext context = RequestContext.of(1L, "tester");
         ItemDTO item = convertedItem();
@@ -82,7 +82,7 @@ class RefUsageServiceTest {
                 .targetTransactions(List.of(target))
                 .build();
 
-        when(itemClient.getMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
         when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR"))
                 .thenReturn(Stream.of(existing));
 
@@ -94,9 +94,9 @@ class RefUsageServiceTest {
     @Test
     void processCheckRejectsDifferentSourceAndTargetItems() {
         RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
-        ItemClient itemClient = mock(ItemClient.class);
+        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
         RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
-                mock(RefUsageRepo.class), customRepo, itemClient, mock(DataSource.class)
+                mock(RefUsageRepo.class), customRepo, sharedItemAPI, mock(DataSource.class)
         );
         RequestContext context = RequestContext.of(1L, "tester");
         PoTransactionDTO source = PoTransactionDTO.builder()
@@ -113,7 +113,7 @@ class RefUsageServiceTest {
                 .targetTransactions(List.of(target))
                 .build();
 
-        when(itemClient.getMapByIds(context, Set.of(10L, 11L))).thenReturn(Map.of(
+        when(sharedItemAPI.findMapByIds(context, Set.of(10L, 11L))).thenReturn(Map.of(
                 10L, convertedItem(),
                 11L, ItemDTO.builder().id(11L).unit("X").build()
         ));

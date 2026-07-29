@@ -11,7 +11,7 @@ import com.xdp.po.repository.custom.RefUsageCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.MapUtils;
-import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -47,7 +47,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
     final RefUsageRepo refUsageRepo;
     final RefUsageCustomRepo refUsageCustomRepo;
 
-    final ItemClient itemClient;
+    final SharedItemAPI sharedItemAPI;
 
     final DataSource dataSource;
     record ConvertedQuantity(String baseUnit, BigDecimal baseQuantity, BigDecimal sourceQuantity) {
@@ -95,7 +95,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
-                : itemClient.getMapByIds(context, itemIds);
+                : sharedItemAPI.findMapByIds(context, itemIds);
 
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
