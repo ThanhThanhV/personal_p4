@@ -24,11 +24,12 @@ public class PoPrToleranceConfigService {
         PoPrToleranceConfig entity = repo.findByCompanyId(context.getCompanyId())
                 .map(existing -> {
                     existing.update(context, request.getTolerancePercent(), request.getToleranceAmount(),
-                            request.getDescription(), request.getStatus());
+                            request.getDescription(), request.getStatus(), request.getCheckType());
                     return existing;
                 })
                 .orElseGet(() -> PoPrToleranceConfig.of(context, request.getTolerancePercent(),
-                        request.getToleranceAmount(), request.getDescription(), request.getStatus()));
+                        request.getToleranceAmount(), request.getDescription(), request.getStatus(),
+                        request.getCheckType()));
         PoPrToleranceConfig saved = repo.save(entity);
         log.info("po_pr_tolerance_config upsert companyId={} tolerancePercent={} toleranceAmount={} by={}",
                 saved.getCompanyId(), saved.getTolerancePercent(), saved.getToleranceAmount(), context.getRequester());
