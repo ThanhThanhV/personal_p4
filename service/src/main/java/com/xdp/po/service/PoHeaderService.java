@@ -87,6 +87,7 @@ public class PoHeaderService
     final ItemClient itemClient;
     final PoHeaderExtensionFactory poHeaderExtFactory;
     final EntityReferenceResolver entityReferenceResolver;
+    final PoPrAmountUsageService poPrAmountUsageService;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -989,6 +990,7 @@ public class PoHeaderService
                 entity.setStatus(processStatus);
                 poHeaderRepo.save(entity);
                 poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
+                poPrAmountUsageService.removeByPoHeaderId(entity.getId());
                 return null;
             } catch (Exception ex) {
                 log.error("---> Cancel PO NEW FAILED: {}", ex.getMessage(), ex);
@@ -1050,6 +1052,13 @@ public class PoHeaderService
         } catch (Exception ex) {
             log.error("---> Cancel RefUsage FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
+        }
+
+        // 6.1. Xoa theo doi gia tri PO vs PR (khong che PO vs PR) cua PO bi huy
+        try {
+            poPrAmountUsageService.removeByPoHeaderId(entity.getId());
+        } catch (Exception ex) {
+            log.error("---> Remove PoPrAmountUsage FAILED: {}", ex.getMessage(), ex);
         }
 
         // 7. FM Handler change status
