@@ -89,5 +89,8 @@ public class InventoryReceiptReportRowDTO {
 
     @Schema(description = "Thông tin receiver")
     String receiver;
+
+    @Schema(description = "Loại nhập kho (GR / GI)")
+    String transaction;
 }
 

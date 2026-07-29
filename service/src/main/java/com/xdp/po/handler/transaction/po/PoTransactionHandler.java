@@ -15,6 +15,7 @@ import com.xdp.po.handler.transaction.BusinessHandler;
 import com.xdp.po.repository.custom.PoHeaderCustomRepo;
 import com.xdp.po.repository.custom.PoTransactionCustomRepo;
 import com.xdp.po.service.PoHeaderService;
+import com.xdp.po.service.PoPrAmountUsageService;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
@@ -49,6 +50,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     final PoTransactionRepo poTransactionRepo;
     final PoTransactionCustomRepo poTransactionCustomRepo;
     final EntityReferenceResolver entityReferenceResolver;
+    final PoPrAmountUsageService poPrAmountUsageService;
 
     protected PoTransactionBusiness getBusiness() {
         return StaticContextAccessor.getBean(PoTransactionBusiness.class);
@@ -62,7 +64,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             PoHeaderCustomRepo poHeaderCustomRepo,
             PoTransactionRepo poTransactionRepo,
             PoTransactionCustomRepo poTransactionCustomRepo,
-            EntityReferenceResolver entityReferenceResolver
+            EntityReferenceResolver entityReferenceResolver,
+            PoPrAmountUsageService poPrAmountUsageService
     ) {
         this.refUsageService = refUsageService;
         this.poHeaderService = poHeaderService;
@@ -73,6 +76,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         this.poTransactionRepo = poTransactionRepo;
         this.poTransactionCustomRepo = poTransactionCustomRepo;
         this.entityReferenceResolver = entityReferenceResolver;
+        this.poPrAmountUsageService = poPrAmountUsageService;
     }
 
     @Override
@@ -196,6 +200,9 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             postPersist(context, connection, response);
 
             connection.commit();
+
+            // Dong bo bang theo doi gia tri PO vs PR (khong che PO vs PR) - ghi ngay khi luu, ke ca nhap
+            syncPoPrAmountUsage(context, headerDTO, transactionDTOs, deleteIds);
         } catch (Exception e) {
             log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
             throw new BusinessException("1997", e.getMessage());
@@ -203,6 +210,29 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             // Luu InvHeader
             poHeaderRepo.updateTotalAmount(context.getCompanyId(), headerDTO.getId());
             DataSourceUtils.releaseConnection(connection, dataSource);
+        }
+    }
+
+    private void syncPoPrAmountUsage(RequestContext context, PoHeaderDTO headerDTO,
+                                      List<PoTransactionDTO> transactionDTOs, Set<Long> deleteIds) {
+        try {
+            if (ObjectUtils.isNotEmpty(deleteIds)) {
+                poPrAmountUsageService.removeByPoDetailIds(deleteIds);
+            }
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                for (PoTransactionDTO transactionDTO : transactionDTOs) {
+                    if (ObjectUtils.isEmpty(transactionDTO.getRefId())) {
+                        continue;
+                    }
+                    BigDecimal amount = Optional.ofNullable(transactionDTO.getQuantity()).orElse(BigDecimal.ZERO)
+                            .multiply(Optional.ofNullable(transactionDTO.getUnitCost()).orElse(BigDecimal.ZERO));
+                    poPrAmountUsageService.upsert(context, transactionDTO.getRefId(), headerDTO.getId(),
+                            transactionDTO.getId(), amount);
+                }
+            }
+        } catch (Exception e) {
+            // Khong lam fail giao dich PO chinh neu dong bo bang theo doi bi loi - chi log de xu ly lai sau
+            log.error("---> {}.syncPoPrAmountUsage() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
         }
     }
 

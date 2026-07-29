@@ -55,7 +55,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -97,12 +100,43 @@ public class GrHeaderService
         return StaticContextAccessor.getBean(GrTransactionService.class);
     }
 
+    // Hàm hỗ trợ tạo Key chuỗi an toàn (tránh lỗi null)
+    private String buildCompositeKey(Object siteId, Object itemId, Object wareHouseId) {
+        return String.format("%s_%s_%s", siteId, itemId, wareHouseId);
+    }
+
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     public void syncInventory(RequestContext context, Long headerId, boolean syncAuto) {
         GrHeaderDTO header = getById(context, headerId);
         header.setSyncAuto(syncAuto);
 
         List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerId, Set.of(-1L), Set.of(-1L), -1).toList();
+
+        // logic check map lại refId nếu sai
+        if (header.getTransType().equals(BusinessType.GI_RET.getValue()) && header.getRefCode() != null) {
+            GrHeader refGR = grHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), header.getRefCode()).orElse(null);
+            if (refGR == null) throw new BusinessException("not-found-gr refCode: " + header.getRefCode());
+            List<GrTransaction> transactionList = grTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), refGR.getId()).toList();
+            Set<Long> grIds = transactionList.stream().map(GrTransaction::getId).collect(Collectors.toSet());
+            Map<String, GrTransaction> grTransactionMap = transactionList.stream()
+                    .collect(Collectors.toMap(
+                            gr -> buildCompositeKey(gr.getSiteId(), gr.getItemId(), gr.getWarehouseId()),
+                            Function.identity(),
+                            (existing, replacement) -> existing // Giữ lại phần tử đầu nếu bị trùng key
+                    ));
+            transactions.forEach(grTransactionDTO -> {
+                String dtoKey = buildCompositeKey(
+                        grTransactionDTO.getSiteId(),
+                        grTransactionDTO.getItemId(),
+                        grTransactionDTO.getWarehouseId()
+                );
+                if (grTransactionDTO.getRefId() == null || !grIds.contains(grTransactionDTO.getRefId()) && grTransactionMap.containsKey(dtoKey)) {
+                    GrTransaction grTransaction = grTransactionMap.get(dtoKey);
+                    grTransactionDTO.setRefId(grTransaction.getId());
+                }
+            });
+        }
+
         inventoryProcess.syncInventory(context, header, transactions);
     }
 
@@ -1231,7 +1265,21 @@ public class GrHeaderService
     }
 
     public String generateCode(RequestContext context, GrHeaderDTO dto) {
-        return supportService.generateCode(context, EntityType.gr_header, Map.of(GenCodeType.TRANSTYPE.getValue(), dto.getTransType()));
+        Map<String, Object> dataReplace = new HashMap<>();
+        if (dto != null) {
+            if (StringUtils.isNotBlank(dto.getTransType())) {
+                dataReplace.put(GenCodeType.TRANSTYPE.getValue(), dto.getTransType());
+            }
+
+            Instant transDate = dto.getTransDate() != null ? dto.getTransDate() : context.getRequestTime();
+
+            String dateIso = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")
+                    .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
+                    .format(transDate);
+
+            dataReplace.put("date", dateIso);
+        }
+        return supportService.generateCode(context, EntityType.gr_header, dataReplace);
     }
 
     private void validateHasTransaction(RequestContext context, Long headerId) {
