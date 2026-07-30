@@ -28,10 +28,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.concurrent.CompletableFuture;
 
@@ -263,17 +260,17 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         // So luong con lai tai thoi diem
         data.put("remainQtyAtTime", transaction.getRemainQtyAtTime());
 
-        // Don gia
-        data.put("unitCost", MoneyUtils.format(transaction.getUnitCost()));
+        // Don gia (BigDecimal)
+        data.put("unitCost", transaction.getUnitCost());
 
-        // Tien thue
-        data.put("taxAmount", MoneyUtils.format(transaction.getTaxAmount()));
+        // Tien thue (BigDecimal)
+        data.put("taxAmount", transaction.getTaxAmount());
 
-        // Tong gia sau thue
-        data.put("totalAmountAfterTax", MoneyUtils.format(transaction.getTotalAmountAfterTax()));
+        // Tong gia sau thue (BigDecimal)
+        data.put("totalAmountAfterTax", transaction.getTotalAmountAfterTax());
 
-        // Thanh tien
-        data.put("totalAmount", MoneyUtils.format(transaction.getTotalAmount()));
+        // Thanh tien (BigDecimal)
+        data.put("totalAmount", transaction.getTotalAmount());
 
         // Mo ta
         data.put("description", transaction.getDescription());
