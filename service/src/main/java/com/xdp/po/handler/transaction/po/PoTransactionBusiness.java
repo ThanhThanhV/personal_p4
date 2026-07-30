@@ -153,7 +153,7 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
             Long checkId, PoTransactionDTO record
     ) {
-        if (ObjectUtils.isEmpty(record.getUnitCost())) {
+        if (ObjectUtils.isEmpty(record.getUnitCost()) || record.getUnitCost().compareTo(BigDecimal.ZERO) <= 0) {
             handleInfoMessages(
                     showError, infoMessages, checkId, "unitCost",
                     ApplicationConstants.ValidationCode.po_transaction_not_blank_unit_cost
