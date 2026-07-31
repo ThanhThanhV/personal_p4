@@ -62,6 +62,15 @@ public interface BaseTransactionInfo {
     @Schema(description = "Giá trị tiền unit cost")
     BigDecimal getUnitCost();
 
+    @Schema(description = "Phần trăm chiết khấu")
+    BigDecimal getDiscountPercent();
+
+    @Schema(description = "Số tiền chiết khấu")
+    BigDecimal getDiscount();
+
+    @Schema(description = "Đơn giá sau cùng (sau chiết khấu)")
+    BigDecimal getFinalUnitCost();
+
     @Schema(description = "Thông tin tax type")
     String getTaxType();
 

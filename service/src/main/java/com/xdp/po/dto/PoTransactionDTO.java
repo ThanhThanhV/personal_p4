@@ -298,6 +298,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .usedQtyAtTime(z.getUsedQtyAtTime())
                 .remainQtyAtTime(z.getRemainQtyAtTime())
                 .unitCost(z.getUnitCost())
+                .discountPercent(z.getDiscountPercent() != null ? z.getDiscountPercent() : BigDecimal.ZERO)
+                .discount(z.getDiscount() != null ? z.getDiscount() : BigDecimal.ZERO)
+                .finalUnitCost(z.getFinalUnitCost() != null ? z.getFinalUnitCost() : (z.getUnitCost() != null ? z.getUnitCost() : BigDecimal.ZERO))
                 .taxType(z.getTaxType())
                 .taxRate(z.getTaxRate())
                 .taxAmount(z.getTaxAmount())
@@ -359,6 +362,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
             Long itemId, String itemName,
             Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
             String unit, BigDecimal quantity, BigDecimal unitCost,
+            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
             String taxType, BigDecimal taxRate, BigDecimal taxAmount,
             BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
             String description, Long companyId, Instant createDate,
@@ -382,6 +386,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.unit = unit;
         this.quantity = quantity;
         this.unitCost = unitCost;
+        this.discountPercent = discountPercent != null ? discountPercent : BigDecimal.ZERO;
+        this.discount = discount != null ? discount : BigDecimal.ZERO;
+        this.finalUnitCost = finalUnitCost != null ? finalUnitCost : (unitCost != null ? unitCost : BigDecimal.ZERO);
         this.taxType = taxType;
         this.taxRate = taxRate;
         this.taxAmount = taxAmount;
@@ -399,6 +406,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                             Long itemId, String itemName,
                             Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
                             String unit, BigDecimal quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime, BigDecimal unitCost,
+                            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
                             String taxType, BigDecimal taxRate, BigDecimal taxAmount,
                             BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
                             String description, Map<String, Object> data,
@@ -423,6 +431,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.usedQtyAtTime = usedQtyAtTime;
         this.remainQtyAtTime = remainQtyAtTime;
         this.unitCost = unitCost;
+        this.discountPercent = discountPercent != null ? discountPercent : BigDecimal.ZERO;
+        this.discount = discount != null ? discount : BigDecimal.ZERO;
+        this.finalUnitCost = finalUnitCost != null ? finalUnitCost : (unitCost != null ? unitCost : BigDecimal.ZERO);
         this.taxType = taxType;
         this.taxRate = taxRate;
         this.taxAmount = taxAmount;
@@ -441,6 +452,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                             Long itemId, String itemName,
                             Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
                             String unit, BigDecimal quantity, BigDecimal invoiceUsedQuantity, BigDecimal unitCost,
+                            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
                             String taxType, BigDecimal taxRate, BigDecimal taxAmount,
                             BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
@@ -463,6 +475,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.quantity = quantity;
         this.invoiceUsedQuantity = invoiceUsedQuantity;
         this.unitCost = unitCost;
+        this.discountPercent = discountPercent != null ? discountPercent : BigDecimal.ZERO;
+        this.discount = discount != null ? discount : BigDecimal.ZERO;
+        this.finalUnitCost = finalUnitCost != null ? finalUnitCost : (unitCost != null ? unitCost : BigDecimal.ZERO);
         this.taxType = taxType;
         this.taxRate = taxRate;
         this.taxAmount = taxAmount;

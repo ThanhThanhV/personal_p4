@@ -31,7 +31,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     SELECT NEW com.xdp.po.dto.PoTransactionDTO(
                         pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
                         pot.itemId, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode,
-                        pot.promiseDate, pot.unit, pot.quantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                        pot.promiseDate, pot.unit, pot.quantity, pot.unitCost,
+                        pot.discountPercent, pot.discount, pot.finalUnitCost,
+                        pot.taxType, pot.taxRate, pot.taxAmount,
                         pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                         pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                         pot.updateBy, pot.version, pot.status,
@@ -539,6 +541,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
+                        pot.discount_percent AS discountPercent,
+                        pot.discount AS discount,
+                        pot.final_unit_cost AS finalUnitCost,
                     
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
@@ -614,7 +619,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             SELECT DISTINCT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
                 pot.itemId, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
-                pot.unit, pot.quantity, COALESCE(r.usedQuantity, 0), pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.unit, pot.quantity, COALESCE(r.usedQuantity, 0), pot.unitCost,
+                pot.discountPercent, pot.discount, pot.finalUnitCost,
+                pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
@@ -656,6 +663,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.itemId, pot.itemName, pot.siteId, pot.warehouseId,
                 pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
+                pot.discountPercent, pot.discount, pot.finalUnitCost,
                 pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount,
                 pot.description, pot.data,
@@ -789,6 +797,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.remain_qty_at_time AS remainQtyAtTime,
                     
                         pot.unit_cost AS unitCost,
+                        pot.discount_percent AS discountPercent,
+                        pot.discount AS discount,
+                        pot.final_unit_cost AS finalUnitCost,
                     
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
@@ -841,6 +852,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.itemId, pot.itemName, pot.siteId, pot.warehouseId,
                 pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
+                pot.discountPercent, pot.discount, pot.finalUnitCost,
                 pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount,
                 pot.description, pot.data,
@@ -1054,6 +1066,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
+                        pot.discount_percent AS discountPercent,
+                        pot.discount AS discount,
+                        pot.final_unit_cost AS finalUnitCost,
                     
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
@@ -1316,6 +1331,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.unit AS unit,
                         pot.quantity AS quantity,
                         pot.unit_cost AS unitCost,
+                        pot.discount_percent AS discountPercent,
+                        pot.discount AS discount,
+                        pot.final_unit_cost AS finalUnitCost,
                     
                         pot.tax_type AS taxType,
                         pot.tax_rate AS taxRate,
@@ -1395,6 +1413,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.itemId, pot.itemName, pot.siteId, pot.warehouseId,
                 pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
+                pot.discountPercent, pot.discount, pot.finalUnitCost,
                 pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount,
                 pot.description, pot.data,
@@ -1419,6 +1438,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.itemId, pot.itemName, pot.siteId, pot.warehouseId,
                 pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
+                pot.discountPercent, pot.discount, pot.finalUnitCost,
                 pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount,
                 pot.description, pot.data,
@@ -1447,6 +1467,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.itemId, pot.itemName, pot.siteId, pot.warehouseId,
                 pot.orgId, pot.orgCode, pot.promiseDate,
                 pot.unit, pot.quantity, pot.usedQtyAtTime, pot.remainQtyAtTime, pot.unitCost,
+                pot.discountPercent, pot.discount, pot.finalUnitCost,
                 pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount,
                 pot.description, pot.data,
@@ -1680,7 +1701,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             SELECT DISTINCT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
                 pot.itemId, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
-                pot.unit, pot.quantity, COALESCE(r.usedQuantity, 0), pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.unit, pot.quantity, COALESCE(r.usedQuantity, 0), pot.unitCost,
+                pot.discountPercent, pot.discount, pot.finalUnitCost,
+                pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
