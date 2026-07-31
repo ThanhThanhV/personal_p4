@@ -1731,7 +1731,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             SELECT DISTINCT NEW com.xdp.po.dto.PoTransactionDTO(
                 pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
                 pot.itemId, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
-                pot.unit, pot.quantity, r.usedQuantity, pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.unit, pot.quantity, r.usedQuantity, pot.unitCost,
+                pot.discountPercent, pot.discount, pot.finalUnitCost,
+                pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
                 pot.updateBy, pot.version, pot.status
