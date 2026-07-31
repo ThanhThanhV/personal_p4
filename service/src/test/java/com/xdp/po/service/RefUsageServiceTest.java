@@ -1,0 +1,139 @@
+package com.xdp.po.service;
+
+import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.RefUsageDTO;
+import com.xdp.po.dto.request.RefUsageRequest;
+import com.xdp.po.repository.RefUsageRepo;
+import com.xdp.po.repository.custom.RefUsageCustomRepo;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
+import org.junit.jupiter.api.Test;
+
+import javax.sql.DataSource;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class RefUsageServiceTest {
+
+    @Test
+    void convertQuantityUsesOneBaseForDifferentSourceAndTargetUnits() {
+        ItemDTO item = convertedItem();
+
+        RefUsageService.ConvertedQuantity converted = RefUsageService.convertQuantity(
+                item, "C", new BigDecimal("50"), "B"
+        );
+
+        assertThat(converted.baseUnit()).isEqualTo("A");
+        assertThat(converted.baseQuantity()).isEqualByComparingTo("100");
+        assertThat(converted.sourceQuantity()).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void convertQuantityRejectsMissingPathInsteadOfReturningZero() {
+        ItemDTO item = ItemDTO.builder().id(10L).unit("A").exchanges(List.of()).build();
+
+        assertThatThrownBy(() -> RefUsageService.convertQuantity(
+                item, "C", BigDecimal.TEN, "B"
+        )).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void processCheckReplacesExistingUsageInTotalInsteadOfCountingItTwice() {
+        RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
+        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
+                mock(RefUsageRepo.class), customRepo, sharedItemAPI, mock(DataSource.class)
+        );
+        RequestContext context = RequestContext.of(1L, "tester");
+        ItemDTO item = convertedItem();
+        PoTransactionDTO source = PoTransactionDTO.builder()
+                .id(100L).headerCode("PO-001").itemId(10L)
+                .unit("B").quantity(new BigDecimal("10"))
+                .build();
+        GrTransactionDTO target = GrTransactionDTO.builder()
+                .id(200L).headerCode("GR-001").refId(100L).refHeaderCode("PO-001")
+                .itemId(10L).unit("C").quantity(new BigDecimal("10"))
+                .build();
+        RefUsageDTO existing = RefUsageDTO.builder()
+                .id(300L)
+                .sourceType("PO").sourceCode("PO-001").sourceTransId(100L)
+                .targetType("GR").targetCode("GR-001").targetTransId(200L)
+                .unit("B").quantity(new BigDecimal("5"))
+                .baseUnit("A").baseQuantity(new BigDecimal("50"))
+                .status(1)
+                .build();
+        RefUsageRequest<PoTransactionDTO, GrTransactionDTO> request = RefUsageRequest
+                .<PoTransactionDTO, GrTransactionDTO>builder()
+                .sourceType("PO").targetType("GR")
+                .sourceTransactions(List.of(source))
+                .targetTransactions(List.of(target))
+                .build();
+
+        when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR"))
+                .thenReturn(Stream.of(existing));
+
+        Map<Long, List<InfoMessageDTO>> messages = service.processCheck(context, request);
+
+        assertThat(messages).isEmpty();
+    }
+
+    @Test
+    void processCheckRejectsDifferentSourceAndTargetItems() {
+        RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
+        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
+                mock(RefUsageRepo.class), customRepo, sharedItemAPI, mock(DataSource.class)
+        );
+        RequestContext context = RequestContext.of(1L, "tester");
+        PoTransactionDTO source = PoTransactionDTO.builder()
+                .id(100L).itemId(10L).unit("B").quantity(BigDecimal.TEN)
+                .build();
+        GrTransactionDTO target = GrTransactionDTO.builder()
+                .id(200L).headerCode("GR-001").refId(100L).refHeaderCode("PO-001")
+                .itemId(11L).unit("C").quantity(BigDecimal.ONE)
+                .build();
+        RefUsageRequest<PoTransactionDTO, GrTransactionDTO> request = RefUsageRequest
+                .<PoTransactionDTO, GrTransactionDTO>builder()
+                .sourceType("PO").targetType("GR")
+                .sourceTransactions(List.of(source))
+                .targetTransactions(List.of(target))
+                .build();
+
+        when(sharedItemAPI.findMapByIds(context, Set.of(10L, 11L))).thenReturn(Map.of(
+                10L, convertedItem(),
+                11L, ItemDTO.builder().id(11L).unit("X").build()
+        ));
+        when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR"))
+                .thenReturn(Stream.empty());
+
+        assertThatThrownBy(() -> service.processCheck(context, request))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    private ItemDTO convertedItem() {
+        return ItemDTO.builder()
+                .id(10L)
+                .unit("A")
+                .exchanges(List.of(
+                        ItemExchangeDTO.builder()
+                                .fromUnit("B").toUnit("A").rate(new BigDecimal("10")).build(),
+                        ItemExchangeDTO.builder()
+                                .fromUnit("C").toUnit("A").rate(new BigDecimal("2")).build()
+                ))
+                .build();
+    }
+}

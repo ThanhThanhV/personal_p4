@@ -1691,17 +1691,16 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 SELECT ru.sourceTransId AS sid,
                        SUM(ru.quantity) AS usedQuantity
                 FROM RefUsage ru
-                WHERE ru.sourceType = 'PO' AND ru.targetType = 'REQ-GR' AND ru.companyId = :cid
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'REQ-GR'
+                  AND ru.companyId = :cid AND ru.status = 1
                 GROUP BY ru.sourceTransId
             ) r ON r.sid = pot.id
             WHERE pot.companyId = :cid
               AND pot.headerId = :headerId
               AND pot.status = 1
-              AND (:remainingOnly = false OR (pot.quantity - COALESCE(r.usedQuantity, 0) > 0))
             """)
     List<PoTransactionDTO> findPoTransactionsForReqGr(
             @Param("cid") Long cid,
-            @Param("headerId") Long headerId,
-            @Param("remainingOnly") boolean remainingOnly
+            @Param("headerId") Long headerId
     );
 }
