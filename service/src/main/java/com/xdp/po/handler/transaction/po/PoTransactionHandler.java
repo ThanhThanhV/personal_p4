@@ -288,7 +288,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalAmountAfterDiscount = totalAmountBeforeDiscount.subtract(totalDiscount);
-        BigDecimal totalAmountAfterTax = totalAmountAfterDiscount.subtract(totalTaxAmount);
+        BigDecimal totalAmountAfterTax = totalAmountAfterDiscount.add(totalTaxAmount);
 
         headerDTO.setTotalDiscount(totalDiscount);
         headerDTO.setTotalAmountAfterDiscount(totalAmountAfterDiscount);
