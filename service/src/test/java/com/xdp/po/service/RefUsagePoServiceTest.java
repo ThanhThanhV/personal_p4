@@ -110,11 +110,42 @@ class RefUsagePoServiceTest {
 
     @Test
     void convertToBaseQuantityRejectsMissingExchangeInsteadOfReturningZero() {
-        ItemDTO item = ItemDTO.builder().unit("A").exchanges(List.of()).build();
+        ItemDTO item = ItemDTO.builder()
+                .id(10L).code("ITEM-001").name("Thép cuộn")
+                .unit("A").exchanges(List.of())
+                .build();
 
         assertThatThrownBy(() -> RefUsagePoService.convertToBaseQuantity(
                 item, "C", BigDecimal.TEN, "A"
-        )).isInstanceOf(BusinessException.class);
+        ))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("ref_usage.validate.not_found.item_exchange");
+        assertThat(RefUsagePoService.describeItem(item))
+                .isEqualTo("ITEM-001 - Thép cuộn (ID: 10)");
+    }
+
+    @Test
+    void applyPoReqGrRemainingReportsTheMissingItemId() {
+        RefUsageRepo refUsageRepo = mock(RefUsageRepo.class);
+        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        RefUsagePoService service = new RefUsagePoService(
+                refUsageRepo,
+                mock(PrTransactionRepo.class),
+                mock(PoTransactionRepo.class),
+                mock(GrTransactionRepo.class),
+                sharedItemAPI,
+                mock(EntityReferenceResolver.class)
+        );
+        RequestContext context = RequestContext.of(1L, "tester");
+        PoTransactionDTO poLine = PoTransactionDTO.builder()
+                .id(100L).itemId(999L).unit("A").quantity(BigDecimal.TEN)
+                .build();
+        when(sharedItemAPI.findMapByIds(context, Set.of(999L))).thenReturn(Map.of());
+        when(refUsageRepo.findActivePoReqGrUsages(1L, Set.of(100L))).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.applyPoReqGrRemaining(context, List.of(poLine)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("ref_usage.validate.not_found.item_with_id");
     }
 
     @Test

@@ -1726,4 +1726,33 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             @Param("cid") Long cid,
             @Param("headerId") Long headerId
     );
+
+    @Query(value = """
+            SELECT DISTINCT NEW com.xdp.po.dto.PoTransactionDTO(
+                pot.id, pot.code, poh.id, poh.code, pot.refId, pot.refCode, pot.refHeaderCode,
+                pot.itemId, pot.itemName, pot.siteId, pot.warehouseId, pot.orgId, pot.orgCode, pot.promiseDate,
+                pot.unit, pot.quantity, COALESCE(r.usedQuantity, 0), pot.unitCost, pot.taxType, pot.taxRate, pot.taxAmount,
+                pot.totalAmountAfterTax, pot.totalAmount, pot.description,
+                pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
+                pot.updateBy, pot.version, pot.status
+            )
+            FROM PoTransaction pot
+            INNER JOIN PoHeader poh ON poh.id = pot.headerId
+            LEFT JOIN (
+                SELECT ru.sourceTransId AS sid,
+                       SUM(ru.quantity) AS usedQuantity
+                FROM RefUsage ru
+                WHERE ru.sourceType = 'PO' AND ru.targetType = 'REQ-GR'
+                  AND ru.companyId = :cid AND ru.status = 1
+                GROUP BY ru.sourceTransId
+            ) r ON r.sid = pot.id
+            WHERE pot.companyId = :cid
+              AND pot.headerId IN :headerIds
+              AND pot.status = 1
+            """)
+    List<PoTransactionDTO> findPoTransactionsForReqGr(
+            @Param("cid") Long cid,
+            @Param("headerIds") Set<Long> headerIds
+    );
+
 }

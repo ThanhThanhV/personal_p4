@@ -136,7 +136,13 @@ public class RefUsagePoService {
 
         for (PoTransactionDTO transaction : transactions) {
             ItemDTO item = items.get(transaction.getItemId());
-            String baseUnit = item != null ? normalizeNullableText(item.getUnit()) : null;
+            if (item == null) {
+                throw new BusinessException(
+                        ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_with_id,
+                        String.valueOf(transaction.getItemId())
+                );
+            }
+            String baseUnit = normalizeNullableText(item.getUnit());
             BigDecimal sourceBase = convertToBaseQuantity(
                     item, transaction.getUnit(), transaction.getQuantity(), baseUnit
             );
@@ -899,7 +905,7 @@ public class RefUsagePoService {
         String normalizedBaseUnit = normalizeNullableText(baseUnit);
         BigDecimal safeQuantity = MapUtils.safe(quantity);
         if (!StringUtils.hasText(normalizedUnit) || !StringUtils.hasText(normalizedBaseUnit)) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_exchange);
+            throw missingItemExchange(item, normalizedUnit, normalizedBaseUnit);
         }
         if (normalizedUnit.equalsIgnoreCase(normalizedBaseUnit)) {
             return safeQuantity;
@@ -908,9 +914,33 @@ public class RefUsagePoService {
         Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, normalizedUnit, safeQuantity);
         BigDecimal converted = exchange != null ? exchange.get(normalizedBaseUnit) : null;
         if (converted == null) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_exchange);
+            throw missingItemExchange(item, normalizedUnit, normalizedBaseUnit);
         }
         return converted;
+    }
+
+    private static BusinessException missingItemExchange(ItemDTO item, String unit, String baseUnit) {
+        return new BusinessException(
+                ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_exchange,
+                describeItem(item),
+                Objects.toString(unit, "<trống>"),
+                Objects.toString(baseUnit, "<trống>")
+        );
+    }
+
+    static String describeItem(ItemDTO item) {
+        String itemDisplay = Stream.of(
+                        normalizeNullableText(item.getCode()),
+                        normalizeNullableText(item.getName())
+                )
+                .filter(Objects::nonNull)
+                .collect(Collectors.joining(" - "));
+        if (!StringUtils.hasText(itemDisplay)) {
+            itemDisplay = "ID: " + item.getId();
+        } else if (item.getId() != null) {
+            itemDisplay += " (ID: " + item.getId() + ")";
+        }
+        return itemDisplay;
     }
 
     private void sanitizeTextFields(List<RefUsagePoDTO> DTOs) {
