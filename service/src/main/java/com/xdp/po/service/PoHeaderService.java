@@ -397,12 +397,14 @@ public class PoHeaderService
         }
 
         // Lay thong tin hang hoa
-        Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
-        Map<String, ItemDTO> itemDTOByMap = sharedItemAPI.getMapByCodes(context, itemCodes);
-
+        Set<Long> itemIds = list.stream().map(PoTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+       if (itemIds.isEmpty()){
+           return Collections.emptyList();
+       }
+        Map<Long, ItemDTO> itemDTOByMap = sharedItemAPI.getMapByIds(context, itemIds);
         List<PoTransactionDTO> filteredList = list.stream()
                 .filter(o -> {
-                    ItemDTO item = itemDTOByMap.get(o.getItemCode());
+                    ItemDTO item = itemDTOByMap.get(o.getItemId());
                     return ObjectUtils.isNotEmpty(item) && ItemType.isAssetOrService(item.getItemType());
                 })
                 .toList();
