@@ -318,13 +318,28 @@ public class PoHeaderService
         List<PoHeaderDTO> candidates = poHeaderRepo.findPoHeadersForReqGr(
                 context.getCompanyId(), keyword, cleanSuppliers, cleanPoHeaderCodes, Pageable.unpaged()
         ).getContent();
+        if (candidates.isEmpty()) {
+            return pageable.isUnpaged()
+                    ? new PageImpl<>(List.of())
+                    : new PageImpl<>(List.of(), pageable, 0);
+        }
+
+        Set<Long> headerIds = candidates.stream()
+                .map(PoHeaderDTO::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<PoTransactionDTO> transactions = headerIds.isEmpty()
+                ? List.of()
+                : poTransactionRepo.findPoTransactionsForReqGr(context.getCompanyId(), headerIds);
+        Set<Long> remainingTransactionIds =
+                refUsagePoService.applyPoReqGrRemaining(context, transactions);
+        Set<Long> remainingHeaderIds = transactions.stream()
+                .filter(transaction -> remainingTransactionIds.contains(transaction.getId()))
+                .map(PoTransactionDTO::getHeaderId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         List<PoHeaderDTO> remainingHeaders = candidates.stream()
-                .filter(header -> {
-                    List<PoTransactionDTO> transactions = poTransactionRepo.findPoTransactionsForReqGr(
-                            context.getCompanyId(), header.getId()
-                    );
-                    return !refUsagePoService.applyPoReqGrRemaining(context, transactions).isEmpty();
-                })
+                .filter(header -> remainingHeaderIds.contains(header.getId()))
                 .toList();
 
         if (pageable.isUnpaged()) {
