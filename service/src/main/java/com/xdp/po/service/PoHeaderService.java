@@ -332,7 +332,7 @@ public class PoHeaderService
                 .collect(Collectors.toSet());
         List<PoTransactionDTO> transactions = headerIds.isEmpty()
                 ? List.of()
-                : poTransactionRepo.findPoTransactionsForReqGr(context.getCompanyId(), headerIds);
+                : poTransactionRepo.findPoTransactionsForReqGrByHeaderIds(context.getCompanyId(), headerIds);
         Set<Long> remainingTransactionIds =
                 refUsagePoService.applyPoReqGrRemaining(context, transactions);
         Set<Long> remainingHeaderIds = transactions.stream()
