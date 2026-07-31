@@ -33,6 +33,7 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -90,6 +91,7 @@ public class PoHeaderService
     final PoHeaderExtensionFactory poHeaderExtFactory;
     final EntityReferenceResolver entityReferenceResolver;
     final PoPrAmountUsageService poPrAmountUsageService;
+    final SharedItemAPI sharedItemAPI;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -381,7 +383,7 @@ public class PoHeaderService
 
         // Lay thong tin hang hoa
         Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
-        Map<String, ItemDTO> itemDTOByMap = itemClient.getMapByCodes(context, itemCodes);
+        Map<String, ItemDTO> itemDTOByMap = sharedItemAPI.getMapByCodes(context, itemCodes);
 
         List<PoTransactionDTO> filteredList = list.stream()
                 .filter(o -> {

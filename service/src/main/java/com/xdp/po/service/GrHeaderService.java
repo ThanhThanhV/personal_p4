@@ -50,6 +50,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -87,6 +88,7 @@ public class GrHeaderService
     final ItemClient itemClient;
     final EntityReferenceResolver entityReferenceResolver;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final SharedItemAPI sharedItemAPI;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -1229,7 +1231,7 @@ public class GrHeaderService
         });
 
         // Load Item
-        Map<String, ItemDTO> itemDTOByMap = itemClient.getMapByCodes(context, itemCodes);
+        Map<String, ItemDTO> itemDTOByMap = sharedItemAPI.getMapByCodes(context, itemCodes);
 
         // Info Exchange
         List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeRequests);
@@ -1456,7 +1458,8 @@ public class GrHeaderService
 
         Map<Long, ItemDTO> itemMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
-                : itemClient.getMapByIds(context, itemIds);
+                : sharedItemAPI.findMapByIds(context, itemIds);
+
 
         Map<String, RefUsageDTO> restoreMap = new HashMap<>(cancelRefUsages.size());
         Set<String> keys = new HashSet<>(cancelRefUsages.size());
