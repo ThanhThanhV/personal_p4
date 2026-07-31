@@ -26,6 +26,18 @@ public class AmountTransactionDTO {
     @Schema(description = "Giá trị tiền unit cost")
     BigDecimal unitCost;
 
+    // Phan tram chiet khau (%)
+    @Schema(description = "Phần trăm chiết khấu")
+    BigDecimal discountPercent;
+
+    // So tien chiet khau
+    @Schema(description = "Số tiền chiết khấu")
+    BigDecimal discount;
+
+    // Don gia sau cung (sau chiet khau)
+    @Schema(description = "Đơn giá sau cùng")
+    BigDecimal finalUnitCost;
+
     // Loai thue (VD: VAT, IMPORT...)
     @Schema(description = "ID tax type")
     String taxType;
@@ -35,14 +47,69 @@ public class AmountTransactionDTO {
     @Schema(description = "Tỷ lệ tax rate")
     BigDecimal taxRate = BigDecimal.valueOf(0.10); // Mac dinh 10%
 
-    // Thanh tien = Don gia * So luong
-    public BigDecimal getTotalAmount() {
+    // Don gia sau cung (sau chiet khau)
+    public BigDecimal getFinalUnitCost() {
+        BigDecimal cost = unitCost != null ? unitCost : BigDecimal.ZERO;
+
+        // 1. Uu tien discountPercent > 0 neu truyen
+        if (discountPercent != null && discountPercent.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal rate = discountPercent.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+            return cost.subtract(cost.multiply(rate)).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        // 2. Neu truyen discount (so tien chiet khau > 0)
+        if (discount != null && discount.compareTo(BigDecimal.ZERO) > 0 && quantity != null && quantity.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal discPerUnit = discount.divide(quantity, 6, RoundingMode.HALF_UP);
+            return cost.subtract(discPerUnit).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        // 3. Neu truyen finalUnitCost hop le (> 0 va < unitCost)
+        if (finalUnitCost != null && finalUnitCost.compareTo(BigDecimal.ZERO) > 0 && finalUnitCost.compareTo(cost) < 0) {
+            return finalUnitCost.setScale(2, RoundingMode.HALF_UP);
+        }
+
+        return (finalUnitCost != null && finalUnitCost.compareTo(BigDecimal.ZERO) > 0) ? finalUnitCost.setScale(2, RoundingMode.HALF_UP) : cost.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    // So tien chiet khau
+    public BigDecimal getDiscount() {
+        BigDecimal qty = quantity != null ? quantity : BigDecimal.ZERO;
+        BigDecimal cost = unitCost != null ? unitCost : BigDecimal.ZERO;
+
+        // 1. Uu tien discountPercent > 0 neu truyen
+        if (discountPercent != null && discountPercent.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal rate = discountPercent.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+            return cost.multiply(qty).multiply(rate).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        // 2. Neu truyen discount > 0
+        if (discount != null && discount.compareTo(BigDecimal.ZERO) > 0) {
+            return discount.setScale(2, RoundingMode.HALF_UP);
+        }
+
+        // 3. Neu finalUnitCost < unitCost
+        if (finalUnitCost != null && finalUnitCost.compareTo(BigDecimal.ZERO) > 0 && finalUnitCost.compareTo(cost) < 0) {
+            return cost.subtract(finalUnitCost).multiply(qty).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    // Thanh tien nguyen te truoc chiet khau = Don gia * So luong
+    public BigDecimal getTotalAmountBeforeDiscount() {
         BigDecimal qty = quantity != null ? quantity : BigDecimal.ZERO;
         BigDecimal cost = unitCost != null ? unitCost : BigDecimal.ZERO;
         return cost.multiply(qty).setScale(2, RoundingMode.HALF_UP);
     }
 
-    // Tien thue = Tong tien * Thue suat
+    // Thanh tien (sau chiet khau) = Don gia sau chiet khau * So luong
+    public BigDecimal getTotalAmount() {
+        BigDecimal qty = quantity != null ? quantity : BigDecimal.ZERO;
+        BigDecimal fCost = getFinalUnitCost();
+        return fCost.multiply(qty).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    // Tien thue = Tong tien (sau chiet khau) * Thue suat
     public BigDecimal getTaxAmount() {
         BigDecimal rate = taxRate != null ? taxRate : BigDecimal.ZERO;
 
@@ -54,7 +121,7 @@ public class AmountTransactionDTO {
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
-    // Tong sau thue = Tong tien + Tien thue
+    // Tong sau thue = Tong tien (sau chiet khau) + Tien thue
     public BigDecimal getTotalAmountAfterTax() {
         return getTotalAmount().add(getTaxAmount()).setScale(2, RoundingMode.HALF_UP);
     }
