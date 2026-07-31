@@ -41,6 +41,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
     @Autowired
     protected SharedSiteAPI sharedSiteAPI;
 
+    @Autowired
     protected SharedItemAPI sharedItemAPI;
 
     @Autowired
