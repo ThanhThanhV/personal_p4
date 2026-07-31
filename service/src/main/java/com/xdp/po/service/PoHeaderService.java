@@ -455,6 +455,11 @@ public class PoHeaderService
 
         ext.afterSave(context, dto.getId(), extData);
 
+        PoHeaderDTO reloaded = getById(context, dto.getId());
+        if (reloaded != null) {
+            dto = reloaded;
+        }
+
         return new PoResponse().buildInfoResponse(dto, infoMessages);
     }
 
@@ -482,6 +487,11 @@ public class PoHeaderService
         );
 
         ext.afterSave(context, id, extData);
+
+        PoHeaderDTO reloaded = getById(context, id);
+        if (reloaded != null) {
+            exists = reloaded;
+        }
 
         return new PoResponse().buildInfoResponse(exists, infoMessages);
     }
