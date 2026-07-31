@@ -102,6 +102,18 @@ public class PoTransactionDTO {
     @Schema(description = "Giá trị tiền unit cost")
     BigDecimal unitCost;
 
+    // Phan tram chiet khau
+    @Schema(description = "Phần trăm chiết khấu")
+    BigDecimal discountPercent;
+
+    // So tien chiet khau
+    @Schema(description = "Số tiền chiết khấu")
+    BigDecimal discount;
+
+    // Don gia sau cung (sau chiet khau)
+    @Schema(description = "Đơn giá sau cùng")
+    BigDecimal finalUnitCost;
+
     // Loai thue
     @Schema(description = "ID tax type")
     String taxType;
