@@ -9,6 +9,7 @@ import com.xdp.po.integration.SapPoProcess;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowApi;
@@ -42,7 +43,7 @@ class PoHeaderServiceTest {
         when(poHeaderRepo.findPoHeadersForReqGr(
                 1L, "#", Set.of("#"), Set.of("#"), Pageable.unpaged()
         )).thenReturn(new PageImpl<>(List.of(first, second)));
-        when(poTransactionRepo.findPoTransactionsForReqGr(1L, Set.of(10L, 20L)))
+        when(poTransactionRepo.findPoTransactionsForReqGrByHeaderIds(1L, Set.of(10L, 20L)))
                 .thenReturn(List.of(firstLine, secondLine));
         when(refUsagePoService.applyPoReqGrRemaining(
                 context, List.of(firstLine, secondLine)
@@ -55,7 +56,7 @@ class PoHeaderServiceTest {
         assertThat(result.getContent()).containsExactly(second);
         assertThat(result.getTotalElements()).isEqualTo(1);
         verify(poTransactionRepo, times(1))
-                .findPoTransactionsForReqGr(1L, Set.of(10L, 20L));
+                .findPoTransactionsForReqGrByHeaderIds(1L, Set.of(10L, 20L));
         verify(refUsagePoService, times(1))
                 .applyPoReqGrRemaining(context, List.of(firstLine, secondLine));
         verify(poTransactionRepo, never()).findPoTransactionsForReqGr(anyLong(), anyLong());
@@ -103,7 +104,8 @@ class PoHeaderServiceTest {
                 mock(ItemClient.class),
                 mock(PoHeaderExtensionFactory.class),
                 mock(EntityReferenceResolver.class),
-                mock(PoPrAmountUsageService.class)
+                mock(PoPrAmountUsageService.class),
+                mock(SharedItemAPI.class)
         );
     }
 }
