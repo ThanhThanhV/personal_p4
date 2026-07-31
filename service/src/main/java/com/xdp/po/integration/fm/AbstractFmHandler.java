@@ -1,6 +1,7 @@
 package com.xdp.po.integration.fm;
 
 import com.xdp.fm.sdk.api.SharedTransactionAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.lib.dto.RequestContext;
@@ -44,6 +45,9 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
     @Autowired
     SharedTransactionAPI fmShareAPI;
 
+    @Autowired
+    SharedItemAPI sharedItemAPI;
+
     protected String getApplication() {
         return application;
     }
@@ -56,7 +60,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
 
     protected Map<Long, ItemDTO> loadItemMap(RequestContext context, Collection<Long> itemIds) {
         if (ObjectUtils.isEmpty(itemIds)) return Collections.emptyMap();
-        return itemClient.getMapByIds(context, new HashSet<>(itemIds));
+        return sharedItemAPI.findMapByIds(context, new HashSet<>(itemIds));
     }
 
     protected Map<Long, Map<String, Object>> loadOrgInfos(RequestContext context, Collection<Long> orgIds) {

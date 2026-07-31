@@ -17,7 +17,10 @@ import com.xdp.po.service.PurTypeService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.utils.IdCollector;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
+import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
@@ -94,6 +97,15 @@ public class ReferenceLoader {
     UserService userService;
 
     @Autowired
+    SharedItemAPI sharedItemAPI;
+
+    @Autowired
+    SharedSiteAPI sharedSiteAPI;
+
+    @Autowired
+    SharedWarehouseAPI sharedWarehouseAPI;
+
+    @Autowired
     @Qualifier("virtualIoPool")
     ExecutorService IO_POOL;
 
@@ -112,7 +124,7 @@ public class ReferenceLoader {
         Set<String> codes = new HashSet<>(idCollector.getItemCodes());
 
         return supply(context, "ITEM", () ->
-                itemClient.getMapByCodes(context, codes)
+                sharedItemAPI.getMapByCodes(context, codes)
         );
     }
 
@@ -121,7 +133,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         return supply(context, "WAREHOUSE", () ->
-                warehouseClient.getMapByCodes(context, idCollector.getWarehouseCodes())
+                sharedWarehouseAPI.getMapByCodes(context, idCollector.getWarehouseCodes())
         );
     }
 
@@ -130,7 +142,7 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         return supply(context, "SITE", () ->
-                siteClient.getMapByCodes(context, idCollector.getSiteCodes())
+                sharedSiteAPI.getMapByCodes(context, idCollector.getSiteCodes())
         );
     }
 

@@ -3,6 +3,9 @@ package com.xdp.po.service.support;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.*;
 import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
+import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
@@ -43,6 +46,9 @@ public class EntityReferenceResolver {
     private final ItemClient itemClient;
     private final SiteClient siteClient;
     private final WarehouseClient warehouseClient;
+    private final SharedItemAPI sharedItemAPI;
+    private final SharedSiteAPI sharedSiteAPI;
+    private final SharedWarehouseAPI sharedWarehouseAPI;
 
     /**
      * Chuẩn hóa ba cặp code/ID trên search DTO trước khi gọi repository.
@@ -113,14 +119,14 @@ public class EntityReferenceResolver {
             if (dto.getWarehouseId() != null) warehouseIds.add(dto.getWarehouseId());
         }
 
-        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
+        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, itemIds);
 
-        Map<String, SiteDTO> siteByCodeMap = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
-        Map<Long, SiteDTO> siteByIdMap = siteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, siteIds);
+        Map<String, SiteDTO> siteByCodeMap = siteCodes.isEmpty() ? Map.of() : sharedSiteAPI.getMapByCodes(context, siteCodes);
+        Map<Long, SiteDTO> siteByIdMap = siteIds.isEmpty() ? Map.of() : sharedSiteAPI.getMapByIds(context, siteIds);
 
-        Map<String, WarehouseDTO> warehouseByCodeMap = warehouseCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, warehouseCodes);
-        Map<Long, WarehouseDTO> warehouseByIdMap = warehouseIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, warehouseIds);
+        Map<String, WarehouseDTO> warehouseByCodeMap = warehouseCodes.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByCodes(context, warehouseCodes);
+        Map<Long, WarehouseDTO> warehouseByIdMap = warehouseIds.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByIds(context, warehouseIds);
 
         for (PoTransactionDTO dto : dtos) {
             // Resolve Item
@@ -188,14 +194,14 @@ public class EntityReferenceResolver {
             if (dto.getWarehouseId() != null) warehouseIds.add(dto.getWarehouseId());
         }
 
-        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
+        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, itemIds);
 
-        Map<String, SiteDTO> siteByCodeMap = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
-        Map<Long, SiteDTO> siteByIdMap = siteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, siteIds);
+        Map<String, SiteDTO> siteByCodeMap = siteCodes.isEmpty() ? Map.of() : sharedSiteAPI.getMapByCodes(context, siteCodes);
+        Map<Long, SiteDTO> siteByIdMap = siteIds.isEmpty() ? Map.of() : sharedSiteAPI.getMapByIds(context, siteIds);
 
-        Map<String, WarehouseDTO> warehouseByCodeMap = warehouseCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, warehouseCodes);
-        Map<Long, WarehouseDTO> warehouseByIdMap = warehouseIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, warehouseIds);
+        Map<String, WarehouseDTO> warehouseByCodeMap = warehouseCodes.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByCodes(context, warehouseCodes);
+        Map<Long, WarehouseDTO> warehouseByIdMap = warehouseIds.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByIds(context, warehouseIds);
 
         for (PrTransactionDTO dto : dtos) {
             // Resolve Item
@@ -261,14 +267,14 @@ public class EntityReferenceResolver {
             if (dto.getWarehouseId() != null) warehouseIds.add(dto.getWarehouseId());
         }
 
-        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
+        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, itemIds);
 
-        Map<String, SiteDTO> siteByCodeMap = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
-        Map<Long, SiteDTO> siteByIdMap = siteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, siteIds);
+        Map<String, SiteDTO> siteByCodeMap = siteCodes.isEmpty() ? Map.of() : sharedSiteAPI.getMapByCodes(context, siteCodes);
+        Map<Long, SiteDTO> siteByIdMap = siteIds.isEmpty() ? Map.of() : sharedSiteAPI.getMapByIds(context, siteIds);
 
-        Map<String, WarehouseDTO> warehouseByCodeMap = warehouseCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, warehouseCodes);
-        Map<Long, WarehouseDTO> warehouseByIdMap = warehouseIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, warehouseIds);
+        Map<String, WarehouseDTO> warehouseByCodeMap = warehouseCodes.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByCodes(context, warehouseCodes);
+        Map<Long, WarehouseDTO> warehouseByIdMap = warehouseIds.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByIds(context, warehouseIds);
 
         for (GrTransactionDTO dto : dtos) {
             // Resolve Item
@@ -319,8 +325,8 @@ public class EntityReferenceResolver {
         Set<String> itemCodes = dtos.stream().map(PrTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
         Set<Long> itemIds = dtos.stream().map(PrTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
+        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, itemIds);
 
         for (PrTransactionDTO dto : dtos) {
             ItemDTO item = null;
@@ -344,8 +350,8 @@ public class EntityReferenceResolver {
         Set<String> itemCodes = dtos.stream().map(PriceListTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
         Set<Long> itemIds = dtos.stream().map(PriceListTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
+        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, itemIds);
 
         for (PriceListTransactionDTO dto : dtos) {
             ItemDTO item = null;
@@ -369,8 +375,8 @@ public class EntityReferenceResolver {
         Set<String> itemCodes = dtos.stream().map(QuotationDetailDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
         Set<Long> itemIds = dtos.stream().map(QuotationDetailDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
+        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, itemIds);
 
         for (QuotationDetailDTO dto : dtos) {
             ItemDTO item = null;
@@ -394,8 +400,8 @@ public class EntityReferenceResolver {
         Set<String> itemCodes = dtos.stream().map(ItemPriceBankDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
         Set<Long> itemIds = dtos.stream().map(ItemPriceBankDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
-        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, itemIds);
+        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
+        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, itemIds);
 
         for (ItemPriceBankDTO dto : dtos) {
             ItemDTO item = null;
@@ -426,43 +432,43 @@ public class EntityReferenceResolver {
 
     public Set<Long> resolveItemIdsByCodes(RequestContext context, Collection<String> codes) {
         if (CollectionUtils.isEmpty(codes)) return Collections.emptySet();
-        return itemClient.getMapByCodes(context, new HashSet<>(codes)).values().stream()
+        return sharedItemAPI.getMapByCodes(context, new HashSet<>(codes)).values().stream()
                 .map(ItemDTO::getId)
                 .collect(Collectors.toSet());
     }
 
     public Map<String, ItemDTO> getItemsMapByCodes(RequestContext context, Collection<String> codes) {
         if (CollectionUtils.isEmpty(codes)) return Collections.emptyMap();
-        return itemClient.getMapByCodes(context, new HashSet<>(codes));
+        return sharedItemAPI.getMapByCodes(context, new HashSet<>(codes));
     }
 
     public Set<Long> resolveSiteIdsByCodes(RequestContext context, Collection<String> codes) {
         if (CollectionUtils.isEmpty(codes)) return Collections.emptySet();
-        return siteClient.getMapByCodes(context, new HashSet<>(codes)).values().stream()
+        return sharedSiteAPI.getMapByCodes(context, new HashSet<>(codes)).values().stream()
                 .map(SiteDTO::getId)
                 .collect(Collectors.toSet());
     }
 
     public Set<Long> resolveWarehouseIdsByCodes(RequestContext context, Collection<String> codes) {
         if (CollectionUtils.isEmpty(codes)) return Collections.emptySet();
-        return warehouseClient.getMapByCodes(context, new HashSet<>(codes)).values().stream()
+        return sharedWarehouseAPI.getMapByCodes(context, new HashSet<>(codes)).values().stream()
                 .map(WarehouseDTO::getId)
                 .collect(Collectors.toSet());
     }
 
     public Map<Long, ItemDTO> getItemsMapByIds(RequestContext context, Collection<Long> ids) {
         if (CollectionUtils.isEmpty(ids)) return Collections.emptyMap();
-        return itemClient.getMapByIds(context, new HashSet<>(ids));
+        return sharedItemAPI.findMapByIds(context, new HashSet<>(ids));
     }
 
     public Map<Long, SiteDTO> getSitesMapByIds(RequestContext context, Collection<Long> ids) {
         if (CollectionUtils.isEmpty(ids)) return Collections.emptyMap();
-        return siteClient.getMapByIds(context, new HashSet<>(ids));
+        return sharedSiteAPI.getMapByIds(context, new HashSet<>(ids));
     }
 
     public Map<Long, WarehouseDTO> getWarehousesMapByIds(RequestContext context, Collection<Long> ids) {
         if (CollectionUtils.isEmpty(ids)) return Collections.emptyMap();
-        return warehouseClient.getMapByIds(context, new HashSet<>(ids));
+        return sharedWarehouseAPI.getMapByIds(context, new HashSet<>(ids));
     }
 
     public void resolvePoOpenSupplies(RequestContext context, Collection<PoOpenSupplyDTO> dtos) {
@@ -541,33 +547,33 @@ public class EntityReferenceResolver {
             Set<String> whCodes = dtos.stream().map(PrTransactionDTO::getWarehouseCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
             long tItem = System.currentTimeMillis();
-            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
+            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
             Set<Long> remainingItemIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
                     .map(PrTransactionDTO::getItemId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, remainingItemIds);
+            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, remainingItemIds);
             long itemTime = System.currentTimeMillis() - tItem;
 
             long tSite = System.currentTimeMillis();
-            Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
+            Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : sharedSiteAPI.getMapByCodes(context, siteCodes);
             Set<Long> remainingSiteIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getSiteCode()) || !siteByCode.containsKey(dto.getSiteCode()))
                     .map(PrTransactionDTO::getSiteId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, SiteDTO> siteById = remainingSiteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, remainingSiteIds);
+            Map<Long, SiteDTO> siteById = remainingSiteIds.isEmpty() ? Map.of() : sharedSiteAPI.getMapByIds(context, remainingSiteIds);
             long siteTime = System.currentTimeMillis() - tSite;
 
             long tWh = System.currentTimeMillis();
-            Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, whCodes);
+            Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByCodes(context, whCodes);
             Set<Long> remainingWhIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getWarehouseCode()) || !whByCode.containsKey(dto.getWarehouseCode()))
                     .map(PrTransactionDTO::getWarehouseId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, WarehouseDTO> whById = remainingWhIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, remainingWhIds);
+            Map<Long, WarehouseDTO> whById = remainingWhIds.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByIds(context, remainingWhIds);
             long whTime = System.currentTimeMillis() - tWh;
 
             for (PrTransactionDTO dto : dtos) {
@@ -609,33 +615,33 @@ public class EntityReferenceResolver {
             Set<String> whCodes = dtos.stream().map(PoTransactionDTO::getWarehouseCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
             long tItem = System.currentTimeMillis();
-            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
+            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
             Set<Long> remainingItemIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
                     .map(PoTransactionDTO::getItemId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, remainingItemIds);
+            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, remainingItemIds);
             long itemTime = System.currentTimeMillis() - tItem;
 
             long tSite = System.currentTimeMillis();
-            Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
+            Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : sharedSiteAPI.getMapByCodes(context, siteCodes);
             Set<Long> remainingSiteIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getSiteCode()) || !siteByCode.containsKey(dto.getSiteCode()))
                     .map(PoTransactionDTO::getSiteId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, SiteDTO> siteById = remainingSiteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, remainingSiteIds);
+            Map<Long, SiteDTO> siteById = remainingSiteIds.isEmpty() ? Map.of() : sharedSiteAPI.getMapByIds(context, remainingSiteIds);
             long siteTime = System.currentTimeMillis() - tSite;
 
             long tWh = System.currentTimeMillis();
-            Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, whCodes);
+            Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByCodes(context, whCodes);
             Set<Long> remainingWhIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getWarehouseCode()) || !whByCode.containsKey(dto.getWarehouseCode()))
                     .map(PoTransactionDTO::getWarehouseId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, WarehouseDTO> whById = remainingWhIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, remainingWhIds);
+            Map<Long, WarehouseDTO> whById = remainingWhIds.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByIds(context, remainingWhIds);
             long whTime = System.currentTimeMillis() - tWh;
 
             for (PoTransactionDTO dto : dtos) {
@@ -679,33 +685,33 @@ public class EntityReferenceResolver {
             Set<String> whCodes = dtos.stream().map(GrTransactionDTO::getWarehouseCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
             long tItem = System.currentTimeMillis();
-            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
+            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
             Set<Long> remainingItemIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
                     .map(GrTransactionDTO::getItemId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, remainingItemIds);
+            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, remainingItemIds);
             long itemTime = System.currentTimeMillis() - tItem;
 
             long tSite = System.currentTimeMillis();
-            Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : siteClient.getMapByCodes(context, siteCodes);
+            Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : sharedSiteAPI.getMapByCodes(context, siteCodes);
             Set<Long> remainingSiteIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getSiteCode()) || !siteByCode.containsKey(dto.getSiteCode()))
                     .map(GrTransactionDTO::getSiteId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, SiteDTO> siteById = remainingSiteIds.isEmpty() ? Map.of() : siteClient.getMapByIds(context, remainingSiteIds);
+            Map<Long, SiteDTO> siteById = remainingSiteIds.isEmpty() ? Map.of() : sharedSiteAPI.getMapByIds(context, remainingSiteIds);
             long siteTime = System.currentTimeMillis() - tSite;
 
             long tWh = System.currentTimeMillis();
-            Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : warehouseClient.getMapByCodes(context, whCodes);
+            Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByCodes(context, whCodes);
             Set<Long> remainingWhIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getWarehouseCode()) || !whByCode.containsKey(dto.getWarehouseCode()))
                     .map(GrTransactionDTO::getWarehouseId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, WarehouseDTO> whById = remainingWhIds.isEmpty() ? Map.of() : warehouseClient.getMapByIds(context, remainingWhIds);
+            Map<Long, WarehouseDTO> whById = remainingWhIds.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByIds(context, remainingWhIds);
             long whTime = System.currentTimeMillis() - tWh;
 
             for (GrTransactionDTO dto : dtos) {
@@ -745,13 +751,13 @@ public class EntityReferenceResolver {
             Set<String> itemCodes = dtos.stream().map(PriceListTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
             long tItem = System.currentTimeMillis();
-            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
+            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
             Set<Long> remainingItemIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
                     .map(PriceListTransactionDTO::getItemId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, remainingItemIds);
+            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, remainingItemIds);
             long itemTime = System.currentTimeMillis() - tItem;
 
             for (PriceListTransactionDTO dto : dtos) {
@@ -779,13 +785,13 @@ public class EntityReferenceResolver {
             Set<String> itemCodes = dtos.stream().map(QuotationDetailDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
             long tItem = System.currentTimeMillis();
-            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : itemClient.getMapByCodes(context, itemCodes);
+            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
             Set<Long> remainingItemIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
                     .map(QuotationDetailDTO::getItemId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : itemClient.getMapByIds(context, remainingItemIds);
+            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, remainingItemIds);
             long itemTime = System.currentTimeMillis() - tItem;
 
             for (QuotationDetailDTO dto : dtos) {

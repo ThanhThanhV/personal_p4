@@ -17,6 +17,7 @@ import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
@@ -78,6 +79,7 @@ public class InventoryReceiptReportService {
     final PurchaseRequisitionReportService purchaseRequisitionReportService;
     final com.xdp.scm_inv.sdk.client.ItemClient itemClient;
     final EntityReferenceResolver entityReferenceResolver;
+    final SharedItemAPI sharedItemAPI;
 
     public List<InventoryReceiptReportResponse> report(RequestContext context, ReportSearch request) {
         Long companyId = context.getCompanyId();
@@ -123,7 +125,7 @@ public class InventoryReceiptReportService {
         Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
-                scmItemMap = itemClient.getMapByCodes(context, itemCodes);
+                scmItemMap = sharedItemAPI.getMapByCodes(context, itemCodes);
             } catch (Exception e) {
                 log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
             }
@@ -249,7 +251,7 @@ public class InventoryReceiptReportService {
         Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
-                scmItemMap = itemClient.getMapByCodes(context, itemCodes);
+                scmItemMap = sharedItemAPI.getMapByCodes(context, itemCodes);
             } catch (Exception e) {
                 log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
             }
