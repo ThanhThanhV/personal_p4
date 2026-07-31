@@ -894,7 +894,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         total_discount = t.sum_discount,
                         total_amount_after_discount = (t.sum_total_before_discount - t.sum_discount),
                         total_tax_amount = t.sum_tax_amount,
-                        total_amount_after_tax = ((t.sum_total_before_discount - t.sum_discount) - t.sum_tax_amount),
+                        total_amount_after_tax = ((t.sum_total_before_discount - t.sum_discount) + t.sum_tax_amount),
                         base_amount = (t.sum_total_after_tax * COALESCE(h.exchange_rate, 1))
                     FROM transaction_summary t
                     WHERE h.id = t.header_id
@@ -926,7 +926,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         total_discount = t.sum_discount,
                         total_amount_after_discount = (t.sum_total_before_discount - t.sum_discount),
                         total_tax_amount = t.sum_tax_amount,
-                        total_amount_after_tax = ((t.sum_total_before_discount - t.sum_discount) - t.sum_tax_amount),
+                        total_amount_after_tax = ((t.sum_total_before_discount - t.sum_discount) + t.sum_tax_amount),
                         base_amount = (t.sum_total_after_tax * COALESCE(h.exchange_rate, 1))
                     FROM transaction_summary t
                     WHERE h.id = t.header_id

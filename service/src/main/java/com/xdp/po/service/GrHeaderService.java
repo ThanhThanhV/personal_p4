@@ -390,6 +390,11 @@ public class GrHeaderService
                 request.getItem()
         );
 
+        GrHeaderDTO reloaded = getById(context, dto.getId());
+        if (reloaded != null) {
+            dto = reloaded;
+        }
+
         return new GrResponse().buildInfoResponse(dto, infoMessages);
     }
 
@@ -414,6 +419,11 @@ public class GrHeaderService
                 exists,
                 request.getItem()
         );
+
+        GrHeaderDTO reloaded = getById(context, id);
+        if (reloaded != null) {
+            exists = reloaded;
+        }
 
         return new GrResponse().buildInfoResponse(exists, infoMessages);
     }

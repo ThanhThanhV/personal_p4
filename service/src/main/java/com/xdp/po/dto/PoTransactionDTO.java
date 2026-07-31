@@ -493,6 +493,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
                 .quantity(dto.getQuantity())
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxRate(dto.getTaxRate())
                 .build();
 
@@ -524,8 +527,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
                 .discountPercent(dto.getDiscountPercent())
-                .discount(dto.getDiscount())
-                .finalUnitCost(dto.getFinalUnitCost())
+                .discount(amountTransactionDTO.getDiscount())
+                .finalUnitCost(amountTransactionDTO.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())
                 .taxAmount(amountTransactionDTO.getTaxAmount())
@@ -552,6 +555,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
                 .quantity(dto.getQuantity())
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxRate(dto.getTaxRate())
                 .build();
 
@@ -576,8 +582,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
         this.setDiscountPercent(dto.getDiscountPercent());
-        this.setDiscount(dto.getDiscount());
-        this.setFinalUnitCost(dto.getFinalUnitCost());
+        this.setDiscount(amountTransactionDTO.getDiscount());
+        this.setFinalUnitCost(amountTransactionDTO.getFinalUnitCost());
         this.setTaxType(dto.getTaxType());
         this.setTaxRate(dto.getTaxRate());
         this.setTaxAmount(amountTransactionDTO.getTaxAmount());

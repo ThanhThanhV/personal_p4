@@ -143,6 +143,9 @@ public class PoTransaction extends PersistableEntity<Long> {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(transaction.getUnitCost())
                 .quantity(transaction.getQuantity())
+                .discountPercent(transaction.getDiscountPercent())
+                .discount(transaction.getDiscount())
+                .finalUnitCost(transaction.getFinalUnitCost())
                 .taxRate(transaction.getTaxRate())
                 .build();
 
@@ -167,8 +170,8 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .quantity(transaction.getQuantity())
                 .unitCost(transaction.getUnitCost())
                 .discountPercent(transaction.getDiscountPercent())
-                .discount(transaction.getDiscount())
-                .finalUnitCost(transaction.getFinalUnitCost())
+                .discount(amountTransactionDTO.getDiscount())
+                .finalUnitCost(amountTransactionDTO.getFinalUnitCost())
                 .taxType(transaction.getTaxType())
                 .taxRate(transaction.getTaxRate())
                 .taxAmount(amountTransactionDTO.getTaxAmount())
