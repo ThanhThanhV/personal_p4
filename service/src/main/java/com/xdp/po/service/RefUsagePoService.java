@@ -526,6 +526,8 @@ public class RefUsagePoService {
 
             ItemDTO item = resolveTargetItem(dto, itemMaps);
 
+            validateItemExchanges(item, dto.getUnit(), usage.getBaseUnit());
+
             Map<String, Double> exchange = UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
 
             double cancelBaseQuantity = exchange.getOrDefault(usage.getBaseUnit(), 0.0);
@@ -613,6 +615,8 @@ public class RefUsagePoService {
             }
 
             ItemDTO item = resolveTargetItem(dto, itemMaps);
+
+            validateItemExchanges(item, dto.getUnit(), usage.getBaseUnit());
 
             Map<String, Double> exchange =
                     UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
@@ -911,6 +915,8 @@ public class RefUsagePoService {
             return safeQuantity;
         }
 
+        validateItemExchanges(item, normalizedUnit, normalizedBaseUnit);
+
         Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, normalizedUnit, safeQuantity);
         BigDecimal converted = exchange != null ? exchange.get(normalizedBaseUnit) : null;
         if (converted == null) {
@@ -919,9 +925,26 @@ public class RefUsagePoService {
         return converted;
     }
 
+    private static void validateItemExchanges(ItemDTO item, String unit, String baseUnit) {
+        if (StringUtils.hasText(unit)
+                && StringUtils.hasText(baseUnit)
+                && unit.equalsIgnoreCase(baseUnit)) {
+            return;
+        }
+        if (ObjectUtils.isNotEmpty(item.getExchanges())) {
+            return;
+        }
+        log.warn(
+                "RefUsagePo quantity conversion rejected because item exchanges are empty: "
+                        + "itemId={}, itemCode={}, fromUnit={}, toUnit={}",
+                item.getId(), item.getCode(), unit, baseUnit
+        );
+        throw missingItemExchange(item, unit, baseUnit);
+    }
+
     private static BusinessException missingItemExchange(ItemDTO item, String unit, String baseUnit) {
         return new BusinessException(
-                ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_exchange,
+                ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_exchange_detail,
                 describeItem(item),
                 Objects.toString(unit, "<trống>"),
                 Objects.toString(baseUnit, "<trống>")

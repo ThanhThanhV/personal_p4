@@ -118,8 +118,12 @@ class RefUsagePoServiceTest {
         assertThatThrownBy(() -> RefUsagePoService.convertToBaseQuantity(
                 item, "C", BigDecimal.TEN, "A"
         ))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("ref_usage.validate.not_found.item_exchange");
+                .isInstanceOfSatisfying(BusinessException.class, exception -> {
+                    assertThat(exception.getMessage())
+                            .isEqualTo("ref_usage.validate.not_found.item_exchange_detail");
+                    assertThat(exception.getArgs())
+                            .containsExactly(RefUsagePoService.describeItem(item), "C", "A");
+                });
         assertThat(RefUsagePoService.describeItem(item))
                 .isEqualTo("ITEM-001 - Thép cuộn (ID: 10)");
     }

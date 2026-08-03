@@ -33,6 +33,7 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -90,6 +91,7 @@ public class PoHeaderService
     final PoHeaderExtensionFactory poHeaderExtFactory;
     final EntityReferenceResolver entityReferenceResolver;
     final PoPrAmountUsageService poPrAmountUsageService;
+    final SharedItemAPI sharedItemAPI;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -330,7 +332,7 @@ public class PoHeaderService
                 .collect(Collectors.toSet());
         List<PoTransactionDTO> transactions = headerIds.isEmpty()
                 ? List.of()
-                : poTransactionRepo.findPoTransactionsForReqGr(context.getCompanyId(), headerIds);
+                : poTransactionRepo.findPoTransactionsForReqGrByHeaderIds(context.getCompanyId(), headerIds);
         Set<Long> remainingTransactionIds =
                 refUsagePoService.applyPoReqGrRemaining(context, transactions);
         Set<Long> remainingHeaderIds = transactions.stream()
@@ -395,12 +397,14 @@ public class PoHeaderService
         }
 
         // Lay thong tin hang hoa
-        Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
-        Map<String, ItemDTO> itemDTOByMap = itemClient.getMapByCodes(context, itemCodes);
-
+        Set<Long> itemIds = list.stream().map(PoTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+       if (itemIds.isEmpty()){
+           return Collections.emptyList();
+       }
+        Map<Long, ItemDTO> itemDTOByMap = sharedItemAPI.getMapByIds(context, itemIds);
         List<PoTransactionDTO> filteredList = list.stream()
                 .filter(o -> {
-                    ItemDTO item = itemDTOByMap.get(o.getItemCode());
+                    ItemDTO item = itemDTOByMap.get(o.getItemId());
                     return ObjectUtils.isNotEmpty(item) && ItemType.isAssetOrService(item.getItemType());
                 })
                 .toList();
