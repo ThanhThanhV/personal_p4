@@ -119,7 +119,7 @@ class RefUsagePoServiceTest {
                 item, "C", BigDecimal.TEN, "A"
         ))
                 .isInstanceOf(BusinessException.class)
-                .hasMessage("ref_usage.validate.not_found.item_exchange");
+                .hasMessage("ref_usage.validate.not_found.item_exchange_detail");
         assertThat(RefUsagePoService.describeItem(item))
                 .isEqualTo("ITEM-001 - Thép cuộn (ID: 10)");
     }

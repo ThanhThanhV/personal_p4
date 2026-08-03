@@ -921,7 +921,7 @@ public class RefUsagePoService {
 
     private static BusinessException missingItemExchange(ItemDTO item, String unit, String baseUnit) {
         return new BusinessException(
-                ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_exchange,
+                ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item_exchange_detail,
                 describeItem(item),
                 Objects.toString(unit, "<trống>"),
                 Objects.toString(baseUnit, "<trống>")
