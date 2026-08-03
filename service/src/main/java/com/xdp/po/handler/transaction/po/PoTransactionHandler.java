@@ -9,15 +9,18 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
-import com.xdp.po.repository.*;
-import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.handler.transaction.BusinessHandler;
+import com.xdp.po.repository.PoHeaderRepo;
+import com.xdp.po.repository.PoTransactionRepo;
+import com.xdp.po.repository.PrHeaderRepo;
+import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.custom.PoHeaderCustomRepo;
 import com.xdp.po.repository.custom.PoTransactionCustomRepo;
 import com.xdp.po.service.PoHeaderService;
 import com.xdp.po.service.PoPrAmountUsageService;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.po.service.base.BaseRefUsageService;
+import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
@@ -214,7 +217,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     }
 
     private void syncPoPrAmountUsage(RequestContext context, PoHeaderDTO headerDTO,
-                                      List<PoTransactionDTO> transactionDTOs, Set<Long> deleteIds) {
+                                     List<PoTransactionDTO> transactionDTOs, Set<Long> deleteIds) {
         try {
             if (ObjectUtils.isNotEmpty(deleteIds)) {
                 poPrAmountUsageService.removeByPoDetailIds(deleteIds);

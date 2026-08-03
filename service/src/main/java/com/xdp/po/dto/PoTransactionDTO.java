@@ -595,7 +595,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.mergeData(dto.getData());
 
         // Cap nhap Dung sai
-        this.applyReceivingToleranceFromHeader(headerDTO);
+        this.applyReceivingToleranceFromHeader(
+                headerDTO,
+                headerDTO.isReceivingToleranceChanged()
+        );
 
         // Audit
         this.setModifiedDate(now);
@@ -603,6 +606,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     }
 
     public void applyReceivingToleranceFromHeader(PoHeaderDTO headerDTO) {
+        applyReceivingToleranceFromHeader(headerDTO, false);
+    }
+
+    public void applyReceivingToleranceFromHeader(PoHeaderDTO headerDTO, boolean forceHeaderValues) {
         Map<String, Object> safeData = Optional.ofNullable(this.data)
                 .map(HashMap::new)
                 .orElseGet(HashMap::new);
@@ -610,10 +617,14 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         Map<String, Object> tolerance =
                 MapUtils.getMap(safeData, TOLERANCE_CONFIG_KEY);
 
-        String toleranceType = Optional.ofNullable(MapUtils.getString(tolerance, TYPE))
+        String toleranceType = forceHeaderValues
+                ? headerDTO.getToleranceType()
+                : Optional.ofNullable(MapUtils.getString(tolerance, TYPE))
                 .orElse(headerDTO.getToleranceType());
 
-        BigDecimal toleranceRate = Optional.ofNullable(MapUtils.getBigDecimal(tolerance, RATE))
+        BigDecimal toleranceRate = forceHeaderValues
+                ? headerDTO.getToleranceRate()
+                : Optional.ofNullable(MapUtils.getBigDecimal(tolerance, RATE))
                 .orElse(headerDTO.getToleranceRate());
 
         BigDecimal quantityValue = Optional.ofNullable(this.quantity).orElse(BigDecimal.ZERO);
