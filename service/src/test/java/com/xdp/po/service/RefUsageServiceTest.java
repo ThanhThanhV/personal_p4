@@ -15,9 +15,13 @@ import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.text.MessageFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -43,11 +47,128 @@ class RefUsageServiceTest {
 
     @Test
     void convertQuantityRejectsMissingPathInsteadOfReturningZero() {
-        ItemDTO item = ItemDTO.builder().id(10L).unit("A").exchanges(List.of()).build();
+        ItemDTO item = ItemDTO.builder()
+                .id(10L).code("ITEM-001").name("Item test")
+                .unit("A").exchanges(List.of()).build();
 
         assertThatThrownBy(() -> RefUsageService.convertQuantity(
                 item, "C", BigDecimal.TEN, "B"
-        )).isInstanceOf(BusinessException.class);
+        )).isInstanceOfSatisfying(BusinessException.class, exception -> {
+            assertThat(exception.getMessage())
+                    .isEqualTo("ref_usage.validate.not_found.item_exchange_detail");
+            assertThat(exception.getArgs())
+                    .containsExactly("ITEM-001 - Item test (ID: 10)", "C", "B");
+        });
+    }
+
+    @Test
+    void itemExchangeDetailTemplatesResolveEveryPlaceholder() throws IOException {
+        for (String resource : List.of(
+                "language/message.properties",
+                "language/message_vi.properties"
+        )) {
+            Properties messages = new Properties();
+            try (InputStream input = getClass().getClassLoader().getResourceAsStream(resource)) {
+                assertThat(input).as(resource).isNotNull();
+                messages.load(input);
+            }
+
+            String formatted = MessageFormat.format(
+                    messages.getProperty("ref_usage.validate.not_found.item_exchange_detail"),
+                    "ITEM-001 - Item test (ID: 10)", "C", "B"
+            );
+
+            assertThat(formatted)
+                    .as(resource)
+                    .isEqualTo("Không tìm thấy dữ liệu quy đổi của Hàng hóa "
+                            + "ITEM-001 - Item test (ID: 10) từ ĐVT C sang B")
+                    .doesNotContain("{0}", "{1}", "{2}");
+        }
+    }
+
+    @Test
+    void convertQuantityReportsInvalidInputsByTheirActualCause() {
+        ItemDTO item = convertedItem();
+
+        assertThatThrownBy(() -> RefUsageService.convertQuantity(
+                null, "C", BigDecimal.TEN, "B"
+        )).hasMessage("ref_usage.validate.not_found.item");
+        assertThatThrownBy(() -> RefUsageService.convertQuantity(
+                item, null, BigDecimal.TEN, "B"
+        )).hasMessage("ref_usage.validate.not_blank.target_unit");
+        assertThatThrownBy(() -> RefUsageService.convertQuantity(
+                item, "C", BigDecimal.TEN, null
+        )).hasMessage("ref_usage.validate.not_blank.source_unit");
+        assertThatThrownBy(() -> RefUsageService.convertQuantity(
+                ItemDTO.builder().id(10L).build(), "C", BigDecimal.TEN, "B"
+        )).hasMessage("ref_usage.validate.not_blank.item_base_unit");
+    }
+
+    @Test
+    void processCheckUsesDetailedMessageWhenExchangeIsMissing() {
+        RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
+        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
+                mock(RefUsageRepo.class), customRepo, sharedItemAPI, mock(DataSource.class)
+        );
+        RequestContext context = RequestContext.of(1L, "tester");
+        ItemDTO item = ItemDTO.builder()
+                .id(10L).code("ITEM-001").name("Item test")
+                .unit("A").exchanges(List.of()).build();
+        PoTransactionDTO source = PoTransactionDTO.builder()
+                .id(100L).itemId(10L).unit("B").quantity(BigDecimal.TEN).build();
+        GrTransactionDTO target = GrTransactionDTO.builder()
+                .id(200L).checkId(201L).headerCode("GR-001")
+                .refId(100L).refHeaderCode("PO-001")
+                .itemId(10L).unit("C").quantity(BigDecimal.ONE).build();
+        RefUsageRequest<PoTransactionDTO, GrTransactionDTO> request = RefUsageRequest
+                .<PoTransactionDTO, GrTransactionDTO>builder()
+                .showError(true)
+                .sourceType("PO").targetType("GR")
+                .sourceTransactions(List.of(source))
+                .targetTransactions(List.of(target))
+                .build();
+
+        when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR")).thenReturn(Stream.empty());
+
+        Map<Long, List<InfoMessageDTO>> messages = service.processCheck(context, request);
+
+        assertThat(messages.get(201L)).singleElement()
+                .extracting(InfoMessageDTO::getMessage)
+                .isEqualTo("ref_usage.validate.not_found.item_exchange_detail");
+    }
+
+    @Test
+    void processCheckReportsUnitMismatchForAssetInsteadOfMissingExchange() {
+        RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
+        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
+                mock(RefUsageRepo.class), customRepo, sharedItemAPI, mock(DataSource.class)
+        );
+        RequestContext context = RequestContext.of(1L, "tester");
+        PoTransactionDTO source = PoTransactionDTO.builder()
+                .id(100L).itemId(10L).unit("EA").quantity(BigDecimal.TEN).build();
+        GrTransactionDTO target = GrTransactionDTO.builder()
+                .id(200L).checkId(201L).headerCode("GR-001")
+                .refId(100L).refHeaderCode("PO-001")
+                .itemId(10L).unit("BOX").quantity(BigDecimal.ONE).build();
+        RefUsageRequest<PoTransactionDTO, GrTransactionDTO> request = RefUsageRequest
+                .<PoTransactionDTO, GrTransactionDTO>builder()
+                .type("AP-AS").showError(true)
+                .sourceType("PO").targetType("GR")
+                .sourceTransactions(List.of(source))
+                .targetTransactions(List.of(target))
+                .build();
+
+        when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of());
+        when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR")).thenReturn(Stream.empty());
+
+        Map<Long, List<InfoMessageDTO>> messages = service.processCheck(context, request);
+
+        assertThat(messages.get(201L)).singleElement()
+                .extracting(InfoMessageDTO::getMessage)
+                .isEqualTo("ref_usage.validate.unit_mismatch");
     }
 
     @Test
