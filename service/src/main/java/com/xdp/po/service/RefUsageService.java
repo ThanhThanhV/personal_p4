@@ -392,6 +392,14 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     "itemBaseUnit", RefUsagePoService.describeItem(item)
             );
         }
+        if (ObjectUtils.isEmpty(item.getExchanges())) {
+            log.warn(
+                    "RefUsage quantity conversion rejected because item exchanges are empty: "
+                            + "itemId={}, itemCode={}, fromUnit={}, baseUnit={}, sourceUnit={}",
+                    item.getId(), item.getCode(), fromUnit, item.getUnit(), sourceUnit
+            );
+            throw new QuantityConversionException(item, fromUnit, sourceUnit);
+        }
 
         BigDecimal safeQuantity = MapUtils.safe(quantity);
         Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, fromUnit, safeQuantity);
@@ -425,7 +433,10 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         private QuantityConversionException(ItemDTO item, String fromUnit, String toUnit) {
             this(
                     ValidationCode.ref_usage_validate_not_found_item_exchange_detail,
-                    "itemExchange", RefUsagePoService.describeItem(item), fromUnit, toUnit
+                    "itemExchange",
+                    RefUsagePoService.describeItem(item),
+                    Objects.toString(fromUnit, "<trống>"),
+                    Objects.toString(toUnit, "<trống>")
             );
         }
 

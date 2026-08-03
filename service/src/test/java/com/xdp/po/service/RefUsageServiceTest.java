@@ -15,9 +15,13 @@ import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.text.MessageFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -49,8 +53,37 @@ class RefUsageServiceTest {
 
         assertThatThrownBy(() -> RefUsageService.convertQuantity(
                 item, "C", BigDecimal.TEN, "B"
-        )).isInstanceOf(BusinessException.class)
-                .hasMessage("ref_usage.validate.not_found.item_exchange_detail");
+        )).isInstanceOfSatisfying(BusinessException.class, exception -> {
+            assertThat(exception.getMessage())
+                    .isEqualTo("ref_usage.validate.not_found.item_exchange_detail");
+            assertThat(exception.getArgs())
+                    .containsExactly("ITEM-001 - Item test (ID: 10)", "C", "B");
+        });
+    }
+
+    @Test
+    void itemExchangeDetailTemplatesResolveEveryPlaceholder() throws IOException {
+        for (String resource : List.of(
+                "language/message.properties",
+                "language/message_vi.properties"
+        )) {
+            Properties messages = new Properties();
+            try (InputStream input = getClass().getClassLoader().getResourceAsStream(resource)) {
+                assertThat(input).as(resource).isNotNull();
+                messages.load(input);
+            }
+
+            String formatted = MessageFormat.format(
+                    messages.getProperty("ref_usage.validate.not_found.item_exchange_detail"),
+                    "ITEM-001 - Item test (ID: 10)", "C", "B"
+            );
+
+            assertThat(formatted)
+                    .as(resource)
+                    .isEqualTo("Không tìm thấy dữ liệu quy đổi của Hàng hóa "
+                            + "ITEM-001 - Item test (ID: 10) từ ĐVT C sang B")
+                    .doesNotContain("{0}", "{1}", "{2}");
+        }
     }
 
     @Test

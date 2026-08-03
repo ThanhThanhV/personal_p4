@@ -526,6 +526,8 @@ public class RefUsagePoService {
 
             ItemDTO item = resolveTargetItem(dto, itemMaps);
 
+            validateItemExchanges(item, dto.getUnit(), usage.getBaseUnit());
+
             Map<String, Double> exchange = UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
 
             double cancelBaseQuantity = exchange.getOrDefault(usage.getBaseUnit(), 0.0);
@@ -613,6 +615,8 @@ public class RefUsagePoService {
             }
 
             ItemDTO item = resolveTargetItem(dto, itemMaps);
+
+            validateItemExchanges(item, dto.getUnit(), usage.getBaseUnit());
 
             Map<String, Double> exchange =
                     UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
@@ -911,12 +915,31 @@ public class RefUsagePoService {
             return safeQuantity;
         }
 
+        validateItemExchanges(item, normalizedUnit, normalizedBaseUnit);
+
         Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, normalizedUnit, safeQuantity);
         BigDecimal converted = exchange != null ? exchange.get(normalizedBaseUnit) : null;
         if (converted == null) {
             throw missingItemExchange(item, normalizedUnit, normalizedBaseUnit);
         }
         return converted;
+    }
+
+    private static void validateItemExchanges(ItemDTO item, String unit, String baseUnit) {
+        if (StringUtils.hasText(unit)
+                && StringUtils.hasText(baseUnit)
+                && unit.equalsIgnoreCase(baseUnit)) {
+            return;
+        }
+        if (ObjectUtils.isNotEmpty(item.getExchanges())) {
+            return;
+        }
+        log.warn(
+                "RefUsagePo quantity conversion rejected because item exchanges are empty: "
+                        + "itemId={}, itemCode={}, fromUnit={}, toUnit={}",
+                item.getId(), item.getCode(), unit, baseUnit
+        );
+        throw missingItemExchange(item, unit, baseUnit);
     }
 
     private static BusinessException missingItemExchange(ItemDTO item, String unit, String baseUnit) {
