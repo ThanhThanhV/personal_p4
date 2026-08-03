@@ -492,7 +492,11 @@ public class PoHeaderService
         PoHeaderDTO dto = request.getHeader();
 
         validate(context, dto, exists);
+        boolean receivingToleranceChanged =
+                !Objects.equals(exists.getToleranceType(), dto.getToleranceType())
+                        || !equalsByValue(exists.getToleranceRate(), dto.getToleranceRate());
         exists.update(context, dto);
+        exists.setReceivingToleranceChanged(receivingToleranceChanged);
 
         IPoHeaderExtension ext = poHeaderExtFactory.get(context.getCompanyId());
         Map<String, Object> extData = dto.getExtData() != null ? dto.getExtData() : Map.of();
@@ -513,6 +517,13 @@ public class PoHeaderService
         }
 
         return new PoResponse().buildInfoResponse(exists, infoMessages);
+    }
+
+    private boolean equalsByValue(BigDecimal left, BigDecimal right) {
+        if (left == null || right == null) {
+            return left == right;
+        }
+        return left.compareTo(right) == 0;
     }
 
     @Transactional
