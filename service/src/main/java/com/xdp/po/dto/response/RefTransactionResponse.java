@@ -84,10 +84,6 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     @Schema(description = "ID transaction dtomap")
     Map<Long, H> transactionDTOMap = new HashMap<>();
 
-    /*@Builder.Default
-    @Schema(description = "Thông tin process transaction dtomap")
-    Map<Long, H> processTransactionDTOMap = new HashMap<>();*/
-
     @Builder.Default
     @Schema(description = "ID header ids")
     Set<Long> headerIds = new HashSet<>();

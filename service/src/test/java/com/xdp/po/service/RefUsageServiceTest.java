@@ -5,6 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.RefUsageDTO;
+import com.xdp.po.dto.config.ToleranceConfigDTO;
 import com.xdp.po.dto.request.RefUsageRequest;
 import com.xdp.po.repository.RefUsageRepo;
 import com.xdp.po.repository.custom.RefUsageCustomRepo;
@@ -243,6 +244,39 @@ class RefUsageServiceTest {
 
         assertThatThrownBy(() -> service.processCheck(context, request))
                 .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void processCheckTreatsNullMaximumAsUnboundedForUnlimitedTolerance() {
+        RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
+        RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
+                mock(RefUsageRepo.class), customRepo, mock(SharedItemAPI.class), mock(DataSource.class)
+        );
+        RequestContext context = RequestContext.of(1L, "tester");
+        PoTransactionDTO source = PoTransactionDTO.builder()
+                .id(100L).itemId(10L).unit("EA").quantity(BigDecimal.TEN).build();
+        GrTransactionDTO target = GrTransactionDTO.builder()
+                .id(200L).checkId(201L).headerCode("GR-001")
+                .refId(100L).refHeaderCode("PO-001")
+                .itemId(10L).unit("EA").quantity(new BigDecimal("1E+400")).build();
+        RefUsageRequest<PoTransactionDTO, GrTransactionDTO> request = RefUsageRequest
+                .<PoTransactionDTO, GrTransactionDTO>builder()
+                .type("AP-AS").showError(true)
+                .sourceType("PO").targetType("GR")
+                .sourceTransactions(List.of(source))
+                .targetTransactions(List.of(target))
+                .toleranceConfigByTransId(Map.of(
+                        100L, ToleranceConfigDTO.builder()
+                                .type("unlimited")
+                                .rate(null)
+                                .maxQuantity(null)
+                                .build()
+                ))
+                .build();
+
+        when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR")).thenReturn(Stream.empty());
+
+        assertThat(service.processCheck(context, request)).isEmpty();
     }
 
     private ItemDTO convertedItem() {
