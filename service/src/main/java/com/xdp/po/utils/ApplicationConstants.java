@@ -678,6 +678,9 @@ public class ApplicationConstants extends Constants {
         format_field_code("1800", "common.validate.format.field_code", "common.validate.format.field_code"),
         // Invalid
         invalid_field_percent_tolerance("1900", "common.validate.invalid.field.percent.tolerance", "common.validate.invalid.field.percent.tolerance"),
+        redis_lock_not_acquired("1901", "common.validate.redis_lock.not_acquired", "common.validate.redis_lock.not_acquired"),
+        redis_lock_interrupted("1902", "common.validate.redis_lock.interrupted", "common.validate.redis_lock.interrupted"),
+        redis_lock_retry_exhausted("1903", "common.validate.redis_lock.retry_exhausted", "common.validate.redis_lock.retry_exhausted"),
         // Workflow
         workflow_config_not_found("2101", "workflow_config.validate.not_found", "workflow_config.validate.not_found"),
         workflow_config_not_blank_code("2102", "workflow_config.validate.not_blank.code", "workflow_config.validate.not_blank.code"),
@@ -768,6 +771,7 @@ public class ApplicationConstants extends Constants {
         gr_header_exists_trans_code("7203", "gr_header.validate.exists.ref_code", "gr_header.validate.exists.ref_code"),
         gr_header_exists_close("7204", "gr_header.validate.exists.close", "gr_header.validate.exists.close"),
         gr_header_check_value_ref_site("7205", "gr_header.validate.check_value.ref.site", "gr_header.validate.check_value.ref.site"),
+        gr_header_gi_return_invalid_source_status("7206", "gr_header.validate.gi_return.invalid_source_status", "gr_header.validate.gi_return.invalid_source_status"),
         // PO Transaction
         gr_transaction_not_found("8100", "gr_transaction.validate.not_found", "gr_transaction.validate.not_found"),
         gr_transaction_not_found_item("8101", "gr_transaction.validate.not_found.item", "gr_transaction.validate.not_found.item"),
@@ -790,6 +794,9 @@ public class ApplicationConstants extends Constants {
         gr_transaction_not_change_gr_header_id("8300", "gr_transaction.validate.not_change.gr_header_id", "gr_transaction.validate.not_change.gr_header_id"),
         gr_transaction_not_change_po_header_id("8301", "gr_transaction.validate.not_change.po_header_id", "gr_transaction.validate.not_change.po_header_id"),
         gr_transaction_not_change_po_transaction_id("8302", "gr_transaction.validate.not_change.po_transaction_id", "gr_transaction.validate.not_change.po_transaction_id"),
+        gr_transaction_gi_return_ref_not_belong("8400", "gr_transaction.validate.gi_return.ref_not_belong", "gr_transaction.validate.gi_return.ref_not_belong"),
+        gr_transaction_gi_return_exceed_quantity("8401", "gr_transaction.validate.gi_return.exceed_quantity", "gr_transaction.validate.gi_return.exceed_quantity"),
+        gr_transaction_gi_return_ref_not_found("8402", "gr_transaction.validate.gi_return.ref_not_found", "gr_transaction.validate.gi_return.ref_not_found"),
         // Ref Usage
         ref_usage_validate_not_found("9000", "ref_usage.validate.not_found", "ref_usage.validate.not_found"),
         ref_usage_validate_not_found_source("9001", "ref_usage.validate.not_found.source", "ref_usage.validate.not_found.source"),

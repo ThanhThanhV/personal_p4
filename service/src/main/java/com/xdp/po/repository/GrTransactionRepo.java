@@ -22,6 +22,31 @@ import java.util.stream.Stream;
 public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     @Query("""
+            SELECT g FROM GrTransaction g JOIN GrHeader h ON h.id = g.headerId
+            WHERE g.companyId = :cid AND h.code = :headerCode
+              AND h.status = 1 AND h.transType <> 'GI-RET'
+            """)
+    List<GrTransaction> findApprovedSourcesByHeaderCode(
+            @Param("cid") Long cid,
+            @Param("headerCode") String headerCode
+    );
+
+    @Query("""
+            SELECT g FROM GrTransaction g
+            JOIN GrHeader h ON h.id = g.headerId
+            WHERE g.companyId = :cid
+              AND g.refId IN :refIds
+              AND h.transType = 'GI-RET'
+              AND h.status <> 4
+              AND h.id <> :currentHeaderId
+            """)
+    List<GrTransaction> findOtherActiveReturns(
+            @Param("cid") Long cid,
+            @Param("refIds") Set<Long> refIds,
+            @Param("currentHeaderId") Long currentHeaderId
+    );
+
+    @Query("""
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode,
                 grt.refId, grt.refCode, grt.refHeaderCode,
@@ -154,6 +179,12 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
     Stream<GrTransaction> findByCompanyIdAndCodeIn(Long cid, Set<String> codes);
 
     Stream<GrTransaction> findByCompanyIdAndHeaderId(Long cid, Long headerId);
+
+    @Query("SELECT g.id FROM GrTransaction g WHERE g.companyId = :cid AND g.headerId = :headerId")
+    Set<Long> findIdsByCompanyIdAndHeaderId(
+            @Param("cid") Long cid,
+            @Param("headerId") Long headerId
+    );
 
     void deleteByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
 
