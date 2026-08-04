@@ -244,12 +244,25 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         DataSource dataSource = null;
         Connection connection = null;
         try {
+            List<PoTransactionDTO> transactionDTOs = Collections.emptyList();
+            if (headerDTO.isReceivingToleranceChanged()) {
+                try (Stream<PoTransactionDTO> stream = poTransactionRepo.getPoTransactionDTOsBy(
+                        context.getCompanyId(), headerDTO.getId(), Set.of(-1L))) {
+                    transactionDTOs = stream.peek(transaction ->
+                                    transaction.applyReceivingToleranceFromHeader(headerDTO, true))
+                            .toList();
+                }
+            }
+
             dataSource = getDataSource(context);
             connection = DataSourceUtils.getConnection(dataSource);
             connection.setAutoCommit(false);
 
             // Luu PoHeader
             poHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                poTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
+            }
 
             connection.commit();
         } catch (Exception e) {
