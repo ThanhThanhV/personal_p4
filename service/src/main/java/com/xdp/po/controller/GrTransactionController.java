@@ -344,6 +344,21 @@ public class GrTransactionController {
         }
     }
 
+    @GetMapping("/gi-return/references/{grHeaderCode}")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    @Operation(summary = "Các dòng GR và số lượng còn có thể trả nhà cung cấp")
+    public ResponseEntity<?> getGiReturnReferences(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable String grHeaderCode) {
+        try {
+            return ResponseUtils.handlerSuccess(grTransactionService.getAvailableForGiReturn(
+                    RequestContext.of(cid, uid), grHeaderCode));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     /*@PostMapping("/header/list-by")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getListBy(
