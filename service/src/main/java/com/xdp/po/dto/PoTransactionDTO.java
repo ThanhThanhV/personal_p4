@@ -594,11 +594,11 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         // Cap nhap Data
         this.mergeData(dto.getData());
 
-        // Cap nhap Dung sai
-        this.applyReceivingToleranceFromHeader(
-                headerDTO,
-                headerDTO.isReceivingToleranceChanged()
-        );
+        // Header thay doi se duoc dong bo mot lan cho toan bo batch tai handler.
+        // Header khong doi thi ghi nhan dung sai rieng FE truyen cho transaction.
+        if (!headerDTO.isReceivingToleranceChanged()) {
+            this.applyReceivingToleranceFromHeader(headerDTO);
+        }
 
         // Audit
         this.setModifiedDate(now);
@@ -626,6 +626,14 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 ? headerDTO.getToleranceRate()
                 : Optional.ofNullable(MapUtils.getBigDecimal(tolerance, RATE))
                 .orElse(headerDTO.getToleranceRate());
+
+        ApplicationConstants.ToleranceType type =
+                ApplicationConstants.ToleranceType.fromValue(toleranceType);
+        type.validatePercent(toleranceRate);
+        if (type == ApplicationConstants.ToleranceType.limited
+                || type == ApplicationConstants.ToleranceType.unlimited) {
+            toleranceRate = null;
+        }
 
         BigDecimal quantityValue = Optional.ofNullable(this.quantity).orElse(BigDecimal.ZERO);
 

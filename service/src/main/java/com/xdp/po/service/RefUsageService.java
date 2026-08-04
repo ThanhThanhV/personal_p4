@@ -239,7 +239,8 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                         .orElse(null);
                 BigDecimal quantityAllowed = calculateQuantityAllowed(source, tolerance);
 
-                if (usedQuantity.compareTo(quantityAllowed.add(EPSILON)) > 0
+                if ((quantityAllowed != null
+                        && usedQuantity.compareTo(quantityAllowed.add(EPSILON)) > 0)
                         || usedQuantity.compareTo(EPSILON.negate()) < 0) {
                     handleInfoMessages(
                             showError, infoMessages, checkId, "quantity",
@@ -497,7 +498,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         );
 
         return switch (type) {
-            case unlimited -> new BigDecimal(Double.MAX_VALUE);
+            case unlimited -> null;
             case limited -> sourceQty;
             case missing_delivery -> sourceQty.multiply(BigDecimal.ONE.subtract(percent));
             case over_delivery -> sourceQty.multiply(BigDecimal.ONE.add(percent));

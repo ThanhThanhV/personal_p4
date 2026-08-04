@@ -427,6 +427,7 @@ public class PoHeaderService
 
     @Transactional
     public PoHeader create(RequestContext context, PoHeaderDTO dto) {
+        dto.normalizeReceivingTolerance();
         validate(context, dto);
         dto.setCode(generateCode(context, dto));
         PoHeader entity = PoHeader.create(context, dto);
@@ -440,6 +441,7 @@ public class PoHeaderService
     @Transactional
     public PoHeader update(RequestContext context, Long id, PoHeaderDTO dto) {
         PoHeader entity = findById(context, id);
+        dto.normalizeReceivingTolerance();
         validate(context, dto, entity);
         entity.update(context, dto);
 
@@ -458,6 +460,7 @@ public class PoHeaderService
         PoHeaderDTO dto = request.getHeader();
         dto.init(context);
         dto.setCode(generateCode(context, dto));
+        dto.normalizeReceivingTolerance();
 
         validate(context, dto);
 
@@ -491,6 +494,7 @@ public class PoHeaderService
         PoHeaderDTO exists = getById(context, id);
         PoHeaderDTO dto = request.getHeader();
 
+        dto.normalizeReceivingTolerance();
         validate(context, dto, exists);
         boolean receivingToleranceChanged =
                 !Objects.equals(exists.getToleranceType(), dto.getToleranceType())

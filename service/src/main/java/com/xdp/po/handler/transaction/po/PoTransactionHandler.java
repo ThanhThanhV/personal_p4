@@ -127,9 +127,19 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             });
 
             long t2 = System.currentTimeMillis();
-            Map<Long, PoTransactionDTO> poTransactionByMap;
-            try (Stream<PoTransactionDTO> stream = poTransactionRepo.getPoTransactionDTOsBy(context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())) {
-                poTransactionByMap = stream.collect(Collectors.toMap(PoTransactionDTO::getId, transaction -> transaction));
+            Set<Long> processIds = records.stream()
+                    .map(PoTransactionDTO::getId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, PoTransactionDTO> poTransactionByMap = new HashMap<>();
+            if (ObjectUtils.isNotEmpty(processIds)) {
+                try (Stream<PoTransactionDTO> stream = poTransactionRepo.getPoTransactionDTOsBy(
+                        context.getCompanyId(), headerDTO.getId(), processIds, Set.of(-1L), -1)) {
+                    poTransactionByMap = stream.collect(Collectors.toMap(
+                            PoTransactionDTO::getId,
+                            transaction -> transaction
+                    ));
+                }
             }
             refResponse.setTransactionDTOMap(poTransactionByMap);
             log.info("[PoTransactionHandler.enrichReferences] getPoTransactionDTOsBy completed in {}ms", System.currentTimeMillis() - t2);
@@ -175,8 +185,10 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
 
     @Override
     protected void persistAll(RequestContext context, PoHeaderDTO headerDTO, RefTransactionResponse<PoTransactionDTO> response, Set<Long> deleteIds) {
-        // List<PoTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
-        List<PoTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
+        List<PoTransactionDTO> transactionDTOs =
+                new ArrayList<>(response.getTransactionDTOMap().values());
+
+        applyHeaderToleranceIfChanged(headerDTO, transactionDTOs);
 
         DataSource dataSource = null;
         Connection connection = null;
@@ -192,6 +204,13 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             if (ObjectUtils.isNotEmpty(transactionDTOs)) {
                 poTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
             }
+
+            syncRemainingTransactionTolerance(
+                    connection,
+                    context,
+                    headerDTO,
+                    response.getTransactionDTOMap().keySet()
+            );
 
             // Tinh tong
             // calculateTotals(poHeaderDTO, transactionDTOs);
@@ -244,25 +263,14 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         DataSource dataSource = null;
         Connection connection = null;
         try {
-            List<PoTransactionDTO> transactionDTOs = Collections.emptyList();
-            if (headerDTO.isReceivingToleranceChanged()) {
-                try (Stream<PoTransactionDTO> stream = poTransactionRepo.getPoTransactionDTOsBy(
-                        context.getCompanyId(), headerDTO.getId(), Set.of(-1L))) {
-                    transactionDTOs = stream.peek(transaction ->
-                                    transaction.applyReceivingToleranceFromHeader(headerDTO, true))
-                            .toList();
-                }
-            }
-
             dataSource = getDataSource(context);
             connection = DataSourceUtils.getConnection(dataSource);
             connection.setAutoCommit(false);
 
             // Luu PoHeader
             poHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
-            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
-                poTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
-            }
+            syncRemainingTransactionTolerance(
+                    connection, context, headerDTO, Collections.emptySet());
 
             connection.commit();
         } catch (Exception e) {
@@ -272,6 +280,34 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             poHeaderRepo.updateTotalAmount(context.getCompanyId(), headerDTO.getId());
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
+    }
+
+    private void applyHeaderToleranceIfChanged(
+            PoHeaderDTO headerDTO,
+            List<PoTransactionDTO> transactionDTOs
+    ) {
+        if (!headerDTO.isReceivingToleranceChanged()) {
+            return;
+        }
+        transactionDTOs.forEach(transaction ->
+                transaction.applyReceivingToleranceFromHeader(headerDTO, true));
+    }
+
+    private void syncRemainingTransactionTolerance(
+            Connection connection,
+            RequestContext context,
+            PoHeaderDTO headerDTO,
+            Set<Long> processedIds
+    ) throws Exception {
+        if (!headerDTO.isReceivingToleranceChanged()) {
+            return;
+        }
+        int updated = poTransactionCustomRepo.updateReceivingToleranceByHeader(
+                connection, context, headerDTO, processedIds);
+        log.info(
+                "[PoTransactionHandler] Synced receiving tolerance for {} unsubmitted transactions of headerId={}",
+                updated, headerDTO.getId()
+        );
     }
 
     /**

@@ -222,6 +222,17 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.setNew(true);
     }
 
+    public void normalizeReceivingTolerance() {
+        ApplicationConstants.ToleranceType type =
+                ApplicationConstants.ToleranceType.fromValue(this.toleranceType);
+        type.validatePercent(this.toleranceRate);
+
+        if (type == ApplicationConstants.ToleranceType.limited
+                || type == ApplicationConstants.ToleranceType.unlimited) {
+            this.toleranceRate = null;
+        }
+    }
+
     public PoHeaderDTO(
             Long id, String code, String name, String type, String transCode, String transType,
             String priceListCode, String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
