@@ -3,6 +3,7 @@ package com.xdp.po.service.support;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.*;
 import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
@@ -325,8 +326,8 @@ public class EntityReferenceResolver {
         Set<String> itemCodes = dtos.stream().map(PrTransactionDTO::getItemCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
         Set<Long> itemIds = dtos.stream().map(PrTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
 
-        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : safeMap(sharedItemAPI.getMapByCodes(context, itemCodes));
-        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : safeMap(sharedItemAPI.findMapByIds(context, itemIds));
+        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
+        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, itemIds);
 
         for (PrTransactionDTO dto : dtos) {
             ItemDTO item = null;
