@@ -123,11 +123,11 @@ public class RefUsagePoService {
                 .map(PoTransactionDTO::getId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<Long, ItemDTO> items = sharedItemAPI.findMapByIds(
+        Map<Long, ItemDTO> items = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(sharedItemAPI.findMapByIds(
                 context,
                 transactions.stream().map(PoTransactionDTO::getItemId)
                         .filter(Objects::nonNull).collect(Collectors.toSet())
-        );
+        ));
         List<RefUsage> usages = refUsageRepo.findActivePoReqGrUsages(context.getCompanyId(), transactionIds);
         Map<Long, List<RefUsage>> usagesBySource = usages.stream()
                 .collect(Collectors.groupingBy(RefUsage::getSourceTransId));
@@ -792,7 +792,8 @@ public class RefUsagePoService {
         List<PrTransaction> prTransactions = prTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
         Set<Long> itemIds = prTransactions.stream().map(PrTransaction::getItemId).collect(Collectors.toSet());
-        Map<Long, ItemDTO> itemMap = sharedItemAPI.findMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.findMapByIds(context, itemIds));
 
         for (PrTransaction pr : prTransactions) {
             ItemDTO item = itemMap.get(pr.getItemId());
@@ -831,7 +832,8 @@ public class RefUsagePoService {
         List<PoTransaction> poTransactions = poTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
         Set<Long> itemIds = poTransactions.stream().map(PoTransaction::getItemId).collect(Collectors.toSet());
-        Map<Long, ItemDTO> itemMap = sharedItemAPI.findMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.findMapByIds(context, itemIds));
 
         for (PoTransaction po : poTransactions) {
             ItemDTO item = itemMap.get(po.getItemId());
@@ -870,7 +872,8 @@ public class RefUsagePoService {
         List<GrTransaction> grTransactions = grTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
 
         Set<Long> itemIds = grTransactions.stream().map(GrTransaction::getItemId).collect(Collectors.toSet());
-        Map<Long, ItemDTO> itemMap = sharedItemAPI.findMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.findMapByIds(context, itemIds));
 
         for (GrTransaction gr : grTransactions) {
             ItemDTO item = itemMap.get(gr.getItemId());
@@ -1060,9 +1063,13 @@ public class RefUsagePoService {
                         .filter(StringUtils::hasText)
                         .collect(Collectors.toSet());
 
-        Map<Long, ItemDTO> itemById = ObjectUtils.isEmpty(targetItemIds) ? Map.of() : sharedItemAPI.findMapByIds(context, targetItemIds);
+        Map<Long, ItemDTO> itemById = ObjectUtils.isEmpty(targetItemIds) ? Map.of()
+                : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.findMapByIds(context, targetItemIds));
 
-        Map<String, ItemDTO> itemByCode = ObjectUtils.isEmpty(targetItemCodes) ? Map.of() : sharedItemAPI.findMapByCodes(context, targetItemCodes);
+        Map<String, ItemDTO> itemByCode = ObjectUtils.isEmpty(targetItemCodes) ? Map.of()
+                : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.findMapByCodes(context, targetItemCodes));
 
         return new ItemMaps(itemById, itemByCode);
     }

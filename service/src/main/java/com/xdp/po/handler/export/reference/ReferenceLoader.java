@@ -124,7 +124,8 @@ public class ReferenceLoader {
         Set<String> codes = new HashSet<>(idCollector.getItemCodes());
 
         return supply(context, "ITEM", () ->
-                sharedItemAPI.getMapByCodes(context, codes)
+                com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.getMapByCodes(context, codes))
         );
     }
 
@@ -133,7 +134,8 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         return supply(context, "WAREHOUSE", () ->
-                sharedWarehouseAPI.getMapByCodes(context, idCollector.getWarehouseCodes())
+                com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedWarehouseAPI.getMapByCodes(context, idCollector.getWarehouseCodes()))
         );
     }
 
@@ -142,7 +144,8 @@ public class ReferenceLoader {
             IdCollector idCollector
     ) {
         return supply(context, "SITE", () ->
-                sharedSiteAPI.getMapByCodes(context, idCollector.getSiteCodes())
+                com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedSiteAPI.getMapByCodes(context, idCollector.getSiteCodes()))
         );
     }
 

@@ -125,7 +125,8 @@ public class InventoryReceiptReportService {
         Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
-                scmItemMap = sharedItemAPI.getMapByCodes(context, itemCodes);
+                scmItemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.getMapByCodes(context, itemCodes));
             } catch (Exception e) {
                 log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
             }
@@ -251,7 +252,8 @@ public class InventoryReceiptReportService {
         Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
-                scmItemMap = sharedItemAPI.getMapByCodes(context, itemCodes);
+                scmItemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.getMapByCodes(context, itemCodes));
             } catch (Exception e) {
                 log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
             }

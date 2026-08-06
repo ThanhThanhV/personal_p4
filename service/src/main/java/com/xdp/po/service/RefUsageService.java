@@ -95,7 +95,8 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
-                : sharedItemAPI.findMapByIds(context, itemIds);
+                : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.findMapByIds(context, itemIds));
 
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
