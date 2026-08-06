@@ -567,7 +567,7 @@ public class PoHeaderService
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         header.setTotalAmount(totalAmount);
-        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
+        header.setBaseAmount(totalAmount.multiply(new BigDecimal(header.getExchangeRate().toString())));
         poHeaderRepo.save(header);
     }*/
 
