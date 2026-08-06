@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Optional;
 import java.util.Set;
 
@@ -70,7 +69,7 @@ public class PoPrToleranceValidationService {
         BigDecimal diffAmount = poCumulativeAmount.subtract(prAmount);
         BigDecimal allowedByPercent = prAmount
                 .multiply(config.getTolerancePercent())
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                .divide(BigDecimal.valueOf(100));
 
         boolean exceedPercent = diffAmount.compareTo(allowedByPercent) > 0;
         boolean exceedAmount = diffAmount.compareTo(config.getToleranceAmount()) > 0;

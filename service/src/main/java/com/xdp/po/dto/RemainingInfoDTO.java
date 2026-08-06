@@ -59,10 +59,7 @@ public class RemainingInfoDTO {
             if (val instanceof Integer) {
                 return BigDecimal.valueOf((Integer) val);
             }
-            if (val instanceof Double) {
-                return BigDecimal.valueOf((Double) val);
-            }
-            return BigDecimal.valueOf(((Number) val).doubleValue());
+            return new BigDecimal(val.toString());
         }
         try {
             return new BigDecimal(val.toString());

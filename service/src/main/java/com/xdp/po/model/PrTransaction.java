@@ -71,14 +71,18 @@ public class PrTransaction extends PersistableEntity<Long> {
 
     String unitBase;
 
+    @Column(precision = 38, scale = 6)
     BigDecimal unitCost;
 
+    @Column(precision = 38, scale = 6)
     BigDecimal quantity;
 
     // Tong tien nguyen te
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmount;
 
     // Tong tien ban te = totalAmount * exchangeRate
+    @Column(precision = 38, scale = 6)
     BigDecimal baseAmount;
 
     // Ngay du kien nhan hang

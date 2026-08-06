@@ -60,7 +60,7 @@ public class PrHeader extends PersistableEntity<Long> {
     String currency;
 
     // Ti gia
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 38, scale = 6)
     BigDecimal exchangeRate;
 
     String exchangeType;
@@ -81,9 +81,11 @@ public class PrHeader extends PersistableEntity<Long> {
     Instant exchangeEffectDate;
 
     // Tong tien nguyen te
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmount;
 
     // Tong tien ban te = totalAmount  * exchangeRate
+    @Column(precision = 38, scale = 6)
     BigDecimal baseAmount;
 
     // Ngay yeu cau co hang
@@ -114,6 +116,7 @@ public class PrHeader extends PersistableEntity<Long> {
     String paymentTerm;
 
     // Ky han thanh toan (Ngay)
+    @Column(precision = 38, scale = 6)
     BigDecimal paymentTermDay;
 
     // Trang thai yeu cau

@@ -59,7 +59,7 @@ public class RefUsage extends PersistableEntity<Long> {
     @Column(name = "target_trans_id", nullable = false)
     Long targetTransId;
 
-    @Column(name = "quantity", nullable = false)
+    @Column(name = "quantity", nullable = false, precision = 38, scale = 6)
     BigDecimal quantity;
 
     // Don vi hien tai
@@ -67,7 +67,7 @@ public class RefUsage extends PersistableEntity<Long> {
     String unit;
 
     // So luong co so da quy doi
-    @Column(name = "base_quantity", nullable = false)
+    @Column(name = "base_quantity", nullable = false, precision = 38, scale = 6)
     BigDecimal baseQuantity;
 
     // Don vi co so

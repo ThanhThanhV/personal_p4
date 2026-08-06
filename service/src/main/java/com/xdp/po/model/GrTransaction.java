@@ -89,15 +89,15 @@ public class GrTransaction extends PersistableEntity<Long> {
     String unit;
 
     // So luong
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 38, scale = 6)
     BigDecimal quantity;
 
     // So luong da dung tai thoi diem
-    @Column(name = "used_qty_at_time")
+    @Column(name = "used_qty_at_time", precision = 38, scale = 6)
     BigDecimal usedQtyAtTime;
 
     // So luong con lai tai thoi diem
-    @Column(name = "remain_qty_at_time")
+    @Column(name = "remain_qty_at_time", precision = 38, scale = 6)
     BigDecimal remainQtyAtTime;
 
     // Vi tri trong kho (Ke...)
@@ -105,30 +105,38 @@ public class GrTransaction extends PersistableEntity<Long> {
     String location;
 
     // Don gia
+    @Column(precision = 38, scale = 6)
     BigDecimal unitCost;
 
     // Phan tram chiet khau
+    @Column(precision = 38, scale = 6)
     BigDecimal discountPercent;
 
     // So tien chiet khau
+    @Column(precision = 38, scale = 6)
     BigDecimal discount;
 
     // Don gia sau cung (sau chiet khau)
+    @Column(precision = 38, scale = 6)
     BigDecimal finalUnitCost;
 
     // Loai thue
     String taxType;
 
     // Ty gia thue
+    @Column(precision = 38, scale = 6)
     BigDecimal taxRate;
 
     // Gia thue
+    @Column(precision = 38, scale = 6)
     BigDecimal taxAmount;
 
     // Tong gia sau thue
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmountAfterTax;
 
     // Thanh tien = unitCost * quantity
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmount;
 
     @Column(columnDefinition = "text")

@@ -58,6 +58,7 @@ public class PriceListTransaction extends PersistableEntity<Long> {
     String unitBase;
 
     // Don gia
+    @Column(precision = 38, scale = 6)
     BigDecimal unitCost;
 
     @Column(columnDefinition = "TEXT")
