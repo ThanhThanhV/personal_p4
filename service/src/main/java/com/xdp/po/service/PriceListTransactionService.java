@@ -99,7 +99,8 @@ public class PriceListTransactionService {
 
             Map<String, ItemDTO> itemMap = itemCodes.isEmpty()
                     ? Collections.emptyMap()
-                    : sharedItemAPI.getMapByCodes(context, itemCodes);
+                    : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                            sharedItemAPI.getMapByCodes(context, itemCodes));
 
             for (PriceListTransactionDTO dto : transactions) {
                 String itemCode = dto.getItemCode();

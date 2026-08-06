@@ -37,7 +37,7 @@ public class SharedRefUsagePoAPI extends XDPAbstractApiClient {
                 .path("/ref-usage/po-gr-inv-usages")
                 .toUriString();
 
-        return exchange(URI, HttpMethod.POST, grHeaderCodes, createHeader(context), new ParameterizedTypeReference<>() {
+        return exchangeList(URI, HttpMethod.POST, grHeaderCodes, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }

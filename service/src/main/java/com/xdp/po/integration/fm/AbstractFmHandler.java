@@ -60,7 +60,8 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
 
     protected Map<Long, ItemDTO> loadItemMap(RequestContext context, Collection<Long> itemIds) {
         if (ObjectUtils.isEmpty(itemIds)) return Collections.emptyMap();
-        return sharedItemAPI.findMapByIds(context, new HashSet<>(itemIds));
+        return com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.findMapByIds(context, new HashSet<>(itemIds)));
     }
 
     protected Map<Long, Map<String, Object>> loadOrgInfos(RequestContext context, Collection<Long> orgIds) {
