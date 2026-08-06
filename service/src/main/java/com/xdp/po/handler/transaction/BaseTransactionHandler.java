@@ -155,7 +155,8 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
             // 1. Item
             Map<String, ItemDTO> itemMap = Map.of();
             if (ObjectUtils.isNotEmpty(idCollector.getItemCodes())) {
-                itemMap = sharedItemAPI.getMapByCodes(context, idCollector.getItemCodes());
+                itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.getMapByCodes(context, idCollector.getItemCodes()));
             }
 
             // 3. Site
@@ -163,7 +164,8 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
             List<SiteDTO> siteList = List.of();
             if (ObjectUtils.isNotEmpty(idCollector.getSiteCodes())) {
                 try {
-                    siteList = sharedSiteAPI.getByCodes(context, idCollector.getSiteCodes());
+                    siteList = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                            sharedSiteAPI.getByCodes(context, idCollector.getSiteCodes()));
                     siteMap = siteList.stream()
                             .collect(Collectors.toMap(SiteDTO::getCode, Function.identity()));
                 } catch (Exception e) {
@@ -180,7 +182,8 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
                             .map(SiteDTO::getId)
                             .collect(Collectors.toSet());
                     if (ObjectUtils.isNotEmpty(siteIds)) {
-                        warehouseMap = sharedWarehouseAPI.getBySiteIds(context, siteIds)
+                        warehouseMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                                        sharedWarehouseAPI.getBySiteIds(context, siteIds))
                                 .stream()
                                 .collect(Collectors.toMap(WarehouseDTO::getCode, Function.identity()));
                     }

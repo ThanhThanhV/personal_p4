@@ -164,7 +164,8 @@ public class PurchaseRequisitionReportService {
         Map<Long, OrgDTO> orgMap =
                 fetchOrgs(context.getCompanyId(), context.getRequester(), orgIds);
 
-        Map<Long, ItemDTO> itemMap = sharedItemAPI.findMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.findMapByIds(context, itemIds));
 
         Map<String, String> unitNameMap =
                 fetchUnits(context.getCompanyId());
@@ -254,7 +255,8 @@ public class PurchaseRequisitionReportService {
 
         Map<Long, Map<String, Object>> empMap = fetchEmployees(companyId, context.getRequester(), empIds);
         Map<Long, OrgDTO> orgMap = fetchOrgs(companyId, context.getRequester(), orgIds);
-        Map<Long, ItemDTO> itemMap = sharedItemAPI.findMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.findMapByIds(context, itemIds));
         Map<String, String> unitNameMap = fetchUnits(companyId);
         Map<Long, WarehouseDTO> whMap = warehouseClient.getByIds(context, warehouseIds).stream().collect(Collectors.toMap(WarehouseDTO::getId, Function.identity()));
         Map<String, PurTypeDTO> typeMap = fetchPurTypes(companyId, prTypes);

@@ -36,7 +36,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
                 .pathSegment("gr-transaction", "header", String.valueOf(headerId))
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
+        return exchangeList(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
@@ -47,7 +47,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
                 .pathSegment("gr-transaction", "header", headerCode)
                 .toUriString();
 
-        return exchange(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
+        return exchangeList(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
@@ -69,7 +69,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
                 .path("/gr-transaction/get-by-codes")
                 .toUriString();
 
-        return exchange(URI, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {
+        return exchangeList(URI, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
@@ -80,7 +80,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
                 .path("/gr-transaction/get-by-ids")
                 .toUriString();
 
-        return exchange(URI, HttpMethod.POST, ids, createHeader(context), new ParameterizedTypeReference<>() {
+        return exchangeList(URI, HttpMethod.POST, ids, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false
         );
     }
