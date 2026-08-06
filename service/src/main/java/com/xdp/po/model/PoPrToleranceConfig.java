@@ -37,10 +37,10 @@ public class PoPrToleranceConfig extends PersistableEntity<Long> {
     @Id
     Long id;
 
-    @Column(nullable = false, precision = 9, scale = 4)
+    @Column(nullable = false, precision = 38, scale = 6)
     BigDecimal tolerancePercent;
 
-    @Column(nullable = false, precision = 18, scale = 2)
+    @Column(nullable = false, precision = 38, scale = 6)
     BigDecimal toleranceAmount;
 
     @Column(length = 500)

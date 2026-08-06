@@ -164,7 +164,7 @@ public class MapUtils extends com.xdp.lib.utils.MapUtils {
         }
 
         if (value instanceof Number number) {
-            return BigDecimal.valueOf(number.doubleValue());
+            return new BigDecimal(number.toString());
         }
 
         String str = value.toString();
