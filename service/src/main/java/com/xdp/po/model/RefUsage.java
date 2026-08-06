@@ -18,7 +18,7 @@ import java.time.Instant;
 @Entity
 @Table(name = "ref_usage",
         indexes = {
-                @Index(name = "ref_usage_unique", columnList = "companyId, sourceType, sourceCode, sourceTransId, targetType, targetCode, targetTransId", unique = true),
+                // @Index(name = "ref_usage_unique", columnList = "companyId, sourceType, sourceCode, sourceTransId, targetType, targetCode, targetTransId", unique = true),
                 @Index(name = "ref_usage_idx_source", columnList = "companyId, sourceType, sourceCode, sourceTransId"),
                 @Index(name = "ref_usage_idx_target", columnList = "companyId, targetType, targetCode, targetTransId"),
                 @Index(name = "ref_usage_idx_source_target", columnList = "companyId, sourceType, sourceCode, sourceTransId, targetType, targetCode, targetTransId"),
@@ -74,6 +74,11 @@ public class RefUsage extends PersistableEntity<Long> {
     @Column(name = "base_unit", length = 50, nullable = false)
     String baseUnit;
 
+    @PostPersist
+    void markPersisted() {
+        markNotNew();
+    }
+
     public static RefUsage of(RequestContext context, RefUsagePoDTO dto) {
         Instant now = context.getRequestTime();
 
@@ -100,6 +105,7 @@ public class RefUsage extends PersistableEntity<Long> {
                 .createDate(now)
                 .modifiedDate(now)
                 .status(ApplicationConstants.ENTITY_ACTIVE)
+                .isNew(true)
                 .build();
     }
 

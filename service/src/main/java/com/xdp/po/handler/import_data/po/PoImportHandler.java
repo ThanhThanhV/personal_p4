@@ -230,10 +230,15 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(transaction.getUnitCost()).orElse(BigDecimal.ZERO))
                 .quantity(Optional.ofNullable(transaction.getQuantity()).orElse(BigDecimal.ZERO))
+                .discountPercent(transaction.getDiscountPercent())
+                .discount(transaction.getDiscount())
+                .finalUnitCost(transaction.getFinalUnitCost())
                 .taxType(transaction.getTaxType())
                 .taxRate(transaction.getTaxRate())
                 .build();
 
+        transaction.setDiscount(amountTransactionDTO.getDiscount());
+        transaction.setFinalUnitCost(amountTransactionDTO.getFinalUnitCost());
         transaction.setTaxAmount(amountTransactionDTO.getTaxAmount());
         transaction.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
         transaction.setTotalAmount(amountTransactionDTO.getTotalAmount());

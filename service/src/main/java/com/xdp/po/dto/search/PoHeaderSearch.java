@@ -38,6 +38,13 @@ public class PoHeaderSearch extends BasicSearch {
     @Schema(description = "Trạng thái order status")
     String orderStatus = DEFAULT_STRING;
 
+    @Schema(description = "Chỉ lấy các dòng còn số lượng")
+    Boolean remainingOnly;
+
+    public boolean isRemainingOnly() {
+        return Boolean.TRUE.equals(remainingOnly) || isRemainingStock();
+    }
+
     public void setOrderStatus(String orderStatus) {
         this.orderStatus = ObjectUtils.isEmpty(orderStatus) ? DEFAULT_STRING : orderStatus;
     }

@@ -5,6 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.response.RefTransactionResponse;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
@@ -39,6 +40,9 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
     @Autowired
     protected SharedSiteAPI sharedSiteAPI;
+
+    @Autowired
+    protected SharedItemAPI sharedItemAPI;
 
     @Autowired
     @Qualifier("ioPool")
@@ -151,7 +155,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
             // 1. Item
             Map<String, ItemDTO> itemMap = Map.of();
             if (ObjectUtils.isNotEmpty(idCollector.getItemCodes())) {
-                itemMap = itemClient.getMapByCodes(context, idCollector.getItemCodes());
+                itemMap = sharedItemAPI.getMapByCodes(context, idCollector.getItemCodes());
             }
 
             // 3. Site

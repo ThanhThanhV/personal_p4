@@ -1,6 +1,7 @@
 package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
@@ -12,9 +13,13 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.sql.*;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Service
 @RequiredArgsConstructor
@@ -86,6 +91,64 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
                 PoTransactionDTO::isNew, // Kiem tra dieu kien tao moi
                 record -> record.setId(Optional.ofNullable(record.getId()).orElse(snowflakeId.nextId()))  // Bo sung them cua Insert neu chua co ID tu tao ID
         );
+    }
+
+    public int updateReceivingToleranceByHeader(
+            Connection connection,
+            RequestContext context,
+            PoHeaderDTO header,
+            Set<Long> excludedIds
+    ) throws SQLException {
+        Set<Long> safeExcludedIds = Optional.ofNullable(excludedIds).orElseGet(Set::of);
+        String excludedCondition = safeExcludedIds.isEmpty()
+                ? ""
+                : " AND pot.id NOT IN (" + IntStream.range(0, safeExcludedIds.size())
+                        .mapToObj(index -> "?")
+                        .collect(Collectors.joining(", ")) + ")";
+        String sql = """
+                UPDATE {db_schema}.po_transaction pot
+                SET data = jsonb_set(
+                        COALESCE(NULLIF(pot.data, '')::jsonb, '{}'::jsonb),
+                        '{toleranceConfig}',
+                        jsonb_build_object(
+                            'type', CAST(? AS text),
+                            'rate', CAST(? AS numeric),
+                            'maxQuantity', CASE
+                                WHEN CAST(? AS text) = 'unlimited' THEN NULL
+                                WHEN CAST(? AS text) = 'limited' THEN pot.quantity
+                                WHEN CAST(? AS text) = 'missing_delivery' THEN
+                                    pot.quantity * (1 - COALESCE(CAST(? AS numeric), 0) / 100)
+                                ELSE pot.quantity * (1 + COALESCE(CAST(? AS numeric), 0) / 100)
+                            END
+                        )
+                    )::text,
+                    update_by = ?,
+                    modified_date = ?,
+                    version = COALESCE(pot.version, 0) + 1
+                WHERE pot.company_id = ?
+                  AND pot.header_id = ?
+                """.replace("{db_schema}", getDBSchema()) + excludedCondition;
+
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            String type = header.getToleranceType();
+            BigDecimal rate = header.getToleranceRate();
+            int index = 1;
+            ps.setString(index++, type);
+            ps.setObject(index++, rate, Types.NUMERIC);
+            ps.setString(index++, type);
+            ps.setString(index++, type);
+            ps.setString(index++, type);
+            ps.setObject(index++, rate, Types.NUMERIC);
+            ps.setObject(index++, rate, Types.NUMERIC);
+            ps.setString(index++, context.getRequester());
+            ps.setTimestamp(index++, Timestamp.from(context.getRequestTime()));
+            ps.setLong(index++, context.getCompanyId());
+            ps.setLong(index++, header.getId());
+            for (Long excludedId : safeExcludedIds) {
+                ps.setLong(index++, excludedId);
+            }
+            return ps.executeUpdate();
+        }
     }
 
     private void insertPrePared(PreparedStatement ps, RequestContext context, PoTransactionDTO dto) throws SQLException {

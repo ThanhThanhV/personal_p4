@@ -207,10 +207,15 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(unitCost)
                 .quantity(quantity)
+                .discountPercent(transaction.getDiscountPercent())
+                .discount(transaction.getDiscount())
+                .finalUnitCost(transaction.getFinalUnitCost())
                 .taxType(transaction.getTaxType())
                 .taxRate(Optional.ofNullable(transaction.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
 
+        transaction.setDiscount(amountTransactionDTO.getDiscount());
+        transaction.setFinalUnitCost(amountTransactionDTO.getFinalUnitCost());
         transaction.setTaxAmount(amountTransactionDTO.getTaxAmount());
         transaction.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
         transaction.setTotalAmount(amountTransactionDTO.getTotalAmount());

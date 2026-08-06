@@ -239,6 +239,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .usedQtyAtTime(z.getUsedQtyAtTime())
                 .remainQtyAtTime(z.getRemainQtyAtTime())
                 .unitCost(z.getUnitCost())
+                .discountPercent(z.getDiscountPercent())
+                .discount(z.getDiscount())
+                .finalUnitCost(z.getFinalUnitCost())
                 .taxType(z.getTaxType())
                 .taxRate(z.getTaxRate())
                 .taxAmount(z.getTaxAmount())
@@ -425,6 +428,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
                 .quantity(Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO))
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(Optional.ofNullable(dto.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
@@ -452,8 +458,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
                 .discountPercent(dto.getDiscountPercent())
-                .discount(dto.getDiscount())
-                .finalUnitCost(dto.getFinalUnitCost())
+                .discount(amountTransactionDTO.getDiscount())
+                .finalUnitCost(amountTransactionDTO.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())
                 .taxAmount(amountTransactionDTO.getTaxAmount())
@@ -479,6 +485,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
                 .quantity(Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO))
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(Optional.ofNullable(dto.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
@@ -498,8 +507,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
         this.setDiscountPercent(dto.getDiscountPercent());
-        this.setDiscount(dto.getDiscount());
-        this.setFinalUnitCost(dto.getFinalUnitCost());
+        this.setDiscount(amountTransactionDTO.getDiscount());
+        this.setFinalUnitCost(amountTransactionDTO.getFinalUnitCost());
         this.setTaxType(dto.getTaxType());
         this.setTaxRate(dto.getTaxRate());
         this.setTaxAmount(amountTransactionDTO.getTaxAmount());

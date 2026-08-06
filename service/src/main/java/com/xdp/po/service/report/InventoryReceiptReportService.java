@@ -17,6 +17,7 @@ import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
@@ -78,6 +79,7 @@ public class InventoryReceiptReportService {
     final PurchaseRequisitionReportService purchaseRequisitionReportService;
     final com.xdp.scm_inv.sdk.client.ItemClient itemClient;
     final EntityReferenceResolver entityReferenceResolver;
+    final SharedItemAPI sharedItemAPI;
 
     public List<InventoryReceiptReportResponse> report(RequestContext context, ReportSearch request) {
         Long companyId = context.getCompanyId();
@@ -85,7 +87,7 @@ public class InventoryReceiptReportService {
 
         // 2. Lấy phiếu nhập (GR) của công ty trong khoảng thời gian, đẩy filter xuống query
         List<GrHeader> grHeaders = grHeaderRepository.searchForInventoryReceiptReport(
-                companyId, "GR",
+                companyId,
                 orDefaultFromDate(search.getFromDate()),
                 orDefaultToDate(search.getToDate()),
                 orDefault(search.getStatuses(), DEFAULT_STATUS_FILTER),
@@ -123,7 +125,7 @@ public class InventoryReceiptReportService {
         Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
-                scmItemMap = itemClient.getMapByCodes(context, itemCodes);
+                scmItemMap = sharedItemAPI.getMapByCodes(context, itemCodes);
             } catch (Exception e) {
                 log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
             }
@@ -186,25 +188,15 @@ public class InventoryReceiptReportService {
             for (GrTransaction grt : currentGrTrans) {
                 ItemDTO scmItem = itemsById.get(grt.getItemId());
 
-                // Lấy po_transaction match với ref_id của dòng này (refId là khóa chính PoTransaction.id
-                // nên chỉ có tối đa 1 match — không thể fan-out do trùng mã).
-                // Giống INNER JOIN trong SQL: nếu không có match thì bỏ dòng này.
                 PoTransaction poTrans = poTransMap.get(grt.getRefId());
-                if (poTrans == null) {
-                    continue;
-                }
-                PoHeader poHeader = poHeaderMap.get(poTrans.getHeaderId());
-                if (poHeader == null) {
-                    // po_header không tồn tại → bỏ qua (tương đương INNER JOIN po_header trong SQL)
-                    continue;
-                }
+                PoHeader poHeader = poTrans != null ? poHeaderMap.get(poTrans.getHeaderId()) : null;
 
-                String vendorCode = poHeader.getSupplier();
+                String vendorCode = poHeader != null ? poHeader.getSupplier() : null;
                 String vendorName = Optional.ofNullable(vendorMap.get(vendorCode))
                         .map(VendorDTO::getNameViPri)
                         .orElse(null);
-                String poCode = poHeader.getCode();
-                String referencePrCode = poTrans.getRefHeaderCode();
+                String poCode = poHeader != null ? poHeader.getCode() : null;
+                String referencePrCode = poTrans != null ? poTrans.getRefHeaderCode() : null;
 
                 InventoryReceiptReportResponse dto = buildDto(
                         grHeader, grt,
@@ -259,7 +251,7 @@ public class InventoryReceiptReportService {
         Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
-                scmItemMap = itemClient.getMapByCodes(context, itemCodes);
+                scmItemMap = sharedItemAPI.getMapByCodes(context, itemCodes);
             } catch (Exception e) {
                 log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
             }
@@ -344,6 +336,7 @@ public class InventoryReceiptReportService {
         dto.setTransactionType(loaiGiaoDich);
         dto.setReferencePoCode(poCode);
         dto.setReferencePrCode(referencePrCode);
+        dto.setTransaction(grHeader.getTransaction());
 
         return dto;
     }
@@ -378,6 +371,7 @@ public class InventoryReceiptReportService {
         dto.setTransactionType(loaiGiaoDich);
         dto.setReferencePoCode(row.getPoCode());
         dto.setReferencePrCode(row.getReferencePrCode());
+        dto.setTransaction(row.getTransaction());
 
         return dto;
     }

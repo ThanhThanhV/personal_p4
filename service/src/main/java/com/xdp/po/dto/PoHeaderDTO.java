@@ -1,6 +1,7 @@
 package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
@@ -129,6 +130,10 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // Chenh lech cho phep (Neu co) voi ty le
     BigDecimal toleranceRate;
 
+    @JsonIgnore
+    @Schema(hidden = true)
+    boolean receivingToleranceChanged;
+
     @Schema(description = "Tổng giá trị đã nhập hàng", example = "45000000.00")
     // Tong gia tri da nhap hang
     BigDecimal totalGoodsReceiptValue;
@@ -215,6 +220,17 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.setStatus(ApplicationConstants.STATUS_NEW);
         this.setVersion(0L);
         this.setNew(true);
+    }
+
+    public void normalizeReceivingTolerance() {
+        ApplicationConstants.ToleranceType type =
+                ApplicationConstants.ToleranceType.fromValue(this.toleranceType);
+        type.validatePercent(this.toleranceRate);
+
+        if (type == ApplicationConstants.ToleranceType.limited
+                || type == ApplicationConstants.ToleranceType.unlimited) {
+            this.toleranceRate = null;
+        }
     }
 
     public PoHeaderDTO(

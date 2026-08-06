@@ -77,6 +77,10 @@ public class ExecutePurchaseReportService {
                 ? Set.of(-1L)
                 : new HashSet<>(request.getWarehouseIds());
 
+        Set<Long> itemIds = ObjectUtils.isEmpty(request.getItemIds())
+                ? Set.of(-1L)
+                : new HashSet<>(request.getItemIds());
+
         List<PoHeader> headers = poHeaderRepository.searchForPurchaseReport(
                 companyId,
                 request.getKeyword(),
@@ -86,7 +90,8 @@ public class ExecutePurchaseReportService {
                 orDefault(request.getTypes(), DEFAULT_STRING_SET),
                 orDefault(request.getVendorCodes(), DEFAULT_STRING_SET),
                 orDefault(request.getCurrencyCodes(), DEFAULT_STRING_SET),
-                warehouseIds
+                warehouseIds,
+                itemIds
         );
         if (headers.isEmpty()) return Collections.emptyList();
 
@@ -141,6 +146,9 @@ public class ExecutePurchaseReportService {
             BigDecimal tyGia = header.getExchangeRate() != null ? header.getExchangeRate() : BigDecimal.ZERO;
 
             for (PoTransaction trans : transactions) {
+                if (!itemIds.contains(-1L) && (trans.getItemId() == null || !itemIds.contains(trans.getItemId()))) {
+                    continue;
+                }
                 String transCode = trans.getCode();
                 BigDecimal soLuongYc = trans.getQuantity();
                 String tenKho = Optional.ofNullable(warehousesById.get(trans.getWarehouseId()))
@@ -208,6 +216,10 @@ public class ExecutePurchaseReportService {
                 ? Set.of(-1L)
                 : new HashSet<>(request.getWarehouseIds());
 
+        Set<Long> itemIds = ObjectUtils.isEmpty(request.getItemIds())
+                ? Set.of(-1L)
+                : new HashSet<>(request.getItemIds());
+
         Page<ExecutePurchaseReportRowDTO> rows = poTransactionRepo.searchPurchaseReportRows(
                 companyId,
                 request.getKeyword(),
@@ -218,6 +230,7 @@ public class ExecutePurchaseReportService {
                 orDefault(request.getVendorCodes(), DEFAULT_STRING_SET),
                 orDefault(request.getCurrencyCodes(), DEFAULT_STRING_SET),
                 warehouseIds,
+                itemIds,
                 pageable
         );
         if (rows.isEmpty()) return Page.empty(pageable);
