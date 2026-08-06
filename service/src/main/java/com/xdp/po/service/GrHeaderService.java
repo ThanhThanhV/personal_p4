@@ -1308,7 +1308,8 @@ public class GrHeaderService
         });
 
         // Load Item
-        Map<String, ItemDTO> itemDTOByMap = sharedItemAPI.getMapByCodes(context, itemCodes);
+        Map<String, ItemDTO> itemDTOByMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.getMapByCodes(context, itemCodes));
 
         // Info Exchange
         List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeRequests);
@@ -1535,7 +1536,8 @@ public class GrHeaderService
 
         Map<Long, ItemDTO> itemMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
-                : sharedItemAPI.findMapByIds(context, itemIds);
+                : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.findMapByIds(context, itemIds));
 
 
         Map<String, RefUsageDTO> restoreMap = new HashMap<>(cancelRefUsages.size());
