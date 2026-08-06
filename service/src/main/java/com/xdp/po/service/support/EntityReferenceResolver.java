@@ -3,6 +3,7 @@ package com.xdp.po.service.support;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.*;
 import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
@@ -195,13 +196,22 @@ public class EntityReferenceResolver {
         }
 
         Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : sharedItemAPI.getMapByCodes(context, itemCodes);
+        itemByCodeMap = itemByCodeMap != null ? itemByCodeMap : Map.of();
+
         Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : sharedItemAPI.findMapByIds(context, itemIds);
+        itemByIdMap = itemByIdMap != null ? itemByIdMap : Map.of();
 
         Map<String, SiteDTO> siteByCodeMap = siteCodes.isEmpty() ? Map.of() : sharedSiteAPI.getMapByCodes(context, siteCodes);
+        siteByCodeMap = siteByCodeMap != null ? siteByCodeMap : Map.of();
+
         Map<Long, SiteDTO> siteByIdMap = siteIds.isEmpty() ? Map.of() : sharedSiteAPI.getMapByIds(context, siteIds);
+        siteByIdMap = siteByIdMap != null ? siteByIdMap : Map.of();
 
         Map<String, WarehouseDTO> warehouseByCodeMap = warehouseCodes.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByCodes(context, warehouseCodes);
+        warehouseByCodeMap = warehouseByCodeMap != null ? warehouseByCodeMap : Map.of();
+
         Map<Long, WarehouseDTO> warehouseByIdMap = warehouseIds.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByIds(context, warehouseIds);
+        warehouseByIdMap = warehouseByIdMap != null ? warehouseByIdMap : Map.of();
 
         for (PrTransactionDTO dto : dtos) {
             // Resolve Item
