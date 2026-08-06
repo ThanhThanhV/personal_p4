@@ -125,8 +125,8 @@ public class EntityReferenceResolver {
         Map<String, SiteDTO> siteByCodeMap = siteCodes.isEmpty() ? Map.of() : safeMap(sharedSiteAPI.getMapByCodes(context, siteCodes));
         Map<Long, SiteDTO> siteByIdMap = siteIds.isEmpty() ? Map.of() : safeMap(sharedSiteAPI.getMapByIds(context, siteIds));
 
-        Map<String, WarehouseDTO> warehouseByCodeMap = warehouseCodes.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByCodes(context, warehouseCodes);
-        Map<Long, WarehouseDTO> warehouseByIdMap = warehouseIds.isEmpty() ? Map.of() : sharedWarehouseAPI.getMapByIds(context, warehouseIds);
+        Map<String, WarehouseDTO> warehouseByCodeMap = warehouseCodes.isEmpty() ? Map.of() : safeMap(sharedWarehouseAPI.getMapByCodes(context, warehouseCodes));
+        Map<Long, WarehouseDTO> warehouseByIdMap = warehouseIds.isEmpty() ? Map.of() : safeMap(sharedWarehouseAPI.getMapByIds(context, warehouseIds));
 
         for (PoTransactionDTO dto : dtos) {
             // Resolve Item
