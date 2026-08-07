@@ -1058,7 +1058,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         grt.itemId, null, grt.itemName, grt.warehouseId, null, grt.unit,
                         grt.quantity, grt.unitCost, grt.totalAmount,
                         grt.discountPercent, grt.discount, grt.finalUnitCost, grt.taxAmount, grt.totalAmountAfterTax,
-                        grh.receiver, grh.transaction
+                        grh.receiver, grh.transaction, grt.siteId
                     )
                     FROM GrHeader grh
                     JOIN GrTransaction grt ON grt.headerId = grh.id AND grt.companyId = grh.companyId
