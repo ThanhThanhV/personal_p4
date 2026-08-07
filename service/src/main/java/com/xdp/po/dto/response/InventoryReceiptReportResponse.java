@@ -74,4 +74,6 @@ public class InventoryReceiptReportResponse {
     private Instant documentDate;                     // Ngày nhập kho (bổ sung)
 
     private String transaction;              // Loại nhập kho (GR / GI)
+
+    private String siteName;               // Tên nhà máy/xưởng
 }
