@@ -443,7 +443,7 @@ public class InventoryReceiptReportService {
         dto.setConvertedPurchaseQuantity(convertedPurchaseQuantity);
 
         if (convertedPurchaseQuantity.compareTo(BigDecimal.ZERO) > 0) {
-            convertedPurchaseUnitPrice = ttNhap.divide(convertedPurchaseQuantity);
+            convertedPurchaseUnitPrice = ttNhap.divide(convertedPurchaseQuantity, 6, java.math.RoundingMode.HALF_UP);
         }
         dto.setConvertedPurchaseUnitPrice(convertedPurchaseUnitPrice);
     }
