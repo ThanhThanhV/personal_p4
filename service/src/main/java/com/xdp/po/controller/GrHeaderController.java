@@ -98,6 +98,21 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
         }
     }
 
+    @PostMapping("/gi-return/references")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    @Operation(summary = "Danh sách GR đã duyệt còn số lượng có thể trả nhà cung cấp")
+    public ResponseEntity<?> getGiReturnReferences(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody(required = false) GrHeaderSearch search) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.getAvailableForGiReturn(
+                    RequestContext.of(cid, uid), search));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping
     @Operation(
             summary = "Tạo mới phiếu nhập kho (GR)",

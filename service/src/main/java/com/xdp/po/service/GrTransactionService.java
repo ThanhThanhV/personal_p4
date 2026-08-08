@@ -7,6 +7,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.RemainingInfoDTO;
 import com.xdp.po.dto.projection.GrTransactionProjection;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
@@ -295,6 +296,39 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         processBindData(context, list, false);
 
         return list;
+    }
+
+    @Transactional(readOnly = true)
+    public List<GrTransactionDTO> getAvailableForGiReturn(RequestContext context, String grHeaderCode) {
+        GrHeaderDTO header = grHeaderRepo.getByCode(context.getCompanyId(), grHeaderCode)
+                .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, grHeaderCode));
+        if (!Objects.equals(header.getStatus(), STATUS_APPROVED)
+                || Objects.equals(header.getTransType(), BusinessType.GI_RET.getValue())) {
+            throw new BusinessException(ValidationCode.gr_header_gi_return_invalid_source_status);
+        }
+
+        List<GrTransactionDTO> sources;
+        try (Stream<GrTransactionDTO> stream = grTransactionRepo.getGrTransactionDTOsBy(
+                context.getCompanyId(), grHeaderCode)) {
+            sources = stream.toList();
+        }
+        Set<Long> ids = sources.stream().map(GrTransactionDTO::getId).collect(Collectors.toSet());
+        Map<Long, BigDecimal> used = ObjectUtils.isEmpty(ids) ? Collections.emptyMap()
+                : grTransactionRepo.findOtherActiveReturns(context.getCompanyId(), ids, -1L).stream()
+                .collect(Collectors.groupingBy(GrTransaction::getRefId,
+                        Collectors.reducing(BigDecimal.ZERO, GrTransaction::getQuantity, BigDecimal::add)));
+
+        List<GrTransactionDTO> result = sources.stream().peek(source -> {
+            BigDecimal returned = used.getOrDefault(source.getId(), BigDecimal.ZERO);
+            source.setRemainingInfo(RemainingInfoDTO.builder()
+                    .totalQuantity(source.getQuantity())
+                    .usedQuantity(returned)
+                    .remainingQuantity(source.getQuantity().subtract(returned))
+                    .otherRemainQuantity(source.getQuantity().subtract(returned))
+                    .build());
+        }).filter(source -> source.getRemainingInfo().getRemainingQuantity().signum() > 0).toList();
+        processBindData(context, result, false);
+        return result;
     }
 
     /*public void processTotalAmount(List<GrTransaction> transactions, GrHeader header) {
