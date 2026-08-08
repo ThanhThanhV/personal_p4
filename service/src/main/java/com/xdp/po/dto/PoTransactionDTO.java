@@ -17,7 +17,6 @@ import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -681,11 +680,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
         BigDecimal rate = Optional.ofNullable(toleranceRate).orElse(BigDecimal.ZERO);
 
-        BigDecimal percent = rate.divide(
-                BigDecimal.valueOf(100),
-                6,
-                RoundingMode.HALF_UP
-        );
+        BigDecimal percent = rate.divide(BigDecimal.valueOf(100));
 
         return switch (type) {
             case unlimited -> null;

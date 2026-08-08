@@ -27,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.Connection;
 import java.time.Instant;
 import java.util.*;
@@ -96,7 +95,8 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
-                : sharedItemAPI.findMapByIds(context, itemIds);
+                : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.findMapByIds(context, itemIds));
 
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
@@ -491,11 +491,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         BigDecimal rate = Optional.ofNullable(config.getRate())
                 .orElse(BigDecimal.ZERO);
 
-        BigDecimal percent = rate.divide(
-                BigDecimal.valueOf(100),
-                6,
-                RoundingMode.HALF_UP
-        );
+        BigDecimal percent = rate.divide(BigDecimal.valueOf(100));
 
         return switch (type) {
             case unlimited -> null;

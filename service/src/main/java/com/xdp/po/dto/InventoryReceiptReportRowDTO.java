@@ -92,5 +92,8 @@ public class InventoryReceiptReportRowDTO {
 
     @Schema(description = "Loại nhập kho (GR / GI)")
     String transaction;
+
+    @Schema(description = "ID nhà máy/xưởng")
+    Long siteId;
 }
 

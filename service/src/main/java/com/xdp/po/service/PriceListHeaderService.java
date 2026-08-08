@@ -229,7 +229,8 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         }
 
         long step1Start = System.currentTimeMillis();
-        Map<String, ItemDTO> itemByCodeMap = sharedItemAPI.getMapByCodes(context, search.getItemCodes());
+        Map<String, ItemDTO> itemByCodeMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.getMapByCodes(context, search.getItemCodes()));
         long step1Time = System.currentTimeMillis() - step1Start;
         log.info("[getItemPrices] Step 1: Resolved ItemDTOs from Kho (scm-inv-service): {} items found in {}ms",
                 itemByCodeMap.size(), step1Time);

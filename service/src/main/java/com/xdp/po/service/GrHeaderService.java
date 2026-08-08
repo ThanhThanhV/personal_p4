@@ -54,7 +54,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -1309,7 +1308,8 @@ public class GrHeaderService
         });
 
         // Load Item
-        Map<String, ItemDTO> itemDTOByMap = sharedItemAPI.getMapByCodes(context, itemCodes);
+        Map<String, ItemDTO> itemDTOByMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.getMapByCodes(context, itemCodes));
 
         // Info Exchange
         List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeRequests);
@@ -1536,7 +1536,8 @@ public class GrHeaderService
 
         Map<Long, ItemDTO> itemMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
-                : sharedItemAPI.findMapByIds(context, itemIds);
+                : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.findMapByIds(context, itemIds));
 
 
         Map<String, RefUsageDTO> restoreMap = new HashMap<>(cancelRefUsages.size());
@@ -1659,7 +1660,7 @@ public class GrHeaderService
             // Cho vuot %
             case over_delivery -> {
                 BigDecimal factor = BigDecimal.ONE.add(
-                        percent.divide(hundred, 6, RoundingMode.HALF_UP)
+                        percent.divide(hundred)
                 );
                 BigDecimal maxAllowed = sourceQty.multiply(factor);
                 yield usedQty.compareTo(maxAllowed) >= 0;
@@ -1667,7 +1668,7 @@ public class GrHeaderService
             // Cho thieu %
             case missing_delivery -> {
                 BigDecimal factor = BigDecimal.ONE.subtract(
-                        percent.divide(hundred, 6, RoundingMode.HALF_UP)
+                        percent.divide(hundred)
                 );
                 BigDecimal minAllowed = sourceQty.multiply(factor);
                 yield usedQty.compareTo(minAllowed) >= 0;

@@ -19,6 +19,7 @@ import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import lombok.RequiredArgsConstructor;
@@ -125,7 +126,8 @@ public class InventoryReceiptReportService {
         Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
-                scmItemMap = sharedItemAPI.getMapByCodes(context, itemCodes);
+                scmItemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.getMapByCodes(context, itemCodes));
             } catch (Exception e) {
                 log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
             }
@@ -173,6 +175,10 @@ public class InventoryReceiptReportService {
         Map<String, TransactionTypeDTO> transTypeMap = masterDataService.fetchTransactionTypeList(context);
         if (transTypeMap == null) transTypeMap = Collections.emptyMap();
 
+        // 4h. Site
+        Map<Long, SiteDTO> sitesById = entityReferenceResolver.getSitesMapByIds(context,
+                grTransactions.stream().map(GrTransaction::getSiteId).filter(Objects::nonNull).collect(Collectors.toSet()));
+
         // 5. Duyệt từng dòng nhập để tạo DTO
         List<InventoryReceiptReportResponse> result = new ArrayList<>();
 
@@ -197,11 +203,14 @@ public class InventoryReceiptReportService {
                         .orElse(null);
                 String poCode = poHeader != null ? poHeader.getCode() : null;
                 String referencePrCode = poTrans != null ? poTrans.getRefHeaderCode() : null;
+                String siteName = Optional.ofNullable(sitesById.get(grt.getSiteId()))
+                        .map(SiteDTO::getName)
+                        .orElse(null);
 
                 InventoryReceiptReportResponse dto = buildDto(
                         grHeader, grt,
                         vendorName, currencyName, trangThaiText, loaiGiaoDich, poCode, referencePrCode,
-                        itemMap, scmItem, warehouseMap, unitNameMap);
+                        itemMap, scmItem, warehouseMap, unitNameMap, siteName);
                 result.add(dto);
             }
         }
@@ -251,7 +260,8 @@ public class InventoryReceiptReportService {
         Map<String, ItemDTO> scmItemMap = Collections.emptyMap();
         if (!itemCodes.isEmpty()) {
             try {
-                scmItemMap = sharedItemAPI.getMapByCodes(context, itemCodes);
+                scmItemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.getMapByCodes(context, itemCodes));
             } catch (Exception e) {
                 log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
             }
@@ -271,6 +281,9 @@ public class InventoryReceiptReportService {
         Map<String, TransactionTypeDTO> finalTransTypeMap = transTypeMap != null ? transTypeMap : Collections.emptyMap();
         Map<String, ItemDTO> finalScmItemMap = scmItemMap;
 
+        Map<Long, SiteDTO> sitesById = entityReferenceResolver.getSitesMapByIds(context,
+                content.stream().map(InventoryReceiptReportRowDTO::getSiteId).filter(Objects::nonNull).collect(Collectors.toSet()));
+
         return rows.map(row -> {
             String vendorName = Optional.ofNullable(vendorMap.get(row.getVendorCode()))
                     .map(VendorDTO::getNameViPri).orElse(null);
@@ -279,9 +292,11 @@ public class InventoryReceiptReportService {
             String loaiGiaoDich = Optional.ofNullable(finalTransTypeMap.get(row.getTransCode()))
                     .map(TransactionTypeDTO::getName).orElse(null);
             ItemDTO scmItem = finalScmItemMap.get(row.getItemCode());
+            String siteName = Optional.ofNullable(sitesById.get(row.getSiteId()))
+                    .map(SiteDTO::getName).orElse(null);
 
             return buildDtoFromRow(row, vendorName, currencyName, trangThaiText, loaiGiaoDich,
-                    itemMap, scmItem, warehouseMap, unitNameMap);
+                    itemMap, scmItem, warehouseMap, unitNameMap, siteName);
         });
     }
 
@@ -310,7 +325,8 @@ public class InventoryReceiptReportService {
                                                     Map<String, ItemDTO> itemMap,
                                                     ItemDTO scmItem,
                                                     Map<String, WarehouseDTO> warehouseMap,
-                                                    Map<String, String> unitNameMap) {
+                                                    Map<String, String> unitNameMap,
+                                                    String siteName) {
         InventoryReceiptReportResponse dto = new InventoryReceiptReportResponse();
 
         dto.setTransactionDate(grHeader.getTransDate());
@@ -337,6 +353,7 @@ public class InventoryReceiptReportService {
         dto.setReferencePoCode(poCode);
         dto.setReferencePrCode(referencePrCode);
         dto.setTransaction(grHeader.getTransaction());
+        dto.setSiteName(siteName);
 
         return dto;
     }
@@ -349,7 +366,8 @@ public class InventoryReceiptReportService {
                                                            Map<String, ItemDTO> itemMap,
                                                            ItemDTO scmItem,
                                                            Map<String, WarehouseDTO> warehouseMap,
-                                                           Map<String, String> unitNameMap) {
+                                                           Map<String, String> unitNameMap,
+                                                           String siteName) {
         InventoryReceiptReportResponse dto = new InventoryReceiptReportResponse();
 
         dto.setTransactionDate(row.getTransactionDate());
@@ -372,6 +390,7 @@ public class InventoryReceiptReportService {
         dto.setReferencePoCode(row.getPoCode());
         dto.setReferencePrCode(row.getReferencePrCode());
         dto.setTransaction(row.getTransaction());
+        dto.setSiteName(siteName);
 
         return dto;
     }
@@ -424,7 +443,7 @@ public class InventoryReceiptReportService {
         dto.setConvertedPurchaseQuantity(convertedPurchaseQuantity);
 
         if (convertedPurchaseQuantity.compareTo(BigDecimal.ZERO) > 0) {
-            convertedPurchaseUnitPrice = ttNhap.divide(convertedPurchaseQuantity, 4, java.math.RoundingMode.HALF_UP);
+            convertedPurchaseUnitPrice = ttNhap.divide(convertedPurchaseQuantity, 6, java.math.RoundingMode.HALF_UP);
         }
         dto.setConvertedPurchaseUnitPrice(convertedPurchaseUnitPrice);
     }

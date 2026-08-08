@@ -41,16 +41,22 @@ public class QuotationDetail extends PersistableEntity<Long> {
     // Don vi tinh
     String unit;
 
+    @Column(precision = 38, scale = 6)
     BigDecimal quantity;
 
+    @Column(precision = 38, scale = 6)
     BigDecimal unitCost;
 
+    @Column(precision = 38, scale = 6)
     BigDecimal tax;
 
+    @Column(precision = 38, scale = 6)
     BigDecimal discount;
 
+    @Column(precision = 38, scale = 6)
     BigDecimal netPrice;
 
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmount;
 
     String description;

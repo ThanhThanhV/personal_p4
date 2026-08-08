@@ -401,7 +401,8 @@ public class PoHeaderService
        if (itemIds.isEmpty()){
            return Collections.emptyList();
        }
-        Map<Long, ItemDTO> itemDTOByMap = sharedItemAPI.getMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemDTOByMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.getMapByIds(context, itemIds));
         List<PoTransactionDTO> filteredList = list.stream()
                 .filter(o -> {
                     ItemDTO item = itemDTOByMap.get(o.getItemId());
@@ -567,7 +568,7 @@ public class PoHeaderService
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         header.setTotalAmount(totalAmount);
-        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
+        header.setBaseAmount(totalAmount.multiply(new BigDecimal(header.getExchangeRate().toString())));
         poHeaderRepo.save(header);
     }*/
 

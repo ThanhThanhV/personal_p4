@@ -62,7 +62,7 @@ public class SharedGrHeaderAPI extends XDPAbstractApiClient {
                 .path("/gr-header/get-by-codes")
                 .toUriString();
 
-        return exchange(
+        return exchangeList(
                 uri,
                 HttpMethod.POST,
                 codes,

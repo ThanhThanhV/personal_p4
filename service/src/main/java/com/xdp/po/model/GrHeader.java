@@ -92,7 +92,7 @@ public class GrHeader extends PersistableEntity<Long> {
     String exchangeType;
 
     // Ty gia
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 38, scale = 6)
     BigDecimal exchangeRate;
 
     // Ngay hieu luc ty gia
@@ -115,18 +115,23 @@ public class GrHeader extends PersistableEntity<Long> {
     String requestStatus;
 
     // Tong gia von hang hoa
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmount;
 
     // Tong tien chiet khau = tong discount cac dong
+    @Column(precision = 38, scale = 6)
     BigDecimal totalDiscount;
 
     // Tong tien sau chiet khau = totalAmount - totalDiscount
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmountAfterDiscount;
 
     // Tong tien thue VAT = tong taxAmount cac dong
+    @Column(precision = 38, scale = 6)
     BigDecimal totalTaxAmount;
 
     // Tong tien sau thue = totalAmountAfterDiscount - totalTaxAmount
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmountAfterTax;
 
     @Column(columnDefinition = "text")
