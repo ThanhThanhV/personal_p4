@@ -39,8 +39,11 @@ public class ItemPriceBank extends PersistableEntity<Long> {
     private String unit;
 
     // Giá
+    @Column(precision = 38, scale = 6)
     private BigDecimal lastCost;
+    @Column(precision = 38, scale = 6)
     private BigDecimal maxCost;
+    @Column(precision = 38, scale = 6)
     private BigDecimal minCost;
 
     // Nhà cung cấp

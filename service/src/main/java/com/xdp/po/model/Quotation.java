@@ -49,6 +49,7 @@ public class Quotation extends PersistableEntity<Long> {
     String currency;
 
     // Ty gia
+    @Column(precision = 38, scale = 6)
     BigDecimal exchangeRate;
 
     // Ngay hieu luc
@@ -61,6 +62,7 @@ public class Quotation extends PersistableEntity<Long> {
     // Dieu khoan thanh toan (Lay tu Category Dieu khoan thanh toan)
     String paymentTerm;
 
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmount;
 
     @Column(columnDefinition = "text")

@@ -1,7 +1,6 @@
 package com.xdp.po.utils;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 
@@ -26,7 +25,7 @@ public final class MoneyUtils {
 
         MONEY_FORMAT = new DecimalFormat("#,###.##", VN_SYMBOLS);
         MONEY_FORMAT.setGroupingSize(3);
-        MONEY_FORMAT.setMaximumFractionDigits(2);
+        MONEY_FORMAT.setMaximumFractionDigits(340);
     }
 
     private MoneyUtils() {
@@ -47,7 +46,7 @@ public final class MoneyUtils {
             return bd;
         }
         if (value instanceof Double || value instanceof Float) {
-            return BigDecimal.valueOf(value.doubleValue());
+            return new BigDecimal(value.toString());
         }
         if (value instanceof Long || value instanceof Integer) {
             return BigDecimal.valueOf(value.longValue());
@@ -58,8 +57,7 @@ public final class MoneyUtils {
     public static String toVietnameseWords(Number value) {
         if (value == null) return "";
 
-        BigDecimal amount = toBigDecimal(value).setScale(0, RoundingMode.DOWN);
-        long number = amount.longValue();
+        long number = toBigDecimal(value).longValue();
 
         if (number == 0) {
             return "Không đồng";

@@ -69,7 +69,6 @@ subprojects {
     dependencyManagement {
         imports { mavenBom "org.springframework.boot:spring-boot-dependencies:${springBootVersion}" }
         imports { mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}" }
-        imports { mavenBom "org.keycloak.bom:keycloak-adapter-bom:${keycloakVersion}" }
         imports { mavenBom "com.xdp:core-bom:${coreVersion}" }
 
         dependencies {
@@ -78,7 +77,6 @@ subprojects {
             dependency "com.xdp:md-sdk:${mdSdkVersion}"
             dependency "com.xdp:notice-share:${noticeShareVersion}"
             dependency "com.xdp:storage-share:${storageShareVersion}"
-            dependency "com.xdp:user-share:${userShareVersion}"
 //            dependency "com.xdp:workflow-sdk:${workflowSdkVersion}"
             // Lib Business
             dependency "com.xdp:scm-inv-sdk:${scmInvSdkVersion}"
@@ -86,7 +84,6 @@ subprojects {
             // Lib Other
             dependency "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springDocVersion}"
             dependency "commons-validator:commons-validator:${commonsValidatorVersion}"
-            dependency "io.hypersistence:hypersistence-utils-hibernate-71:${utilsHibernateVersion}"
         }
     }
 

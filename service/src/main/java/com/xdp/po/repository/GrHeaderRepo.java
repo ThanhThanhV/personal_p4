@@ -897,6 +897,37 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
     Optional<GrHeader> findByCompanyIdAndCode(Long cid, String code);
 
+    @Query("""
+            SELECT DISTINCT NEW com.xdp.po.dto.GrHeaderDTO(
+                h.id, h.code, h.name, h.type, h.contractNo, h.refCode, h.refType,
+                h.transCode, h.transType, h.transDate, h.period, h.transaction,
+                h.currency, h.exchangeType, h.exchangeRate, h.exchangeEffectDate, h.documentDate,
+                h.expiredDate, h.closeDate, h.requestStatus, h.totalAmount, h.description, h.responsibleId,
+                h.companyId, h.createDate, h.createBy, h.modifiedDate, h.updateBy, h.version, h.status,
+                h.vendorCode, h.receiver)
+            FROM GrHeader h
+            JOIN GrTransaction source ON source.headerId = h.id
+            WHERE h.companyId = :cid
+              AND h.status = 1
+              AND h.transType <> 'GI-RET'
+              AND (:keyword = '#' OR LOWER(CONCAT(COALESCE(h.code, ''), COALESCE(h.name, '')))
+                   LIKE CONCAT('%', LOWER(:keyword), '%'))
+              AND ('#' IN :vendors OR h.vendorCode IN :vendors)
+              AND source.quantity > COALESCE((
+                  SELECT SUM(ret.quantity) FROM GrTransaction ret
+                  JOIN GrHeader retHeader ON retHeader.id = ret.headerId
+                  WHERE ret.refId = source.id
+                    AND retHeader.transType = 'GI-RET'
+                    AND retHeader.status <> 4
+              ), 0)
+            ORDER BY h.documentDate DESC, h.code DESC
+            """)
+    List<GrHeaderDTO> findAvailableForGiReturn(
+            @Param("cid") Long cid,
+            @Param("keyword") String keyword,
+            @Param("vendors") Set<String> vendors
+    );
+
     Optional<GrHeader> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<GrHeader> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
@@ -1031,7 +1062,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             SELECT grh
             FROM GrHeader grh
             WHERE grh.companyId = :cid
-              AND grh.transaction = :transaction
+              AND grh.transaction IN ('GR', 'GI')
               AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
               AND grh.transDate <= COALESCE(:toDate, grh.transDate)
               AND (-1 IN :statuses OR grh.status IN :statuses)
@@ -1042,7 +1073,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             """)
     List<GrHeader> searchForInventoryReceiptReport(
             @Param("cid") Long cid,
-            @Param("transaction") String transaction,
             @Param("fromDate") Instant fromDate,
             @Param("toDate") Instant toDate,
             @Param("statuses") Set<Integer> statuses,
@@ -1059,14 +1089,14 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         grt.itemId, null, grt.itemName, grt.warehouseId, null, grt.unit,
                         grt.quantity, grt.unitCost, grt.totalAmount,
                         grt.discountPercent, grt.discount, grt.finalUnitCost, grt.taxAmount, grt.totalAmountAfterTax,
-                        grh.receiver
+                        grh.receiver, grh.transaction, grt.siteId
                     )
                     FROM GrHeader grh
                     JOIN GrTransaction grt ON grt.headerId = grh.id AND grt.companyId = grh.companyId
-                    JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
-                    JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
+                    LEFT JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
+                    LEFT JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
                     WHERE grh.companyId = :cid
-                      AND grh.transaction = 'GR'
+                      AND grh.transaction IN ('GR', 'GI')
                       AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
                       AND grh.transDate <= COALESCE(:toDate, grh.transDate)
                       AND (-1 IN :statuses OR grh.status IN :statuses)
@@ -1081,10 +1111,10 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     SELECT COUNT(grt.id)
                     FROM GrHeader grh
                     JOIN GrTransaction grt ON grt.headerId = grh.id AND grt.companyId = grh.companyId
-                    JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
-                    JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
+                    LEFT JOIN PoTransaction pot ON pot.id = grt.refId AND pot.companyId = grh.companyId
+                    LEFT JOIN PoHeader poh ON poh.id = pot.headerId AND poh.companyId = grh.companyId
                     WHERE grh.companyId = :cid
-                      AND grh.transaction = 'GR'
+                      AND grh.transaction IN ('GR', 'GI')
                       AND grh.transDate >= COALESCE(:fromDate, grh.transDate)
                       AND grh.transDate <= COALESCE(:toDate, grh.transDate)
                       AND (-1 IN :statuses OR grh.status IN :statuses)

@@ -31,11 +31,13 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.ValidateUtils;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -52,12 +54,12 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -86,6 +88,7 @@ public class GrHeaderService
     final ItemClient itemClient;
     final EntityReferenceResolver entityReferenceResolver;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+    final SharedItemAPI sharedItemAPI;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -99,12 +102,43 @@ public class GrHeaderService
         return StaticContextAccessor.getBean(GrTransactionService.class);
     }
 
+    // Hàm hỗ trợ tạo Key chuỗi an toàn (tránh lỗi null)
+    private String buildCompositeKey(Object siteId, Object itemId, Object wareHouseId) {
+        return String.format("%s_%s_%s", siteId, itemId, wareHouseId);
+    }
+
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     public void syncInventory(RequestContext context, Long headerId, boolean syncAuto) {
         GrHeaderDTO header = getById(context, headerId);
         header.setSyncAuto(syncAuto);
 
         List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerId, Set.of(-1L), Set.of(-1L), -1).toList();
+
+        // logic check map lại refId nếu sai
+        if (header.getTransType().equals(BusinessType.GI_RET.getValue()) && header.getRefCode() != null) {
+            GrHeader refGR = grHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), header.getRefCode()).orElse(null);
+            if (refGR == null) throw new BusinessException("not-found-gr refCode: " + header.getRefCode());
+            List<GrTransaction> transactionList = grTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), refGR.getId()).toList();
+            Set<Long> grIds = transactionList.stream().map(GrTransaction::getId).collect(Collectors.toSet());
+            Map<String, GrTransaction> grTransactionMap = transactionList.stream()
+                    .collect(Collectors.toMap(
+                            gr -> buildCompositeKey(gr.getSiteId(), gr.getItemId(), gr.getWarehouseId()),
+                            Function.identity(),
+                            (existing, replacement) -> existing // Giữ lại phần tử đầu nếu bị trùng key
+                    ));
+            transactions.forEach(grTransactionDTO -> {
+                String dtoKey = buildCompositeKey(
+                        grTransactionDTO.getSiteId(),
+                        grTransactionDTO.getItemId(),
+                        grTransactionDTO.getWarehouseId()
+                );
+                if (grTransactionDTO.getRefId() == null || !grIds.contains(grTransactionDTO.getRefId()) && grTransactionMap.containsKey(dtoKey)) {
+                    GrTransaction grTransaction = grTransactionMap.get(dtoKey);
+                    grTransactionDTO.setRefId(grTransaction.getId());
+                }
+            });
+        }
+
         inventoryProcess.syncInventory(context, header, transactions);
     }
 
@@ -301,6 +335,21 @@ public class GrHeaderService
         }
     }
 
+    @Transactional(readOnly = true)
+    public List<GrHeaderDTO> getAvailableForGiReturn(RequestContext context, GrHeaderSearch search) {
+        String keyword = ObjectUtils.isEmpty(search) || ObjectUtils.isEmpty(search.getKeyword())
+                ? "#" : search.getKeyword();
+        Set<String> vendors = new HashSet<>();
+        if (ObjectUtils.isNotEmpty(search)) {
+            if (ObjectUtils.isNotEmpty(search.getSuppliers())) vendors.addAll(search.getSuppliers());
+            if (ObjectUtils.isNotEmpty(search.getSupplier()) && !"#".equals(search.getSupplier())) {
+                vendors.add(search.getSupplier());
+            }
+        }
+        if (vendors.isEmpty() || vendors.contains("#")) vendors = Set.of("#");
+        return grHeaderRepo.findAvailableForGiReturn(context.getCompanyId(), keyword, vendors);
+    }
+
     @Transactional
     public GrHeader create(RequestContext context, GrHeaderDTO dto) {
         validate(dto);
@@ -353,10 +402,15 @@ public class GrHeaderService
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
-                ApplicationConstants.BusinessType.GR.getValue(),
+                dto.getTransType(),
                 dto,
                 request.getItem()
         );
+
+        GrHeaderDTO reloaded = getById(context, dto.getId());
+        if (reloaded != null) {
+            dto = reloaded;
+        }
 
         return new GrResponse().buildInfoResponse(dto, infoMessages);
     }
@@ -370,20 +424,59 @@ public class GrHeaderService
         GrHeaderDTO exists = getById(context, id);
         GrHeaderDTO dto = request.getHeader();
 
+        // Sau khi gui phe duyet/da duyet thi khong duoc phep thay doi du lieu.
+        ValidateUtils.validateStatus(exists.getStatus());
+
+        boolean changedGiReturnRefCode = Objects.equals(BusinessType.GI_RET.getValue(), exists.getTransType())
+                && !Objects.equals(dto.getRefCode(), exists.getRefCode());
+
         validate(dto, exists);
         // Validate du lieu
         validateAndBindTransactionType(context, dto);
 
         exists.update(context, dto);
 
+        if (changedGiReturnRefCode) {
+            bindDeleteIdsWhenGiReturnRefCodeChanged(context, exists.getId(), request);
+        }
+
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
-                ApplicationConstants.BusinessType.GR.getValue(),
+                exists.getTransType(),
                 exists,
                 request.getItem()
         );
 
+        GrHeaderDTO reloaded = getById(context, id);
+        if (reloaded != null) {
+            exists = reloaded;
+        }
+
         return new GrResponse().buildInfoResponse(exists, infoMessages);
+    }
+
+    private void bindDeleteIdsWhenGiReturnRefCodeChanged(
+            RequestContext context, Long headerId, GrRequest request
+    ) {
+        TransactionRequest<GrTransactionDTO> itemRequest = request.getItem();
+        if (ObjectUtils.isEmpty(itemRequest)) {
+            itemRequest = new TransactionRequest<>();
+            itemRequest.setTransactions(Collections.emptyList());
+            request.setItem(itemRequest);
+        }
+
+        Set<Long> deleteIds = new HashSet<>();
+        if (ObjectUtils.isNotEmpty(itemRequest.getDeleteIds())) {
+            deleteIds.addAll(itemRequest.getDeleteIds());
+            deleteIds.remove(-1L);
+        }
+        deleteIds.addAll(grTransactionRepo.findIdsByCompanyIdAndHeaderId(
+                context.getCompanyId(), headerId));
+        itemRequest.setDeleteIds(deleteIds.isEmpty() ? Set.of(-1L) : deleteIds);
+
+        if (ObjectUtils.isEmpty(itemRequest.getTransactions())) {
+            itemRequest.setTransactions(Collections.emptyList());
+        }
     }
 
     @Transactional
@@ -1111,6 +1204,27 @@ public class GrHeaderService
         }
 
         dto.setTransType(type);
+        validateGiReturnReferenceHeader(context, dto);
+    }
+
+    private void validateGiReturnReferenceHeader(RequestContext context, GrHeaderDTO dto) {
+        if (!Objects.equals(BusinessType.GI_RET.getValue(), dto.getTransType())) {
+            return;
+        }
+        if (ObjectUtils.isEmpty(dto.getRefCode())) {
+            throw new BusinessException(ValidationCode.gr_header_not_blank_ref_code);
+        }
+
+        GrHeader referenceHeader = grHeaderRepo
+                .findByCompanyIdAndCode(context.getCompanyId(), dto.getRefCode())
+                .orElseThrow(() -> new BusinessException(ValidationCode.gr_header_not_found));
+
+        boolean approvedOriginalGr = Objects.equals(STATUS_APPROVED, referenceHeader.getStatus())
+                && Objects.equals(BusinessType.GR.getValue(), referenceHeader.getTransaction())
+                && !Objects.equals(BusinessType.GI_RET.getValue(), referenceHeader.getTransType());
+        if (!approvedOriginalGr) {
+            throw new BusinessException(ValidationCode.gr_header_gi_return_invalid_source_status);
+        }
     }
 
     private void validate(GrHeaderDTO dto) {
@@ -1145,11 +1259,8 @@ public class GrHeaderService
             if (!Objects.equals(dto.getTransCode(), exists.getTransCode())) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_change_trans_code);
             }
-            // Loai tra hang NCC khong duoc phep thay doi ma tham chieu
-            if (Objects.equals(BusinessType.GI_RET.getValue(), exists.getTransType())
-                    && !Objects.equals(dto.getRefCode(), exists.getRefCode())) {
-                throw new BusinessException(ValidationCode.gr_header_not_change_ref_code);
-            }
+            // GI-RET duoc phep doi refCode khi con o trang thai co the cap nhat.
+            // Toan bo giao dich cua refCode cu se duoc BE tu dong dua vao deleteIds.
         }
     }
 
@@ -1197,7 +1308,8 @@ public class GrHeaderService
         });
 
         // Load Item
-        Map<String, ItemDTO> itemDTOByMap = itemClient.getMapByCodes(context, itemCodes);
+        Map<String, ItemDTO> itemDTOByMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.getMapByCodes(context, itemCodes));
 
         // Info Exchange
         List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeRequests);
@@ -1424,7 +1536,9 @@ public class GrHeaderService
 
         Map<Long, ItemDTO> itemMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
-                : itemClient.getMapByIds(context, itemIds);
+                : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.findMapByIds(context, itemIds));
+
 
         Map<String, RefUsageDTO> restoreMap = new HashMap<>(cancelRefUsages.size());
         Set<String> keys = new HashSet<>(cancelRefUsages.size());
@@ -1546,7 +1660,7 @@ public class GrHeaderService
             // Cho vuot %
             case over_delivery -> {
                 BigDecimal factor = BigDecimal.ONE.add(
-                        percent.divide(hundred, 6, RoundingMode.HALF_UP)
+                        percent.divide(hundred)
                 );
                 BigDecimal maxAllowed = sourceQty.multiply(factor);
                 yield usedQty.compareTo(maxAllowed) >= 0;
@@ -1554,7 +1668,7 @@ public class GrHeaderService
             // Cho thieu %
             case missing_delivery -> {
                 BigDecimal factor = BigDecimal.ONE.subtract(
-                        percent.divide(hundred, 6, RoundingMode.HALF_UP)
+                        percent.divide(hundred)
                 );
                 BigDecimal minAllowed = sourceQty.multiply(factor);
                 yield usedQty.compareTo(minAllowed) >= 0;

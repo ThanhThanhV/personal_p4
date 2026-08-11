@@ -72,6 +72,14 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     @Schema(description = "ID po transaction dtomap")
     Map<Long, PoTransactionDTO> poTransactionDTOMap = new HashMap<>();
 
+    /** Original GR lines used by GI-RET. Kept separate from transactionDTOMap,
+     * which contains the lines of the document currently being saved. */
+    @Builder.Default
+    Map<Long, GrTransactionDTO> grReferenceDTOMap = new HashMap<>();
+
+    @Builder.Default
+    Map<Long, java.math.BigDecimal> giReturnQuantityMap = new HashMap<>();
+
     @Builder.Default
     @Schema(description = "Giá trị tiền price list dtogroup map")
     Map<String, List<PriceListHeaderDTO>> priceListDTOGroupMap = new HashMap<>();
@@ -83,10 +91,6 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     @Builder.Default
     @Schema(description = "ID transaction dtomap")
     Map<Long, H> transactionDTOMap = new HashMap<>();
-
-    /*@Builder.Default
-    @Schema(description = "Thông tin process transaction dtomap")
-    Map<Long, H> processTransactionDTOMap = new HashMap<>();*/
 
     @Builder.Default
     @Schema(description = "ID header ids")

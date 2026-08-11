@@ -9,6 +9,7 @@ import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PriceListTransaction;
 import com.xdp.po.repository.PriceListTransactionRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -46,6 +47,7 @@ public class PriceListTransactionService {
 
     final ItemClient itemClient;
     final EntityReferenceResolver entityReferenceResolver;
+    final SharedItemAPI sharedItemAPI;
 
     public InfoResponse processSave(
             RequestContext context, Long headerId,
@@ -97,7 +99,8 @@ public class PriceListTransactionService {
 
             Map<String, ItemDTO> itemMap = itemCodes.isEmpty()
                     ? Collections.emptyMap()
-                    : itemClient.getMapByCodes(context, itemCodes);
+                    : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                            sharedItemAPI.getMapByCodes(context, itemCodes));
 
             for (PriceListTransactionDTO dto : transactions) {
                 String itemCode = dto.getItemCode();

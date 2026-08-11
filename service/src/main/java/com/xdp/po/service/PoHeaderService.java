@@ -24,7 +24,6 @@ import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.LogSyncData;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
-import com.xdp.po.model.PrHeader;
 import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
@@ -34,6 +33,7 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -49,6 +49,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,6 +77,7 @@ public class PoHeaderService
     final PrTransactionRepo prTransactionRepo;
     final PriceListHeaderRepo priceListHeaderRepo;
     final RefUsageRepo refUsageRepo;
+    final RefUsagePoService refUsagePoService;
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
@@ -88,6 +90,8 @@ public class PoHeaderService
     final ItemClient itemClient;
     final PoHeaderExtensionFactory poHeaderExtFactory;
     final EntityReferenceResolver entityReferenceResolver;
+    final PoPrAmountUsageService poPrAmountUsageService;
+    final SharedItemAPI sharedItemAPI;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -305,6 +309,73 @@ public class PoHeaderService
         );
     }
 
+    @Transactional
+    public Page<PoHeaderDTO> getPoHeadersForReqGr(RequestContext context, PoHeaderSearch search, Pageable pageable) {
+        String keyword = search != null ? search.getKeyword() : "#";
+        Set<String> suppliers = search != null ? search.getSuppliers() : null;
+        Set<String> poHeaderCodes = search != null ? search.getPoHeaderCodes() : null;
+        Set<String> cleanSuppliers = ObjectUtils.isEmpty(suppliers) ? Set.of("#") : suppliers;
+        Set<String> cleanPoHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? Set.of("#") : poHeaderCodes;
+
+        List<PoHeaderDTO> candidates = poHeaderRepo.findPoHeadersForReqGr(
+                context.getCompanyId(), keyword, cleanSuppliers, cleanPoHeaderCodes, Pageable.unpaged()
+        ).getContent();
+        if (candidates.isEmpty()) {
+            return pageable.isUnpaged()
+                    ? new PageImpl<>(List.of())
+                    : new PageImpl<>(List.of(), pageable, 0);
+        }
+
+        Set<Long> headerIds = candidates.stream()
+                .map(PoHeaderDTO::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<PoTransactionDTO> transactions = headerIds.isEmpty()
+                ? List.of()
+                : poTransactionRepo.findPoTransactionsForReqGrByHeaderIds(context.getCompanyId(), headerIds);
+        Set<Long> remainingTransactionIds =
+                refUsagePoService.applyPoReqGrRemaining(context, transactions);
+        Set<Long> remainingHeaderIds = transactions.stream()
+                .filter(transaction -> remainingTransactionIds.contains(transaction.getId()))
+                .map(PoTransactionDTO::getHeaderId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        List<PoHeaderDTO> remainingHeaders = candidates.stream()
+                .filter(header -> remainingHeaderIds.contains(header.getId()))
+                .toList();
+
+        if (pageable.isUnpaged()) {
+            return new PageImpl<>(remainingHeaders);
+        }
+        int from = Math.min((int) pageable.getOffset(), remainingHeaders.size());
+        int to = Math.min(from + pageable.getPageSize(), remainingHeaders.size());
+        return new PageImpl<>(remainingHeaders.subList(from, to), pageable, remainingHeaders.size());
+    }
+
+    @Transactional(readOnly = true)
+    public List<PoHeaderDTO> getPoHeadersForReqGr(RequestContext context, Set<String> suppliers, Set<String> poHeaderCodes) {
+        PoHeaderSearch search = new PoHeaderSearch();
+        search.setSuppliers(suppliers);
+        search.setPoHeaderCodes(poHeaderCodes);
+        return getPoHeadersForReqGr(context, search, Pageable.unpaged()).getContent();
+    }
+
+    @Transactional
+    public List<PoTransactionDTO> getPoTransactionsForReqGr(RequestContext context, Long headerId, PoHeaderSearch search, Pageable pageable) {
+        boolean remainingOnly = search == null
+                || search.getRemainingOnly() == null
+                || search.isRemainingOnly();
+        List<PoTransactionDTO> list = poTransactionRepo.findPoTransactionsForReqGr(
+                context.getCompanyId(), headerId
+        );
+        Set<Long> remainingIds = refUsagePoService.applyPoReqGrRemaining(context, list);
+        List<PoTransactionDTO> result = remainingOnly
+                ? list.stream().filter(row -> remainingIds.contains(row.getId())).toList()
+                : list;
+        entityReferenceResolver.resolvePoTransactions(context, result);
+        return result;
+    }
+
     @Transactional(readOnly = true)
     public List<PoHeaderDTO> getListBy(RequestContext context, PoHeaderSearch search) {
         Set<String> prHeaderCodes = ObjectUtils.isEmpty(search.getPrHeaderCodes()) ? Set.of("#") : search.getPrHeaderCodes();
@@ -326,12 +397,15 @@ public class PoHeaderService
         }
 
         // Lay thong tin hang hoa
-        Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
-        Map<String, ItemDTO> itemDTOByMap = itemClient.getMapByCodes(context, itemCodes);
-
+        Set<Long> itemIds = list.stream().map(PoTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+       if (itemIds.isEmpty()){
+           return Collections.emptyList();
+       }
+        Map<Long, ItemDTO> itemDTOByMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.getMapByIds(context, itemIds));
         List<PoTransactionDTO> filteredList = list.stream()
                 .filter(o -> {
-                    ItemDTO item = itemDTOByMap.get(o.getItemCode());
+                    ItemDTO item = itemDTOByMap.get(o.getItemId());
                     return ObjectUtils.isNotEmpty(item) && ItemType.isAssetOrService(item.getItemType());
                 })
                 .toList();
@@ -354,6 +428,7 @@ public class PoHeaderService
 
     @Transactional
     public PoHeader create(RequestContext context, PoHeaderDTO dto) {
+        dto.normalizeReceivingTolerance();
         validate(context, dto);
         dto.setCode(generateCode(context, dto));
         PoHeader entity = PoHeader.create(context, dto);
@@ -367,6 +442,7 @@ public class PoHeaderService
     @Transactional
     public PoHeader update(RequestContext context, Long id, PoHeaderDTO dto) {
         PoHeader entity = findById(context, id);
+        dto.normalizeReceivingTolerance();
         validate(context, dto, entity);
         entity.update(context, dto);
 
@@ -385,6 +461,7 @@ public class PoHeaderService
         PoHeaderDTO dto = request.getHeader();
         dto.init(context);
         dto.setCode(generateCode(context, dto));
+        dto.normalizeReceivingTolerance();
 
         validate(context, dto);
 
@@ -401,6 +478,11 @@ public class PoHeaderService
 
         ext.afterSave(context, dto.getId(), extData);
 
+        PoHeaderDTO reloaded = getById(context, dto.getId());
+        if (reloaded != null) {
+            dto = reloaded;
+        }
+
         return new PoResponse().buildInfoResponse(dto, infoMessages);
     }
 
@@ -413,8 +495,13 @@ public class PoHeaderService
         PoHeaderDTO exists = getById(context, id);
         PoHeaderDTO dto = request.getHeader();
 
+        dto.normalizeReceivingTolerance();
         validate(context, dto, exists);
+        boolean receivingToleranceChanged =
+                !Objects.equals(exists.getToleranceType(), dto.getToleranceType())
+                        || !equalsByValue(exists.getToleranceRate(), dto.getToleranceRate());
         exists.update(context, dto);
+        exists.setReceivingToleranceChanged(receivingToleranceChanged);
 
         IPoHeaderExtension ext = poHeaderExtFactory.get(context.getCompanyId());
         Map<String, Object> extData = dto.getExtData() != null ? dto.getExtData() : Map.of();
@@ -429,7 +516,19 @@ public class PoHeaderService
 
         ext.afterSave(context, id, extData);
 
+        PoHeaderDTO reloaded = getById(context, id);
+        if (reloaded != null) {
+            exists = reloaded;
+        }
+
         return new PoResponse().buildInfoResponse(exists, infoMessages);
+    }
+
+    private boolean equalsByValue(BigDecimal left, BigDecimal right) {
+        if (left == null || right == null) {
+            return left == right;
+        }
+        return left.compareTo(right) == 0;
     }
 
     @Transactional
@@ -469,7 +568,7 @@ public class PoHeaderService
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         header.setTotalAmount(totalAmount);
-        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
+        header.setBaseAmount(totalAmount.multiply(new BigDecimal(header.getExchangeRate().toString())));
         poHeaderRepo.save(header);
     }*/
 
@@ -953,6 +1052,7 @@ public class PoHeaderService
                 entity.setStatus(processStatus);
                 poHeaderRepo.save(entity);
                 poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
+                poPrAmountUsageService.removeByPoHeaderId(entity.getId());
                 return null;
             } catch (Exception ex) {
                 log.error("---> Cancel PO NEW FAILED: {}", ex.getMessage(), ex);
@@ -1014,6 +1114,13 @@ public class PoHeaderService
         } catch (Exception ex) {
             log.error("---> Cancel RefUsage FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
+        }
+
+        // 6.1. Xoa theo doi gia tri PO vs PR (khong che PO vs PR) cua PO bi huy
+        try {
+            poPrAmountUsageService.removeByPoHeaderId(entity.getId());
+        } catch (Exception ex) {
+            log.error("---> Remove PoPrAmountUsage FAILED: {}", ex.getMessage(), ex);
         }
 
         // 7. FM Handler change status

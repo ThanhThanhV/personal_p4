@@ -11,7 +11,7 @@ import com.xdp.po.repository.custom.RefUsageCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.MapUtils;
-import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -27,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.Connection;
 import java.time.Instant;
 import java.util.*;
@@ -47,9 +46,12 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
     final RefUsageRepo refUsageRepo;
     final RefUsageCustomRepo refUsageCustomRepo;
 
-    final ItemClient itemClient;
+    final SharedItemAPI sharedItemAPI;
 
     final DataSource dataSource;
+
+    record ConvertedQuantity(String baseUnit, BigDecimal baseQuantity, BigDecimal sourceQuantity) {
+    }
 
     public Map<String, RefUsageDTO> getDataByMap(RequestContext context, RefUsageRequest<SRC, TAR> request) {
         return refUsageRepo
@@ -93,7 +95,8 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         Set<Long> itemIds = collectItemIds(request.getSourceTransactions(), request.getTargetTransactions());
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
-                : itemClient.getMapByIds(context, itemIds);
+                : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                        sharedItemAPI.findMapByIds(context, itemIds));
 
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
@@ -107,16 +110,25 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         Map<String, RefUsageDTO> processRefUsageDTOByMap = new HashMap<>();
         Map<String, RefUsageDTO> refUsageDTOByMap = new HashMap<>();
         Map<String, BigDecimal> usedQuantityByMap = new HashMap<>();
-        refUsageCustomRepo
+        boolean isAssetRequest = isAssetRequest(request);
+        List<RefUsageDTO> existingUsages = refUsageCustomRepo
                 .getListBy(context.getCompanyId(), request.getSourceType(), refIds, request.getTargetType())
-                .forEach(record -> {
-                    String key1 = key(request.getTargetType(), record.getTargetCode(), record.getTargetTransId());
-                    refUsageDTOByMap.put(key1, record);
+                .toList();
 
-                    String key2 = key(request.getSourceType(), record.getSourceTransId());
-                    usedQuantityByMap.merge(key2, record.getQuantity(), BigDecimal::add);
-                });
+        for (RefUsageDTO record : existingUsages) {
+            String sourceKey = key(request.getSourceType(), record.getSourceTransId());
+            SRC source = sourceMap.get(sourceKey);
+            if (source == null) {
+                continue;
+            }
 
+            normalizeExistingUsage(record, source, itemDTOByMap, isAssetRequest);
+            refUsageDTOByMap.put(
+                    key(request.getTargetType(), record.getTargetCode(), record.getTargetTransId()),
+                    record
+            );
+            usedQuantityByMap.merge(sourceKey, MapUtils.safe(record.getQuantity()), BigDecimal::add);
+        }
         for (Map.Entry<String, TAR> entry : targetMap.entrySet()) {
             String targetKey = entry.getKey();
             TAR target = entry.getValue();
@@ -141,41 +153,55 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                 continue;
             }
 
-            // Kiem tra la loai tai san hay hang hoa
-            boolean isAsset = Optional.ofNullable(request.getType())
-                    .map(t -> t.equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue()))
-                    .orElse(false);
-
+            boolean isAsset = isAssetRequest;
             String baseUnit;
             BigDecimal baseQty;
             BigDecimal usedSourceUnit;
 
-            // Xu ly khi la loai hang hoa
             if (!isAsset) {
-                ItemDTO itemDTO = itemDTOByMap.get(target.getItemId());
-                if (ObjectUtils.isEmpty(itemDTO)) {
-                    handleInfoMessages(showError, infoMessages, checkId, "item", ValidationCode.ref_usage_validate_not_found_item);
-                    continue;
-                }
-                // Quy doi don vi co so
-                Map<String, BigDecimal> exchange = UnitConverter.convertAll(itemDTO, target.getUnit(), target.getQuantity());
-                if (ObjectUtils.isEmpty(exchange)) {
-                    handleInfoMessages(showError, infoMessages, checkId, "itemExchange", ValidationCode.ref_usage_validate_not_found_item_exchange);
+                if (!Objects.equals(source.getItemId(), target.getItemId())) {
+                    handleInfoMessages(showError, infoMessages, checkId, "item",
+                            ValidationCode.ref_usage_validate_not_found_item);
                     continue;
                 }
 
-                baseUnit = itemDTO.getUnit();
-                baseQty = Optional.ofNullable(exchange.get(itemDTO.getUnit())).orElse(BigDecimal.ZERO);
-                usedSourceUnit = Optional.ofNullable(exchange.get(source.getUnit())).orElse(BigDecimal.ZERO);
-            }
-            // Xu ly khi la loai tai san
-            else {
-                BigDecimal targetQuantity = Optional.ofNullable(target.getQuantity()).orElse(BigDecimal.ZERO);
+                ItemDTO itemDTO = itemDTOByMap.get(source.getItemId());
+                if (ObjectUtils.isEmpty(itemDTO)) {
+                    handleInfoMessages(showError, infoMessages, checkId, "item",
+                            ValidationCode.ref_usage_validate_not_found_item);
+                    continue;
+                }
+
+                try {
+                    ConvertedQuantity converted = convertQuantity(
+                            itemDTO, target.getUnit(), target.getQuantity(), source.getUnit()
+                    );
+                    baseUnit = converted.baseUnit();
+                    baseQty = converted.baseQuantity();
+                    usedSourceUnit = converted.sourceQuantity();
+                } catch (QuantityConversionException exception) {
+                    handleInfoMessages(showError, infoMessages, checkId, exception.getField(),
+                            exception.getValidationCode(), exception.getArgs());
+                    continue;
+                }
+            } else {
+                if (!sameUnit(source.getUnit(), target.getUnit())) {
+                    log.warn(
+                            "RefUsage asset unit mismatch: companyId={}, checkId={}, sourceTransId={}, "
+                                    + "targetTransId={}, sourceUnit={}, targetUnit={}",
+                            context.getCompanyId(), checkId, source.getId(), target.getId(),
+                            source.getUnit(), target.getUnit()
+                    );
+                    handleInfoMessages(showError, infoMessages, checkId, "unit",
+                            ValidationCode.ref_usage_validate_unit_mismatch,
+                            target.getUnit(), source.getUnit());
+                    continue;
+                }
+                BigDecimal targetQuantity = MapUtils.safe(target.getQuantity());
                 baseUnit = source.getUnit();
                 baseQty = targetQuantity;
                 usedSourceUnit = targetQuantity;
             }
-
             // Lay du lieu hoac tao moi
             RefUsageDTO refUsageDTO = refUsageDTOByMap.get(targetKey);
             if (ObjectUtils.isEmpty(refUsageDTO)) {
@@ -183,6 +209,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
             }
 
             if (ObjectUtils.isNotEmpty(refUsageDTO)) {
+                BigDecimal previousQuantity = MapUtils.safe(refUsageDTO.getQuantity());
                 BigDecimal factor = BigDecimal.valueOf(sign);
 
                 refUsageDTO.setBaseQuantity(
@@ -197,8 +224,8 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
 
                 BigDecimal usedQuantity = usedQuantityByMap
                         .getOrDefault(sourceKey, BigDecimal.ZERO)
+                        .subtract(previousQuantity)
                         .add(MapUtils.safe(refUsageDTO.getQuantity()));
-
                 usedQuantityByMap.put(sourceKey, usedQuantity);
 
                 if (isCheckOnly
@@ -207,10 +234,13 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     continue;
                 }
 
-                ToleranceConfigDTO tolerance = request.getToleranceConfigByTransId().get(source.getId());
+                ToleranceConfigDTO tolerance = Optional.ofNullable(request.getToleranceConfigByTransId())
+                        .map(configByTransId -> configByTransId.get(source.getId()))
+                        .orElse(null);
                 BigDecimal quantityAllowed = calculateQuantityAllowed(source, tolerance);
 
-                if (usedQuantity.compareTo(quantityAllowed.add(EPSILON)) > 0
+                if ((quantityAllowed != null
+                        && usedQuantity.compareTo(quantityAllowed.add(EPSILON)) > 0)
                         || usedQuantity.compareTo(EPSILON.negate()) < 0) {
                     handleInfoMessages(
                             showError, infoMessages, checkId, "quantity",
@@ -218,10 +248,13 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     );
                 }
 
-                if (sign == -1
-                        && (MapUtils.safe(refUsageDTO.getBaseQuantity()).compareTo(BigDecimal.ZERO) == 0
-                        || MapUtils.safe(refUsageDTO.getQuantity()).compareTo(BigDecimal.ZERO) == 0)) {
+                if (MapUtils.safe(refUsageDTO.getBaseQuantity()).compareTo(EPSILON) <= 0
+                        || MapUtils.safe(refUsageDTO.getQuantity()).compareTo(EPSILON) <= 0) {
+                    refUsageDTO.setBaseQuantity(BigDecimal.ZERO);
+                    refUsageDTO.setQuantity(BigDecimal.ZERO);
                     refUsageDTO.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+                } else {
+                    refUsageDTO.setStatus(ApplicationConstants.ENTITY_ACTIVE);
                 }
             }
 
@@ -252,9 +285,9 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
     }
 
     private void validate(RefUsageRequest<SRC, TAR> request) {
-        if (ObjectUtils.isEmpty(request) ||
-                request.getSourceTransactions().isEmpty() ||
-                request.getTargetTransactions().isEmpty()) {
+        if (ObjectUtils.isEmpty(request)
+                || ObjectUtils.isEmpty(request.getSourceTransactions())
+                || ObjectUtils.isEmpty(request.getTargetTransactions())) {
             throw new BusinessException(ValidationCode.request_required);
         }
         if (ObjectUtils.isEmpty(request.getSourceType())) {
@@ -263,6 +296,174 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         if (ObjectUtils.isEmpty(request.getTargetType())) {
             throw new BusinessException(ValidationCode.ref_usage_validate_not_blank_target_type);
         }
+    }
+
+    private boolean isAssetRequest(RefUsageRequest<SRC, TAR> request) {
+        return Optional.ofNullable(request.getType())
+                .map(type -> type.equalsIgnoreCase(ApplicationConstants.TransactionType.AP_AS.getValue()))
+                .orElse(false);
+    }
+
+    private void normalizeExistingUsage(
+            RefUsageDTO usage,
+            SRC source,
+            Map<Long, ItemDTO> itemDTOByMap,
+            boolean isAsset
+    ) {
+        if (isAsset) {
+            if (!sameUnit(usage.getUnit(), source.getUnit())) {
+                log.warn(
+                        "RefUsage existing asset unit mismatch: usageId={}, sourceTransId={}, "
+                                + "usageUnit={}, sourceUnit={}",
+                        usage.getId(), source.getId(), usage.getUnit(), source.getUnit()
+                );
+                throw new BusinessException(
+                        ValidationCode.ref_usage_validate_unit_mismatch,
+                        usage.getUnit(), source.getUnit()
+                );
+            }
+            usage.setUnit(source.getUnit());
+            usage.setBaseUnit(source.getUnit());
+            usage.setBaseQuantity(MapUtils.safe(usage.getQuantity()));
+            return;
+        }
+
+        ItemDTO item = itemDTOByMap.get(source.getItemId());
+        if (item == null) {
+            log.warn(
+                    "RefUsage cannot normalize existing usage because item was not found: "
+                            + "usageId={}, sourceTransId={}, itemId={}",
+                    usage.getId(), source.getId(), source.getItemId()
+            );
+            throw new BusinessException(ValidationCode.ref_usage_validate_not_found_item);
+        }
+
+        ConvertedQuantity converted = convertQuantity(
+                item, usage.getUnit(), usage.getQuantity(), source.getUnit()
+        );
+        usage.setUnit(source.getUnit());
+        usage.setQuantity(converted.sourceQuantity());
+        usage.setBaseUnit(converted.baseUnit());
+        usage.setBaseQuantity(converted.baseQuantity());
+    }
+
+    static ConvertedQuantity convertQuantity(
+            ItemDTO item,
+            String fromUnit,
+            BigDecimal quantity,
+            String sourceUnit
+    ) {
+        if (item == null) {
+            log.warn(
+                    "RefUsage quantity conversion rejected because item is null: fromUnit={}, sourceUnit={}",
+                    fromUnit, sourceUnit
+            );
+            throw new QuantityConversionException(
+                    ValidationCode.ref_usage_validate_not_found_item, "item"
+            );
+        }
+        if (ObjectUtils.isEmpty(fromUnit)) {
+            log.warn(
+                    "RefUsage quantity conversion rejected because target unit is blank: "
+                            + "itemId={}, itemCode={}, baseUnit={}, sourceUnit={}",
+                    item.getId(), item.getCode(), item.getUnit(), sourceUnit
+            );
+            throw new QuantityConversionException(
+                    ValidationCode.ref_usage_validate_not_blank_target_unit, "unit"
+            );
+        }
+        if (ObjectUtils.isEmpty(sourceUnit)) {
+            log.warn(
+                    "RefUsage quantity conversion rejected because source unit is blank: "
+                            + "itemId={}, itemCode={}, baseUnit={}, fromUnit={}",
+                    item.getId(), item.getCode(), item.getUnit(), fromUnit
+            );
+            throw new QuantityConversionException(
+                    ValidationCode.ref_usage_validate_not_blank_source_unit, "unit"
+            );
+        }
+        if (ObjectUtils.isEmpty(item.getUnit())) {
+            log.warn(
+                    "RefUsage quantity conversion rejected because item base unit is blank: "
+                            + "itemId={}, itemCode={}, fromUnit={}, sourceUnit={}",
+                    item.getId(), item.getCode(), fromUnit, sourceUnit
+            );
+            throw new QuantityConversionException(
+                    ValidationCode.ref_usage_validate_not_blank_item_base_unit,
+                    "itemBaseUnit", RefUsagePoService.describeItem(item)
+            );
+        }
+        if (ObjectUtils.isEmpty(item.getExchanges())) {
+            log.warn(
+                    "RefUsage quantity conversion rejected because item exchanges are empty: "
+                            + "itemId={}, itemCode={}, fromUnit={}, baseUnit={}, sourceUnit={}",
+                    item.getId(), item.getCode(), fromUnit, item.getUnit(), sourceUnit
+            );
+            throw new QuantityConversionException(item, fromUnit, sourceUnit);
+        }
+
+        BigDecimal safeQuantity = MapUtils.safe(quantity);
+        Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, fromUnit, safeQuantity);
+        BigDecimal baseQuantity = exchange.get(item.getUnit());
+        BigDecimal sourceQuantity = exchange.get(sourceUnit);
+        if (baseQuantity == null) {
+            log.warn(
+                    "RefUsage item exchange not found: itemId={}, itemCode={}, fromUnit={}, "
+                            + "toUnit={}, baseUnit={}, sourceUnit={}",
+                    item.getId(), item.getCode(), fromUnit, item.getUnit(),
+                    item.getUnit(), sourceUnit
+            );
+            throw new QuantityConversionException(item, fromUnit, item.getUnit());
+        }
+        if (sourceQuantity == null) {
+            log.warn(
+                    "RefUsage item exchange not found: itemId={}, itemCode={}, fromUnit={}, "
+                            + "toUnit={}, baseUnit={}, sourceUnit={}",
+                    item.getId(), item.getCode(), fromUnit, sourceUnit,
+                    item.getUnit(), sourceUnit
+            );
+            throw new QuantityConversionException(item, fromUnit, sourceUnit);
+        }
+        return new ConvertedQuantity(item.getUnit(), baseQuantity, sourceQuantity);
+    }
+
+    private static class QuantityConversionException extends BusinessException {
+        private final ValidationCode validationCode;
+        private final String field;
+
+        private QuantityConversionException(ItemDTO item, String fromUnit, String toUnit) {
+            this(
+                    ValidationCode.ref_usage_validate_not_found_item_exchange_detail,
+                    "itemExchange",
+                    RefUsagePoService.describeItem(item),
+                    Objects.toString(fromUnit, "<trống>"),
+                    Objects.toString(toUnit, "<trống>")
+            );
+        }
+
+        private QuantityConversionException(
+                ValidationCode validationCode,
+                String field,
+                Object... args
+        ) {
+            super(validationCode, args);
+            this.validationCode = validationCode;
+            this.field = field;
+        }
+
+        private ValidationCode getValidationCode() {
+            return validationCode;
+        }
+
+        private String getField() {
+            return field;
+        }
+    }
+
+    static boolean sameUnit(String left, String right) {
+        return org.springframework.util.StringUtils.hasText(left)
+                && org.springframework.util.StringUtils.hasText(right)
+                && left.equalsIgnoreCase(right);
     }
 
     private BigDecimal calculateQuantityAllowed(
@@ -290,14 +491,10 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         BigDecimal rate = Optional.ofNullable(config.getRate())
                 .orElse(BigDecimal.ZERO);
 
-        BigDecimal percent = rate.divide(
-                BigDecimal.valueOf(100),
-                6,
-                RoundingMode.HALF_UP
-        );
+        BigDecimal percent = rate.divide(BigDecimal.valueOf(100));
 
         return switch (type) {
-            case unlimited -> new BigDecimal(Double.MAX_VALUE);
+            case unlimited -> null;
             case limited -> sourceQty;
             case missing_delivery -> sourceQty.multiply(BigDecimal.ONE.subtract(percent));
             case over_delivery -> sourceQty.multiply(BigDecimal.ONE.add(percent));

@@ -89,15 +89,15 @@ public class GrTransaction extends PersistableEntity<Long> {
     String unit;
 
     // So luong
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 38, scale = 6)
     BigDecimal quantity;
 
     // So luong da dung tai thoi diem
-    @Column(name = "used_qty_at_time")
+    @Column(name = "used_qty_at_time", precision = 38, scale = 6)
     BigDecimal usedQtyAtTime;
 
     // So luong con lai tai thoi diem
-    @Column(name = "remain_qty_at_time")
+    @Column(name = "remain_qty_at_time", precision = 38, scale = 6)
     BigDecimal remainQtyAtTime;
 
     // Vi tri trong kho (Ke...)
@@ -105,30 +105,38 @@ public class GrTransaction extends PersistableEntity<Long> {
     String location;
 
     // Don gia
+    @Column(precision = 38, scale = 6)
     BigDecimal unitCost;
 
     // Phan tram chiet khau
+    @Column(precision = 38, scale = 6)
     BigDecimal discountPercent;
 
     // So tien chiet khau
+    @Column(precision = 38, scale = 6)
     BigDecimal discount;
 
     // Don gia sau cung (sau chiet khau)
+    @Column(precision = 38, scale = 6)
     BigDecimal finalUnitCost;
 
     // Loai thue
     String taxType;
 
     // Ty gia thue
+    @Column(precision = 38, scale = 6)
     BigDecimal taxRate;
 
     // Gia thue
+    @Column(precision = 38, scale = 6)
     BigDecimal taxAmount;
 
     // Tong gia sau thue
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmountAfterTax;
 
     // Thanh tien = unitCost * quantity
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmount;
 
     @Column(columnDefinition = "text")
@@ -146,6 +154,9 @@ public class GrTransaction extends PersistableEntity<Long> {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
                 .quantity(Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO))
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(Optional.ofNullable(dto.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
@@ -168,8 +179,8 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
                 .discountPercent(dto.getDiscountPercent())
-                .discount(dto.getDiscount())
-                .finalUnitCost(dto.getFinalUnitCost())
+                .discount(amountTransactionDTO.getDiscount())
+                .finalUnitCost(amountTransactionDTO.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())
                 .taxAmount(amountTransactionDTO.getTaxAmount())
@@ -191,6 +202,9 @@ public class GrTransaction extends PersistableEntity<Long> {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(dto.getUnitCost()).orElse(BigDecimal.ZERO))
                 .quantity(Optional.ofNullable(dto.getQuantity()).orElse(BigDecimal.ZERO))
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(Optional.ofNullable(dto.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
@@ -205,8 +219,8 @@ public class GrTransaction extends PersistableEntity<Long> {
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
         this.setDiscountPercent(dto.getDiscountPercent());
-        this.setDiscount(dto.getDiscount());
-        this.setFinalUnitCost(dto.getFinalUnitCost());
+        this.setDiscount(amountTransactionDTO.getDiscount());
+        this.setFinalUnitCost(amountTransactionDTO.getFinalUnitCost());
         this.setTaxType(dto.getTaxType());
         this.setTaxRate(dto.getTaxRate());
         this.setTaxAmount(amountTransactionDTO.getTaxAmount());

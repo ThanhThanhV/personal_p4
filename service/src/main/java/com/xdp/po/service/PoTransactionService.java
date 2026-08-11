@@ -381,7 +381,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             }
         }
         header.setTotalAmount(totalAmount);
-        header.setBaseAmount(totalAmount.multiply(BigDecimal.valueOf(header.getExchangeRate())));
+        header.setBaseAmount(totalAmount.multiply(new BigDecimal(header.getExchangeRate().toString())));
 
         poHeaderRepo.save(header);
     }*/

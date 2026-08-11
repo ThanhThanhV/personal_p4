@@ -183,11 +183,11 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
                 .orElse(null);
         data.put("inventory", inventory);
 
-        // Don gia
-        data.put("unitCost", MoneyUtils.format(transaction.getUnitCost()));
+        // Don gia (BigDecimal)
+        data.put("unitCost", transaction.getUnitCost());
 
-        // Thanh tien
-        data.put("totalAmount", MoneyUtils.format(transaction.getTotalAmount()));
+        // Thanh tien (BigDecimal)
+        data.put("totalAmount", transaction.getTotalAmount());
 
         // Mo ta
         data.put("description", transaction.getDescription());

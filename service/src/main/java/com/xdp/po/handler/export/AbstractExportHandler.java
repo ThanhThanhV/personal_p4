@@ -15,7 +15,7 @@ import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
-import com.xdp.scm_inv.sdk.utils.DateUtils;
+import com.xdp.po.utils.DateUtils;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import com.xdp.storage.share.dto.*;
 import com.xdp.storage.share.external.AttachmentShareApi;
@@ -28,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -99,7 +100,7 @@ public abstract class AbstractExportHandler<
             bindInfoBusinessHeader(context, fillHeader, header, response);
 
             // Bind Business Workflow
-            bindInfoBusinessWorkflow(context, fillHeader, getHeaderId(header), getEntityName(), getRootType());
+            bindInfoBusinessWorkflow(context, fillHeader, getHeaderId(header), getEntityName(), getRootType(), header.getStatus());
 
             int count = 1;
             for (T transaction : getTransactions(header)) {
@@ -422,7 +423,8 @@ public abstract class AbstractExportHandler<
             Map<String, Object> data,
             Long id,
             String entityName,
-            String rootType
+            String rootType,
+            Integer status
     ) {
         if (ObjectUtils.isEmpty(id)) {
             return;
@@ -509,14 +511,11 @@ public abstract class AbstractExportHandler<
                 // wfInfo.put("processKey", processKey);
                 wfInfo.put("taskName", MapUtils.getString(task, "name"));
 
-                // close_on: epoch milli -> Instant
-                Object closeOnObj = task.get("closeOn");
-                if (closeOnObj instanceof Number number) {
-                    Instant closeOn = Instant.ofEpochMilli(number.longValue());
-                    wfInfo.put(
-                            "closeOn",
-                            DateUtils.formatDate(closeOn, DateUtils.PATTERN_DATE_FORMAT_DMY)
-                    );
+                // closeOn: Clean format dd/MM/yyyy HH:mm:ss without timezone string (chỉ xuất khi phiếu ở trạng thái phê duyệt)
+                if (Objects.equals(ApplicationConstants.STATUS_APPROVED, status)) {
+                    Object closeOnObj = task.get("closeOn");
+                    String closeOnFormatted = DateUtils.parseDateTime(closeOnObj);
+                    wfInfo.put("closeOn", closeOnFormatted);
                 } else {
                     wfInfo.put("closeOn", null);
                 }

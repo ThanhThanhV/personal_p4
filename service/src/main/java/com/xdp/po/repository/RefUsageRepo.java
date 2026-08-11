@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -23,6 +24,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             )
             FROM RefUsage ru
             WHERE ru.companyId = :companyId
+              AND ru.status = 1
               AND (
                     LOWER(CONCAT(COALESCE(ru.sourceType, ''), COALESCE(ru.targetType, '')))
                     LIKE CONCAT('%', LOWER(:keyword), '%')
@@ -53,6 +55,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             )
             FROM RefUsage ru
             WHERE ru.companyId = :companyId
+              AND ru.status = 1
               AND ('#' = :sourceType OR ru.sourceType = :sourceType)
               AND (-1 IN :sourceTransIds OR ru.sourceTransId IN :sourceTransIds)
               AND ('#' = :targetType OR ru.targetType = :targetType)
@@ -107,6 +110,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             JOIN PrTransaction prt ON prt.id = ru.sourceTransId
             JOIN PrHeader prh ON prh.id = prt.headerId
             WHERE ru.companyId = :cid
+              AND ru.status = 1
               AND ru.sourceType = 'PR'
               AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
               AND prh.status = 1
@@ -283,6 +287,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             JOIN PoTransaction pot ON pot.id = ru.sourceTransId
             JOIN PoHeader poh ON poh.id = pot.headerId
             WHERE ru.companyId = :cid
+              AND ru.status = 1
               AND ru.sourceType = 'PO'
               AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
               AND grh.status = 1
@@ -326,6 +331,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                AND grt.id = ru.sourceTransId
                AND grt.headerId = grh.id
             WHERE ru.companyId = :cid
+              AND ru.status = 1
               AND ru.sourceType = 'GR'
               AND ru.targetType = 'INVOICE_AP'
               AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
@@ -363,6 +369,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             JOIN PrTransaction prt ON prt.id = ru.sourceTransId
             JOIN PrHeader prh ON prh.id = prt.headerId
             WHERE ru.companyId = :cid
+              AND ru.status = 1
               AND ru.sourceType = 'GR'
               AND ru.targetType = 'INVOICE_AP'
               AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
@@ -413,6 +420,19 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             @Param("cid") Long cid, @Param("keys") Set<String> keys, @Param("status") Integer status
     );
 
+    @Query("""
+            SELECT ru
+            FROM RefUsage ru
+            WHERE ru.companyId = :cid
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.targetType = 'REQ-GR'
+              AND ru.sourceTransId IN :sourceTransIds
+            """)
+    List<RefUsage> findActivePoReqGrUsages(
+            @Param("cid") Long cid,
+            @Param("sourceTransIds") Set<Long> sourceTransIds
+    );
     @Query("""
                 SELECT ru
                 FROM RefUsage ru

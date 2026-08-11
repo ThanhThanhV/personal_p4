@@ -18,6 +18,7 @@ import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.PurTypeRepo;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -83,6 +84,7 @@ public class PurchaseRequisitionReportService {
     private final ItemClient itemClient;
     private final UnitSharedService unitSharedService;
     private final SharedWarehouseAPI warehouseClient;
+    private final SharedItemAPI sharedItemAPI;
 
     public List<PurchaseRequisitionReportGroupResponse> getPRDetails(RequestContext context, ReportSearch search) {
         Long companyId = context.getCompanyId();
@@ -162,7 +164,8 @@ public class PurchaseRequisitionReportService {
         Map<Long, OrgDTO> orgMap =
                 fetchOrgs(context.getCompanyId(), context.getRequester(), orgIds);
 
-        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.findMapByIds(context, itemIds));
 
         Map<String, String> unitNameMap =
                 fetchUnits(context.getCompanyId());
@@ -252,7 +255,8 @@ public class PurchaseRequisitionReportService {
 
         Map<Long, Map<String, Object>> empMap = fetchEmployees(companyId, context.getRequester(), empIds);
         Map<Long, OrgDTO> orgMap = fetchOrgs(companyId, context.getRequester(), orgIds);
-        Map<Long, ItemDTO> itemMap = itemClient.getMapByIds(context, itemIds);
+        Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                sharedItemAPI.findMapByIds(context, itemIds));
         Map<String, String> unitNameMap = fetchUnits(companyId);
         Map<Long, WarehouseDTO> whMap = warehouseClient.getByIds(context, warehouseIds).stream().collect(Collectors.toMap(WarehouseDTO::getId, Function.identity()));
         Map<String, PurTypeDTO> typeMap = fetchPurTypes(companyId, prTypes);

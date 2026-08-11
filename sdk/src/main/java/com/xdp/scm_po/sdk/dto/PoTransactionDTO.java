@@ -65,12 +65,18 @@ public class PoTransactionDTO {
     @Schema(description = "ID site code")
     String siteCode;
 
+    @Schema(description = "Tên site name")
+    String siteName;
+
     @Schema(description = "ID warehouse id")
     Long warehouseId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     @Schema(description = "Mã warehouse code")
     String warehouseCode;
+
+    @Schema(description = "Tên warehouse name")
+    String warehouseName;
 
     // OrgId lay ngam theo du lieu cua thang PR_Header
     @Schema(description = "ID org id")
@@ -95,6 +101,18 @@ public class PoTransactionDTO {
     // Don gia
     @Schema(description = "Giá trị tiền unit cost")
     BigDecimal unitCost;
+
+    // Phan tram chiet khau
+    @Schema(description = "Phần trăm chiết khấu")
+    BigDecimal discountPercent;
+
+    // So tien chiet khau
+    @Schema(description = "Số tiền chiết khấu")
+    BigDecimal discount;
+
+    // Don gia sau cung (sau chiet khau)
+    @Schema(description = "Đơn giá sau cùng")
+    BigDecimal finalUnitCost;
 
     // Loai thue
     @Schema(description = "ID tax type")

@@ -18,7 +18,7 @@ import java.time.Instant;
 @Entity
 @Table(name = "ref_usage",
         indexes = {
-                @Index(name = "ref_usage_unique", columnList = "companyId, sourceType, sourceCode, sourceTransId, targetType, targetCode, targetTransId", unique = true),
+                // @Index(name = "ref_usage_unique", columnList = "companyId, sourceType, sourceCode, sourceTransId, targetType, targetCode, targetTransId", unique = true),
                 @Index(name = "ref_usage_idx_source", columnList = "companyId, sourceType, sourceCode, sourceTransId"),
                 @Index(name = "ref_usage_idx_target", columnList = "companyId, targetType, targetCode, targetTransId"),
                 @Index(name = "ref_usage_idx_source_target", columnList = "companyId, sourceType, sourceCode, sourceTransId, targetType, targetCode, targetTransId"),
@@ -59,7 +59,7 @@ public class RefUsage extends PersistableEntity<Long> {
     @Column(name = "target_trans_id", nullable = false)
     Long targetTransId;
 
-    @Column(name = "quantity", nullable = false)
+    @Column(name = "quantity", nullable = false, precision = 38, scale = 6)
     BigDecimal quantity;
 
     // Don vi hien tai
@@ -67,12 +67,17 @@ public class RefUsage extends PersistableEntity<Long> {
     String unit;
 
     // So luong co so da quy doi
-    @Column(name = "base_quantity", nullable = false)
+    @Column(name = "base_quantity", nullable = false, precision = 38, scale = 6)
     BigDecimal baseQuantity;
 
     // Don vi co so
     @Column(name = "base_unit", length = 50, nullable = false)
     String baseUnit;
+
+    @PostPersist
+    void markPersisted() {
+        markNotNew();
+    }
 
     public static RefUsage of(RequestContext context, RefUsagePoDTO dto) {
         Instant now = context.getRequestTime();
@@ -100,6 +105,7 @@ public class RefUsage extends PersistableEntity<Long> {
                 .createDate(now)
                 .modifiedDate(now)
                 .status(ApplicationConstants.ENTITY_ACTIVE)
+                .isNew(true)
                 .build();
     }
 

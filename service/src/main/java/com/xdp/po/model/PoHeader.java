@@ -45,6 +45,10 @@ public class PoHeader extends PersistableEntity<Long> {
     @Column(nullable = false, length = 50)
     String code;
 
+    /** #5.1 — Số PO trên SAP (EBELN), write-back từ CREATE_PO qua ack. null cho tới khi SAP trả về. */
+    @Column(length = 20)
+    String sapPoNumber;
+
     String name;
 
     @Column(nullable = false, length = 15)
@@ -92,7 +96,7 @@ public class PoHeader extends PersistableEntity<Long> {
     Instant exchangeRateEffectDate;
 
     // Ti gia
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 38, scale = 6)
     BigDecimal exchangeRate;
 
     // Ngay yeu cau dat hang
@@ -127,28 +131,35 @@ public class PoHeader extends PersistableEntity<Long> {
     String toleranceType;
 
     // Chenh lech cho phep (Neu co) voi ty le
-    @Column(name = "tolerance_rate", precision = 10, scale = 4)
+    @Column(name = "tolerance_rate", precision = 38, scale = 6)
     BigDecimal toleranceRate;
 
     // Tong gia tri da nhap hang
+    @Column(precision = 38, scale = 6)
     BigDecimal totalGoodsReceiptValue;
 
     // Tong tien nguyen te
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmount;
 
     // Tong tien ban te = totalAmount  * exchangeRate
+    @Column(precision = 38, scale = 6)
     BigDecimal baseAmount;
 
     // Tong tien chiet khau = tong discount cac dong
+    @Column(precision = 38, scale = 6)
     BigDecimal totalDiscount;
 
     // Tong tien sau chiet khau = totalAmount - totalDiscount
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmountAfterDiscount;
 
     // Tong tien thue VAT = tong taxAmount cac dong
+    @Column(precision = 38, scale = 6)
     BigDecimal totalTaxAmount;
 
     // Tong tien sau thue = totalAmountAfterDiscount - totalTaxAmount
+    @Column(precision = 38, scale = 6)
     BigDecimal totalAmountAfterTax;
 
     // Nguoi yeu cau

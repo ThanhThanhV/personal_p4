@@ -72,4 +72,8 @@ public class InventoryReceiptReportResponse {
     private BigDecimal convertedPurchaseUnitPrice;  // Đơn giá nhập quy đổi (DVT tiêu chuẩn)
 
     private Instant documentDate;                     // Ngày nhập kho (bổ sung)
+
+    private String transaction;              // Loại nhập kho (GR / GI)
+
+    private String siteName;               // Tên nhà máy/xưởng
 }

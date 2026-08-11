@@ -17,7 +17,6 @@ import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -99,12 +98,18 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     // Nha may/Xuong (Lay tu Nha may trong scm_inv_service.site) || Tai san se khong can nha may
     String siteCode;
 
+    @Schema(description = "Tên kho/nhà máy (Site)", example = "Nhà máy A")
+    String siteName;
+
     @Schema(description = "ID kho hàng (Warehouse)", example = "2001")
     Long warehouseId;
 
     @Schema(description = "Mã kho hàng (Warehouse)", example = "WH_01")
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse) || Tai san se khong can kho
     String warehouseCode;
+
+    @Schema(description = "Tên kho hàng (Warehouse)", example = "Kho vật tư")
+    String warehouseName;
 
     // OrgId lay ngam theo du lieu cua thang PR_Header
     @Schema(description = "ID org id")
@@ -292,6 +297,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .usedQtyAtTime(z.getUsedQtyAtTime())
                 .remainQtyAtTime(z.getRemainQtyAtTime())
                 .unitCost(z.getUnitCost())
+                .discountPercent(z.getDiscountPercent() != null ? z.getDiscountPercent() : BigDecimal.ZERO)
+                .discount(z.getDiscount() != null ? z.getDiscount() : BigDecimal.ZERO)
+                .finalUnitCost(z.getFinalUnitCost() != null ? z.getFinalUnitCost() : (z.getUnitCost() != null ? z.getUnitCost() : BigDecimal.ZERO))
                 .taxType(z.getTaxType())
                 .taxRate(z.getTaxRate())
                 .taxAmount(z.getTaxAmount())
@@ -353,6 +361,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
             Long itemId, String itemName,
             Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
             String unit, BigDecimal quantity, BigDecimal unitCost,
+            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
             String taxType, BigDecimal taxRate, BigDecimal taxAmount,
             BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
             String description, Long companyId, Instant createDate,
@@ -376,6 +385,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.unit = unit;
         this.quantity = quantity;
         this.unitCost = unitCost;
+        this.discountPercent = discountPercent != null ? discountPercent : BigDecimal.ZERO;
+        this.discount = discount != null ? discount : BigDecimal.ZERO;
+        this.finalUnitCost = finalUnitCost != null ? finalUnitCost : (unitCost != null ? unitCost : BigDecimal.ZERO);
         this.taxType = taxType;
         this.taxRate = taxRate;
         this.taxAmount = taxAmount;
@@ -393,6 +405,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                             Long itemId, String itemName,
                             Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
                             String unit, BigDecimal quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime, BigDecimal unitCost,
+                            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
                             String taxType, BigDecimal taxRate, BigDecimal taxAmount,
                             BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
                             String description, Map<String, Object> data,
@@ -417,6 +430,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.usedQtyAtTime = usedQtyAtTime;
         this.remainQtyAtTime = remainQtyAtTime;
         this.unitCost = unitCost;
+        this.discountPercent = discountPercent != null ? discountPercent : BigDecimal.ZERO;
+        this.discount = discount != null ? discount : BigDecimal.ZERO;
+        this.finalUnitCost = finalUnitCost != null ? finalUnitCost : (unitCost != null ? unitCost : BigDecimal.ZERO);
         this.taxType = taxType;
         this.taxRate = taxRate;
         this.taxAmount = taxAmount;
@@ -435,6 +451,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                             Long itemId, String itemName,
                             Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
                             String unit, BigDecimal quantity, BigDecimal invoiceUsedQuantity, BigDecimal unitCost,
+                            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
                             String taxType, BigDecimal taxRate, BigDecimal taxAmount,
                             BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
@@ -457,6 +474,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.quantity = quantity;
         this.invoiceUsedQuantity = invoiceUsedQuantity;
         this.unitCost = unitCost;
+        this.discountPercent = discountPercent != null ? discountPercent : BigDecimal.ZERO;
+        this.discount = discount != null ? discount : BigDecimal.ZERO;
+        this.finalUnitCost = finalUnitCost != null ? finalUnitCost : (unitCost != null ? unitCost : BigDecimal.ZERO);
         this.taxType = taxType;
         this.taxRate = taxRate;
         this.taxAmount = taxAmount;
@@ -472,6 +492,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
                 .quantity(dto.getQuantity())
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxRate(dto.getTaxRate())
                 .build();
 
@@ -503,8 +526,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
                 .discountPercent(dto.getDiscountPercent())
-                .discount(dto.getDiscount())
-                .finalUnitCost(dto.getFinalUnitCost())
+                .discount(amountTransactionDTO.getDiscount())
+                .finalUnitCost(amountTransactionDTO.getFinalUnitCost())
                 .taxType(dto.getTaxType())
                 .taxRate(dto.getTaxRate())
                 .taxAmount(amountTransactionDTO.getTaxAmount())
@@ -531,6 +554,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())
                 .quantity(dto.getQuantity())
+                .discountPercent(dto.getDiscountPercent())
+                .discount(dto.getDiscount())
+                .finalUnitCost(dto.getFinalUnitCost())
                 .taxRate(dto.getTaxRate())
                 .build();
 
@@ -555,8 +581,8 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
         this.setDiscountPercent(dto.getDiscountPercent());
-        this.setDiscount(dto.getDiscount());
-        this.setFinalUnitCost(dto.getFinalUnitCost());
+        this.setDiscount(amountTransactionDTO.getDiscount());
+        this.setFinalUnitCost(amountTransactionDTO.getFinalUnitCost());
         this.setTaxType(dto.getTaxType());
         this.setTaxRate(dto.getTaxRate());
         this.setTaxAmount(amountTransactionDTO.getTaxAmount());
@@ -567,8 +593,11 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         // Cap nhap Data
         this.mergeData(dto.getData());
 
-        // Cap nhap Dung sai
-        this.applyReceivingToleranceFromHeader(headerDTO);
+        // Header thay doi se duoc dong bo mot lan cho toan bo batch tai handler.
+        // Header khong doi thi ghi nhan dung sai rieng FE truyen cho transaction.
+        if (!headerDTO.isReceivingToleranceChanged()) {
+            this.applyReceivingToleranceFromHeader(headerDTO);
+        }
 
         // Audit
         this.setModifiedDate(now);
@@ -576,6 +605,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     }
 
     public void applyReceivingToleranceFromHeader(PoHeaderDTO headerDTO) {
+        applyReceivingToleranceFromHeader(headerDTO, false);
+    }
+
+    public void applyReceivingToleranceFromHeader(PoHeaderDTO headerDTO, boolean forceHeaderValues) {
         Map<String, Object> safeData = Optional.ofNullable(this.data)
                 .map(HashMap::new)
                 .orElseGet(HashMap::new);
@@ -583,11 +616,23 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         Map<String, Object> tolerance =
                 MapUtils.getMap(safeData, TOLERANCE_CONFIG_KEY);
 
-        String toleranceType = Optional.ofNullable(MapUtils.getString(tolerance, TYPE))
+        String toleranceType = forceHeaderValues
+                ? headerDTO.getToleranceType()
+                : Optional.ofNullable(MapUtils.getString(tolerance, TYPE))
                 .orElse(headerDTO.getToleranceType());
 
-        BigDecimal toleranceRate = Optional.ofNullable(MapUtils.getBigDecimal(tolerance, RATE))
+        BigDecimal toleranceRate = forceHeaderValues
+                ? headerDTO.getToleranceRate()
+                : Optional.ofNullable(MapUtils.getBigDecimal(tolerance, RATE))
                 .orElse(headerDTO.getToleranceRate());
+
+        ApplicationConstants.ToleranceType type =
+                ApplicationConstants.ToleranceType.fromValue(toleranceType);
+        type.validatePercent(toleranceRate);
+        if (type == ApplicationConstants.ToleranceType.limited
+                || type == ApplicationConstants.ToleranceType.unlimited) {
+            toleranceRate = null;
+        }
 
         BigDecimal quantityValue = Optional.ofNullable(this.quantity).orElse(BigDecimal.ZERO);
 
@@ -635,11 +680,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
         BigDecimal rate = Optional.ofNullable(toleranceRate).orElse(BigDecimal.ZERO);
 
-        BigDecimal percent = rate.divide(
-                BigDecimal.valueOf(100),
-                6,
-                RoundingMode.HALF_UP
-        );
+        BigDecimal percent = rate.divide(BigDecimal.valueOf(100));
 
         return switch (type) {
             case unlimited -> null;

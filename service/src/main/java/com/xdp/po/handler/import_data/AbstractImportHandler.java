@@ -14,6 +14,9 @@ import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
+import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
@@ -54,6 +57,15 @@ public abstract class AbstractImportHandler<
 
     @Autowired
     protected ItemClient itemClient;
+
+    @Autowired
+    protected SharedItemAPI sharedItemAPI;
+
+    @Autowired
+    protected SharedSiteAPI sharedSiteAPI;
+
+    @Autowired
+    protected SharedWarehouseAPI sharedWarehouseAPI;
 
     @Autowired
     protected UnitSharedService unitSharedService;
@@ -370,7 +382,8 @@ public abstract class AbstractImportHandler<
                     CompletableFuture.supplyAsync(
                             () -> {
                                 setTenantContext(context);
-                                return itemClient.getMapByCodes(context, filterItemCodes);
+                                return com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                                        sharedItemAPI.getMapByCodes(context, filterItemCodes));
                             },
                             IO_POOL
                     );
@@ -381,7 +394,8 @@ public abstract class AbstractImportHandler<
                             ? CompletableFuture.supplyAsync(
                             () -> {
                                 setTenantContext(context);
-                                return warehouseClient.getMapByCodes(context, idCollector.getWarehouseCodes());
+                                return com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                                        sharedWarehouseAPI.getMapByCodes(context, idCollector.getWarehouseCodes()));
                             },
                             IO_POOL
                     )
@@ -393,7 +407,8 @@ public abstract class AbstractImportHandler<
                             ? CompletableFuture.supplyAsync(
                             () -> {
                                 setTenantContext(context);
-                                return siteClient.getMapByCodes(context, idCollector.getSiteCodes());
+                                return com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                                        sharedSiteAPI.getMapByCodes(context, idCollector.getSiteCodes()));
                             },
                             IO_POOL
                     )
