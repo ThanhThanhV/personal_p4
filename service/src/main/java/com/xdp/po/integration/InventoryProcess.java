@@ -32,6 +32,11 @@ public class InventoryProcess {
             GrHeaderDTO header,
             List<GrTransactionDTO> transactions
     ) {
+        log.info("[InventoryProcess] Called syncInventory - companyId: {}, headerId: {}, headerCode: {}, transactionCount: {}",
+                context != null ? context.getCompanyId() : null,
+                header != null ? header.getId() : null,
+                header != null ? header.getCode() : null,
+                transactions != null ? transactions.size() : 0);
         syncToInventory(context, header, transactions, GrHeader.class.getSimpleName());
     }
 
@@ -41,22 +46,33 @@ public class InventoryProcess {
             List<GrTransactionDTO> transactions,
             String eventName
     ) {
+        String headerCode = header != null ? header.getCode() : "null";
+        Long companyId = context != null ? context.getCompanyId() : null;
+        int txCount = transactions != null ? transactions.size() : 0;
+
+        log.info("[InventoryProcess] Preparing to publish event '{}' to topic '{}' - companyId: {}, headerCode: {}, transactionCount: {}",
+                eventName, inventoryTopic, companyId, headerCode, txCount);
         try {
             Map<String, Object> data = new HashMap<>();
             data.put("transactions", transactions);
             data.put("header", header);
 
+            EventRequest<?> eventRequest = EventRequest.builder()
+                    .companyId(companyId)
+                    .event(eventName)
+                    .payload(data)
+                    .build();
+
             eventPublish.publish(
                     inventoryTopic,
-                    context.getCompanyId(),
-                    EventRequest.builder()
-                            .companyId(context.getCompanyId())
-                            .event(eventName)
-                            .payload(data)
-                            .build()
+                    companyId,
+                    eventRequest
             );
+            log.info("[InventoryProcess] Successfully published event '{}' to topic '{}' for headerCode: {}",
+                    eventName, inventoryTopic, headerCode);
         } catch (Exception e) {
-            log.error("---> Sync to Inventory error ---> event: {}", eventName, e);
+            log.error("[InventoryProcess] Error publishing event '{}' to topic '{}' for headerCode: {} - Error: {}",
+                    eventName, inventoryTopic, headerCode, e.getMessage(), e);
         }
     }
 
