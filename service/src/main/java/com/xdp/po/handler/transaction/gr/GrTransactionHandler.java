@@ -87,7 +87,10 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
 
     @Override
     public List<String> getTypes() {
-        return List.of(BusinessType.GR.getValue());
+        return List.of(
+                BusinessType.GR.getValue(),
+                BusinessType.GR_PO.getValue()
+        );
     }
 
     @Override
