@@ -38,6 +38,7 @@ class PrHeaderSupportServiceTest {
         PrHeaderService service = org.mockito.Mockito.spy(new PrHeaderService(
                 headerRepo,
                 transactionRepo,
+                mock(com.xdp.po.repository.PoTransactionRepo.class),
                 supportService,
                 mock(EntityReferenceResolver.class),
                 workflowService,

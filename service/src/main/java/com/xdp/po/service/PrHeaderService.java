@@ -21,6 +21,7 @@ import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
+import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
@@ -61,6 +62,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
+    final PoTransactionRepo poTransactionRepo;
 
     final SupportService supportService;
     final EntityReferenceResolver entityReferenceResolver;
@@ -743,6 +745,8 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
         Integer prevStatus = entity.getStatus();
 
+        validateNoActivePoReference(context, entity);
+
         // 1. Neu NEW → update truc tiep khong can qua workflow
         if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
             try {
@@ -792,6 +796,41 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         } catch (Exception ex) {
             log.error("---> FM Change Status FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
+        }
+    }
+
+    @Transactional
+    public FMResponse cancelSupportRequest(RequestContext context, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        PrHeader entity = prHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
+                .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, rootId));
+        validateSupportCancellationStatus(entity.getStatus());
+        return cancelRequest(context, ApplicationConstants.STATUS_CANCELLED, request);
+    }
+
+    private void validateSupportCancellationStatus(Integer status) {
+        if (!Set.of(ApplicationConstants.STATUS_APPROVED, ApplicationConstants.STATUS_PENDING).contains(status)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+    }
+
+    private void validateNoActivePoReference(RequestContext context, PrHeader entity) {
+        Set<Long> transactionIds;
+        try (Stream<PrTransaction> transactions = prTransactionRepo.findByCompanyIdAndHeaderId(
+                context.getCompanyId(), entity.getId()
+        )) {
+            transactionIds = transactions
+                    .map(PrTransaction::getId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+        }
+
+        if (!transactionIds.isEmpty()
+                && poTransactionRepo.existsActiveReferenceToPr(
+                context.getCompanyId(), transactionIds, entity.getCode()
+        )) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
         }
     }
 

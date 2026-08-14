@@ -74,6 +74,7 @@ public class PoHeaderService
     final PrHeaderRepo prHeaderRepo;
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
+    final GrTransactionRepo grTransactionRepo;
     final PrTransactionRepo prTransactionRepo;
     final PriceListHeaderRepo priceListHeaderRepo;
     final RefUsageRepo refUsageRepo;
@@ -1057,6 +1058,8 @@ public class PoHeaderService
 
         Integer prevStatus = entity.getStatus();
 
+        validateNoActiveGrReference(context, entity);
+
         // 2. Neu NEW → update truc tiep khong can qua workflow
         if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
             try {
@@ -1145,6 +1148,41 @@ public class PoHeaderService
         } catch (Exception ex) {
             log.error("---> FM Change Status FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
+        }
+    }
+
+    @Transactional
+    public FMResponse cancelSupportRequest(RequestContext context, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        PoHeader entity = poHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
+        validateSupportCancellationStatus(entity.getStatus());
+        return cancelRequest(context, ApplicationConstants.STATUS_CANCELLED, request);
+    }
+
+    private void validateSupportCancellationStatus(Integer status) {
+        if (!Set.of(ApplicationConstants.STATUS_APPROVED, ApplicationConstants.STATUS_PENDING).contains(status)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+    }
+
+    private void validateNoActiveGrReference(RequestContext context, PoHeader entity) {
+        Set<Long> transactionIds;
+        try (Stream<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndHeaderId(
+                context.getCompanyId(), entity.getId()
+        )) {
+            transactionIds = transactions
+                    .map(PoTransaction::getId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+        }
+
+        if (!transactionIds.isEmpty()
+                && grTransactionRepo.existsActiveReferenceToPo(
+                context.getCompanyId(), transactionIds, entity.getCode()
+        )) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
         }
     }
 

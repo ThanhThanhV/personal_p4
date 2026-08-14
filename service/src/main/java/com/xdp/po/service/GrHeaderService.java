@@ -1111,6 +1111,22 @@ public class GrHeaderService
     }
 
     @Transactional
+    public FMResponse cancelSupportRequest(RequestContext context, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        GrHeader entity = grHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
+                .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, rootId));
+        validateSupportCancellationStatus(entity.getStatus());
+        return cancelRequest(context, ApplicationConstants.STATUS_CANCELLED, request);
+    }
+
+    private void validateSupportCancellationStatus(Integer status) {
+        if (!Set.of(ApplicationConstants.STATUS_APPROVED, ApplicationConstants.STATUS_PENDING).contains(status)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+    }
+
+    @Transactional
     public void finishRequest(RequestContext context, Integer status, WorkflowRequest request) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
 

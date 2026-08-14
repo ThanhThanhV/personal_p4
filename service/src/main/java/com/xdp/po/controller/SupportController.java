@@ -4,6 +4,7 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.request.SupportProcessRequest;
+import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.PoHeaderService;
 import com.xdp.po.service.PrHeaderService;
@@ -42,6 +43,50 @@ public class SupportController {
     final PrHeaderService prHeaderService;
     final PoHeaderService poHeaderService;
     final GrHeaderService grHeaderService;
+
+    @PutMapping("/cancel-approved")
+    @Operation(
+            summary = "Hỗ trợ hủy chứng từ đã ghi nhận",
+            description = "Chỉ xử lý chứng từ APPROVED (1) hoặc PENDING (2); hủy workflow và chạy đầy đủ rollback FM/ngân sách/RefUsage theo loại PR, PO hoặc GR. PR và PO có kiểm tra ràng buộc chứng từ tham chiếu."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Hủy chứng từ thành công"),
+            @ApiResponse(responseCode = "400", description = "Payload, type, key hoặc ràng buộc tham chiếu không hợp lệ"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    ResponseEntity<?> cancelApproved(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Thông tin chứng từ cần hủy") @Valid @RequestBody SupportProcessRequest request
+    ) {
+        try {
+            RequestContext context = RequestContext.of(cid, uid);
+            ApplicationConstants.WorkflowRootType type = supportService.validateSupportRequest(request);
+            WorkflowRequest workflowRequest = WorkflowRequest.builder()
+                    .rootId(request.getId())
+                    .requestedBy(uid)
+                    .build();
+            Object response = switch (type) {
+                case PR -> prHeaderService.cancelSupportRequest(
+                        context, workflowRequest
+                );
+                case PO -> poHeaderService.cancelSupportRequest(
+                        context, workflowRequest
+                );
+                case GR -> grHeaderService.cancelSupportRequest(
+                        context, workflowRequest
+                );
+                default -> throw new IllegalArgumentException("Unsupported support type: " + type);
+            };
+            log.info(
+                    "---> SupportController.cancelApproved() ---> Completed [companyId={}, requester={}, type={}, id={}]",
+                    cid, uid, type, request.getId()
+            );
+            return ResponseUtils.handlerSuccess(response);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
     @PutMapping("/send-request")
     @Operation(
