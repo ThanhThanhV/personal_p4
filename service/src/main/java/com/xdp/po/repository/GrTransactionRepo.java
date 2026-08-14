@@ -22,6 +22,21 @@ import java.util.stream.Stream;
 public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     @Query("""
+            SELECT CASE WHEN COUNT(grt) > 0 THEN true ELSE false END
+            FROM GrTransaction grt
+            JOIN GrHeader grh ON grh.id = grt.headerId
+            WHERE grt.companyId = :cid
+              AND grt.refId IN :refIds
+              AND grt.refHeaderCode = :refHeaderCode
+              AND grh.status <> 4
+            """)
+    boolean existsActiveReferenceToPo(
+            @Param("cid") Long cid,
+            @Param("refIds") Set<Long> refIds,
+            @Param("refHeaderCode") String refHeaderCode
+    );
+
+    @Query("""
             SELECT g FROM GrTransaction g JOIN GrHeader h ON h.id = g.headerId
             WHERE g.companyId = :cid AND h.code = :headerCode
               AND h.status = 1 AND h.transType <> 'GI-RET'

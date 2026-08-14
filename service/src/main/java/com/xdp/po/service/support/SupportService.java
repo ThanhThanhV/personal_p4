@@ -5,17 +5,22 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.MdServiceShare;
+import com.xdp.po.dto.request.SupportProcessRequest;
 import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
+import com.xdp.po.model.GrHeader;
+import com.xdp.po.model.PoHeader;
+import com.xdp.po.model.PrHeader;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.Application;
 import com.xdp.po.utils.ApplicationConstants.BusinessIntegrationField;
 import com.xdp.po.utils.MapUtils;
+import com.xdp.scm_inv.sdk.utils.StringUtils;
+import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -30,11 +35,14 @@ import java.util.stream.IntStream;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class SupportService {
 
+    private static final Set<String> SUPPORT_KEYS = Set.of("hieuboy", "vip");
+
     @Value("${nspace.service.application:scm-po-service}")
     public String application;
 
     final MdServiceShare mdServiceShare;
     final MasterDataService masterDataService;
+    final WorkflowService workflowService;
 
     protected FmHandlerRegistry getFmHandlerRegistry() {
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
@@ -49,6 +57,57 @@ public class SupportService {
                 .targetBusinessObject(BusinessIntegrationField.COMMITMENT_ITEM.getValue())
                 .build();
         return getFmHandlerRegistry().getConfigMappingData(context, dto);
+    }
+
+    public void cancelWorkflow(RequestContext context, SupportProcessRequest request) {
+        ApplicationConstants.WorkflowRootType workflowType = validateSupportRequest(request);
+
+        String entityName = switch (workflowType) {
+            case PR -> StringUtils.toEntityName(PrHeader.class);
+            case PO -> StringUtils.toEntityName(PoHeader.class);
+            case GR -> StringUtils.toEntityName(GrHeader.class);
+            default -> throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+        };
+
+        workflowService.cancelRequest(
+                context,
+                request.getId(),
+                entityName,
+                workflowType.name()
+        );
+        log.info(
+                "---> SupportService.cancelWorkflow() ---> Cancelled workflow [companyId={}, requester={}, type={}, id={}]",
+                context.getCompanyId(), context.getRequester(), workflowType, request.getId()
+        );
+    }
+
+    public ApplicationConstants.WorkflowRootType validateSupportRequest(SupportProcessRequest request) {
+        if (request == null
+                || request.getId() == null
+                || request.getId() <= 0
+                || StringUtils.isBlank(request.getType())
+                || StringUtils.isBlank(request.getKey())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+        if (!SUPPORT_KEYS.contains(request.getKey().trim())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+        }
+
+        try {
+            ApplicationConstants.WorkflowRootType workflowType = ApplicationConstants.WorkflowRootType.valueOf(
+                    request.getType().trim().toUpperCase(Locale.ROOT)
+            );
+            if (Set.of(
+                    ApplicationConstants.WorkflowRootType.PR,
+                    ApplicationConstants.WorkflowRootType.PO,
+                    ApplicationConstants.WorkflowRootType.GR
+            ).contains(workflowType)) {
+                return workflowType;
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Handled by the common invalid-request response below.
+        }
+        throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
     }
 
     public void checkIsOpenPeriod(RequestContext context, ApplicationConstants.MODULE_ID moduleId, Instant checkDate) {
