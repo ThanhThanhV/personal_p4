@@ -761,6 +761,15 @@ public class GrHeaderService
 
     @Transactional
     public FMResponse startRequest(RequestContext context, Long id) {
+        return startRequest(context, id, true);
+    }
+
+    @Transactional
+    public FMResponse sendRequestWithoutWorkflow(RequestContext context, Long id) {
+        return startRequest(context, id, false);
+    }
+
+    private FMResponse startRequest(RequestContext context, Long id, boolean startWorkflow) {
         int processStatus = ApplicationConstants.STATUS_PENDING;
 
         // 1. Lay entity
@@ -797,29 +806,31 @@ public class GrHeaderService
 
         FMResponse fmResponse;
 
-        boolean workflowStarted;
+        boolean workflowStarted = false;
         boolean refUsageCreated = false;
         boolean fmCreated;
 
         // 5.1 Start Workflow
-        try {
-            Map<String, Object> variables = MapUtils.processMapperData(
-                    JsonObject.mapFrom(entity).getMap()
-            );
+        if (startWorkflow) {
+            try {
+                Map<String, Object> variables = MapUtils.processMapperData(
+                        JsonObject.mapFrom(entity).getMap()
+                );
 
-            workflowService.startRequest(
-                    context,
-                    entity.getId(),
-                    entityName,
-                    WorkflowRootType.GR.name(),
-                    entity.getName(),
-                    variables
-            );
+                workflowService.startRequest(
+                        context,
+                        entity.getId(),
+                        entityName,
+                        WorkflowRootType.GR.name(),
+                        entity.getName(),
+                        variables
+                );
 
-            workflowStarted = true;
-        } catch (Exception ex) {
-            log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
+                workflowStarted = true;
+            } catch (Exception ex) {
+                log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
+                throw new BusinessException(ex.getMessage());
+            }
         }
 
         // 5.2 Save RefUsage

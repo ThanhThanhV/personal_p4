@@ -551,6 +551,15 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional
     public FMResponse startRequest(RequestContext context, Long id) {
+        return startRequest(context, id, true);
+    }
+
+    @Transactional
+    public FMResponse sendRequestWithoutWorkflow(RequestContext context, Long id) {
+        return startRequest(context, id, false);
+    }
+
+    private FMResponse startRequest(RequestContext context, Long id, boolean startWorkflow) {
         Integer processStatus = ApplicationConstants.STATUS_PENDING;
 
         // 1. Lay entity
@@ -575,31 +584,33 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
         FMResponse fmResponse;
 
-        boolean workflowStarted;
+        boolean workflowStarted = false;
         boolean fmCreated;
 
         // 1. Start Workflow
-        try {
-            Map<String, Object> variables = MapUtils.processMapperData(
-                    JsonObject.mapFrom(entity).getMap()
-            );
-            variables.put("root_id", entity.getId());
-            variables.put("total_amount_value", MoneyUtils.format(entity.getTotalAmount()));
-            variables.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
+        if (startWorkflow) {
+            try {
+                Map<String, Object> variables = MapUtils.processMapperData(
+                        JsonObject.mapFrom(entity).getMap()
+                );
+                variables.put("root_id", entity.getId());
+                variables.put("total_amount_value", MoneyUtils.format(entity.getTotalAmount()));
+                variables.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
-            workflowService.startRequest(
-                    context,
-                    entity.getId(),
-                    entityName,
-                    ApplicationConstants.WorkflowRootType.PR.name(),
-                    entity.getName(),
-                    variables
-            );
+                workflowService.startRequest(
+                        context,
+                        entity.getId(),
+                        entityName,
+                        ApplicationConstants.WorkflowRootType.PR.name(),
+                        entity.getName(),
+                        variables
+                );
 
-            workflowStarted = true;
-        } catch (Exception ex) {
-            log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
+                workflowStarted = true;
+            } catch (Exception ex) {
+                log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
+                throw new BusinessException(ex.getMessage());
+            }
         }
 
         // 2. FM createData
