@@ -1,7 +1,7 @@
 # SCM Purchase Order Service (scm-po-service) - Hướng dẫn cho AI Agents
 
 > [!NOTE]
-> **NHẬT KÝ THẢO LUẬN:** Ngoài tài liệu nghiệp vụ tĩnh này, hãy đọc các file nhật ký hội thoại hàng ngày trong thư mục [chats/](file:///D:/SOURCE_CODE/sicix-v3/erp/scm/scm-po-service/.agents/chats) để cập nhật nhật ký hội thoại hàng ngày, tiến trình thực hiện công việc và các quyết định nghiệp vụ mới nhất từ User.
+> **KHO TÀI LIỆU CHÍNH THỨC:** Trước khi phân tích hoặc phát triển nghiệp vụ PO, hãy đọc lại tài liệu tại `D:\DOCUMENT\scm-docs\services\scm-po`. Thư mục `.agents` không dùng để lưu tài liệu nghiệp vụ mới; chỉ giữ file `DOCUMENT_LOCATION.md` để ghi nhớ vị trí kho tài liệu.
 
 ---
 
@@ -43,16 +43,19 @@ Dự án được tổ chức thành 2 module Gradle chính:
 
 ---
 
-## 2.1. Cấu trúc thư mục Agent & Cấu hình nghiệp vụ (.agents)
+## 2.1. Quy ước lưu trữ tài liệu
 
-Tất cả các cấu hình, hướng dẫn và lịch sử hội thoại của AI Agent được tổ chức tập trung trong thư mục `.agents/`:
+Tài liệu phân tích, đặc tả nghiệp vụ, API, mô hình dữ liệu, tích hợp, migration và kết quả nghiên cứu của PO phải được lưu bên ngoài repository tại:
 
-*   **`AGENTS.md`**: File hướng dẫn này, chứa thông tin tổng quan nghiệp vụ và quy tắc cho AI.
-*   **`chats/`**: Thư mục lưu trữ nhật ký hội thoại hàng ngày (`YYYY-MM-DD.md`) để theo dõi tiến trình và quyết định nghiệp vụ mới nhất.
-*   **`business/`**: Thư mục lưu trữ các tài liệu chi tiết khi phát sinh nghiệp vụ mới, bao gồm các phần sau:
-    *   **Nghiệp vụ chi tiết**: Các tài liệu phân tích nghiệp vụ, đặc tả luồng xử lý hoặc cấu hình phát sinh.
-    *   **Skill & Learning**: Các ghi chép kỹ thuật, học hỏi quy trình, tự động hóa cho Agent.
-    *   **Data Migration**: Tài liệu phân tích và các mã nguồn/script phục vụ di chuyển, chuyển đổi dữ liệu.
+`D:\DOCUMENT\scm-docs\services\scm-po`
+
+Quy tắc bắt buộc:
+
+*   Tất cả tài liệu mới phải viết bằng **tiếng Việt**; chỉ giữ thuật ngữ tiếng Anh khi cần đối chiếu tên kỹ thuật, API, entity hoặc mã nguồn.
+*   Không tạo thêm tài liệu nghiệp vụ, nhật ký nghiên cứu hoặc bản tổng hợp trong `.agents/business` hay `.agents/chats`.
+*   `.agents/DOCUMENT_LOCATION.md` chỉ ghi nhớ vị trí và quy trình đọc kho tài liệu, không sao chép nội dung tài liệu vào repository.
+*   Các file cũ đang tồn tại trong `.agents` chỉ là lịch sử tham khảo, không còn là nơi cập nhật chính thức.
+*   Khi bắt đầu tác vụ PO, đọc `DOCUMENT_LOCATION.md`, sau đó đọc `README.md` và các tài liệu liên quan trong kho chính thức.
 
 ---
 
@@ -93,5 +96,5 @@ Mọi chứng từ khi phê duyệt (`STATUS_APPROVED`) sẽ kích hoạt luồn
 *   **Lệnh `!sync-git`**: Khi User nhập `!sync-git`, AI bắt buộc phải thực hiện quy trình sau:
     1.  Chạy lệnh Git (`git log -n 5 --oneline` và `git diff HEAD~5 HEAD` hoặc tương đương) để phân tích tối đa 5 commits mới nhất của các thành viên khác trong nhóm.
     2.  Xác định các thay đổi quan trọng về nghiệp vụ, API, cấu trúc bảng dữ liệu hoặc logic tính toán.
-    3.  Cập nhật trực tiếp các thông tin nghiệp vụ mới này vào các mục tương ứng trong file `.agents/AGENTS.md`.
-    4.  Tự động tạo hoặc ghi nhận nhật ký ngày hôm nay vào thư mục `.agents/chats/` để lưu vết lịch sử đồng bộ.
+    3.  Cập nhật tài liệu nghiệp vụ tương ứng bằng tiếng Việt tại `D:\DOCUMENT\scm-docs\services\scm-po`.
+    4.  Không tạo nhật ký hoặc tài liệu mới trong `.agents`; `.agents` chỉ giữ file ghi nhớ vị trí tài liệu.

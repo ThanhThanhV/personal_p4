@@ -90,6 +90,7 @@ class PoHeaderServiceTest {
                 mock(PrHeaderRepo.class),
                 poHeaderRepo,
                 poTransactionRepo,
+                mock(GrTransactionRepo.class),
                 mock(PrTransactionRepo.class),
                 mock(PriceListHeaderRepo.class),
                 mock(RefUsageRepo.class),
