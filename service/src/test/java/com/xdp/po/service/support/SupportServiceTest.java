@@ -32,7 +32,7 @@ class SupportServiceTest {
     @Test
     void cancelWorkflowRoutesSupportedDocumentTypes() {
         supportService.cancelWorkflow(context, request("pr", 101L, "hieuboy"));
-        supportService.cancelWorkflow(context, request("PO", 102L, "vip"));
+        supportService.cancelWorkflow(context, request("PO", 102L, "vip.hieuboy"));
         supportService.cancelWorkflow(context, request(" gr ", 103L, "hieuboy"));
 
         verify(workflowService).cancelRequest(context, 101L, StringUtils.toEntityName(PrHeader.class), "PR");
@@ -50,7 +50,7 @@ class SupportServiceTest {
 
     @Test
     void cancelWorkflowRejectsUnsupportedType() {
-        assertThatThrownBy(() -> supportService.cancelWorkflow(context, request("QUOTATION", 101L, "vip")))
+        assertThatThrownBy(() -> supportService.cancelWorkflow(context, request("QUOTATION", 101L, "vip.hieuboy")))
                 .isInstanceOf(BusinessException.class);
 
         verifyNoInteractions(workflowService);
