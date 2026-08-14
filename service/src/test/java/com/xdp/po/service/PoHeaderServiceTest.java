@@ -6,9 +6,13 @@ import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.factory.PoHeaderExtensionFactory;
 import com.xdp.po.integration.SapPoProcess;
+import com.xdp.po.model.PoHeader;
+import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.user.share.UserService;
@@ -20,13 +24,81 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 class PoHeaderServiceTest {
+
+    @Test
+    void adjustReceivingToleranceUpdatesApprovedHeaderAndAllTransactions() {
+        PoHeaderRepo poHeaderRepo = mock(PoHeaderRepo.class);
+        PoTransactionRepo poTransactionRepo = mock(PoTransactionRepo.class);
+        PoHeaderService service = newService(poHeaderRepo, poTransactionRepo, mock(RefUsagePoService.class));
+        RequestContext context = RequestContext.of(137L, "support-user");
+        PoHeader header = PoHeader.builder()
+                .id(10L)
+                .status(ApplicationConstants.STATUS_APPROVED)
+                .toleranceType("limited")
+                .build();
+        PoTransaction first = PoTransaction.builder()
+                .id(101L)
+                .quantity(new BigDecimal("100"))
+                .data(Map.of("other", "kept"))
+                .build();
+        PoTransaction second = PoTransaction.builder()
+                .id(102L)
+                .quantity(new BigDecimal("50"))
+                .build();
+
+        when(poHeaderRepo.findByCompanyIdAndId(137L, 10L)).thenReturn(Optional.of(header));
+        when(poTransactionRepo.findByCompanyIdAndHeaderId(137L, 10L))
+                .thenReturn(Stream.of(first, second));
+
+        Map<String, Object> result = service.adjustReceivingTolerance(
+                context, 10L, "over_delivery", new BigDecimal("10")
+        );
+
+        assertThat(header.getToleranceType()).isEqualTo("over_delivery");
+        assertThat(header.getToleranceRate()).isEqualByComparingTo("10");
+        assertThat(result.get("transactionCount")).isEqualTo(2);
+        assertThat(first.getData().get("other")).isEqualTo("kept");
+        assertThat(MapUtils.getBigDecimal(
+                MapUtils.getMap(first.getData(), "toleranceConfig"), "maxQuantity"
+        )).isEqualByComparingTo("110");
+        assertThat(MapUtils.getBigDecimal(
+                MapUtils.getMap(second.getData(), "toleranceConfig"), "maxQuantity"
+        )).isEqualByComparingTo("55");
+        verify(poHeaderRepo).save(header);
+        verify(poTransactionRepo).saveAll(List.of(first, second));
+    }
+
+    @Test
+    void adjustReceivingToleranceAllowsDraftHeader() {
+        PoHeaderRepo poHeaderRepo = mock(PoHeaderRepo.class);
+        PoTransactionRepo poTransactionRepo = mock(PoTransactionRepo.class);
+        PoHeaderService service = newService(poHeaderRepo, poTransactionRepo, mock(RefUsagePoService.class));
+        PoHeader header = PoHeader.builder()
+                .id(10L)
+                .status(ApplicationConstants.STATUS_NEW)
+                .build();
+
+        when(poHeaderRepo.findByCompanyIdAndId(137L, 10L)).thenReturn(Optional.of(header));
+
+        service.adjustReceivingTolerance(
+                RequestContext.of(137L, "support-user"), 10L, "limited", null
+        );
+
+        assertThat(header.getToleranceType()).isEqualTo("limited");
+        assertThat(header.getToleranceRate()).isNull();
+        verify(poHeaderRepo).save(header);
+    }
 
     @Test
     void getPoHeadersForReqGrLoadsTransactionsAndRemainingUsageOnceForAllHeaders() {

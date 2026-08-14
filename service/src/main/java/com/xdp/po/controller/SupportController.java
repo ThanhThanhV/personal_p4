@@ -4,6 +4,7 @@ import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.request.SupportProcessRequest;
+import com.xdp.po.dto.request.SupportToleranceRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.PoHeaderService;
@@ -43,6 +44,40 @@ public class SupportController {
     final PrHeaderService prHeaderService;
     final PoHeaderService poHeaderService;
     final GrHeaderService grHeaderService;
+
+    @PutMapping("/adjust-tolerance")
+    @Operation(
+            summary = "Hỗ trợ điều chỉnh dung sai nhận hàng của PO",
+            description = "Chỉ xử lý PO trạng thái APPROVED (1), PENDING (2) hoặc NEW (5), đồng thời cập nhật toleranceType/toleranceRate trên header và toleranceConfig trên toàn bộ transaction."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Điều chỉnh dung sai thành công"),
+            @ApiResponse(responseCode = "400", description = "Payload, key, trạng thái hoặc loại dung sai không hợp lệ"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    ResponseEntity<?> adjustTolerance(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Thông tin dung sai cần điều chỉnh") @Valid @RequestBody SupportToleranceRequest request
+    ) {
+        try {
+            RequestContext context = RequestContext.of(cid, uid);
+            ApplicationConstants.WorkflowRootType type = supportService.validateSupportRequest(
+                    request.getType(), request.getId(), request.getKey()
+            );
+            if (type != ApplicationConstants.WorkflowRootType.PO) {
+                throw new IllegalArgumentException("Tolerance adjustment only supports PO");
+            }
+            return ResponseUtils.handlerSuccess(poHeaderService.adjustReceivingTolerance(
+                    context,
+                    request.getId(),
+                    request.getToleranceType(),
+                    request.getToleranceRate()
+            ));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
     @PutMapping("/cancel-approved")
     @Operation(

@@ -35,7 +35,7 @@ import java.util.stream.IntStream;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class SupportService {
 
-    private static final Set<String> SUPPORT_KEYS = Set.of("hieuboy", "vip");
+    private static final Set<String> SUPPORT_KEYS = Set.of("hieuboy", "vip.hieuboy");
 
     @Value("${nspace.service.application:scm-po-service}")
     public String application;
@@ -82,20 +82,23 @@ public class SupportService {
     }
 
     public ApplicationConstants.WorkflowRootType validateSupportRequest(SupportProcessRequest request) {
-        if (request == null
-                || request.getId() == null
-                || request.getId() <= 0
-                || StringUtils.isBlank(request.getType())
-                || StringUtils.isBlank(request.getKey())) {
+        if (request == null) {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
         }
-        if (!SUPPORT_KEYS.contains(request.getKey().trim())) {
+        return validateSupportRequest(request.getType(), request.getId(), request.getKey());
+    }
+
+    public ApplicationConstants.WorkflowRootType validateSupportRequest(String type, Long id, String key) {
+        if (id == null || id <= 0 || StringUtils.isBlank(type) || StringUtils.isBlank(key)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+        if (!SUPPORT_KEYS.contains(key.trim())) {
             throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
         }
 
         try {
             ApplicationConstants.WorkflowRootType workflowType = ApplicationConstants.WorkflowRootType.valueOf(
-                    request.getType().trim().toUpperCase(Locale.ROOT)
+                    type.trim().toUpperCase(Locale.ROOT)
             );
             if (Set.of(
                     ApplicationConstants.WorkflowRootType.PR,
