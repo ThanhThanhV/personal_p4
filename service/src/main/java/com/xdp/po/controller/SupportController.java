@@ -82,7 +82,7 @@ public class SupportController {
     @PutMapping("/cancel-approved")
     @Operation(
             summary = "Hỗ trợ hủy chứng từ đã ghi nhận",
-            description = "Chỉ xử lý chứng từ APPROVED (1) hoặc PENDING (2); hủy workflow và chạy đầy đủ rollback FM/ngân sách/RefUsage theo loại PR, PO hoặc GR. PR và PO có kiểm tra ràng buộc chứng từ tham chiếu."
+            description = "Chỉ xử lý chứng từ APPROVED (1) hoặc PENDING (2); luôn rollback FM/ngân sách/RefUsage. Truyền cancelWorkflow=false để giữ nguyên workflow và hủy riêng sau bằng /support/cancel-workflow."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Hủy chứng từ thành công"),
@@ -103,19 +103,19 @@ public class SupportController {
                     .build();
             Object response = switch (type) {
                 case PR -> prHeaderService.cancelSupportRequest(
-                        context, workflowRequest
+                        context, workflowRequest, !Boolean.FALSE.equals(request.getCancelWorkflow())
                 );
                 case PO -> poHeaderService.cancelSupportRequest(
-                        context, workflowRequest
+                        context, workflowRequest, !Boolean.FALSE.equals(request.getCancelWorkflow())
                 );
                 case GR -> grHeaderService.cancelSupportRequest(
-                        context, workflowRequest
+                        context, workflowRequest, !Boolean.FALSE.equals(request.getCancelWorkflow())
                 );
                 default -> throw new IllegalArgumentException("Unsupported support type: " + type);
             };
             log.info(
-                    "---> SupportController.cancelApproved() ---> Completed [companyId={}, requester={}, type={}, id={}]",
-                    cid, uid, type, request.getId()
+                    "---> SupportController.cancelApproved() ---> Completed [companyId={}, requester={}, type={}, id={}, cancelWorkflow={}]",
+                    cid, uid, type, request.getId(), !Boolean.FALSE.equals(request.getCancelWorkflow())
             );
             return ResponseUtils.handlerSuccess(response);
         } catch (Exception e) {
