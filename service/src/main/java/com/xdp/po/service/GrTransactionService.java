@@ -144,10 +144,10 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     @Transactional
     public void delete(RequestContext context, Long id) {
         GrTransaction entity = findEntityById(context, id);
-        GrHeader poHeader = grHeaderService.findById(context, entity.getHeaderId());
+        GrHeader grHeader = grHeaderService.findById(context, entity.getHeaderId());
 
-        // Chi xoa duoc khi PO Header o trang thai MOI
-        if (!Objects.equals(poHeader.getStatus(), STATUS_NEW)) {
+        // Chi xoa duoc khi GR Header o trang thai MOI
+        if (!Objects.equals(grHeader.getStatus(), STATUS_NEW)) {
             throw new BusinessException(ValidationCode.not_support_state);
         }
 
