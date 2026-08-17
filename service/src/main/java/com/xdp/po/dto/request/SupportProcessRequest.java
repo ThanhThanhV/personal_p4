@@ -34,4 +34,12 @@ public class SupportProcessRequest {
     @NotBlank
     @Schema(description = "Khóa xác thực dành cho API hỗ trợ", example = "hieuboy")
     String key;
+
+    @Builder.Default
+    @Schema(
+            description = "Có hủy workflow cùng chứng từ hay không; mặc định true để giữ tương thích",
+            example = "true",
+            defaultValue = "true"
+    )
+    Boolean cancelWorkflow = true;
 }

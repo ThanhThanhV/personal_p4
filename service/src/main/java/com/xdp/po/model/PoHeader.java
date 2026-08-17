@@ -45,7 +45,9 @@ public class PoHeader extends PersistableEntity<Long> {
     @Column(nullable = false, length = 50)
     String code;
 
-    /** #5.1 — Số PO trên SAP (EBELN), write-back từ CREATE_PO qua ack. null cho tới khi SAP trả về. */
+    /**
+     * #5.1 — Số PO trên SAP (EBELN), write-back từ CREATE_PO qua ack. null cho tới khi SAP trả về.
+     */
     @Column(length = 20)
     String sapPoNumber;
 
@@ -53,7 +55,7 @@ public class PoHeader extends PersistableEntity<Long> {
 
     @Column(nullable = false, length = 15)
     String type;
-    
+
     // Loai giao dich lay tu MD transactionType lay truong Code
     @Column(length = 15)
     String transCode;
@@ -244,7 +246,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .modifiedDate(now)
                 .updateBy(context.getRequester())
                 //.version(0L)
-                .status(entity.getStatus())
+                .status(ApplicationConstants.STATUS_NEW)
                 .code(Optional.ofNullable(entity.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
                 .name(entity.getName())
                 .type(entity.getType())
