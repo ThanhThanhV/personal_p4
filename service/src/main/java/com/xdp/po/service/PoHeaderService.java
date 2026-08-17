@@ -1106,6 +1106,15 @@ public class PoHeaderService
 
     @Transactional
     public FMResponse cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        return cancelRequest(context, status, request, true);
+    }
+
+    private FMResponse cancelRequest(
+            RequestContext context,
+            Integer status,
+            WorkflowRequest request,
+            boolean cancelWorkflow
+    ) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
 
@@ -1138,16 +1147,18 @@ public class PoHeaderService
         String entityName = StringUtils.toEntityName(PoHeader.class);
 
         // 3. Workflow cancel
-        try {
-            workflowService.cancelRequest(
-                    context,
-                    entity.getId(),
-                    entityName,
-                    ApplicationConstants.WorkflowRootType.PO.name()
-            );
-        } catch (Exception ex) {
-            log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
+        if (cancelWorkflow) {
+            try {
+                workflowService.cancelRequest(
+                        context,
+                        entity.getId(),
+                        entityName,
+                        ApplicationConstants.WorkflowRootType.PO.name()
+                );
+            } catch (Exception ex) {
+                log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
+                throw new BusinessException(ex.getMessage());
+            }
         }
 
         // 4. Update PO status
@@ -1214,12 +1225,21 @@ public class PoHeaderService
 
     @Transactional
     public FMResponse cancelSupportRequest(RequestContext context, WorkflowRequest request) {
+        return cancelSupportRequest(context, request, true);
+    }
+
+    @Transactional
+    public FMResponse cancelSupportRequest(
+            RequestContext context,
+            WorkflowRequest request,
+            boolean cancelWorkflow
+    ) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         PoHeader entity = poHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
         validateSupportCancellationStatus(entity.getStatus());
-        return cancelRequest(context, ApplicationConstants.STATUS_CANCELLED, request);
+        return cancelRequest(context, ApplicationConstants.STATUS_CANCELLED, request, cancelWorkflow);
     }
 
     private void validateSupportCancellationStatus(Integer status) {
