@@ -3,7 +3,14 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.po.dto.request.SupportProcessRequest;
+import com.xdp.po.dto.request.SupportToleranceRequest;
+import com.xdp.po.dto.request.WorkflowRequest;
+import com.xdp.po.service.GrHeaderService;
+import com.xdp.po.service.PoHeaderService;
+import com.xdp.po.service.PrHeaderService;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -16,8 +23,11 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,6 +41,144 @@ import org.springframework.web.bind.annotation.RestController;
 public class SupportController {
 
     final SupportService supportService;
+    final PrHeaderService prHeaderService;
+    final PoHeaderService poHeaderService;
+    final GrHeaderService grHeaderService;
+
+    @PutMapping("/adjust-tolerance")
+    @Operation(
+            summary = "Hỗ trợ điều chỉnh dung sai nhận hàng của PO",
+            description = "Chỉ xử lý PO trạng thái APPROVED (1), PENDING (2) hoặc NEW (5), đồng thời cập nhật toleranceType/toleranceRate trên header và toleranceConfig trên toàn bộ transaction."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Điều chỉnh dung sai thành công"),
+            @ApiResponse(responseCode = "400", description = "Payload, key, trạng thái hoặc loại dung sai không hợp lệ"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    ResponseEntity<?> adjustTolerance(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Thông tin dung sai cần điều chỉnh") @Valid @RequestBody SupportToleranceRequest request
+    ) {
+        try {
+            RequestContext context = RequestContext.of(cid, uid);
+            ApplicationConstants.WorkflowRootType type = supportService.validateSupportRequest(
+                    request.getType(), request.getId(), request.getKey()
+            );
+            if (type != ApplicationConstants.WorkflowRootType.PO) {
+                throw new IllegalArgumentException("Tolerance adjustment only supports PO");
+            }
+            return ResponseUtils.handlerSuccess(poHeaderService.adjustReceivingTolerance(
+                    context,
+                    request.getId(),
+                    request.getToleranceType(),
+                    request.getToleranceRate()
+            ));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/cancel-approved")
+    @Operation(
+            summary = "Hỗ trợ hủy chứng từ đã ghi nhận",
+            description = "Chỉ xử lý chứng từ APPROVED (1) hoặc PENDING (2); hủy workflow và chạy đầy đủ rollback FM/ngân sách/RefUsage theo loại PR, PO hoặc GR. PR và PO có kiểm tra ràng buộc chứng từ tham chiếu."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Hủy chứng từ thành công"),
+            @ApiResponse(responseCode = "400", description = "Payload, type, key hoặc ràng buộc tham chiếu không hợp lệ"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    ResponseEntity<?> cancelApproved(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Thông tin chứng từ cần hủy") @Valid @RequestBody SupportProcessRequest request
+    ) {
+        try {
+            RequestContext context = RequestContext.of(cid, uid);
+            ApplicationConstants.WorkflowRootType type = supportService.validateSupportRequest(request);
+            WorkflowRequest workflowRequest = WorkflowRequest.builder()
+                    .rootId(request.getId())
+                    .requestedBy(uid)
+                    .build();
+            Object response = switch (type) {
+                case PR -> prHeaderService.cancelSupportRequest(
+                        context, workflowRequest
+                );
+                case PO -> poHeaderService.cancelSupportRequest(
+                        context, workflowRequest
+                );
+                case GR -> grHeaderService.cancelSupportRequest(
+                        context, workflowRequest
+                );
+                default -> throw new IllegalArgumentException("Unsupported support type: " + type);
+            };
+            log.info(
+                    "---> SupportController.cancelApproved() ---> Completed [companyId={}, requester={}, type={}, id={}]",
+                    cid, uid, type, request.getId()
+            );
+            return ResponseUtils.handlerSuccess(response);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/send-request")
+    @Operation(
+            summary = "Hỗ trợ gửi duyệt không khởi tạo workflow",
+            description = "Chạy đầy đủ validate, RefUsage, FM và cập nhật trạng thái PENDING nhưng bỏ qua bước khởi tạo workflow."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Gửi duyệt thành công"),
+            @ApiResponse(responseCode = "400", description = "Payload, type hoặc key không hợp lệ"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    ResponseEntity<?> sendRequestWithoutWorkflow(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Thông tin chứng từ cần gửi duyệt") @Valid @RequestBody SupportProcessRequest request
+    ) {
+        try {
+            RequestContext context = RequestContext.of(cid, uid);
+            ApplicationConstants.WorkflowRootType type = supportService.validateSupportRequest(request);
+            Object response = switch (type) {
+                case PR -> prHeaderService.sendRequestWithoutWorkflow(context, request.getId());
+                case PO -> poHeaderService.sendRequestWithoutWorkflow(context, request.getId());
+                case GR -> grHeaderService.sendRequestWithoutWorkflow(context, request.getId());
+                default -> throw new IllegalArgumentException("Unsupported support type: " + type);
+            };
+            log.info(
+                    "---> SupportController.sendRequestWithoutWorkflow() ---> Completed [companyId={}, requester={}, type={}, id={}]",
+                    cid, uid, type, request.getId()
+            );
+            return ResponseUtils.handlerSuccess(response);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/cancel-workflow")
+    @Operation(
+            summary = "Hỗ trợ hủy workflow của chứng từ",
+            description = "Hủy trực tiếp workflow theo loại chứng từ PR, PO hoặc GR; không thay đổi trạng thái chứng từ."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Hủy workflow thành công"),
+            @ApiResponse(responseCode = "400", description = "Payload, type hoặc key không hợp lệ"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    ResponseEntity<?> cancelWorkflow(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Thông tin chứng từ cần hủy workflow") @Valid @RequestBody SupportProcessRequest request
+    ) {
+        try {
+            supportService.cancelWorkflow(RequestContext.of(cid, uid), request);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
     @GetMapping("/get-item-group-with-ci")
     @Operation(

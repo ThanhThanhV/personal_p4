@@ -74,6 +74,7 @@ public class PoHeaderService
     final PrHeaderRepo prHeaderRepo;
     final PoHeaderRepo poHeaderRepo;
     final PoTransactionRepo poTransactionRepo;
+    final GrTransactionRepo grTransactionRepo;
     final PrTransactionRepo prTransactionRepo;
     final PriceListHeaderRepo priceListHeaderRepo;
     final RefUsageRepo refUsageRepo;
@@ -532,6 +533,67 @@ public class PoHeaderService
     }
 
     @Transactional
+    public Map<String, Object> adjustReceivingTolerance(
+            RequestContext context,
+            Long id,
+            String toleranceType,
+            BigDecimal toleranceRate
+    ) {
+        PoHeader entity = poHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
+        validateSupportToleranceStatus(entity.getStatus());
+
+        ApplicationConstants.ToleranceType type = ApplicationConstants.ToleranceType.fromValue(toleranceType);
+        type.validatePercent(toleranceRate);
+        BigDecimal normalizedRate = Set.of(
+                ApplicationConstants.ToleranceType.limited,
+                ApplicationConstants.ToleranceType.unlimited
+        ).contains(type) ? null : toleranceRate;
+
+        entity.setToleranceType(type.getValue());
+        entity.setToleranceRate(normalizedRate);
+        entity.setModifiedDate(context.getRequestTime());
+        entity.setUpdateBy(context.getRequester());
+        poHeaderRepo.save(entity);
+
+        List<PoTransaction> transactions;
+        try (Stream<PoTransaction> stream = poTransactionRepo.findByCompanyIdAndHeaderId(
+                context.getCompanyId(), entity.getId()
+        )) {
+            transactions = stream.toList();
+        }
+
+        for (PoTransaction transaction : transactions) {
+            BigDecimal maxQuantity = PoTransactionDTO.calculateMaxQuantity(
+                    transaction.getQuantity(), type.getValue(), normalizedRate
+            );
+            Map<String, Object> toleranceConfig = new HashMap<>();
+            toleranceConfig.put("type", type.getValue());
+            toleranceConfig.put("rate", normalizedRate);
+            toleranceConfig.put("maxQuantity", maxQuantity);
+            transaction.setData(MapUtils.putNestedMap(
+                    transaction.getData(), "toleranceConfig", toleranceConfig
+            ));
+            transaction.setModifiedDate(context.getRequestTime());
+            transaction.setUpdateBy(context.getRequester());
+        }
+        poTransactionRepo.saveAll(transactions);
+
+        log.info(
+                "---> PoHeaderService.adjustReceivingTolerance() ---> Updated [companyId={}, requester={}, id={}, toleranceType={}, toleranceRate={}, transactionCount={}]",
+                context.getCompanyId(), context.getRequester(), id, type.getValue(), normalizedRate, transactions.size()
+        );
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("id", id);
+        response.put("type", ApplicationConstants.WorkflowRootType.PO.name());
+        response.put("toleranceType", type.getValue());
+        response.put("toleranceRate", normalizedRate);
+        response.put("transactionCount", transactions.size());
+        return response;
+    }
+
+    @Transactional
     public PoHeader changeStatus(RequestContext context, Long id, Integer status) {
         PoHeader entity = findById(context, id);
         entity.changeStatus(context, status);
@@ -761,6 +823,15 @@ public class PoHeaderService
 
     @Transactional
     public FMResponse startRequest(RequestContext context, Long id) {
+        return startRequest(context, id, true);
+    }
+
+    @Transactional
+    public FMResponse sendRequestWithoutWorkflow(RequestContext context, Long id) {
+        return startRequest(context, id, false);
+    }
+
+    private FMResponse startRequest(RequestContext context, Long id, boolean startWorkflow) {
         int processStatus = ApplicationConstants.STATUS_PENDING;
 
         PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
@@ -791,32 +862,34 @@ public class PoHeaderService
 
         FMResponse fmResponse;
 
-        boolean workflowStarted;
+        boolean workflowStarted = false;
         boolean refUsageCreated;
         boolean fmCreated;
 
         // 1. Start Workflow
-        try {
-            Map<String, Object> variables = MapUtils.processMapperData(
-                    JsonObject.mapFrom(entity).getMap()
-            );
-            variables.put("root_id", entity.getId());
-            variables.put("total_amount_value", MoneyUtils.format(entity.getTotalAmount()));
-            variables.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
+        if (startWorkflow) {
+            try {
+                Map<String, Object> variables = MapUtils.processMapperData(
+                        JsonObject.mapFrom(entity).getMap()
+                );
+                variables.put("root_id", entity.getId());
+                variables.put("total_amount_value", MoneyUtils.format(entity.getTotalAmount()));
+                variables.put("total_amount_text", MoneyUtils.toVietnameseWords(entity.getTotalAmount()));
 
-            workflowService.startRequest(
-                    context,
-                    entity.getId(),
-                    entityName,
-                    ApplicationConstants.WorkflowRootType.PO.name(),
-                    entity.getName(),
-                    variables
-            );
+                workflowService.startRequest(
+                        context,
+                        entity.getId(),
+                        entityName,
+                        ApplicationConstants.WorkflowRootType.PO.name(),
+                        entity.getName(),
+                        variables
+                );
 
-            workflowStarted = true;
-        } catch (Exception ex) {
-            log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
+                workflowStarted = true;
+            } catch (Exception ex) {
+                log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
+                throw new BusinessException(ex.getMessage());
+            }
         }
 
         // 2. Save RefUsage
@@ -1046,6 +1119,8 @@ public class PoHeaderService
 
         Integer prevStatus = entity.getStatus();
 
+        validateNoActiveGrReference(context, entity);
+
         // 2. Neu NEW → update truc tiep khong can qua workflow
         if (Objects.equals(prevStatus, ApplicationConstants.STATUS_NEW)) {
             try {
@@ -1134,6 +1209,51 @@ public class PoHeaderService
         } catch (Exception ex) {
             log.error("---> FM Change Status FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
+        }
+    }
+
+    @Transactional
+    public FMResponse cancelSupportRequest(RequestContext context, WorkflowRequest request) {
+        Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
+        PoHeader entity = poHeaderRepo
+                .findByCompanyIdAndId(context.getCompanyId(), rootId)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, rootId));
+        validateSupportCancellationStatus(entity.getStatus());
+        return cancelRequest(context, ApplicationConstants.STATUS_CANCELLED, request);
+    }
+
+    private void validateSupportCancellationStatus(Integer status) {
+        if (!Set.of(ApplicationConstants.STATUS_APPROVED, ApplicationConstants.STATUS_PENDING).contains(status)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+    }
+
+    private void validateSupportToleranceStatus(Integer status) {
+        if (!Set.of(
+                ApplicationConstants.STATUS_APPROVED,
+                ApplicationConstants.STATUS_PENDING,
+                ApplicationConstants.STATUS_NEW
+        ).contains(status)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.not_support_state);
+        }
+    }
+
+    private void validateNoActiveGrReference(RequestContext context, PoHeader entity) {
+        Set<Long> transactionIds;
+        try (Stream<PoTransaction> transactions = poTransactionRepo.findByCompanyIdAndHeaderId(
+                context.getCompanyId(), entity.getId()
+        )) {
+            transactionIds = transactions
+                    .map(PoTransaction::getId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+        }
+
+        if (!transactionIds.isEmpty()
+                && grTransactionRepo.existsActiveReferenceToPo(
+                context.getCompanyId(), transactionIds, entity.getCode()
+        )) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
         }
     }
 
