@@ -178,6 +178,11 @@ public class PoHeader extends PersistableEntity<Long> {
     // loại hàng hóa
     String goodsMode;
 
+    @PostPersist
+    void markPersisted() {
+        markNotNew();
+    }
+
     public static PoHeader create(RequestContext context, PoHeaderDTO dto) {
         Instant now = context.getRequestTime();
         Long id = dto.getId() != null ? dto.getId() : SnowflakeId.getInstance().nextId();
@@ -189,7 +194,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .createDate(now)
                 .modifiedDate(now)
                 .updateBy(context.getRequester())
-                .version(0L)
+                //.version(0L)
                 .status(dto.getStatus())
                 .code(Optional.ofNullable(dto.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
                 .name(dto.getName())
@@ -223,6 +228,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
                 .goodsMode(dto.getGoodsMode())
+                .isNew(true)
                 .build();
     }
 
@@ -237,7 +243,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .createDate(now)
                 .modifiedDate(now)
                 .updateBy(context.getRequester())
-                .version(0L)
+                //.version(0L)
                 .status(entity.getStatus())
                 .code(Optional.ofNullable(entity.getCode()).orElse(String.valueOf(id))) // Tam thoi chua co tu sinh ma code
                 .name(entity.getName())
@@ -271,6 +277,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .description(entity.getDescription())
                 .responsibleId(entity.getResponsibleId())
                 .goodsMode(entity.getGoodsMode())
+                .isNew(true)
                 .build();
     }
 
