@@ -734,6 +734,15 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional
     public FMResponse cancelRequest(RequestContext context, Integer status, WorkflowRequest request) {
+        return cancelRequest(context, status, request, true);
+    }
+
+    private FMResponse cancelRequest(
+            RequestContext context,
+            Integer status,
+            WorkflowRequest request,
+            boolean cancelWorkflow
+    ) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         Integer processStatus = Optional.ofNullable(status).orElse(ApplicationConstants.STATUS_CANCELLED);
 
@@ -763,16 +772,18 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         String entityName = StringUtils.toEntityName(PrHeader.class);
 
         // 2. Workflow cancel
-        try {
-            workflowService.cancelRequest(
-                    context,
-                    entity.getId(),
-                    entityName,
-                    ApplicationConstants.WorkflowRootType.PR.name()
-            );
-        } catch (Exception ex) {
-            log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
+        if (cancelWorkflow) {
+            try {
+                workflowService.cancelRequest(
+                        context,
+                        entity.getId(),
+                        entityName,
+                        ApplicationConstants.WorkflowRootType.PR.name()
+                );
+            } catch (Exception ex) {
+                log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
+                throw new BusinessException(ex.getMessage());
+            }
         }
 
         // 3. Update PR status
@@ -801,12 +812,21 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional
     public FMResponse cancelSupportRequest(RequestContext context, WorkflowRequest request) {
+        return cancelSupportRequest(context, request, true);
+    }
+
+    @Transactional
+    public FMResponse cancelSupportRequest(
+            RequestContext context,
+            WorkflowRequest request,
+            boolean cancelWorkflow
+    ) {
         Long rootId = Optional.ofNullable(request.getRootId()).orElse(0L);
         PrHeader entity = prHeaderRepo
                 .findByCompanyIdAndId(context.getCompanyId(), rootId)
                 .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, rootId));
         validateSupportCancellationStatus(entity.getStatus());
-        return cancelRequest(context, ApplicationConstants.STATUS_CANCELLED, request);
+        return cancelRequest(context, ApplicationConstants.STATUS_CANCELLED, request, cancelWorkflow);
     }
 
     private void validateSupportCancellationStatus(Integer status) {

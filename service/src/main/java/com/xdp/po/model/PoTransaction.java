@@ -192,7 +192,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .modifiedDate(now)
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
-                .status(ApplicationConstants.ENTITY_ACTIVE)
+                .status(ApplicationConstants.STATUS_NEW)
                 .build();
     }
 
