@@ -48,4 +48,8 @@ public class PoPrAmountUsage extends PersistableEntity<Long> {
     // Gia tri dong PO tai thoi diem luu = quantity * unitCost
     @Column(precision = 38, scale = 6)
     BigDecimal amount;
+
+    // So luong dong PO tai thoi diem luu (thay the ref_usage.quantity cho nhanh PR-PO)
+    @Column(precision = 38, scale = 6)
+    BigDecimal quantity;
 }

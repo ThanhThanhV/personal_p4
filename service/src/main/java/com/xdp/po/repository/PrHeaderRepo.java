@@ -58,7 +58,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             )
             FROM PrHeader prh
             INNER JOIN PrTransaction prt ON prt.headerId = prh.id
-            LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
+            LEFT JOIN PoPrAmountUsage u ON u.prDetailId = prt.id AND u.status = 1
             LEFT JOIN PoTransaction pot ON pot.refId = prt.id
             INNER JOIN PoHeader poh ON poh.id = pot.headerId
             WHERE prh.companyId = :cid
@@ -68,9 +68,12 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     OR :keyword = '#'
                   )
               AND ('#' = :supplier OR poh.supplier = :supplier)
-              AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
+              AND (:remainingStock = false OR (prt.totalAmount - COALESCE(u.amount, 0) > 0))
               AND (-1 = :status OR prh.status = :status)
             """)
+            // Da chuyen tu quantity (ref_usage PR-PO) sang amount (po_pr_amount_usage). Logic cu:
+            // LEFT JOIN RefUsage ru ON ru.sourceTransId = prt.id AND ru.sourceType = 'PR'
+            // AND (:remainingStock = false OR (prt.quantity - COALESCE(ru.quantity, 0) > 0))
     Stream<PrHeaderDTO> getList(
             @Param("cid") Long cid,
             @Param("keyword") String keyword,
@@ -212,6 +215,22 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                     AND (
                         :remainingStock = FALSE
                         OR EXISTS (
+                            /* Da chuyen tu quantity (ref_usage PR-PO) sang amount (po_pr_amount_usage).
+                               po_pr_amount_usage da tinh ca PO nhap (khong can cong bu draft_quantity
+                               nhu truoc, vi ban ghi duoc tao ngay khi luu du la nhap hay da duyet). */
+                            SELECT 1
+                            FROM {h-schema}pr_transaction prt
+                            LEFT JOIN (
+                                SELECT u.pr_detail_id, SUM(u.amount) used_amount
+                                FROM {h-schema}po_pr_amount_usage u
+                                WHERE u.status = 1
+                                GROUP BY u.pr_detail_id
+                            ) u ON u.pr_detail_id = prt.id
+                            WHERE prt.header_id = prh.id
+                              AND (prt.total_amount - COALESCE(u.used_amount, 0)) > 0
+                        )
+                        /* Logic cu theo quantity (ref_usage PR-PO) - giu lai de doi chieu neu can rollback:
+                        OR EXISTS (
                             SELECT 1
                             FROM {h-schema}pr_transaction prt
                             LEFT JOIN (
@@ -232,6 +251,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                             WHERE prt.header_id = prh.id
                               AND (prt.quantity - COALESCE(g.draft_quantity, 0) - COALESCE(r.used_quantity, 0)) > 0
                         )
+                        */
                     )
                     /* Phan quyen */
                     AND (
