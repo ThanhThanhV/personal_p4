@@ -155,6 +155,24 @@ public class PurTypeController {
         }
     }
 
+    @PostMapping({"/search-by-codes-or-ids"})
+    @Operation(
+            summary = "Tìm kiếm loại mua theo mã hoặc ids",
+            description = "Tìm kiếm phân trang theo mảng mã loại mua codes hoặc mảng IDs."
+    )
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> searchByCodesOrIds(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Search (codes, ids)") @RequestBody(required = false) BasicSearch search
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(typeService.searchByCodesOrIds(RequestContext.of(cid, uid), search));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/list/by-select")
     @Operation(summary = "Lấy danh sách theo lựa chọn")
     @ActionMapping(action = ApplicationPermission.VIEW)
