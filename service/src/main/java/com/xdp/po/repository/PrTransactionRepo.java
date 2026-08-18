@@ -37,9 +37,9 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                 prt.itemId, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 CASE
-                    WHEN prUsageSum.totalQty IS NULL OR prUsageSum.totalQty = 0 THEN 'open'
-                    WHEN (prt.quantity - prUsageSum.totalQty) = 0 THEN 'close'
-                    WHEN (prt.quantity - prUsageSum.totalQty) > 0 THEN 'partial'
+                    WHEN prUsageSum.totalAmt IS NULL OR prUsageSum.totalAmt = 0 THEN 'open'
+                    WHEN (prt.totalAmount - prUsageSum.totalAmt) <= 0 THEN 'close'
+                    WHEN (prt.totalAmount - prUsageSum.totalAmt) > 0 THEN 'partial'
                     ELSE 'open'
                 END,
                 prt.data,
@@ -49,11 +49,14 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             FROM PrTransaction prt
             JOIN PrHeader prh ON prh.id = prt.headerId
             LEFT JOIN (
-                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
-                FROM RefUsage ru
-                WHERE ru.sourceType = 'PR'
-                    AND ru.targetType = 'PO'
-                GROUP BY ru.sourceTransId
+                /* Da chuyen tu quantity (ref_usage PR-PO) sang amount (po_pr_amount_usage). Logic cu:
+                   SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                   FROM RefUsage ru WHERE ru.sourceType = 'PR' AND ru.targetType = 'PO'
+                   GROUP BY ru.sourceTransId */
+                SELECT u.prDetailId AS sid, SUM(u.amount) AS totalAmt
+                FROM PoPrAmountUsage u
+                WHERE u.status = 1
+                GROUP BY u.prDetailId
             ) prUsageSum ON prUsageSum.sid = prt.id
             WHERE prt.companyId = :cid
               AND (prt.headerId IN (:headerIds))
@@ -84,9 +87,9 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                 prt.itemId, prt.itemName, prh.orgId, prt.unit, prt.unitBase,
                 prt.unitCost, prt.quantity, prt.totalAmount, prt.baseAmount, prt.promiseDate, prt.description,
                 CASE
-                    WHEN prUsageSum.totalQty IS NULL OR prUsageSum.totalQty = 0 THEN 'open'
-                    WHEN (prt.quantity - prUsageSum.totalQty) = 0 THEN 'close'
-                    WHEN (prt.quantity - prUsageSum.totalQty) > 0 THEN 'partial'
+                    WHEN prUsageSum.totalAmt IS NULL OR prUsageSum.totalAmt = 0 THEN 'open'
+                    WHEN (prt.totalAmount - prUsageSum.totalAmt) <= 0 THEN 'close'
+                    WHEN (prt.totalAmount - prUsageSum.totalAmt) > 0 THEN 'partial'
                     ELSE 'open'
                 END,
                 prt.data,
@@ -96,11 +99,14 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
             FROM PrTransaction prt
             JOIN PrHeader prh ON prh.id = prt.headerId
             LEFT JOIN (
-                SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
-                FROM RefUsage ru
-                WHERE ru.sourceType = 'PR'
-                    AND ru.targetType = 'PO'
-                GROUP BY ru.sourceTransId
+                /* Da chuyen tu quantity (ref_usage PR-PO) sang amount (po_pr_amount_usage). Logic cu:
+                   SELECT ru.sourceTransId AS sid, SUM(ru.quantity) AS totalQty
+                   FROM RefUsage ru WHERE ru.sourceType = 'PR' AND ru.targetType = 'PO'
+                   GROUP BY ru.sourceTransId */
+                SELECT u.prDetailId AS sid, SUM(u.amount) AS totalAmt
+                FROM PoPrAmountUsage u
+                WHERE u.status = 1
+                GROUP BY u.prDetailId
             ) prUsageSum ON prUsageSum.sid = prt.id
             WHERE prt.companyId = :cid
               AND (prt.headerId = :headerId)
@@ -203,7 +209,7 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
     @Query(
             value = """
-                    WITH 
+                    WITH
                     /* 1. Lay danh sach PR lien quan === */
                     base_pr AS (
                         SELECT id
@@ -212,30 +218,33 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                           AND (prt.header_id IN :headerIds)
                           AND (prt.status = 1)
                     ),
-                    
-                    /* 2. Tong quantity cua PR === */
+
+                    /* 2. Tong quantity/amount cua PR === */
                     pr_total AS (
-                        SELECT 
+                        SELECT
                             prt.id AS ref_id,
-                            SUM(prt.quantity) AS total_quantity
+                            SUM(prt.quantity) AS total_quantity,
+                            SUM(prt.total_amount) AS total_amount
                         FROM {h-schema}pr_transaction prt
                         WHERE prt.id IN (SELECT id FROM base_pr)
                         GROUP BY prt.id
                     ),
-                    
-                    /* 3. Tong so luong da dung usage PR → PO === */
+
+                    /* 3. Tong da dung (PR -> PO), nguon tu po_pr_amount_usage (ke ca PO nhap) ===
+                       Thay the ref_usage (source_type='PR', target_type='PO' - chi ghi khi PO trinh
+                       duyet), vi po_pr_amount_usage ghi ngay khi PO line duoc luu. */
                     used_total AS (
-                        SELECT 
-                            ru.source_trans_id AS ref_id,
-                            SUM(ru.quantity) AS total_used
-                        FROM {h-schema}ref_usage ru
-                        WHERE ru.source_type = 'PR'
-                          AND ru.target_type = 'PO'
-                          AND ru.source_trans_id IN (SELECT id FROM base_pr)
-                        GROUP BY ru.source_trans_id
+                        SELECT
+                            u.pr_detail_id AS ref_id,
+                            SUM(u.quantity) AS total_used,
+                            SUM(u.amount) AS total_used_amount
+                        FROM {h-schema}po_pr_amount_usage u
+                        WHERE u.status = 1
+                          AND u.pr_detail_id IN (SELECT id FROM base_pr)
+                        GROUP BY u.pr_detail_id
                     )
-                    
-                    SELECT 
+
+                    SELECT
                         prt.id AS id,
                         prt.code AS code,
                         prt.header_id AS headerId,
@@ -244,20 +253,20 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         prt.item_id AS itemId,
                         prt.item_name AS itemName,
                         CAST(null AS text) AS itemCode,
-                    
+
                         prt.site_id AS siteId,
                         CAST(null AS text) AS siteCode,
                         prt.warehouse_id AS warehouseId,
                         CAST(null AS text) AS warehouseCode,
                         prh.org_id AS orgId,
-                    
+
                         prt.unit AS unit,
                         prt.quantity AS quantity,
                         prt.unit_cost AS unitCost,
                         prt.total_amount AS totalAmount,
                         prt.promise_date AS promiseDate,
                         prt.description AS description,
-                    
+
                         prt.company_id AS companyId,
                         prt.create_date AS createDate,
                         prt.create_by AS createBy,
@@ -265,13 +274,18 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                         prt.update_by AS updateBy,
                         prt.version AS version,
                         prt.status AS status,
-                    
-                        /* Remaining Info */
+
+                        /* Remaining Info theo SO LUONG - nguon tu po_pr_amount_usage.quantity thay vi
+                           ref_usage.quantity (xem CTE used_total) */
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,
                         COALESCE(u_t.total_used, 0) AS usedQuantity,
-                        /* remaining = PR - total_used */
-                        COALESCE(p_t.total_quantity, 0) - COALESCE(u_t.total_used, 0) AS remainingQuantity
-                    
+                        COALESCE(p_t.total_quantity, 0) - COALESCE(u_t.total_used, 0) AS remainingQuantity,
+
+                        /* Remaining Info theo GIA TRI - dung de loc "con hang"/hien thi thay quantity */
+                        COALESCE(p_t.total_amount, 0) AS totalAmountRef,
+                        COALESCE(u_t.total_used_amount, 0) AS usedAmountRef,
+                        COALESCE(p_t.total_amount, 0) - COALESCE(u_t.total_used_amount, 0) AS remainingAmountRef
+
                     FROM {h-schema}pr_transaction prt
                     INNER JOIN {h-schema}pr_header prh ON prh.id = prt.header_id
                     LEFT JOIN pr_total p_t ON p_t.ref_id = prt.id
@@ -281,8 +295,8 @@ public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
                       AND (prt.status = 1)
                       AND (
                             :remainingStock = FALSE OR
-                            (COALESCE(p_t.total_quantity, 0)
-                            - COALESCE(u_t.total_used, 0)) > 0
+                            (COALESCE(p_t.total_amount, 0)
+                            - COALESCE(u_t.total_used_amount, 0)) > 0
                       )
                     ORDER BY prt.id
                     """,

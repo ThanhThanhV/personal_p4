@@ -164,17 +164,21 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             refResponse.setPrTransactionDTOMap(prTransactionDTOMap);
             log.info("[PoTransactionHandler.enrichReferences] prTransactionRepo.getByIds completed in {}ms", System.currentTimeMillis() - t4);
 
-            if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
-                long t5 = System.currentTimeMillis();
-                Map<Long, List<InfoMessageDTO>> checkInfoMessages = poHeaderService.handleRefUsageWithData(
-                        context, showError, headerDTO.getCode(), prTransactionDTOs, records,
-                        BaseRefUsageService.ActionType.CHECK
-                );
-                if (ObjectUtils.isNotEmpty(checkInfoMessages)) {
-                    infoMessages.putAll(checkInfoMessages);
-                }
-                log.info("[PoTransactionHandler.enrichReferences] handleRefUsageWithData completed in {}ms", System.currentTimeMillis() - t5);
-            }
+            // ref_usage (PR-PO) khong con dung de check khong che nua - da chuyen sang
+            // po_pr_amount_usage / PoPrToleranceValidationService (xem PoTransactionBusiness.processRecord).
+            // poHeaderService.handleRefUsageWithData(...) da duoc override thanh no-op o PoHeaderService,
+            // giu nguyen khoi goi duoi day de tham khao neu can rollback.
+            // if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
+            //     long t5 = System.currentTimeMillis();
+            //     Map<Long, List<InfoMessageDTO>> checkInfoMessages = poHeaderService.handleRefUsageWithData(
+            //             context, showError, headerDTO.getCode(), prTransactionDTOs, records,
+            //             BaseRefUsageService.ActionType.CHECK
+            //     );
+            //     if (ObjectUtils.isNotEmpty(checkInfoMessages)) {
+            //         infoMessages.putAll(checkInfoMessages);
+            //     }
+            //     log.info("[PoTransactionHandler.enrichReferences] handleRefUsageWithData completed in {}ms", System.currentTimeMillis() - t5);
+            // }
 
             log.info("[PoTransactionHandler.enrichReferences] FINISHED in {}ms", System.currentTimeMillis() - start);
         } catch (Exception e) {
@@ -246,10 +250,11 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                     if (ObjectUtils.isEmpty(transactionDTO.getRefId())) {
                         continue;
                     }
-                    BigDecimal amount = Optional.ofNullable(transactionDTO.getQuantity()).orElse(BigDecimal.ZERO)
+                    BigDecimal quantity = Optional.ofNullable(transactionDTO.getQuantity()).orElse(BigDecimal.ZERO);
+                    BigDecimal amount = quantity
                             .multiply(Optional.ofNullable(transactionDTO.getUnitCost()).orElse(BigDecimal.ZERO));
                     poPrAmountUsageService.upsert(context, transactionDTO.getRefId(), headerDTO.getId(),
-                            transactionDTO.getId(), amount);
+                            transactionDTO.getId(), amount, quantity);
                 }
             }
         } catch (Exception e) {
