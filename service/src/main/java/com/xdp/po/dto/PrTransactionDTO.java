@@ -177,11 +177,22 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
         BigDecimal remaining = total.subtract(used);
 
+        // Khong che PO vs PR theo GIA TRI - nguon po_pr_amount_usage (xem PrTransactionProjection /
+        // PrTransactionRepo.getListDataByHeaderIds), thay the cho quantity (ref_usage) o tren cho
+        // muc dich hien thi "da dat/con lai" va goi y quantity khi keo PR vao PO
+        BigDecimal totalAmount = MapUtils.safe(z.getTotalAmountRef());
+        BigDecimal usedAmount = MapUtils.safe(z.getUsedAmountRef());
+        BigDecimal remainingAmount = MapUtils.safe(z.getRemainingAmountRef());
+
         return RemainingInfoDTO.builder()
                 .totalQuantity(total)
                 .usedQuantity(used)
                 .remainingQuantity(remaining)
                 .otherRemainQuantity(remaining)
+                .totalAmount(totalAmount)
+                .usedAmount(usedAmount)
+                .remainingAmount(remainingAmount)
+                .otherRemainAmount(remainingAmount)
                 .build();
     }
 

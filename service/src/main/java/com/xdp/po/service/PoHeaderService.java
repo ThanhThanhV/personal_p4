@@ -98,6 +98,31 @@ public class PoHeaderService
         return StaticContextAccessor.getBean(TransactionProcessor.class);
     }
 
+    // ref_usage (source_type='PR', target_type='PO') KHONG con duoc dung de khong che/theo doi PR-PO
+    // nua - da chuyen sang po_pr_amount_usage (theo doi ca quantity lan amount, xem
+    // PoPrAmountUsageService, PoPrToleranceValidationService, PrHeaderRepo/PrTransactionRepo).
+    // Override 2 ham nay thanh no-op de tat toan bo nhanh ghi/doc ref_usage cho PR-PO ma khong phai
+    // sua tung diem goi handleRefUsage(...)/handleRefUsageWithData(...) rai rac trong file nay.
+    // KHONG anh huong nhanh PO-GR (GrHeaderService la 1 class BaseRefUsageService khac, doc lap).
+    @Override
+    public Map<Long, List<InfoMessageDTO>> handleRefUsage(
+            RequestContext context, String transType, String targetCode, Long targetId,
+            ActionType actionType, boolean showError
+    ) {
+        // return super.handleRefUsage(context, transType, targetCode, targetId, actionType, showError);
+        return new HashMap<>();
+    }
+
+    @Override
+    public Map<Long, List<InfoMessageDTO>> handleRefUsageWithData(
+            RequestContext context, boolean showError, String targetCode,
+            List<PrTransactionDTO> sourceTransactions, List<PoTransactionDTO> targetTransactions,
+            ActionType actionType
+    ) {
+        // return super.handleRefUsageWithData(context, showError, targetCode, sourceTransactions, targetTransactions, actionType);
+        return new HashMap<>();
+    }
+
     protected PoTransactionService getPoTransactionService() {
         return StaticContextAccessor.getBean(PoTransactionService.class);
     }
@@ -1501,6 +1526,11 @@ public class PoHeaderService
         }
     }
 
+    // Da chuyen tu quantity (ref_usage PR-PO, chi ghi khi PO trinh duyet) sang amount
+    // (po_pr_amount_usage, ghi ngay khi PO luu ke ca nhap). De giu dung y nghia "chi dong PR khi cac
+    // PO DA DUYET da tieu thu het gia tri" (khong tinh PO nhap), query moi
+    // PoPrAmountUsageRepo.getApprovedAmountSummaryByPrHeaderCodes LOC THEM po_header.status = 1 -
+    // buoc nay thay the cho dac tinh "ref_usage chi ghi khi trinh duyet" truoc day.
     public Set<String> getCloseHeaderCodesByRefUsage(
             RequestContext context,
             Set<String> refHeaderCodes
@@ -1509,15 +1539,11 @@ public class PoHeaderService
             return Collections.emptySet();
         }
 
-        List<RefUsageWithSummaryDTO> usages;
-
-        try (Stream<RefUsageWithSummaryDTO> stream =
-                     refUsageRepo.getRefUsageSummaryWithPR(
-                             context.getCompanyId(),
-                             refHeaderCodes
-                     )) {
-            usages = stream.toList();
-        }
+        List<PoPrAmountUsageRepo.PoPrAmountUsageCloseSummary> usages =
+                poPrAmountUsageService.getApprovedAmountSummaryByPrHeaderCodes(
+                        context.getCompanyId(),
+                        refHeaderCodes
+                );
 
         if (ObjectUtils.isEmpty(usages)) {
             return Collections.emptySet();
@@ -1525,13 +1551,13 @@ public class PoHeaderService
 
         Map<String, BigDecimal> remainMap = usages.stream()
                 .collect(Collectors.toMap(
-                        RefUsageWithSummaryDTO::getSourceCode,
-                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(BigDecimal.ZERO),
+                        PoPrAmountUsageRepo.PoPrAmountUsageCloseSummary::getPrHeaderCode,
+                        dto -> Optional.ofNullable(dto.getRemainAmount()).orElse(BigDecimal.ZERO),
                         BigDecimal::add
                 ));
 
         Set<Long> sourceTransIds = usages.stream()
-                .map(RefUsageWithSummaryDTO::getSourceTransId)
+                .map(PoPrAmountUsageRepo.PoPrAmountUsageCloseSummary::getPrDetailId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
@@ -1546,8 +1572,11 @@ public class PoHeaderService
                         sourceTransIds
                 );
 
+        // remainAmount la BigDecimal(38,6) tinh tu quantity*unitCost nhieu dong cong don - dung <= 0
+        // thay vi == 0 nhu quantity cu de tranh truong hop lech sai so lam tron rat nho khong dong
+        // duoc PR du ve ban chat da het gia tri.
         return remainMap.entrySet().stream()
-                .filter(entry -> MapUtils.safe(entry.getValue()).compareTo(BigDecimal.ZERO) == 0)
+                .filter(entry -> MapUtils.safe(entry.getValue()).compareTo(BigDecimal.ZERO) <= 0)
                 .map(Map.Entry::getKey)
                 .filter(code -> !headerCodesHasNotUsedTrans.contains(code))
                 .collect(Collectors.toSet());

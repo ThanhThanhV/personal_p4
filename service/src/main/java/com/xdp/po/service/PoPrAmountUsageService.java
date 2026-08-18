@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Service
@@ -42,7 +43,8 @@ public class PoPrAmountUsageService {
      * Upsert 1 row usage cho 1 dong PO da luu (goi ngay sau khi PO line duoc luu, ke ca nhap).
      */
     @Transactional
-    public void upsert(RequestContext context, Long prDetailId, Long poHeaderId, Long poDetailId, BigDecimal amount) {
+    public void upsert(RequestContext context, Long prDetailId, Long poHeaderId, Long poDetailId,
+                        BigDecimal amount, BigDecimal quantity) {
         if (prDetailId == null || poDetailId == null) {
             return;
         }
@@ -50,6 +52,7 @@ public class PoPrAmountUsageService {
         PoPrAmountUsage entity = repo.findByPoDetailId(poDetailId)
                 .map(existing -> {
                     existing.setAmount(amount);
+                    existing.setQuantity(quantity);
                     existing.setPrDetailId(prDetailId);
                     existing.setPoHeaderId(poHeaderId);
                     existing.setUpdateBy(context.getRequester());
@@ -63,6 +66,7 @@ public class PoPrAmountUsageService {
                         .poHeaderId(poHeaderId)
                         .poDetailId(poDetailId)
                         .amount(amount)
+                        .quantity(quantity)
                         .createBy(context.getRequester())
                         .updateBy(context.getRequester())
                         .createDate(now)
@@ -86,5 +90,16 @@ public class PoPrAmountUsageService {
             return;
         }
         repo.deleteByPoHeaderId(poHeaderId);
+    }
+
+    /**
+     * Tong amount con lai theo tung dong PR (chi tinh PO da duyet), dung de xet dong PR header.
+     * Xem PoHeaderService.getCloseHeaderCodesByRefUsage.
+     */
+    @Transactional(readOnly = true)
+    public List<PoPrAmountUsageRepo.PoPrAmountUsageCloseSummary> getApprovedAmountSummaryByPrHeaderCodes(
+            Long companyId, Set<String> prHeaderCodes
+    ) {
+        return repo.getApprovedAmountSummaryByPrHeaderCodes(companyId, prHeaderCodes);
     }
 }
