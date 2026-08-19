@@ -274,6 +274,17 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
 
                 connection.commit();
             } catch (Exception e) {
+                try {
+                    connection.rollback();
+                } catch (Exception rollbackException) {
+                    e.addSuppressed(rollbackException);
+                    log.error(
+                            "---> {}.persistAll() ---> JDBC rollback FAILED: {}",
+                            this.getClass().getSimpleName(),
+                            rollbackException.getMessage(),
+                            rollbackException
+                    );
+                }
                 log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
                 throw new BusinessException("1997", e.getMessage());
             } finally {
