@@ -132,7 +132,7 @@ class PrHeaderSupportServiceTest {
                 101L,
                 ApplicationConstants.STATUS_PENDING
         );
-        verify(headerRepo).save(entity);
+        verify(headerRepo).saveAndFlush(entity);
         verify(transactionRepo).updateStatus(137L, 101L, ApplicationConstants.STATUS_PENDING);
         verifyNoInteractions(workflowService);
     }

@@ -551,12 +551,12 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         }
     }*/
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FMResponse startRequest(RequestContext context, Long id) {
         return startRequest(context, id, true);
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FMResponse sendRequestWithoutWorkflow(RequestContext context, Long id) {
         return startRequest(context, id, false);
     }
@@ -586,10 +586,39 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
         FMResponse fmResponse;
 
-        boolean workflowStarted = false;
         boolean fmCreated;
 
-        // 1. Start Workflow
+        // 1. FM createData
+        try {
+            fmResponse = getFmHandlerRegistry().createData(
+                    context,
+                    ApplicationConstants.BusinessType.PR.getValue(),
+                    id,
+                    processStatus
+            );
+
+            fmCreated = true;
+        } catch (Exception ex) {
+            // The remote call may have succeeded before a timeout/transport error.
+            rollbackFm(context, id, true);
+            log.error("---> Create FM FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 2. Update all local data before starting the external workflow.
+        try {
+            entity.setStatus(processStatus);
+            prHeaderRepo.saveAndFlush(entity);
+            prTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+
+            log.error("---> Update PR Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 3. Workflow is deliberately the final side effect. If it fails, the
+        // database transaction rolls back and the previously created FM data is compensated.
         if (startWorkflow) {
             try {
                 Map<String, Object> variables = MapUtils.processMapperData(
@@ -607,42 +636,13 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                         entity.getName(),
                         variables
                 );
-
-                workflowStarted = true;
             } catch (Exception ex) {
+                // Compensate a possibly-created remote workflow (for example on timeout).
+                rollbackWorkflow(context, entity, entityName, true);
+                rollbackFm(context, id, fmCreated);
                 log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
                 throw new BusinessException(ex.getMessage());
             }
-        }
-
-        // 2. FM createData
-        try {
-            fmResponse = getFmHandlerRegistry().createData(
-                    context,
-                    ApplicationConstants.BusinessType.PR.getValue(),
-                    id,
-                    processStatus
-            );
-
-            fmCreated = true;
-        } catch (Exception ex) {
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Create FM FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 3. Update PR status
-        try {
-            entity.setStatus(processStatus);
-            prHeaderRepo.save(entity);
-            prTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
-        } catch (Exception ex) {
-            rollbackFm(context, id, fmCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Update PR Status FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
         }
 
         return fmResponse;

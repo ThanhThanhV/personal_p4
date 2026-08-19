@@ -821,12 +821,12 @@ public class PoHeaderService
         }
     }*/
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FMResponse startRequest(RequestContext context, Long id) {
         return startRequest(context, id, true);
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FMResponse sendRequestWithoutWorkflow(RequestContext context, Long id) {
         return startRequest(context, id, false);
     }
@@ -862,11 +862,100 @@ public class PoHeaderService
 
         FMResponse fmResponse;
 
-        boolean workflowStarted = false;
-        boolean refUsageCreated;
+        boolean refUsageCreated = false;
         boolean fmCreated;
 
-        // 1. Start Workflow
+        // 1. Save RefUsage
+        try {
+            handleRefUsage(
+                    context,
+                    entity.getTransType(),
+                    entity.getCode(),
+                    entity.getId(),
+                    BaseRefUsageService.ActionType.SAVE,
+                    false
+            );
+
+            refUsageCreated = true;
+        } catch (Exception ex) {
+            log.error("---> Save RefUsage FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 2. Create FM
+        try {
+            fmResponse = getFmHandlerRegistry().createData(
+                    context,
+                    BusinessType.PO.getValue(),
+                    id,
+                    processStatus
+            );
+
+            fmCreated = true;
+        } catch (Exception ex) {
+            // The remote call may have succeeded before a timeout/transport error.
+            rollbackFm(context, id, true);
+            rollbackRefUsage(context, entity, refUsageCreated);
+            log.error("---> Create FM FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 3. Update PO status
+        try {
+            entity.setStatus(processStatus);
+            poHeaderRepo.saveAndFlush(entity);
+            poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+
+            log.error("---> Update PO Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 4. Update PR status
+        try {
+            int countUpdateStatus = prHeaderRepo.updateRequestStatusPartialByRefUsage(
+                    context.getCompanyId(),
+                    entity.getCode()
+            );
+
+            log.warn(
+                    "---> PoHeaderService.startRequest() ---> Count Update Status PR: {}",
+                    countUpdateStatus
+            );
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+
+            log.error("---> Update PR Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 5. Update Remain
+        try {
+            if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
+                int countUpdateRemain = poTransactionRepo.updateUsedRemainQtyAtTime(
+                        context.getCompanyId(),
+                        refHeaderCodes
+                );
+
+                log.warn(
+                        "---> PoHeaderService.startRequest() ---> Update Remain Count: {}, by HeaderCodes: {}",
+                        countUpdateRemain,
+                        String.join(", ", refHeaderCodes)
+                );
+            }
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+
+            log.error("---> Update Remain FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 6. Workflow is deliberately the final side effect. All local writes have
+        // executed in the current transaction; a workflow error rolls them all back.
         if (startWorkflow) {
             try {
                 Map<String, Object> variables = MapUtils.processMapperData(
@@ -884,106 +973,14 @@ public class PoHeaderService
                         entity.getName(),
                         variables
                 );
-
-                workflowStarted = true;
             } catch (Exception ex) {
+                // Compensate a possibly-created remote workflow (for example on timeout).
+                rollbackWorkflow(context, entity, entityName, true);
+                rollbackFm(context, id, fmCreated);
+                rollbackRefUsage(context, entity, refUsageCreated);
                 log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
                 throw new BusinessException(ex.getMessage());
             }
-        }
-
-        // 2. Save RefUsage
-        try {
-            handleRefUsage(
-                    context,
-                    entity.getTransType(),
-                    entity.getCode(),
-                    entity.getId(),
-                    BaseRefUsageService.ActionType.SAVE,
-                    false
-            );
-
-            refUsageCreated = true;
-        } catch (Exception ex) {
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Save RefUsage FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 3. Create FM
-        try {
-            fmResponse = getFmHandlerRegistry().createData(
-                    context,
-                    BusinessType.PO.getValue(),
-                    id,
-                    processStatus
-            );
-
-            fmCreated = true;
-        } catch (Exception ex) {
-            rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Create FM FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 4. Update PO status
-        try {
-            entity.setStatus(processStatus);
-            poHeaderRepo.save(entity);
-            poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
-        } catch (Exception ex) {
-            rollbackFm(context, id, fmCreated);
-            rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Update PO Status FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 5. Update PR status
-        try {
-            int countUpdateStatus = prHeaderRepo.updateRequestStatusPartialByRefUsage(
-                    context.getCompanyId(),
-                    entity.getCode()
-            );
-
-            log.warn(
-                    "---> PoHeaderService.startRequest() ---> Count Update Status PR: {}",
-                    countUpdateStatus
-            );
-        } catch (Exception ex) {
-            rollbackFm(context, id, fmCreated);
-            rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Update PR Status FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 6. Update Remain
-        try {
-            if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
-                int countUpdateRemain = poTransactionRepo.updateUsedRemainQtyAtTime(
-                        context.getCompanyId(),
-                        refHeaderCodes
-                );
-
-                log.warn(
-                        "---> PoHeaderService.startRequest() ---> Update Remain Count: {}, by HeaderCodes: {}",
-                        countUpdateRemain,
-                        String.join(", ", refHeaderCodes)
-                );
-            }
-        } catch (Exception ex) {
-            rollbackFm(context, id, fmCreated);
-            rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Update Remain FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
         }
 
         return fmResponse;
