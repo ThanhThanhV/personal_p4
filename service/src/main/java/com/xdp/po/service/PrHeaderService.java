@@ -90,6 +90,31 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         return StaticContextAccessor.getBean(NoticeFactory.class);
     }
 
+    @Transactional
+    public Map<String, Object> adjustPurchaseType(RequestContext context, Long id, String purchaseType) {
+        PrHeader entity = prHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PrHeader.class, id));
+        if (StringUtils.isBlank(purchaseType)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_required);
+        }
+        ApplicationConstants.PurchaseType type = ApplicationConstants.PurchaseType.fromValue(purchaseType.trim());
+
+        entity.setPurchaseType(type.getValue());
+        entity.setModifiedDate(context.getRequestTime());
+        entity.setUpdateBy(context.getRequester());
+        prHeaderRepo.save(entity);
+
+        log.info(
+                "---> PrHeaderService.adjustPurchaseType() ---> Updated [companyId={}, requester={}, id={}, purchaseType={}]",
+                context.getCompanyId(), context.getRequester(), id, type.getValue()
+        );
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("id", id);
+        response.put("type", ApplicationConstants.WorkflowRootType.PR.name());
+        response.put("purchaseType", type.getValue());
+        return response;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<PrHeaderDTO> getList(RequestContext context, PrHeaderSearch search) {

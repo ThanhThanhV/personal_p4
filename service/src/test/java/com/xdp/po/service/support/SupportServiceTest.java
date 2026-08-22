@@ -33,7 +33,7 @@ class SupportServiceTest {
     void cancelWorkflowRoutesSupportedDocumentTypes() {
         supportService.cancelWorkflow(context, request("pr", 101L, "hieuboy"));
         supportService.cancelWorkflow(context, request("PO", 102L, "vip.hieuboy"));
-        supportService.cancelWorkflow(context, request(" gr ", 103L, "hieuboy"));
+        supportService.cancelWorkflow(context, request(" gr ", 103L, "zimji"));
 
         verify(workflowService).cancelRequest(context, 101L, StringUtils.toEntityName(PrHeader.class), "PR");
         verify(workflowService).cancelRequest(context, 102L, StringUtils.toEntityName(PoHeader.class), "PO");
