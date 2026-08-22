@@ -954,6 +954,7 @@ public class ApplicationConstants extends Constants {
         // Support
         support_tolerance_adjustment_only_po("5504", "support.validate.tolerance_adjustment.only_po", "support.validate.tolerance_adjustment.only_po"),
         support_not_support_type("5505", "support.validate.not_support.type", "support.validate.not_support.type"),
+        support_purchase_type_adjustment_only_pr("5506", "support.validate.purchase_type_adjustment.only_pr", "support.validate.purchase_type_adjustment.only_pr"),
 
         ;
 

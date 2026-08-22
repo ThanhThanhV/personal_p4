@@ -5,6 +5,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.request.SupportProcessRequest;
+import com.xdp.po.dto.request.SupportPurchaseTypeRequest;
 import com.xdp.po.dto.request.SupportToleranceRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.service.GrHeaderService;
@@ -45,6 +46,38 @@ public class SupportController {
     final PrHeaderService prHeaderService;
     final PoHeaderService poHeaderService;
     final GrHeaderService grHeaderService;
+
+    @PutMapping("/adjust-pr-purchase-type")
+    @Operation(
+            summary = "Hỗ trợ điều chỉnh loại mua hàng của PR",
+            description = "Cập nhật purchaseType của một PR thành centralized hoặc decentralized; không thay đổi trạng thái và workflow của chứng từ."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Điều chỉnh loại mua hàng thành công"),
+            @ApiResponse(responseCode = "400", description = "Payload, key, loại chứng từ hoặc loại mua hàng không hợp lệ"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy PR trong công ty hiện tại"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    ResponseEntity<?> adjustPrPurchaseType(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Thông tin loại mua hàng cần điều chỉnh") @Valid @RequestBody SupportPurchaseTypeRequest request
+    ) {
+        try {
+            RequestContext context = RequestContext.of(cid, uid);
+            ApplicationConstants.WorkflowRootType type = supportService.validateSupportRequest(
+                    request.getType(), request.getId(), request.getKey()
+            );
+            if (type != ApplicationConstants.WorkflowRootType.PR) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.support_purchase_type_adjustment_only_pr);
+            }
+            return ResponseUtils.handlerSuccess(prHeaderService.adjustPurchaseType(
+                    context, request.getId(), request.getPurchaseType()
+            ));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
     @PutMapping("/adjust-tolerance")
     @Operation(
