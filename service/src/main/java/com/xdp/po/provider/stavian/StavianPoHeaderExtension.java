@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.provider.IPoHeaderExtension;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.stavian.dto.request.StaPoHeaderExtRequest;
 import com.xdp.po.stavian.service.StaPoHeaderExtService;
@@ -31,10 +32,10 @@ public class StavianPoHeaderExtension implements IPoHeaderExtension {
         Long versionId = toLong(extData.get("incotermVersionId"));
         Long termId    = toLong(extData.get("incotermTermId"));
         if (termId != null && versionId == null) {
-            throw new BusinessException("Phải chọn Phiên bản điều khoản thương mại trước");
+            throw new BusinessException(ApplicationConstants.ValidationCode.stavian_incoterm_version_required);
         }
         if (termId != null && !isTermBelongToVersion(context, termId, versionId)) {
-            throw new BusinessException("Điều khoản thương mại không thuộc phiên bản đã chọn");
+            throw new BusinessException(ApplicationConstants.ValidationCode.stavian_incoterm_term_invalid_version);
         }
     }
 

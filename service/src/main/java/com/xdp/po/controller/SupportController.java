@@ -2,6 +2,7 @@ package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.request.SupportProcessRequest;
 import com.xdp.po.dto.request.SupportToleranceRequest;
@@ -66,7 +67,7 @@ public class SupportController {
                     request.getType(), request.getId(), request.getKey()
             );
             if (type != ApplicationConstants.WorkflowRootType.PO) {
-                throw new IllegalArgumentException("Tolerance adjustment only supports PO");
+                throw new BusinessException(ApplicationConstants.ValidationCode.support_tolerance_adjustment_only_po);
             }
             return ResponseUtils.handlerSuccess(poHeaderService.adjustReceivingTolerance(
                     context,
@@ -111,7 +112,7 @@ public class SupportController {
                 case GR -> grHeaderService.cancelSupportRequest(
                         context, workflowRequest, !Boolean.FALSE.equals(request.getCancelWorkflow())
                 );
-                default -> throw new IllegalArgumentException("Unsupported support type: " + type);
+                default -> throw new BusinessException(ApplicationConstants.ValidationCode.support_not_support_type, type);
             };
             log.info(
                     "---> SupportController.cancelApproved() ---> Completed [companyId={}, requester={}, type={}, id={}, cancelWorkflow={}]",
@@ -145,7 +146,7 @@ public class SupportController {
                 case PR -> prHeaderService.sendRequestWithoutWorkflow(context, request.getId());
                 case PO -> poHeaderService.sendRequestWithoutWorkflow(context, request.getId());
                 case GR -> grHeaderService.sendRequestWithoutWorkflow(context, request.getId());
-                default -> throw new IllegalArgumentException("Unsupported support type: " + type);
+                default -> throw new BusinessException(ApplicationConstants.ValidationCode.support_not_support_type, type);
             };
             log.info(
                     "---> SupportController.sendRequestWithoutWorkflow() ---> Completed [companyId={}, requester={}, type={}, id={}]",

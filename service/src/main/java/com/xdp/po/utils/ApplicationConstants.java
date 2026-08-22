@@ -118,7 +118,7 @@ public class ApplicationConstants extends Constants {
                     return transactionType;
                 }
             }
-            throw new IllegalArgumentException("Không tìm thấy Transaction Type cho giá trị: " + value);
+            throw new BusinessException(ValidationCode.not_found_transaction_type_value, value);
         }
     }
 
@@ -181,7 +181,7 @@ public class ApplicationConstants extends Constants {
                     return entity;
                 }
             }
-            throw new IllegalArgumentException("Không tìm thấy Entity cho giá trị: " + value);
+            throw new BusinessException(ValidationCode.not_found_entity_value, value);
         }
     }
 
@@ -268,7 +268,7 @@ public class ApplicationConstants extends Constants {
                     return businessType;
                 }
             }
-            throw new IllegalArgumentException("Không tìm thấy Business Type cho giá trị: " + value);
+            throw new BusinessException(ValidationCode.not_found_business_type_value, value);
         }
     }
 
@@ -302,7 +302,7 @@ public class ApplicationConstants extends Constants {
                     return t;
                 }
             }
-            throw new IllegalArgumentException("Không tìm thấy Export Type cho giá trị: " + value);
+            throw new BusinessException(ValidationCode.not_found_export_type_value, value);
         }
 
         public String defaultExtension() {
@@ -315,7 +315,7 @@ public class ApplicationConstants extends Constants {
                     .findFirst()
                     .map(ExportType::getExtensions)
                     .orElseThrow(() ->
-                            new IllegalArgumentException("---> Unsupported export type: " + value)
+                            new BusinessException(ValidationCode.not_found_export_type_value, value)
                     );
         }
     }
@@ -352,7 +352,7 @@ public class ApplicationConstants extends Constants {
                     return templateType;
                 }
             }
-            throw new IllegalArgumentException("Không tìm thấy Template Type cho giá trị: " + value);
+            throw new BusinessException(ValidationCode.not_found_template_type_value, value);
         }
     }
 
@@ -375,7 +375,7 @@ public class ApplicationConstants extends Constants {
                     return genCodeType;
                 }
             }
-            throw new IllegalArgumentException("Không tìm thấy Gen Code Type cho giá trị: " + value);
+            throw new BusinessException(ValidationCode.not_found_gen_code_type_value, value);
         }
     }
 
@@ -400,7 +400,7 @@ public class ApplicationConstants extends Constants {
             for (Symbol s : values()) {
                 if (s.value.equals(value)) return s;
             }
-            throw new IllegalArgumentException("Không tìm thấy Symbol cho giá trị: " + value);
+            throw new BusinessException(ValidationCode.not_found_symbol_value, value);
         }
     }
 
@@ -429,7 +429,7 @@ public class ApplicationConstants extends Constants {
                     return entityType;
                 }
             }
-            throw new IllegalArgumentException("Không tìm thấy Entity Type cho giá trị: " + value);
+            throw new BusinessException(ValidationCode.not_found_entity_type_value, value);
         }
     }
 
@@ -464,7 +464,7 @@ public class ApplicationConstants extends Constants {
                     return toleranceType;
                 }
             }
-            throw new IllegalArgumentException("Không tìm thấy Tolerance Type cho giá trị: " + value);
+            throw new BusinessException(ValidationCode.not_found_tolerance_type_value, value);
         }
 
         /**
@@ -516,7 +516,7 @@ public class ApplicationConstants extends Constants {
                     return purchaseType;
                 }
             }
-            throw new IllegalArgumentException("Không tìm thấy Purchase Type cho giá trị: " + value);
+            throw new BusinessException(ValidationCode.not_found_purchase_type_value, value);
         }
     }
 
@@ -662,6 +662,17 @@ public class ApplicationConstants extends Constants {
         not_found_file_fill("1221", "common.validate.not_found.file_fill", "common.validate.not_found.file_fill"),
         not_found_file_format("1222", "common.validate.not_found.file_format", "common.validate.not_found.file_format"),
         not_found_conversion_field_fm("1223", "common.validate.not_found.conversion_field.fm", "common.validate.not_found.conversion_field.fm"),
+        // Not Found - Enum lookup
+        not_found_transaction_type_value("1224", "common.validate.not_found.transaction_type_value", "common.validate.not_found.transaction_type_value"),
+        not_found_entity_value("1225", "common.validate.not_found.entity_value", "common.validate.not_found.entity_value"),
+        not_found_business_type_value("1226", "common.validate.not_found.business_type_value", "common.validate.not_found.business_type_value"),
+        not_found_export_type_value("1227", "common.validate.not_found.export_type_value", "common.validate.not_found.export_type_value"),
+        not_found_template_type_value("1228", "common.validate.not_found.template_type_value", "common.validate.not_found.template_type_value"),
+        not_found_gen_code_type_value("1229", "common.validate.not_found.gen_code_type_value", "common.validate.not_found.gen_code_type_value"),
+        not_found_symbol_value("1230", "common.validate.not_found.symbol_value", "common.validate.not_found.symbol_value"),
+        not_found_entity_type_value("1231", "common.validate.not_found.entity_type_value", "common.validate.not_found.entity_type_value"),
+        not_found_tolerance_type_value("1232", "common.validate.not_found.tolerance_type_value", "common.validate.not_found.tolerance_type_value"),
+        not_found_purchase_type_value("1233", "common.validate.not_found.purchase_type_value", "common.validate.not_found.purchase_type_value"),
         // Not Support
         not_support_status("1301", "common.validate.not_support.status", "common.validate.not_support.status"),
         not_support_state("1302", "common.validate.not_support.state", "common.validate.not_support.state"),
@@ -923,6 +934,26 @@ public class ApplicationConstants extends Constants {
         delivery_terms_code_required("3029", "delivery_terms_code_required", "delivery_terms_code_required"),
         delivery_terms_type_required("3030", "delivery_terms_type_required", "delivery_terms_type_required"),
         delivery_terms_not_found("3031", "delivery_terms_not_found", "delivery_terms_not_found"),
+
+        // FM Service error
+        error_fm_service("3032", "common.validate.error.fm_service", "common.validate.error.fm_service"),
+
+        // GR Header - not found ref code (with param)
+        gr_header_not_found_ref_code_param("7007", "gr_header.validate.not_found.ref_code_param", "gr_header.validate.not_found.ref_code_param"),
+
+        // Stavian - Incoterm validation
+        stavian_incoterm_version_required("5500", "stavian.validate.incoterm.version_required", "stavian.validate.incoterm.version_required"),
+        stavian_incoterm_term_invalid_version("5501", "stavian.validate.incoterm.term_invalid_version", "stavian.validate.incoterm.term_invalid_version"),
+
+        // PO Header Extension
+        po_header_extension_not_found_module("5502", "po_header_extension.validate.not_found.module", "po_header_extension.validate.not_found.module"),
+
+        // Company Module Config
+        company_module_config_not_found_module_code("5503", "company_module_config.validate.not_found.module_code", "company_module_config.validate.not_found.module_code"),
+
+        // Support
+        support_tolerance_adjustment_only_po("5504", "support.validate.tolerance_adjustment.only_po", "support.validate.tolerance_adjustment.only_po"),
+        support_not_support_type("5505", "support.validate.not_support.type", "support.validate.not_support.type"),
 
         ;
 
