@@ -109,10 +109,15 @@ class RefUsageServiceTest {
 
     @Test
     void itemExchangeDetailTemplatesResolveEveryPlaceholder() throws IOException {
-        for (String resource : List.of(
+        Map<String, String> expectedByResource = Map.of(
                 "language/message.properties",
-                "language/message_vi.properties"
-        )) {
+                "No conversion data found for Item ITEM-001 - Item test (ID: 10) from Unit C to B",
+                "language/message_vi.properties",
+                "Không tìm thấy dữ liệu quy đổi của Hàng hóa ITEM-001 - Item test (ID: 10) từ ĐVT C sang B"
+        );
+
+        for (Map.Entry<String, String> entry : expectedByResource.entrySet()) {
+            String resource = entry.getKey();
             Properties messages = new Properties();
             try (InputStream input = getClass().getClassLoader().getResourceAsStream(resource)) {
                 assertThat(input).as(resource).isNotNull();
@@ -126,8 +131,7 @@ class RefUsageServiceTest {
 
             assertThat(formatted)
                     .as(resource)
-                    .isEqualTo("Không tìm thấy dữ liệu quy đổi của Hàng hóa "
-                            + "ITEM-001 - Item test (ID: 10) từ ĐVT C sang B")
+                    .isEqualTo(entry.getValue())
                     .doesNotContain("{0}", "{1}", "{2}");
         }
     }
