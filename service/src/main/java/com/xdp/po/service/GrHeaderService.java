@@ -117,7 +117,7 @@ public class GrHeaderService
         // logic check map lại refId nếu sai
         if (header.getTransType().equals(BusinessType.GI_RET.getValue()) && header.getRefCode() != null) {
             GrHeader refGR = grHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), header.getRefCode()).orElse(null);
-            if (refGR == null) throw new BusinessException("not-found-gr refCode: " + header.getRefCode());
+            if (refGR == null) throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_found_ref_code_param, header.getRefCode());
             List<GrTransaction> transactionList = grTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), refGR.getId()).toList();
             Set<Long> grIds = transactionList.stream().map(GrTransaction::getId).collect(Collectors.toSet());
             Map<String, GrTransaction> grTransactionMap = transactionList.stream()
@@ -534,7 +534,7 @@ public class GrHeaderService
             getFmHandlerRegistry().closeData(context, BusinessType.GR.getValue(), entity.getCode());
         } catch (Exception e) {
             log.error("--- GrHeaderService.closeData() ---> Error: {}", e.getMessage(), e);
-            throw new BusinessException("FM-Service: " + e.getMessage());
+            throw new BusinessException(ApplicationConstants.ValidationCode.error_fm_service, e.getMessage());
         }
 
         // Update state sau khi close

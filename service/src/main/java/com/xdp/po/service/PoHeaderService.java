@@ -702,7 +702,7 @@ public class PoHeaderService
             getFmHandlerRegistry().closeData(context, BusinessType.PO.getValue(), entity.getCode());
         } catch (Exception e) {
             log.error("--- PoHeaderService.closeData() ---> Error: {}", e.getMessage(), e);
-            throw new BusinessException("FM-Service: " + e.getMessage());
+            throw new BusinessException(ApplicationConstants.ValidationCode.error_fm_service, e.getMessage());
         }
 
         // Update state sau khi close

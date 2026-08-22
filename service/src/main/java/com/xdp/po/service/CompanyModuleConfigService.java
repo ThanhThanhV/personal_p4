@@ -3,6 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.request.CompanyModuleConfigRequest;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.factory.PoHeaderExtensionFactory;
 import com.xdp.po.model.CompanyModuleConfig;
 import com.xdp.po.repository.CompanyModuleConfigRepo;
@@ -23,8 +24,7 @@ public class CompanyModuleConfigService {
 
     private void validateModuleCode(String moduleCode) {
         if (!poHeaderExtensionFactory.registeredCodes().contains(moduleCode)) {
-            throw new BusinessException("Unknown moduleCode: " + moduleCode
-                    + ". Registered: " + poHeaderExtensionFactory.registeredCodes());
+            throw new BusinessException(ApplicationConstants.ValidationCode.company_module_config_not_found_module_code, moduleCode, poHeaderExtensionFactory.registeredCodes());
         }
     }
 
