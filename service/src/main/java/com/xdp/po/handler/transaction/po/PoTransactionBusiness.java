@@ -167,12 +167,6 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             return;
         }
 
-        if (ObjectUtils.isEmpty(record.getTaxType())) {
-            handleInfoMessages(
-                    showError, infoMessages, checkId, "taxType",
-                    ApplicationConstants.ValidationCode.po_transaction_not_blank_tax_type
-            );
-        }
     }
 
 }
