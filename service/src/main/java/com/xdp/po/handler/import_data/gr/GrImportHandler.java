@@ -214,6 +214,7 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
                 .taxRate(Optional.ofNullable(transaction.getTaxRate()).orElse(BigDecimal.ZERO))
                 .build();
 
+        transaction.setDiscountPercent(amountTransactionDTO.getDiscountPercent());
         transaction.setDiscount(amountTransactionDTO.getDiscount());
         transaction.setFinalUnitCost(amountTransactionDTO.getFinalUnitCost());
         transaction.setTaxAmount(amountTransactionDTO.getTaxAmount());
