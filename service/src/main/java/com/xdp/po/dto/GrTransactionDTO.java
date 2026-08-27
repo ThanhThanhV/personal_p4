@@ -338,7 +338,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     public GrTransactionDTO(Long id, String code, Long headerId, String headerCode, String prHeaderCode,
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemName, Long siteId, Long warehouseId, Long orgId,
-                            String unit, String location, BigDecimal quantity, BigDecimal unitCost, BigDecimal totalAmount, String description,
+                            String unit, String location, BigDecimal quantity, BigDecimal unitCost,
+                            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
+                            BigDecimal totalAmount, String description,
                             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
                             String updateBy, Long version, Integer status, String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax) {
         this.id = id;
@@ -358,6 +360,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.location = location;
         this.quantity = quantity;
         this.unitCost = unitCost;
+        this.discountPercent = discountPercent;
+        this.discount = discount;
+        this.finalUnitCost = finalUnitCost;
         this.totalAmount = totalAmount;
         this.description = description;
         this.taxAmount = taxAmount;
