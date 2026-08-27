@@ -237,6 +237,7 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
                 .taxRate(transaction.getTaxRate())
                 .build();
 
+        transaction.setDiscountPercent(amountTransactionDTO.getDiscountPercent());
         transaction.setDiscount(amountTransactionDTO.getDiscount());
         transaction.setFinalUnitCost(amountTransactionDTO.getFinalUnitCost());
         transaction.setTaxAmount(amountTransactionDTO.getTaxAmount());
