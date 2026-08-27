@@ -110,7 +110,7 @@ public class PoTransaction extends PersistableEntity<Long> {
     BigDecimal unitCost;
 
     // Phan tram chiet khau
-    @Column(precision = 38, scale = 6)
+    @Column(precision = 38, scale = 12)
     BigDecimal discountPercent;
 
     // So tien chiet khau
@@ -177,7 +177,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .unit(transaction.getUnit())
                 .quantity(transaction.getQuantity())
                 .unitCost(transaction.getUnitCost())
-                .discountPercent(transaction.getDiscountPercent())
+                .discountPercent(amountTransactionDTO.getDiscountPercent())
                 .discount(amountTransactionDTO.getDiscount())
                 .finalUnitCost(amountTransactionDTO.getFinalUnitCost())
                 .taxType(transaction.getTaxType())
