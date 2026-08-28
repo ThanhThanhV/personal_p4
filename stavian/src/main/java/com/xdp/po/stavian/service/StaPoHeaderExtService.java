@@ -89,6 +89,8 @@ public class StaPoHeaderExtService {
                     m.put("destinationPointId", e.getDestinationPointId());
                     m.put("incotermVersionId",  e.getIncotermVersionId());
                     m.put("incotermTermId",     e.getIncotermTermId());
+                    m.put("purchaserId",        e.getPurchaserId());
+                    m.put("paymentMethodId",    e.getPaymentMethodId());
                     return m;
                 })
                 .orElse(Map.of());
