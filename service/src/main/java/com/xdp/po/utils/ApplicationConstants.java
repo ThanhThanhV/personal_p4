@@ -948,6 +948,9 @@ public class ApplicationConstants extends Constants {
         // PO Header Extension
         po_header_extension_not_found_module("5502", "po_header_extension.validate.not_found.module", "po_header_extension.validate.not_found.module"),
 
+        // PO Transaction Extension (BE Task 2 — sta_po_transaction_ext)
+        po_transaction_extension_not_found_module("5507", "po_transaction_extension.validate.not_found.module", "po_transaction_extension.validate.not_found.module"),
+
         // Company Module Config
         company_module_config_not_found_module_code("5503", "company_module_config.validate.not_found.module_code", "company_module_config.validate.not_found.module_code"),
 

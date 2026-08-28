@@ -8,8 +8,10 @@ import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
+import com.xdp.po.factory.PoTransactionExtensionFactory;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
 import com.xdp.po.handler.transaction.BusinessHandler;
+import com.xdp.po.provider.IPoTransactionExtension;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
@@ -54,6 +56,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     final PoTransactionCustomRepo poTransactionCustomRepo;
     final EntityReferenceResolver entityReferenceResolver;
     final PoPrAmountUsageService poPrAmountUsageService;
+    final PoTransactionExtensionFactory poTransactionExtensionFactory;
 
     protected PoTransactionBusiness getBusiness() {
         return StaticContextAccessor.getBean(PoTransactionBusiness.class);
@@ -68,7 +71,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             PoTransactionRepo poTransactionRepo,
             PoTransactionCustomRepo poTransactionCustomRepo,
             EntityReferenceResolver entityReferenceResolver,
-            PoPrAmountUsageService poPrAmountUsageService
+            PoPrAmountUsageService poPrAmountUsageService,
+            PoTransactionExtensionFactory poTransactionExtensionFactory
     ) {
         this.refUsageService = refUsageService;
         this.poHeaderService = poHeaderService;
@@ -80,6 +84,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         this.poTransactionCustomRepo = poTransactionCustomRepo;
         this.entityReferenceResolver = entityReferenceResolver;
         this.poPrAmountUsageService = poPrAmountUsageService;
+        this.poTransactionExtensionFactory = poTransactionExtensionFactory;
     }
 
     @Override
@@ -194,6 +199,16 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
 
         applyHeaderToleranceIfChanged(headerDTO, transactionDTOs);
 
+        // Điểm mở rộng cho Stavian (BE Task 2, xem tasks/todo.md trong repo ui-scm-po) — validate
+        // trước khi ghi Core, fail-fast nếu extData không hợp lệ. Core tenant: no-op.
+        IPoTransactionExtension ext = poTransactionExtensionFactory.get(context.getCompanyId());
+        if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+            for (PoTransactionDTO transactionDTO : transactionDTOs) {
+                Map<String, Object> extData = transactionDTO.getExtData() != null ? transactionDTO.getExtData() : Map.of();
+                ext.validate(context, transactionDTO.getId(), extData);
+            }
+        }
+
         DataSource dataSource = null;
         Connection connection = null;
         try {
@@ -226,6 +241,16 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             postPersist(context, connection, response);
 
             connection.commit();
+
+            // Điểm mở rộng cho Stavian (BE Task 2) — ghi extData mở rộng cấp dòng SAU khi Core đã
+            // commit thành công (dùng transaction JPA riêng của StaPoTransactionExtService, không
+            // chung connection JDBC thô ở trên). Core tenant: no-op.
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                for (PoTransactionDTO transactionDTO : transactionDTOs) {
+                    Map<String, Object> extData = transactionDTO.getExtData() != null ? transactionDTO.getExtData() : Map.of();
+                    ext.afterSave(context, transactionDTO.getId(), extData);
+                }
+            }
 
             // Dong bo bang theo doi gia tri PO vs PR (khong che PO vs PR) - ghi ngay khi luu, ke ca nhap
             syncPoPrAmountUsage(context, headerDTO, transactionDTOs, deleteIds);

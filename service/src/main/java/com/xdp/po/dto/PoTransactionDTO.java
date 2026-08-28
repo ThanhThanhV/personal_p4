@@ -199,6 +199,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Thông tin data")
     Map<String, Object> data;
 
+    @Schema(description = "Extended data cho tenant-specific fields theo dòng PO (Stavian: originPointId, destinationPointId, incotermVersionId, incotermTermId — override riêng dòng, xem StaPoTransactionExt)")
+    Map<String, Object> extData;
+
     @Schema(description = "Thông tin remaining info")
     RemainingInfoDTO remainingInfo;
 
@@ -535,6 +538,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .totalAmount(amountTransactionDTO.getTotalAmount())
                 .description(dto.getDescription())
                 .data(dto.getData())
+                .extData(dto.getExtData())
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -589,6 +593,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
         this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
+        this.setExtData(dto.getExtData());
 
         // Cap nhap Data
         this.mergeData(dto.getData());
