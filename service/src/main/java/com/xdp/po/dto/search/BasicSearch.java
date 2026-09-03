@@ -1,5 +1,7 @@
 package com.xdp.po.dto.search;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -37,8 +39,15 @@ public class BasicSearch {
     @Schema(description = "ID default_int_set")
     static final Set<Integer> DEFAULT_INT_SET = Set.of(DEFAULT_INT);
 
-    @Schema(description = "ID ids")
-    Set<Long> ids;
+    @Builder.Default
+    @Schema(description = "Mảng IDs (tự động loại bỏ giá trị sentinel -1L, null hoặc <= 0 nếu bị trộn lẫn)")
+    Set<Long> ids = DEFAULT_LONG_SET;
+
+    @Builder.Default
+    @Schema(description = "Mảng từ khóa / mã (tự động loại bỏ giá trị sentinel '#', null hoặc rỗng nếu bị trộn lẫn)")
+    @JsonProperty("codes")
+    @JsonAlias({"codes"})
+    Set<String> codes = DEFAULT_STRING_SET;
 
     @Builder.Default
     @Schema(description = "ID mặt hàng; chỉ dùng khi không có itemCode", example = "3001")
@@ -258,6 +267,25 @@ public class BasicSearch {
 
     public void setGrHeaderCodes(Set<String> grHeaderCodes) {
         this.grHeaderCodes = ObjectUtils.isEmpty(grHeaderCodes) ? DEFAULT_STRING_SET : grHeaderCodes;
+    }
+
+    public Set<Long> getIds() {
+        return ObjectUtils.isEmpty(ids) ? DEFAULT_LONG_SET : ids;
+    }
+
+    public void setIds(Set<Long> ids) {
+        this.ids = ObjectUtils.isEmpty(ids) ? DEFAULT_LONG_SET : ids;
+    }
+
+    public Set<String> getCodes() {
+        if (codes == null) {
+            return DEFAULT_STRING_SET;
+        }
+        return codes;
+    }
+
+    public void setCodes(Set<String> codes) {
+        this.codes = ObjectUtils.isEmpty(codes) ? DEFAULT_STRING_SET : codes;
     }
 
     private String normalizeCode(String value) {
