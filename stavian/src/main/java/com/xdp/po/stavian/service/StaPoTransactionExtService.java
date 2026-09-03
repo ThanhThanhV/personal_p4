@@ -81,8 +81,24 @@ public class StaPoTransactionExtService {
                     m.put("destinationPointId", e.getDestinationPointId());
                     m.put("incotermVersionId",  e.getIncotermVersionId());
                     m.put("incotermTermId",     e.getIncotermTermId());
+                    m.put("commitmentContractItemId", e.getCommitmentContractItemId());
+                    m.put("commitmentContractId",     e.getCommitmentContractId());
+                    m.put("salesOrderTransactionId",  e.getSalesOrderTransactionId());
                     return m;
                 })
                 .orElse(Map.of());
+    }
+
+    /**
+     * TASK-007946 (Task 8) — đọc nhiều dòng ext cùng lúc theo poTransactionId, dùng để chụp snapshot
+     * link cũ (commitmentContractItemId/salesOrderTransactionId) TRƯỚC khi Core ghi đè, cho
+     * StavianPoTransactionExtension.validateBatch()/afterSaveBatch().
+     */
+    @Transactional(readOnly = true)
+    public java.util.List<StaPoTransactionExt> findByPoTransactionIds(RequestContext context, java.util.Set<Long> poTransactionIds) {
+        if (poTransactionIds == null || poTransactionIds.isEmpty()) {
+            return java.util.List.of();
+        }
+        return repo.findByCompanyIdAndPoTransactionIdIn(context.getCompanyId(), poTransactionIds);
     }
 }

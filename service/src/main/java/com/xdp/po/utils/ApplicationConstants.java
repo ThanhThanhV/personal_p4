@@ -951,6 +951,10 @@ public class ApplicationConstants extends Constants {
         // PO Transaction Extension (BE Task 2 — sta_po_transaction_ext)
         po_transaction_extension_not_found_module("5507", "po_transaction_extension.validate.not_found.module", "po_transaction_extension.validate.not_found.module"),
 
+        // Stavian - Cam kết mua / Đơn bán hàng (BE Task 8 — vượt SL còn lại, param {0} = tên mặt hàng)
+        stavian_po_over_contract_commitment("5510", "stavian.validate.po.over_contract_commitment", "stavian.validate.po.over_contract_commitment"),
+        stavian_po_over_sales_order_remaining("5511", "stavian.validate.po.over_sales_order_remaining", "stavian.validate.po.over_sales_order_remaining"),
+
         // Company Module Config
         company_module_config_not_found_module_code("5503", "company_module_config.validate.not_found.module_code", "company_module_config.validate.not_found.module_code"),
 

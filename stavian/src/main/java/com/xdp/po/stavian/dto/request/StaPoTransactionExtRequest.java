@@ -21,4 +21,11 @@ public class StaPoTransactionExtRequest {
     private Long destinationPointId;
     private Long incotermVersionId;
     private Long incotermTermId;
+
+    /** TASK-007946 (Task 8) — dòng hợp đồng mua đang gắn "Cam kết mua". */
+    private Long commitmentContractItemId;
+    /** TASK-007946 (Task 8) — hợp đồng cha của commitmentContractItemId (bắt buộc kèm để đọc remainingQty). */
+    private Long commitmentContractId;
+    /** TASK-007946 (Task 8) — dòng SO đang gắn "Đơn bán hàng". */
+    private Long salesOrderTransactionId;
 }

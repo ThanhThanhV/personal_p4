@@ -208,6 +208,10 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                 ext.validate(context, transactionDTO.getId(), extData);
             }
         }
+        // Điểm mở rộng cho Stavian (BE Task 8) — validate CỘNG DỒN qua nhiều dòng trong CÙNG payload
+        // (Cam kết mua/Đơn bán hàng), khác ext.validate() ở trên vốn chỉ xét từng dòng độc lập.
+        // Core tenant: no-op.
+        ext.validateBatch(context, transactionDTOs, deleteIds);
 
         DataSource dataSource = null;
         Connection connection = null;
@@ -251,6 +255,10 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                     ext.afterSave(context, transactionDTO.getId(), extData);
                 }
             }
+            // Điểm mở rộng cho Stavian (BE Task 8) — ghi/huỷ ledger ngoài (SO/Contract) cho Cam kết
+            // mua/Đơn bán hàng, dùng snapshot đã chụp ở ext.validateBatch() để biết link cũ cần huỷ.
+            // Core tenant: no-op.
+            ext.afterSaveBatch(context, transactionDTOs, deleteIds);
 
             // Dong bo bang theo doi gia tri PO vs PR (khong che PO vs PR) - ghi ngay khi luu, ke ca nhap
             syncPoPrAmountUsage(context, headerDTO, transactionDTOs, deleteIds);

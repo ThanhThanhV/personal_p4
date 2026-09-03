@@ -45,6 +45,15 @@ public class StaPoTransactionExt extends PersistableEntity<Long> {
     private Long incotermVersionId;
     private Long incotermTermId;
 
+    /** TASK-007946 (Task 8) — dòng hợp đồng mua (contract_item bên contract-service) đang gắn "Cam kết mua". */
+    private Long commitmentContractItemId;
+    /** TASK-007946 (Task 8) — hợp đồng cha của commitmentContractItemId; API đọc remainingQty bên
+     * contract-service (ContractSharedService.getRemainingByContractAndItem) cần cả contractId lẫn
+     * itemId, không tra được chỉ từ contractItemId — nên phải lưu kèm. */
+    private Long commitmentContractId;
+    /** TASK-007946 (Task 8) — dòng SO (so_transaction bên scm-so-service) đang gắn "Đơn bán hàng". */
+    private Long salesOrderTransactionId;
+
     public static StaPoTransactionExt of(RequestContext context, Long poTransactionId, StaPoTransactionExtRequest dto) {
         Instant now = context.getRequestTime();
 
@@ -58,6 +67,9 @@ public class StaPoTransactionExt extends PersistableEntity<Long> {
                 .destinationPointId(dto.getDestinationPointId())
                 .incotermVersionId(dto.getIncotermVersionId())
                 .incotermTermId(dto.getIncotermTermId())
+                .commitmentContractItemId(dto.getCommitmentContractItemId())
+                .commitmentContractId(dto.getCommitmentContractId())
+                .salesOrderTransactionId(dto.getSalesOrderTransactionId())
                 .createDate(now)
                 .modifiedDate(now)
                 .status(StavianConstants.ENTITY_ACTIVE)
@@ -69,6 +81,9 @@ public class StaPoTransactionExt extends PersistableEntity<Long> {
         this.setDestinationPointId(dto.getDestinationPointId());
         this.setIncotermVersionId(dto.getIncotermVersionId());
         this.setIncotermTermId(dto.getIncotermTermId());
+        this.setCommitmentContractItemId(dto.getCommitmentContractItemId());
+        this.setCommitmentContractId(dto.getCommitmentContractId());
+        this.setSalesOrderTransactionId(dto.getSalesOrderTransactionId());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
     }
