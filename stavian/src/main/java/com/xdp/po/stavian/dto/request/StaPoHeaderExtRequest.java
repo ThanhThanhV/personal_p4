@@ -21,4 +21,9 @@ public class StaPoHeaderExtRequest {
     private Long destinationPointId;
     private Long incotermVersionId;
     private Long incotermTermId;
+
+    /** Nhân viên mua hàng (id số HCM). */
+    private Long purchaserId;
+    /** Hình thức thanh toán (id md-service-v3-core erp/payment-method). */
+    private Long paymentMethodId;
 }

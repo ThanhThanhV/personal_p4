@@ -18,5 +18,8 @@ public final class StavianConstants {
 
         public static final String sta_po_header_ext_not_found = "sta_po_header_ext_not_found";
         public static final String sta_po_header_ext_already_exists = "sta_po_header_ext_already_exists";
+
+        public static final String sta_po_transaction_ext_not_found = "sta_po_transaction_ext_not_found";
+        public static final String sta_po_transaction_ext_already_exists = "sta_po_transaction_ext_already_exists";
     }
 }

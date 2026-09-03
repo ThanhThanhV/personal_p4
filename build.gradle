@@ -81,6 +81,10 @@ subprojects {
             // Lib Business
             dependency "com.xdp:scm-inv-sdk:${scmInvSdkVersion}"
             dependency "com.xdp:fm-sdk:${fmSdkVersion}"
+            // TASK-007946 (Task 8) - goi sang scm-so-service (remainingQty SO + ledger ref_usage)
+            // va contract-service (remainingQty Cam ket mua + ledger contract_item_usage)
+            dependency "com.xdp:scm-so-sdk:${scmSoSdkVersion}"
+            dependency "com.xdp:contract-sdk:${contractSdkVersion}"
             // Lib Other
             dependency "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springDocVersion}"
             dependency "commons-validator:commons-validator:${commonsValidatorVersion}"

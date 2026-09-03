@@ -44,6 +44,11 @@ public class StaPoHeaderExt extends PersistableEntity<Long> {
     private Long incotermVersionId;
     private Long incotermTermId;
 
+    /** Nhân viên mua hàng (id số HCM, lấy từ EmployeeAutoComplete FE). */
+    private Long purchaserId;
+    /** Hình thức thanh toán (id md-service-v3-core erp/payment-method). */
+    private Long paymentMethodId;
+
     public static StaPoHeaderExt of(RequestContext context, Long poHeaderId, StaPoHeaderExtRequest dto) {
         Instant now = context.getRequestTime();
 
@@ -57,6 +62,8 @@ public class StaPoHeaderExt extends PersistableEntity<Long> {
                 .destinationPointId(dto.getDestinationPointId())
                 .incotermVersionId(dto.getIncotermVersionId())
                 .incotermTermId(dto.getIncotermTermId())
+                .purchaserId(dto.getPurchaserId())
+                .paymentMethodId(dto.getPaymentMethodId())
                 .createDate(now)
                 .modifiedDate(now)
                 .status(StavianConstants.ENTITY_ACTIVE)
@@ -68,6 +75,8 @@ public class StaPoHeaderExt extends PersistableEntity<Long> {
         this.setDestinationPointId(dto.getDestinationPointId());
         this.setIncotermVersionId(dto.getIncotermVersionId());
         this.setIncotermTermId(dto.getIncotermTermId());
+        this.setPurchaserId(dto.getPurchaserId());
+        this.setPaymentMethodId(dto.getPaymentMethodId());
         this.setUpdateBy(context.getRequester());
         this.setModifiedDate(context.getRequestTime());
     }
