@@ -20,6 +20,8 @@ public class StaPoHeaderExtResponse implements Serializable {
     private Long destinationPointId;
     private Long incotermVersionId;
     private Long incotermTermId;
+    private Long purchaserId;
+    private Long paymentMethodId;
     private Integer status;
 
     public static StaPoHeaderExtResponse of(StaPoHeaderExt entity) {
@@ -33,6 +35,8 @@ public class StaPoHeaderExtResponse implements Serializable {
                 .destinationPointId(entity.getDestinationPointId())
                 .incotermVersionId(entity.getIncotermVersionId())
                 .incotermTermId(entity.getIncotermTermId())
+                .purchaserId(entity.getPurchaserId())
+                .paymentMethodId(entity.getPaymentMethodId())
                 .status(entity.getStatus())
                 .build();
     }

@@ -8,6 +8,7 @@ import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.projection.PoTransactionProjection;
 import com.xdp.po.dto.projection.PoTransactionRefProjection;
 import com.xdp.po.dto.search.PoTransactionSearch;
+import com.xdp.po.factory.PoTransactionExtensionFactory;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.PoTransactionRepo;
@@ -62,6 +63,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
+    final PoTransactionExtensionFactory poTransactionExtensionFactory;
 
     @Transactional(readOnly = true)
     public Page<PoTransactionDTO> search(
@@ -257,11 +259,27 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             }
 
             processBindData(context, list, false);
+            attachExtraFields(context, list);
 
             return list;
         } catch (Exception e) {
             throw new BusinessException(ValidationCode.data_error_when_query, e.getMessage());
         }
+    }
+
+    /**
+     * Điểm mở rộng cho Stavian (BE Task 2, xem tasks/todo.md trong repo ui-scm-po) — gắn extData
+     * mở rộng cấp dòng PO (override riêng dòng: điểm xuất/nhận, phiên bản/điều khoản thương mại)
+     * vào từng dòng khi load PO cho edit. Core tenant: no-op (loadExtraFields trả Map.of()).
+     */
+    private void attachExtraFields(RequestContext context, List<PoTransactionDTO> list) {
+        var ext = poTransactionExtensionFactory.get(context.getCompanyId());
+        list.forEach(transaction -> {
+            Map<String, Object> extData = ext.loadExtraFields(context, transaction.getId());
+            if (!extData.isEmpty()) {
+                transaction.setExtData(extData);
+            }
+        });
     }
 
     @Transactional(readOnly = true)
