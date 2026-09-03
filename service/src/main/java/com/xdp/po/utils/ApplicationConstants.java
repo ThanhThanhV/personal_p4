@@ -956,6 +956,9 @@ public class ApplicationConstants extends Constants {
         support_not_support_type("5505", "support.validate.not_support.type", "support.validate.not_support.type"),
         support_purchase_type_adjustment_only_pr("5506", "support.validate.purchase_type_adjustment.only_pr", "support.validate.purchase_type_adjustment.only_pr"),
 
+        // Column Config
+        column_config_not_found("5600", "column_config.validate.not_found", "column_config.validate.not_found"),
+
         ;
 
         String code;
