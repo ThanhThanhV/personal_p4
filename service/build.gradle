@@ -25,8 +25,9 @@ dependencies {
     implementation "com.xdp:scm-inv-sdk"
     implementation "com.xdp:fm-sdk"
     // TASK-007946 (Task 8) - StavianPoTransactionExtension goi remainingQty + ghi/huy ledger
-    // Cam ket mua (contract-service) / Don ban hang (scm-so-service)
-    implementation "com.xdp:scm-so-sdk"
+    // Cam ket mua (contract-service). Don ban hang (so-service-v3) goi REST thuan qua
+    // ExecuteSoV3Service, KHONG qua SDK (service khong publish sdk rieng) - scm-so-sdk khong
+    // con dung, da go bo.
     implementation "com.xdp:contract-sdk"
     //
     implementation project(":stavian")
