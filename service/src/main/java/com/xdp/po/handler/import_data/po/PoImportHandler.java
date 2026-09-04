@@ -202,8 +202,6 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
 
     @Override
     protected void buildExtraHeader(RequestContext context, PoHeaderDTO header, RefTransactionResponse<PoTransactionDTO> response) {
-        header.setOrderStatus(Optional.ofNullable(header.getOrderStatus()).orElse(ApplicationConstants.BusinessStatus.OPEN.getValue()));
-
         if (ObjectUtils.isEmpty(header.getToleranceType())) {
             header.setToleranceType(ApplicationConstants.ToleranceType.limited.getValue());
         }
