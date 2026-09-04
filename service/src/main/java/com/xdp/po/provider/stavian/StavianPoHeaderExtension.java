@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -64,6 +65,11 @@ public class StavianPoHeaderExtension implements IPoHeaderExtension {
     @Override
     public Map<String, Object> loadExtraFields(RequestContext context, Long poHeaderId) {
         return staPoHeaderExtService.findExtraFieldsAsMap(context, poHeaderId);
+    }
+
+    @Override
+    public Map<Long, Map<String, Object>> loadExtraFieldsBatch(RequestContext context, Set<Long> poHeaderIds) {
+        return staPoHeaderExtService.findExtraFieldsByPoHeaderIds(context, poHeaderIds);
     }
 
     private Long toLong(Object v) {

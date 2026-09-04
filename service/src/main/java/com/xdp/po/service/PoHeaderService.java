@@ -284,6 +284,24 @@ public class PoHeaderService
                     pageable
             );
         }
+
+        // TASK-007946 — đổ extData (vd purchaserId) cho trang danh sách PO — Core: no-op (map rỗng).
+        if (page.hasContent()) {
+            java.util.Set<Long> headerIds = page.getContent().stream()
+                    .map(PoHeaderDTO::getId)
+                    .collect(java.util.stream.Collectors.toSet());
+            Map<Long, Map<String, Object>> extDataByHeaderId =
+                    poHeaderExtFactory.get(context.getCompanyId()).loadExtraFieldsBatch(context, headerIds);
+            if (!extDataByHeaderId.isEmpty()) {
+                page.getContent().forEach(dto -> {
+                    Map<String, Object> extData = extDataByHeaderId.get(dto.getId());
+                    if (extData != null) {
+                        dto.setExtData(extData);
+                    }
+                });
+            }
+        }
+
         return page;
     }
 
