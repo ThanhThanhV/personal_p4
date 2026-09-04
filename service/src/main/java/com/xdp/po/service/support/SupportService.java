@@ -35,7 +35,7 @@ import java.util.stream.IntStream;
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class SupportService {
 
-    private static final Set<String> SUPPORT_KEYS = Set.of("hieuboy", "vip.hieuboy");
+    private static final Set<String> SUPPORT_KEYS = Set.of("hieuboy", "vip.hieuboy", "zimji");
 
     @Value("${nspace.service.application:scm-po-service}")
     public String application;

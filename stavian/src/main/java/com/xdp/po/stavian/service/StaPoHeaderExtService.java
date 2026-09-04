@@ -12,8 +12,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @Slf4j
@@ -89,8 +91,34 @@ public class StaPoHeaderExtService {
                     m.put("destinationPointId", e.getDestinationPointId());
                     m.put("incotermVersionId",  e.getIncotermVersionId());
                     m.put("incotermTermId",     e.getIncotermTermId());
+                    m.put("purchaserId",        e.getPurchaserId());
+                    m.put("paymentMethodId",    e.getPaymentMethodId());
                     return m;
                 })
                 .orElse(Map.of());
+    }
+
+    /**
+     * TASK-007946 — batch cho trang danh sách PO (scm-po/stavian/purchase-order?page=&size=), trả
+     * đúng extData (purchaserId, paymentMethodId, ...) cho từng poHeaderId trong 1 lần query, tránh
+     * gọi lẻ N+1 như findExtraFieldsAsMap() (chỉ hợp cho 1 header).
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Map<String, Object>> findExtraFieldsByPoHeaderIds(RequestContext context, Set<Long> poHeaderIds) {
+        if (poHeaderIds == null || poHeaderIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Map<String, Object>> result = new HashMap<>();
+        repo.findByCompanyIdAndPoHeaderIdIn(context.getCompanyId(), poHeaderIds).forEach(e -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("originPointId",      e.getOriginPointId());
+            m.put("destinationPointId", e.getDestinationPointId());
+            m.put("incotermVersionId",  e.getIncotermVersionId());
+            m.put("incotermTermId",     e.getIncotermTermId());
+            m.put("purchaserId",        e.getPurchaserId());
+            m.put("paymentMethodId",    e.getPaymentMethodId());
+            result.put(e.getPoHeaderId(), m);
+        });
+        return result;
     }
 }

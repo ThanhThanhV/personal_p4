@@ -117,7 +117,7 @@ public class GrHeaderService
         // logic check map lại refId nếu sai
         if (header.getTransType().equals(BusinessType.GI_RET.getValue()) && header.getRefCode() != null) {
             GrHeader refGR = grHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), header.getRefCode()).orElse(null);
-            if (refGR == null) throw new BusinessException("not-found-gr refCode: " + header.getRefCode());
+            if (refGR == null) throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_found_ref_code_param, header.getRefCode());
             List<GrTransaction> transactionList = grTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), refGR.getId()).toList();
             Set<Long> grIds = transactionList.stream().map(GrTransaction::getId).collect(Collectors.toSet());
             Map<String, GrTransaction> grTransactionMap = transactionList.stream()
@@ -534,7 +534,7 @@ public class GrHeaderService
             getFmHandlerRegistry().closeData(context, BusinessType.GR.getValue(), entity.getCode());
         } catch (Exception e) {
             log.error("--- GrHeaderService.closeData() ---> Error: {}", e.getMessage(), e);
-            throw new BusinessException("FM-Service: " + e.getMessage());
+            throw new BusinessException(ApplicationConstants.ValidationCode.error_fm_service, e.getMessage());
         }
 
         // Update state sau khi close
@@ -660,8 +660,8 @@ public class GrHeaderService
         FMResponse fmResponse;
 
         // Flags de rollback
-        boolean fmCreated = false;
         boolean refUsageCreated = false;
+        boolean fmCreated = false;
         boolean workflowStarted = false;
 
         try {
@@ -759,12 +759,12 @@ public class GrHeaderService
         }
     }*/
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FMResponse startRequest(RequestContext context, Long id) {
         return startRequest(context, id, true);
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FMResponse sendRequestWithoutWorkflow(RequestContext context, Long id) {
         return startRequest(context, id, false);
     }
@@ -806,34 +806,10 @@ public class GrHeaderService
 
         FMResponse fmResponse;
 
-        boolean workflowStarted = false;
         boolean refUsageCreated = false;
         boolean fmCreated;
 
-        // 5.1 Start Workflow
-        if (startWorkflow) {
-            try {
-                Map<String, Object> variables = MapUtils.processMapperData(
-                        JsonObject.mapFrom(entity).getMap()
-                );
-
-                workflowService.startRequest(
-                        context,
-                        entity.getId(),
-                        entityName,
-                        WorkflowRootType.GR.name(),
-                        entity.getName(),
-                        variables
-                );
-
-                workflowStarted = true;
-            } catch (Exception ex) {
-                log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
-                throw new BusinessException(ex.getMessage());
-            }
-        }
-
-        // 5.2 Save RefUsage
+        // 5.1 Save RefUsage
         try {
             if (canHandleRefUsage(entity)) {
                 handleRefUsage(
@@ -848,13 +824,11 @@ public class GrHeaderService
                 refUsageCreated = true;
             }
         } catch (Exception ex) {
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
             log.error("---> Save RefUsage FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
         }
 
-        // 5.3 FM createData
+        // 5.2 FM createData
         try {
             fmResponse = getFmHandlerRegistry().createData(
                     context,
@@ -865,9 +839,9 @@ public class GrHeaderService
 
             fmCreated = true;
         } catch (Exception ex) {
+            // The remote call may have succeeded before a timeout/transport error.
+            rollbackFm(context, id, true);
             rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
             log.error("---> Create FM FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
         }
@@ -875,12 +849,11 @@ public class GrHeaderService
         // 6. Update status
         try {
             entity.setStatus(ApplicationConstants.STATUS_PENDING);
-            grHeaderRepo.save(entity);
+            grHeaderRepo.saveAndFlush(entity);
             grTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
         } catch (Exception ex) {
             rollbackFm(context, id, fmCreated);
             rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
 
             log.error("---> Update GR Status FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
@@ -903,10 +876,35 @@ public class GrHeaderService
         } catch (Exception ex) {
             rollbackFm(context, id, fmCreated);
             rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
 
             log.error("---> Update Remain FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
+        }
+
+        // 8. Workflow is deliberately the final side effect. All local writes have
+        // executed in the current transaction; a workflow error rolls them all back.
+        if (startWorkflow) {
+            try {
+                Map<String, Object> variables = MapUtils.processMapperData(
+                        JsonObject.mapFrom(entity).getMap()
+                );
+
+                workflowService.startRequest(
+                        context,
+                        entity.getId(),
+                        entityName,
+                        WorkflowRootType.GR.name(),
+                        entity.getName(),
+                        variables
+                );
+            } catch (Exception ex) {
+                // Compensate a possibly-created remote workflow (for example on timeout).
+                rollbackWorkflow(context, entity, entityName, true);
+                rollbackFm(context, id, fmCreated);
+                rollbackRefUsage(context, entity, refUsageCreated);
+                log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
+                throw new BusinessException(ex.getMessage());
+            }
         }
 
         return fmResponse;
@@ -1584,7 +1582,7 @@ public class GrHeaderService
         Map<Long, ItemDTO> itemMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
                 : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                        sharedItemAPI.findMapByIds(context, itemIds));
+                sharedItemAPI.findMapByIds(context, itemIds));
 
 
         Map<String, RefUsageDTO> restoreMap = new HashMap<>(cancelRefUsages.size());

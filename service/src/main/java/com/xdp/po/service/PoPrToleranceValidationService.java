@@ -54,15 +54,25 @@ public class PoPrToleranceValidationService {
     public PoPrToleranceCheckResult check(Long companyId, Long prDetailId, BigDecimal prAmount,
                                            Long excludePoDetailId, BigDecimal proposedAmount,
                                            Set<Long> excludeDeletedIds) {
-        PoPrToleranceConfig config = configRepo.findByCompanyId(companyId).orElse(null);
-
-        if (config == null || !ApplicationConstants.ENTITY_ACTIVE.equals(config.getStatus())
-                || ObjectUtils.isEmpty(prDetailId) || ObjectUtils.isEmpty(prAmount)) {
-            // Chua cau hinh / cau hinh dang tat / khong co du lieu PR de doi chieu => bo qua check
+        if (ObjectUtils.isEmpty(prDetailId) || ObjectUtils.isEmpty(prAmount)) {
+            // Khong co du lieu PR de doi chieu => bo qua check
             return PoPrToleranceCheckResult.builder().violated(false).build();
         }
 
         BigDecimal otherUsedAmount = amountUsageService.sumOtherUsedAmount(prDetailId, excludePoDetailId, excludeDeletedIds);
+        BigDecimal remainingAmount = prAmount.subtract(otherUsedAmount);
+
+        PoPrToleranceConfig config = configRepo.findByCompanyId(companyId).orElse(null);
+
+        if (config == null || !ApplicationConstants.ENTITY_ACTIVE.equals(config.getStatus())) {
+            // Chua cau hinh / cau hinh dang tat => khong khong che them dung sai, chi bao violated=false
+            // nhung van tra ve maxAllowedAmount = phan gia tri con lai cua PR (khong cong them dung sai)
+            return PoPrToleranceCheckResult.builder()
+                    .violated(false)
+                    .maxAllowedAmount(remainingAmount)
+                    .build();
+        }
+
         BigDecimal amount = proposedAmount == null ? BigDecimal.ZERO : proposedAmount;
         BigDecimal poCumulativeAmount = otherUsedAmount.add(amount);
 
@@ -88,6 +98,11 @@ public class PoPrToleranceValidationService {
                 break;
         }
 
+        // maxAllowedAmount = phan gia tri PR con lai + nguong dung sai nho hon giua % va so tien tuyet
+        // doi cua config (khong phu thuoc checkType dang chon - luon lay min ca 2 nguong)
+        BigDecimal toleranceCap = allowedByPercent.min(config.getToleranceAmount());
+        BigDecimal maxAllowedAmount = remainingAmount.add(toleranceCap);
+
         return PoPrToleranceCheckResult.builder()
                 .violated(violated)
                 .poCumulativeAmount(poCumulativeAmount)
@@ -96,6 +111,7 @@ public class PoPrToleranceValidationService {
                 .allowedByPercent(allowedByPercent)
                 .toleranceAmount(config.getToleranceAmount())
                 .checkType(config.getCheckType())
+                .maxAllowedAmount(maxAllowedAmount)
                 .build();
     }
 }

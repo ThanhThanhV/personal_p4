@@ -19,6 +19,7 @@ import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.sql.Connection;
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.Map;
@@ -29,9 +30,53 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class RefUsageServiceTest {
+
+    @Test
+    void processSaveRollsBackJdbcBatchWhenPersistenceFails() throws Exception {
+        RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
+        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        DataSource dataSource = mock(DataSource.class);
+        Connection connection = mock(Connection.class);
+        RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
+                mock(RefUsageRepo.class), customRepo, sharedItemAPI, dataSource
+        );
+        RequestContext context = RequestContext.of(1L, "tester");
+        PoTransactionDTO source = PoTransactionDTO.builder()
+                .id(100L).headerCode("PO-001").itemId(10L)
+                .unit("EA").quantity(BigDecimal.TEN).build();
+        GrTransactionDTO target = GrTransactionDTO.builder()
+                .id(200L).headerCode("GR-001").refId(100L).refHeaderCode("PO-001")
+                .itemId(10L).unit("EA").quantity(BigDecimal.ONE).build();
+        RefUsageRequest<PoTransactionDTO, GrTransactionDTO> request = RefUsageRequest
+                .<PoTransactionDTO, GrTransactionDTO>builder()
+                .type("AP-AS")
+                .sourceType("PO").targetType("GR")
+                .sourceTransactions(List.of(source))
+                .targetTransactions(List.of(target))
+                .build();
+
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR")).thenReturn(Stream.empty());
+        doThrow(new BusinessException("batch failed"))
+                .when(customRepo).processSaveAll(
+                        org.mockito.ArgumentMatchers.eq(connection),
+                        org.mockito.ArgumentMatchers.eq(context),
+                        org.mockito.ArgumentMatchers.anyList()
+                );
+
+        assertThatThrownBy(() -> service.processSave(context, request))
+                .isInstanceOf(BusinessException.class);
+
+        verify(connection).setAutoCommit(false);
+        verify(connection).rollback();
+        verify(connection, never()).commit();
+    }
 
     @Test
     void convertQuantityUsesOneBaseForDifferentSourceAndTargetUnits() {
@@ -64,10 +109,15 @@ class RefUsageServiceTest {
 
     @Test
     void itemExchangeDetailTemplatesResolveEveryPlaceholder() throws IOException {
-        for (String resource : List.of(
+        Map<String, String> expectedByResource = Map.of(
                 "language/message.properties",
-                "language/message_vi.properties"
-        )) {
+                "No conversion data found for Item ITEM-001 - Item test (ID: 10) from Unit C to B",
+                "language/message_vi.properties",
+                "Không tìm thấy dữ liệu quy đổi của Hàng hóa ITEM-001 - Item test (ID: 10) từ ĐVT C sang B"
+        );
+
+        for (Map.Entry<String, String> entry : expectedByResource.entrySet()) {
+            String resource = entry.getKey();
             Properties messages = new Properties();
             try (InputStream input = getClass().getClassLoader().getResourceAsStream(resource)) {
                 assertThat(input).as(resource).isNotNull();
@@ -81,8 +131,7 @@ class RefUsageServiceTest {
 
             assertThat(formatted)
                     .as(resource)
-                    .isEqualTo("Không tìm thấy dữ liệu quy đổi của Hàng hóa "
-                            + "ITEM-001 - Item test (ID: 10) từ ĐVT C sang B")
+                    .isEqualTo(entry.getValue())
                     .doesNotContain("{0}", "{1}", "{2}");
         }
     }

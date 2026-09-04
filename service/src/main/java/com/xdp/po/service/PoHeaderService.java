@@ -98,6 +98,31 @@ public class PoHeaderService
         return StaticContextAccessor.getBean(TransactionProcessor.class);
     }
 
+    // ref_usage (source_type='PR', target_type='PO') KHONG con duoc dung de khong che/theo doi PR-PO
+    // nua - da chuyen sang po_pr_amount_usage (theo doi ca quantity lan amount, xem
+    // PoPrAmountUsageService, PoPrToleranceValidationService, PrHeaderRepo/PrTransactionRepo).
+    // Override 2 ham nay thanh no-op de tat toan bo nhanh ghi/doc ref_usage cho PR-PO ma khong phai
+    // sua tung diem goi handleRefUsage(...)/handleRefUsageWithData(...) rai rac trong file nay.
+    // KHONG anh huong nhanh PO-GR (GrHeaderService la 1 class BaseRefUsageService khac, doc lap).
+    @Override
+    public Map<Long, List<InfoMessageDTO>> handleRefUsage(
+            RequestContext context, String transType, String targetCode, Long targetId,
+            ActionType actionType, boolean showError
+    ) {
+        // return super.handleRefUsage(context, transType, targetCode, targetId, actionType, showError);
+        return new HashMap<>();
+    }
+
+    @Override
+    public Map<Long, List<InfoMessageDTO>> handleRefUsageWithData(
+            RequestContext context, boolean showError, String targetCode,
+            List<PrTransactionDTO> sourceTransactions, List<PoTransactionDTO> targetTransactions,
+            ActionType actionType
+    ) {
+        // return super.handleRefUsageWithData(context, showError, targetCode, sourceTransactions, targetTransactions, actionType);
+        return new HashMap<>();
+    }
+
     protected PoTransactionService getPoTransactionService() {
         return StaticContextAccessor.getBean(PoTransactionService.class);
     }
@@ -259,6 +284,24 @@ public class PoHeaderService
                     pageable
             );
         }
+
+        // TASK-007946 — đổ extData (vd purchaserId) cho trang danh sách PO — Core: no-op (map rỗng).
+        if (page.hasContent()) {
+            java.util.Set<Long> headerIds = page.getContent().stream()
+                    .map(PoHeaderDTO::getId)
+                    .collect(java.util.stream.Collectors.toSet());
+            Map<Long, Map<String, Object>> extDataByHeaderId =
+                    poHeaderExtFactory.get(context.getCompanyId()).loadExtraFieldsBatch(context, headerIds);
+            if (!extDataByHeaderId.isEmpty()) {
+                page.getContent().forEach(dto -> {
+                    Map<String, Object> extData = extDataByHeaderId.get(dto.getId());
+                    if (extData != null) {
+                        dto.setExtData(extData);
+                    }
+                });
+            }
+        }
+
         return page;
     }
 
@@ -677,7 +720,7 @@ public class PoHeaderService
             getFmHandlerRegistry().closeData(context, BusinessType.PO.getValue(), entity.getCode());
         } catch (Exception e) {
             log.error("--- PoHeaderService.closeData() ---> Error: {}", e.getMessage(), e);
-            throw new BusinessException("FM-Service: " + e.getMessage());
+            throw new BusinessException(ApplicationConstants.ValidationCode.error_fm_service, e.getMessage());
         }
 
         // Update state sau khi close
@@ -821,12 +864,12 @@ public class PoHeaderService
         }
     }*/
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FMResponse startRequest(RequestContext context, Long id) {
         return startRequest(context, id, true);
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public FMResponse sendRequestWithoutWorkflow(RequestContext context, Long id) {
         return startRequest(context, id, false);
     }
@@ -862,11 +905,100 @@ public class PoHeaderService
 
         FMResponse fmResponse;
 
-        boolean workflowStarted = false;
-        boolean refUsageCreated;
+        boolean refUsageCreated = false;
         boolean fmCreated;
 
-        // 1. Start Workflow
+        // 1. Save RefUsage
+        try {
+            handleRefUsage(
+                    context,
+                    entity.getTransType(),
+                    entity.getCode(),
+                    entity.getId(),
+                    BaseRefUsageService.ActionType.SAVE,
+                    false
+            );
+
+            refUsageCreated = true;
+        } catch (Exception ex) {
+            log.error("---> Save RefUsage FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 2. Create FM
+        try {
+            fmResponse = getFmHandlerRegistry().createData(
+                    context,
+                    BusinessType.PO.getValue(),
+                    id,
+                    processStatus
+            );
+
+            fmCreated = true;
+        } catch (Exception ex) {
+            // The remote call may have succeeded before a timeout/transport error.
+            rollbackFm(context, id, true);
+            rollbackRefUsage(context, entity, refUsageCreated);
+            log.error("---> Create FM FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 3. Update PO status
+        try {
+            entity.setStatus(processStatus);
+            poHeaderRepo.saveAndFlush(entity);
+            poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+
+            log.error("---> Update PO Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 4. Update PR status
+        try {
+            int countUpdateStatus = prHeaderRepo.updateRequestStatusPartialByRefUsage(
+                    context.getCompanyId(),
+                    entity.getCode()
+            );
+
+            log.warn(
+                    "---> PoHeaderService.startRequest() ---> Count Update Status PR: {}",
+                    countUpdateStatus
+            );
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+
+            log.error("---> Update PR Status FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 5. Update Remain
+        try {
+            if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
+                int countUpdateRemain = poTransactionRepo.updateUsedRemainQtyAtTime(
+                        context.getCompanyId(),
+                        refHeaderCodes
+                );
+
+                log.warn(
+                        "---> PoHeaderService.startRequest() ---> Update Remain Count: {}, by HeaderCodes: {}",
+                        countUpdateRemain,
+                        String.join(", ", refHeaderCodes)
+                );
+            }
+        } catch (Exception ex) {
+            rollbackFm(context, id, fmCreated);
+            rollbackRefUsage(context, entity, refUsageCreated);
+
+            log.error("---> Update Remain FAILED: {}", ex.getMessage(), ex);
+            throw new BusinessException(ex.getMessage());
+        }
+
+        // 6. Workflow is deliberately the final side effect. All local writes have
+        // executed in the current transaction; a workflow error rolls them all back.
         if (startWorkflow) {
             try {
                 Map<String, Object> variables = MapUtils.processMapperData(
@@ -884,106 +1016,14 @@ public class PoHeaderService
                         entity.getName(),
                         variables
                 );
-
-                workflowStarted = true;
             } catch (Exception ex) {
+                // Compensate a possibly-created remote workflow (for example on timeout).
+                rollbackWorkflow(context, entity, entityName, true);
+                rollbackFm(context, id, fmCreated);
+                rollbackRefUsage(context, entity, refUsageCreated);
                 log.error("---> Start Workflow FAILED: {}", ex.getMessage(), ex);
                 throw new BusinessException(ex.getMessage());
             }
-        }
-
-        // 2. Save RefUsage
-        try {
-            handleRefUsage(
-                    context,
-                    entity.getTransType(),
-                    entity.getCode(),
-                    entity.getId(),
-                    BaseRefUsageService.ActionType.SAVE,
-                    false
-            );
-
-            refUsageCreated = true;
-        } catch (Exception ex) {
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Save RefUsage FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 3. Create FM
-        try {
-            fmResponse = getFmHandlerRegistry().createData(
-                    context,
-                    BusinessType.PO.getValue(),
-                    id,
-                    processStatus
-            );
-
-            fmCreated = true;
-        } catch (Exception ex) {
-            rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Create FM FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 4. Update PO status
-        try {
-            entity.setStatus(processStatus);
-            poHeaderRepo.save(entity);
-            poTransactionRepo.updateStatus(context.getCompanyId(), entity.getId(), processStatus);
-        } catch (Exception ex) {
-            rollbackFm(context, id, fmCreated);
-            rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Update PO Status FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 5. Update PR status
-        try {
-            int countUpdateStatus = prHeaderRepo.updateRequestStatusPartialByRefUsage(
-                    context.getCompanyId(),
-                    entity.getCode()
-            );
-
-            log.warn(
-                    "---> PoHeaderService.startRequest() ---> Count Update Status PR: {}",
-                    countUpdateStatus
-            );
-        } catch (Exception ex) {
-            rollbackFm(context, id, fmCreated);
-            rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Update PR Status FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
-        }
-
-        // 6. Update Remain
-        try {
-            if (ObjectUtils.isNotEmpty(refHeaderCodes)) {
-                int countUpdateRemain = poTransactionRepo.updateUsedRemainQtyAtTime(
-                        context.getCompanyId(),
-                        refHeaderCodes
-                );
-
-                log.warn(
-                        "---> PoHeaderService.startRequest() ---> Update Remain Count: {}, by HeaderCodes: {}",
-                        countUpdateRemain,
-                        String.join(", ", refHeaderCodes)
-                );
-            }
-        } catch (Exception ex) {
-            rollbackFm(context, id, fmCreated);
-            rollbackRefUsage(context, entity, refUsageCreated);
-            rollbackWorkflow(context, entity, entityName, workflowStarted);
-
-            log.error("---> Update Remain FAILED: {}", ex.getMessage(), ex);
-            throw new BusinessException(ex.getMessage());
         }
 
         return fmResponse;
@@ -1504,6 +1544,11 @@ public class PoHeaderService
         }
     }
 
+    // Da chuyen tu quantity (ref_usage PR-PO, chi ghi khi PO trinh duyet) sang amount
+    // (po_pr_amount_usage, ghi ngay khi PO luu ke ca nhap). De giu dung y nghia "chi dong PR khi cac
+    // PO DA DUYET da tieu thu het gia tri" (khong tinh PO nhap), query moi
+    // PoPrAmountUsageRepo.getApprovedAmountSummaryByPrHeaderCodes LOC THEM po_header.status = 1 -
+    // buoc nay thay the cho dac tinh "ref_usage chi ghi khi trinh duyet" truoc day.
     public Set<String> getCloseHeaderCodesByRefUsage(
             RequestContext context,
             Set<String> refHeaderCodes
@@ -1512,15 +1557,11 @@ public class PoHeaderService
             return Collections.emptySet();
         }
 
-        List<RefUsageWithSummaryDTO> usages;
-
-        try (Stream<RefUsageWithSummaryDTO> stream =
-                     refUsageRepo.getRefUsageSummaryWithPR(
-                             context.getCompanyId(),
-                             refHeaderCodes
-                     )) {
-            usages = stream.toList();
-        }
+        List<PoPrAmountUsageRepo.PoPrAmountUsageCloseSummary> usages =
+                poPrAmountUsageService.getApprovedAmountSummaryByPrHeaderCodes(
+                        context.getCompanyId(),
+                        refHeaderCodes
+                );
 
         if (ObjectUtils.isEmpty(usages)) {
             return Collections.emptySet();
@@ -1528,13 +1569,13 @@ public class PoHeaderService
 
         Map<String, BigDecimal> remainMap = usages.stream()
                 .collect(Collectors.toMap(
-                        RefUsageWithSummaryDTO::getSourceCode,
-                        dto -> Optional.ofNullable(dto.getRemainQuantity()).orElse(BigDecimal.ZERO),
+                        PoPrAmountUsageRepo.PoPrAmountUsageCloseSummary::getPrHeaderCode,
+                        dto -> Optional.ofNullable(dto.getRemainAmount()).orElse(BigDecimal.ZERO),
                         BigDecimal::add
                 ));
 
         Set<Long> sourceTransIds = usages.stream()
-                .map(RefUsageWithSummaryDTO::getSourceTransId)
+                .map(PoPrAmountUsageRepo.PoPrAmountUsageCloseSummary::getPrDetailId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
@@ -1549,8 +1590,11 @@ public class PoHeaderService
                         sourceTransIds
                 );
 
+        // remainAmount la BigDecimal(38,6) tinh tu quantity*unitCost nhieu dong cong don - dung <= 0
+        // thay vi == 0 nhu quantity cu de tranh truong hop lech sai so lam tron rat nho khong dong
+        // duoc PR du ve ban chat da het gia tri.
         return remainMap.entrySet().stream()
-                .filter(entry -> MapUtils.safe(entry.getValue()).compareTo(BigDecimal.ZERO) == 0)
+                .filter(entry -> MapUtils.safe(entry.getValue()).compareTo(BigDecimal.ZERO) <= 0)
                 .map(Map.Entry::getKey)
                 .filter(code -> !headerCodesHasNotUsedTrans.contains(code))
                 .collect(Collectors.toSet());

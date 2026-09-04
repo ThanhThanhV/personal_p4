@@ -45,6 +45,20 @@ public class RemainingInfoDTO {
     @Schema(description = "ID max allowed quantity")
     BigDecimal maxAllowedQuantity;
 
+    // Khong che PO vs PR theo GIA TRI (nhanh PR-PO, nguon po_pr_amount_usage) - song song voi cac
+    // field quantity o tren (van dung cho nhanh PO-GR)
+    @Schema(description = "Tổng giá trị PR")
+    BigDecimal totalAmount;
+
+    @Schema(description = "Giá trị đã dùng (các PO khác, kể cả nháp)")
+    BigDecimal usedAmount;
+
+    @Schema(description = "Giá trị còn lại có thể đặt")
+    BigDecimal remainingAmount;
+
+    @Schema(description = "Giá trị còn lại có thể đặt (dùng khi tạo dòng PO mới từ PR)")
+    BigDecimal otherRemainAmount;
+
     private static BigDecimal toBigDecimal(Object val) {
         if (val == null) {
             return BigDecimal.ZERO;

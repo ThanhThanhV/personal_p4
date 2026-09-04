@@ -8,17 +8,18 @@ import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.projection.PoTransactionProjection;
 import com.xdp.po.dto.projection.PoTransactionRefProjection;
 import com.xdp.po.dto.search.PoTransactionSearch;
+import com.xdp.po.factory.PoTransactionExtensionFactory;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.base.BaseTransactionService;
-import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -59,9 +60,10 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     final TransactionProcessor transactionProcessor;
 
-    final ItemClient itemClient;
+    final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
+    final PoTransactionExtensionFactory poTransactionExtensionFactory;
 
     @Transactional(readOnly = true)
     public Page<PoTransactionDTO> search(
@@ -257,11 +259,27 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             }
 
             processBindData(context, list, false);
+            attachExtraFields(context, list);
 
             return list;
         } catch (Exception e) {
             throw new BusinessException(ValidationCode.data_error_when_query, e.getMessage());
         }
+    }
+
+    /**
+     * Điểm mở rộng cho Stavian (BE Task 2, xem tasks/todo.md trong repo ui-scm-po) — gắn extData
+     * mở rộng cấp dòng PO (override riêng dòng: điểm xuất/nhận, phiên bản/điều khoản thương mại)
+     * vào từng dòng khi load PO cho edit. Core tenant: no-op (loadExtraFields trả Map.of()).
+     */
+    private void attachExtraFields(RequestContext context, List<PoTransactionDTO> list) {
+        var ext = poTransactionExtensionFactory.get(context.getCompanyId());
+        list.forEach(transaction -> {
+            Map<String, Object> extData = ext.loadExtraFields(context, transaction.getId());
+            if (!extData.isEmpty()) {
+                transaction.setExtData(extData);
+            }
+        });
     }
 
     @Transactional(readOnly = true)
@@ -605,11 +623,14 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         List<PoTransactionDTO> list = super.getListByBase(context, siteRequest);
 
         String itemType = ObjectUtils.isNotEmpty(siteRequest.getItemType()) ? siteRequest.getItemType().toLowerCase() : siteRequest.getItemType();
-        if (Objects.equals(ApplicationConstants.ItemType.item.getValue(), itemType)) {
+
+        Set<String> allowItemTypes = Set.of(ApplicationConstants.ItemType.item.getValue(), ApplicationConstants.ItemType.tools_equipment.getValue());
+        if (allowItemTypes.contains(itemType)) {
             Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
-            List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
+            List<ItemDTO> itemDTOs = sharedItemAPI.findByCodes(context, itemCodes);
             Set<String> filterItemCodes = itemDTOs.stream()
-                    .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType()))
+                    .filter(o -> ObjectUtils.isNotEmpty(o.getItemType())
+                            && allowItemTypes.contains(o.getItemType().toLowerCase()))
                     .map(ItemDTO::getCode)
                     .collect(Collectors.toSet());
             list = list.stream().filter(o -> filterItemCodes.contains(o.getItemCode())).toList();

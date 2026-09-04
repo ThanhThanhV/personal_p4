@@ -188,7 +188,7 @@ nspace:
     expiry-time: 86400
   http:
     allow:
-      header: domain,authorization,Accept-Encoding,Content-Transfer-Encoding, key, provider, cid, uid, Content-Type, Accept, X-Requested-With, remember-me, TZ
+      header: domain,authorization,Accept-Encoding,Content-Transfer-Encoding, key, provider, cid, uid, Content-Type, Accept, X-Requested-With, remember-me, TZ, X-Module-ID, Cache-Control, Pragma
   tenant:
     default: true
   token: 1
@@ -273,6 +273,27 @@ nspace:
       cache:
         expires: 5
         expiresAfter: write
+    # TASK-007946 (Task 8) - remainingQty SO + ledger ref_usage (SharedSoTransactionAPI/SharedRefUsageSoAPI).
+    # Route slug "scm-so" theo convention cac entry khac trong file nay - can xac nhan lai voi gateway
+    # neu khac ten route thuc te.
+    # TASK-007946 — KHÔNG còn dùng (Task 6 gốc port từ scm-so-service sang so-service-v3 theo yêu
+    # cầu lead, xem entry "so-v3" bên dưới) — giữ lại phòng khi cần, không có code nào gọi tới nữa.
+    scm-so:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/scm-so
+    # TASK-007946 — remainingQty + ledger "Đơn bán hàng" (ExecuteSoV3Service, REST thuần — service
+    # này không publish SDK). Route xác nhận thật từ lead: https://dev-api.xdp.vn/xdp/crm/so-service-v3
+    so-v3:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/crm/so-service-v3
+    # TASK-007946 (Task 8) - remainingQty Cam ket mua + ledger contract_item_usage (ContractSharedService).
+    # ContractSharedService.uri KHONG co default (@Value bat buoc) - thieu key nay se lam app FAIL START,
+    # khong chi loi khi goi API - can xac nhan dung route slug voi gateway.
+    contract:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      URL: ${ROUTE_CONTEXT}/e-contract
     bpc-md:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}

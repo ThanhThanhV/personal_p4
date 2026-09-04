@@ -3,6 +3,7 @@ package com.xdp.po.factory;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.po.provider.PoModuleResolver;
+import com.xdp.po.utils.ApplicationConstants;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -31,7 +32,7 @@ public class PoHeaderExtensionFactory {
         String code = resolver.resolveCode(companyId);
         IPoHeaderExtension ext = byCode.get(code);
         if (ext == null) {
-            throw new BusinessException("Unknown PO module: " + code);
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_header_extension_not_found_module, code);
         }
         return ext;
     }

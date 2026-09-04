@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -29,6 +30,55 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class PrHeaderSupportServiceTest {
+
+    @Test
+    void adjustPurchaseTypeUpdatesOnlyRequestedPrAndAuditFields() {
+        PrHeaderRepo headerRepo = mock(PrHeaderRepo.class);
+        PrHeaderService service = newService(headerRepo);
+        RequestContext context = RequestContext.of(137L, "support-user");
+        PrHeader entity = PrHeader.builder()
+                .id(101L)
+                .purchaseType("decentralized")
+                .build();
+        when(headerRepo.findByCompanyIdAndId(137L, 101L)).thenReturn(Optional.of(entity));
+
+        java.util.Map<String, Object> result = service.adjustPurchaseType(context, 101L, " CENTRALIZED ");
+
+        assertThat(entity.getPurchaseType()).isEqualTo("centralized");
+        assertThat(entity.getUpdateBy()).isEqualTo("support-user");
+        assertThat(entity.getModifiedDate()).isEqualTo(context.getRequestTime());
+        assertThat(result).containsEntry("id", 101L)
+                .containsEntry("type", "PR")
+                .containsEntry("purchaseType", "centralized");
+        verify(headerRepo).save(entity);
+    }
+
+    @Test
+    void adjustPurchaseTypeRejectsUnsupportedValueWithoutSaving() {
+        PrHeaderRepo headerRepo = mock(PrHeaderRepo.class);
+        PrHeaderService service = newService(headerRepo);
+        PrHeader entity = PrHeader.builder().id(101L).build();
+        when(headerRepo.findByCompanyIdAndId(137L, 101L)).thenReturn(Optional.of(entity));
+
+        assertThatThrownBy(() -> service.adjustPurchaseType(
+                RequestContext.of(137L, "support-user"), 101L, "other"
+        )).isInstanceOf(com.xdp.lib.exceptions.BusinessException.class);
+
+        verify(headerRepo, org.mockito.Mockito.never()).save(entity);
+    }
+
+    private PrHeaderService newService(PrHeaderRepo headerRepo) {
+        return new PrHeaderService(
+                headerRepo,
+                mock(PrTransactionRepo.class),
+                mock(PoTransactionRepo.class),
+                mock(SupportService.class),
+                mock(EntityReferenceResolver.class),
+                mock(WorkflowService.class),
+                mock(WorkflowApi.class),
+                mock(UserService.class)
+        );
+    }
 
     @Test
     void cancelSupportRequestWithoutWorkflowStillRollsBackBusinessDataAndFm() {
@@ -132,7 +182,7 @@ class PrHeaderSupportServiceTest {
                 101L,
                 ApplicationConstants.STATUS_PENDING
         );
-        verify(headerRepo).save(entity);
+        verify(headerRepo).saveAndFlush(entity);
         verify(transactionRepo).updateStatus(137L, 101L, ApplicationConstants.STATUS_PENDING);
         verifyNoInteractions(workflowService);
     }

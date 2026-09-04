@@ -199,6 +199,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Thông tin data")
     Map<String, Object> data;
 
+    @Schema(description = "Extended data cho tenant-specific fields theo dòng PO (Stavian: originPointId, destinationPointId, incotermVersionId, incotermTermId — override riêng dòng, xem StaPoTransactionExt)")
+    Map<String, Object> extData;
+
     @Schema(description = "Thông tin remaining info")
     RemainingInfoDTO remainingInfo;
 
@@ -525,7 +528,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .usedQtyAtTime(dto.getUsedQtyAtTime())
                 .remainQtyAtTime(dto.getRemainQtyAtTime())
                 .unitCost(dto.getUnitCost())
-                .discountPercent(dto.getDiscountPercent())
+                .discountPercent(amountTransactionDTO.getDiscountPercent())
                 .discount(amountTransactionDTO.getDiscount())
                 .finalUnitCost(amountTransactionDTO.getFinalUnitCost())
                 .taxType(dto.getTaxType())
@@ -535,6 +538,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .totalAmount(amountTransactionDTO.getTotalAmount())
                 .description(dto.getDescription())
                 .data(dto.getData())
+                .extData(dto.getExtData())
                 .companyId(context.getCompanyId())
                 .createDate(now)
                 .modifiedDate(now)
@@ -580,7 +584,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
         this.setRemainQtyAtTime(dto.getRemainQtyAtTime());
         this.setUnitCost(dto.getUnitCost());
-        this.setDiscountPercent(dto.getDiscountPercent());
+        this.setDiscountPercent(amountTransactionDTO.getDiscountPercent());
         this.setDiscount(amountTransactionDTO.getDiscount());
         this.setFinalUnitCost(amountTransactionDTO.getFinalUnitCost());
         this.setTaxType(dto.getTaxType());
@@ -589,6 +593,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
         this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
+        this.setExtData(dto.getExtData());
 
         // Cap nhap Data
         this.mergeData(dto.getData());

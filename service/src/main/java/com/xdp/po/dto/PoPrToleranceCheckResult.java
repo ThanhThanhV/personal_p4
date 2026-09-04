@@ -31,4 +31,8 @@ public class PoPrToleranceCheckResult {
     BigDecimal toleranceAmount;
 
     String checkType;
+
+    // Gia tri toi da co the dat cho dong PR nay = (prAmount - otherUsedAmount) + min(allowedByPercent, toleranceAmount)
+    // Khong phu thuoc quantity/unitCost dang nhap - tinh duoc ngay ca khi row.quantity/unitCost con trong
+    BigDecimal maxAllowedAmount;
 }

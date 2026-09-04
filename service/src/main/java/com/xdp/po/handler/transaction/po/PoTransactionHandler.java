@@ -8,8 +8,10 @@ import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
+import com.xdp.po.factory.PoTransactionExtensionFactory;
 import com.xdp.po.handler.transaction.BaseTransactionHandler;
 import com.xdp.po.handler.transaction.BusinessHandler;
+import com.xdp.po.provider.IPoTransactionExtension;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
@@ -54,6 +56,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
     final PoTransactionCustomRepo poTransactionCustomRepo;
     final EntityReferenceResolver entityReferenceResolver;
     final PoPrAmountUsageService poPrAmountUsageService;
+    final PoTransactionExtensionFactory poTransactionExtensionFactory;
 
     protected PoTransactionBusiness getBusiness() {
         return StaticContextAccessor.getBean(PoTransactionBusiness.class);
@@ -68,7 +71,8 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             PoTransactionRepo poTransactionRepo,
             PoTransactionCustomRepo poTransactionCustomRepo,
             EntityReferenceResolver entityReferenceResolver,
-            PoPrAmountUsageService poPrAmountUsageService
+            PoPrAmountUsageService poPrAmountUsageService,
+            PoTransactionExtensionFactory poTransactionExtensionFactory
     ) {
         this.refUsageService = refUsageService;
         this.poHeaderService = poHeaderService;
@@ -80,6 +84,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         this.poTransactionCustomRepo = poTransactionCustomRepo;
         this.entityReferenceResolver = entityReferenceResolver;
         this.poPrAmountUsageService = poPrAmountUsageService;
+        this.poTransactionExtensionFactory = poTransactionExtensionFactory;
     }
 
     @Override
@@ -164,17 +169,21 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             refResponse.setPrTransactionDTOMap(prTransactionDTOMap);
             log.info("[PoTransactionHandler.enrichReferences] prTransactionRepo.getByIds completed in {}ms", System.currentTimeMillis() - t4);
 
-            if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
-                long t5 = System.currentTimeMillis();
-                Map<Long, List<InfoMessageDTO>> checkInfoMessages = poHeaderService.handleRefUsageWithData(
-                        context, showError, headerDTO.getCode(), prTransactionDTOs, records,
-                        BaseRefUsageService.ActionType.CHECK
-                );
-                if (ObjectUtils.isNotEmpty(checkInfoMessages)) {
-                    infoMessages.putAll(checkInfoMessages);
-                }
-                log.info("[PoTransactionHandler.enrichReferences] handleRefUsageWithData completed in {}ms", System.currentTimeMillis() - t5);
-            }
+            // ref_usage (PR-PO) khong con dung de check khong che nua - da chuyen sang
+            // po_pr_amount_usage / PoPrToleranceValidationService (xem PoTransactionBusiness.processRecord).
+            // poHeaderService.handleRefUsageWithData(...) da duoc override thanh no-op o PoHeaderService,
+            // giu nguyen khoi goi duoi day de tham khao neu can rollback.
+            // if (ObjectUtils.isEmpty(infoMessages) && ObjectUtils.isNotEmpty(refIds)) {
+            //     long t5 = System.currentTimeMillis();
+            //     Map<Long, List<InfoMessageDTO>> checkInfoMessages = poHeaderService.handleRefUsageWithData(
+            //             context, showError, headerDTO.getCode(), prTransactionDTOs, records,
+            //             BaseRefUsageService.ActionType.CHECK
+            //     );
+            //     if (ObjectUtils.isNotEmpty(checkInfoMessages)) {
+            //         infoMessages.putAll(checkInfoMessages);
+            //     }
+            //     log.info("[PoTransactionHandler.enrichReferences] handleRefUsageWithData completed in {}ms", System.currentTimeMillis() - t5);
+            // }
 
             log.info("[PoTransactionHandler.enrichReferences] FINISHED in {}ms", System.currentTimeMillis() - start);
         } catch (Exception e) {
@@ -189,6 +198,20 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                 new ArrayList<>(response.getTransactionDTOMap().values());
 
         applyHeaderToleranceIfChanged(headerDTO, transactionDTOs);
+
+        // Điểm mở rộng cho Stavian (BE Task 2, xem tasks/todo.md trong repo ui-scm-po) — validate
+        // trước khi ghi Core, fail-fast nếu extData không hợp lệ. Core tenant: no-op.
+        IPoTransactionExtension ext = poTransactionExtensionFactory.get(context.getCompanyId());
+        if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+            for (PoTransactionDTO transactionDTO : transactionDTOs) {
+                Map<String, Object> extData = transactionDTO.getExtData() != null ? transactionDTO.getExtData() : Map.of();
+                ext.validate(context, transactionDTO.getId(), extData);
+            }
+        }
+        // Điểm mở rộng cho Stavian (BE Task 8) — validate CỘNG DỒN qua nhiều dòng trong CÙNG payload
+        // (Cam kết mua/Đơn bán hàng), khác ext.validate() ở trên vốn chỉ xét từng dòng độc lập.
+        // Core tenant: no-op.
+        ext.validateBatch(context, transactionDTOs, deleteIds);
 
         DataSource dataSource = null;
         Connection connection = null;
@@ -223,6 +246,20 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
 
             connection.commit();
 
+            // Điểm mở rộng cho Stavian (BE Task 2) — ghi extData mở rộng cấp dòng SAU khi Core đã
+            // commit thành công (dùng transaction JPA riêng của StaPoTransactionExtService, không
+            // chung connection JDBC thô ở trên). Core tenant: no-op.
+            if (ObjectUtils.isNotEmpty(transactionDTOs)) {
+                for (PoTransactionDTO transactionDTO : transactionDTOs) {
+                    Map<String, Object> extData = transactionDTO.getExtData() != null ? transactionDTO.getExtData() : Map.of();
+                    ext.afterSave(context, transactionDTO.getId(), extData);
+                }
+            }
+            // Điểm mở rộng cho Stavian (BE Task 8) — ghi/huỷ ledger ngoài (SO/Contract) cho Cam kết
+            // mua/Đơn bán hàng, dùng snapshot đã chụp ở ext.validateBatch() để biết link cũ cần huỷ.
+            // Core tenant: no-op.
+            ext.afterSaveBatch(context, transactionDTOs, deleteIds);
+
             // Dong bo bang theo doi gia tri PO vs PR (khong che PO vs PR) - ghi ngay khi luu, ke ca nhap
             syncPoPrAmountUsage(context, headerDTO, transactionDTOs, deleteIds);
         } catch (Exception e) {
@@ -246,10 +283,11 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                     if (ObjectUtils.isEmpty(transactionDTO.getRefId())) {
                         continue;
                     }
-                    BigDecimal amount = Optional.ofNullable(transactionDTO.getQuantity()).orElse(BigDecimal.ZERO)
+                    BigDecimal quantity = Optional.ofNullable(transactionDTO.getQuantity()).orElse(BigDecimal.ZERO);
+                    BigDecimal amount = quantity
                             .multiply(Optional.ofNullable(transactionDTO.getUnitCost()).orElse(BigDecimal.ZERO));
                     poPrAmountUsageService.upsert(context, transactionDTO.getRefId(), headerDTO.getId(),
-                            transactionDTO.getId(), amount);
+                            transactionDTO.getId(), amount, quantity);
                 }
             }
         } catch (Exception e) {
