@@ -7,19 +7,16 @@ import com.xdp.contract.sdk.shared.ContractSharedService;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.external.SoTransactionRefPODTO;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.provider.IPoTransactionExtension;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
+import com.xdp.po.service.external.ExecuteSoV3Service;
 import com.xdp.po.stavian.dto.request.StaPoTransactionExtRequest;
 import com.xdp.po.stavian.model.StaPoTransactionExt;
 import com.xdp.po.stavian.service.StaPoTransactionExtService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_so.sdk.api.SharedRefUsageSoAPI;
-import com.xdp.scm_so.sdk.api.SharedSoTransactionAPI;
-import com.xdp.scm_so.sdk.dto.RefUsageSoDTO;
-import com.xdp.scm_so.sdk.dto.SoTransactionDTO;
-import com.xdp.scm_so.sdk.request.SoTransactionRefPOSearch;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -42,9 +39,10 @@ import java.util.stream.Collectors;
  * PoGoodsExtraInfoModal.js gửi qua PoTransactionDTO.extData).
  *
  * <p>TASK-007946 (Task 8) — bổ sung validate/ghi-huỷ ledger cho "Cam kết mua" (Hợp đồng, qua
- * {@link ContractSharedService}) và "Đơn bán hàng" (SO, qua {@link SharedSoTransactionAPI}/
- * {@link SharedRefUsageSoAPI}) — dùng 2 hook BATCH mới ({@link #validateBatch}/{@link #afterSaveBatch})
- * vì cần cộng dồn SL qua NHIỀU dòng PO cùng gắn 1 hợp đồng/SO trong CÙNG payload, khác {@link #validate}/
+ * {@link ContractSharedService}) và "Đơn bán hàng" (SO, qua {@link ExecuteSoV3Service} — gọi REST
+ * thuần sang so-service-v3, KHÔNG qua SDK, theo yêu cầu lead: Task 6 gốc port từ scm-so-service
+ * sang so-service-v3) — dùng 2 hook BATCH mới ({@link #validateBatch}/{@link #afterSaveBatch}) vì
+ * cần cộng dồn SL qua NHIỀU dòng PO cùng gắn 1 hợp đồng/SO trong CÙNG payload, khác {@link #validate}/
  * {@link #afterSave} vốn chạy độc lập từng dòng (giữ nguyên cho phần điểm xuất/nhận/incoterm cũ).
  */
 @Slf4j
@@ -56,12 +54,8 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
     final ObjectMapper objectMapper;
     final ExecuteCrmMdService executeCrmMdService;
     final PoTransactionRepo poTransactionRepo;
-    final SharedSoTransactionAPI sharedSoTransactionAPI;
-    final SharedRefUsageSoAPI sharedRefUsageSoAPI;
+    final ExecuteSoV3Service executeSoV3Service;
     final ContractSharedService contractSharedService;
-
-    private static final String BUSINESS_TYPE_PO = "PO";
-    private static final String BUSINESS_TYPE_SO = "SO";
 
     /**
      * TASK-007946 (Task 8) — snapshot state CŨ (SL + link cũ, đọc TRƯỚC khi Core ghi đè), truyền từ
@@ -248,18 +242,18 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        Map<Long, SoTransactionDTO> soLineById = fetchSoLinesByItemIds(context, itemIds);
+        Map<Long, SoTransactionRefPODTO> soLineById = fetchSoLinesByItemIds(context, itemIds);
 
         for (Map.Entry<Long, List<PoTransactionDTO>> entry : bySoLine.entrySet()) {
             Long soLineId = entry.getKey();
             List<PoTransactionDTO> lines = entry.getValue();
-            SoTransactionDTO soLine = soLineById.get(soLineId);
+            SoTransactionRefPODTO soLine = soLineById.get(soLineId);
             if (soLine == null) continue;
 
             BigDecimal requestedTotal = sumQuantity(lines);
-            // SDK scm-so-sdk:4.1.3 - remainingQuantity nam trong remainingInfo (long), khong phai
-            // field phang tren SoTransactionDTO - da sua bug (xem RemainingInfoDTO trong scm-so-sdk).
-            BigDecimal remaining = soLine.getRemainingInfo() != null ? soLine.getRemainingInfo().getRemainingQuantity() : null;
+            // so-service-v3: remainingQuantity la field PHANG (khong long trong remainingInfo nhu
+            // scm-so-sdk cu).
+            BigDecimal remaining = soLine.getRemainingQuantity();
             if (remaining == null) continue;
             if (requestedTotal.compareTo(remaining) > 0) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.stavian_po_over_sales_order_remaining, lines.get(0).getItemName());
@@ -285,25 +279,20 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
         }
     }
 
-    private Map<Long, SoTransactionDTO> fetchSoLinesByItemIds(RequestContext context, Set<Long> itemIds) {
-        Map<Long, SoTransactionDTO> result = new HashMap<>();
+    private Map<Long, SoTransactionRefPODTO> fetchSoLinesByItemIds(RequestContext context, Set<Long> itemIds) {
+        Map<Long, SoTransactionRefPODTO> result = new HashMap<>();
         for (Long itemId : itemIds) {
-            List<SoTransactionDTO> rows = fetchSoLinesByItemId(context, itemId);
-            for (SoTransactionDTO row : rows) {
+            List<SoTransactionRefPODTO> rows = fetchSoLinesByItemId(context, itemId);
+            for (SoTransactionRefPODTO row : rows) {
                 result.put(row.getId(), row);
             }
         }
         return result;
     }
 
-    private List<SoTransactionDTO> fetchSoLinesByItemId(RequestContext context, Long itemId) {
+    private List<SoTransactionRefPODTO> fetchSoLinesByItemId(RequestContext context, Long itemId) {
         try {
-            SoTransactionRefPOSearch search = SoTransactionRefPOSearch.builder()
-                    .itemId(itemId)
-                    .remainingStock(false)
-                    .status(-1)
-                    .build();
-            return sharedSoTransactionAPI.searchForRefPO(context, search);
+            return executeSoV3Service.searchForRefPO(context, itemId);
         } catch (Exception e) {
             log.error("---> StavianPoTransactionExtension.fetchSoLinesByItemId() FAILED itemId={}: {}", itemId, e.getMessage(), e);
             throw new BusinessException("5513", "Không thể kiểm tra số lượng còn phải mua của đơn bán hàng, vui lòng thử lại");
@@ -375,62 +364,26 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
         }
     }
 
+    // TASK-007946 — so-service-v3 chỉ cần soTransactionId + poTransactionId + quantity (SET theo
+    // key (soTransactionId,'PO',poTransactionId), server tự cộng dồn) — khác RefUsageSoDTO cũ (SDK
+    // scm-so-sdk) vốn cần đủ sourceCode/targetCode/unit... nên không cần resolveSoLine() nữa.
     private void saveSoUsage(RequestContext context, Long soLineId, Long poTransactionId, String poHeaderCode, Long itemId, String unit, BigDecimal quantity) {
         if (soLineId == null || quantity == null) return;
-        SoTransactionDTO soLine = resolveSoLine(context, itemId, soLineId);
-        if (soLine == null) {
-            log.error("---> StavianPoTransactionExtension.saveSoUsage() không tìm thấy dòng SO soLineId={}, itemId={}", soLineId, itemId);
-            return;
-        }
         try {
-            sharedRefUsageSoAPI.processSaveOther(context, List.of(RefUsageSoDTO.builder()
-                    .sourceType(BUSINESS_TYPE_SO)
-                    .sourceCode(soLine.getHeaderCode())
-                    .sourceTransId(soLineId)
-                    .targetType(BUSINESS_TYPE_PO)
-                    .targetCode(poHeaderCode)
-                    .targetTransId(poTransactionId)
-                    .targetItemId(itemId)
-                    .quantity(quantity)
-                    .unit(unit)
-                    .build()));
+            executeSoV3Service.saveUsage(context, soLineId, poTransactionId, quantity);
         } catch (Exception e) {
+            // Ghi/huỷ ledger sau khi Core đã commit thành công — lỗi ở đây KHÔNG được làm crash cả
+            // giao dịch PO đã lưu xong, chỉ log rõ để dev/BE có thể đối soát/chỉnh tay ledger sau.
             log.error("---> StavianPoTransactionExtension.saveSoUsage() FAILED soLineId={}, poTransactionId={}: {}", soLineId, poTransactionId, e.getMessage(), e);
         }
     }
 
     private void cancelSoUsage(RequestContext context, Long soLineId, Long poTransactionId, String poHeaderCode, Long itemId, String unit, BigDecimal quantity) {
         if (soLineId == null || quantity == null) return;
-        SoTransactionDTO soLine = resolveSoLine(context, itemId, soLineId);
-        if (soLine == null) {
-            log.error("---> StavianPoTransactionExtension.cancelSoUsage() không tìm thấy dòng SO soLineId={}, itemId={}", soLineId, itemId);
-            return;
-        }
         try {
-            sharedRefUsageSoAPI.processCancelOther(context, List.of(RefUsageSoDTO.builder()
-                    .sourceType(BUSINESS_TYPE_SO)
-                    .sourceCode(soLine.getHeaderCode())
-                    .sourceTransId(soLineId)
-                    .targetType(BUSINESS_TYPE_PO)
-                    .targetCode(poHeaderCode)
-                    .targetTransId(poTransactionId)
-                    .targetItemId(itemId)
-                    .quantity(quantity)
-                    .unit(unit)
-                    .build()));
+            executeSoV3Service.cancelUsage(context, soLineId, poTransactionId, quantity);
         } catch (Exception e) {
             log.error("---> StavianPoTransactionExtension.cancelSoUsage() FAILED soLineId={}, poTransactionId={}: {}", soLineId, poTransactionId, e.getMessage(), e);
-        }
-    }
-
-    private SoTransactionDTO resolveSoLine(RequestContext context, Long itemId, Long soLineId) {
-        if (itemId == null || soLineId == null) return null;
-        try {
-            List<SoTransactionDTO> rows = fetchSoLinesByItemId(context, itemId);
-            return rows.stream().filter(r -> soLineId.equals(r.getId())).findFirst().orElse(null);
-        } catch (Exception e) {
-            log.error("---> StavianPoTransactionExtension.resolveSoLine() FAILED itemId={}, soLineId={}: {}", itemId, soLineId, e.getMessage(), e);
-            return null;
         }
     }
 

@@ -276,6 +276,19 @@ nspace:
       cache:
         expires: 5
         expiresAfter: write
+    # TASK-007946 — KHÔNG còn dùng (port sang so-service-v3, xem entry "so-v3" bên dưới).
+    scm-so:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/scm-so
+    contract:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      URL: ${ROUTE_CONTEXT}/e-contract
+    # TASK-007946 — remainingQty + ledger "Đơn bán hàng" (ExecuteSoV3Service, REST thuần).
+    so-v3:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/crm/so-service-v3
     fm-service:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
