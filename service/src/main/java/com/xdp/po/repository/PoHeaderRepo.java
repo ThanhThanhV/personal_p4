@@ -759,7 +759,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             UPDATE {h-schema}po_header ph
             SET order_status = 'open'
             WHERE ph.company_id = :cid
-              AND ph.order_status <> 'open'
+              AND ph.order_status IS DISTINCT FROM 'open'
               AND ph.code IN (
                   SELECT DISTINCT pt.header_code
                   FROM {h-schema}po_transaction pt
