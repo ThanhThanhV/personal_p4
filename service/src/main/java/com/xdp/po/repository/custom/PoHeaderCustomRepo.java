@@ -35,14 +35,15 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(39, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(40, "?") + ")";
         sql.append("INSERT INTO {db_schema}.po_header( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, name, type, trans_code, trans_type, price_list_code, supplier, contract_no, address, \n");
         sql.append("pur_org_id, pur_group_id, currency, exchange_type, exchange_rate_effect_date, exchange_rate, \n");
         sql.append("order_request_date, order_date, delivery_date, latest_goods_receipt_date, close_date, \n");
         sql.append("payment_term, delivery_terms, tolerance_type, tolerance_rate, total_goods_receipt_value, \n");
-        sql.append("total_amount, base_amount, requester, order_status, description, responsible_id) \n");
+        // lưu goods_mode
+        sql.append("total_amount, base_amount, requester, order_status, description, responsible_id, goods_mode) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -148,6 +149,7 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
         ps.setObject(37, DbSanitizer.clean(dto.getOrderStatus()));
         ps.setObject(38, DbSanitizer.clean(dto.getDescription()));
         ps.setObject(39, DbSanitizer.clean(dto.getResponsibleId()));
+        ps.setObject(40, DbSanitizer.clean(dto.getGoodsMode()));
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, PoHeaderDTO dto) throws SQLException {
