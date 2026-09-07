@@ -221,10 +221,29 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
             if (remaining == null) {
                 continue;
             }
-            if (requestedTotal.compareTo(remaining) > 0) {
+            // BUG DA SUA: remaining tra ve tu API da BAO GOM ca phan chinh cac dong dang sua nay dang
+            // giu tu truoc (ledger chua duoc huy - viec do chi xay ra sau o afterSaveBatch). Neu khong
+            // cong lai, GIAM SL 1 dong da gan san van bi bao "vuot muc" sai (100->1 van fail vi remaining
+            // da tru san 100 tu chinh no). Cong lai dung phan SL CU cac dong trong nhom nay dang giu
+            // TREN CHINH contractItemId nay (dong doi sang hop dong khac thi phan cu KHONG duoc cong,
+            // vi no se bi huy o hop dong CU, khong lien quan remaining cua hop dong MOI nay).
+            BigDecimal ownOldUsage = sumOldQuantityForContractItem(lines, contractItemId);
+            BigDecimal effectiveRemaining = remaining.add(ownOldUsage);
+            if (requestedTotal.compareTo(effectiveRemaining) > 0) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.stavian_po_over_contract_commitment, lines.get(0).getItemName());
             }
         }
+    }
+
+    private BigDecimal sumOldQuantityForContractItem(List<PoTransactionDTO> lines, Long contractItemId) {
+        Map<Long, LineSnapshot> snapshot = snapshotHolder.get();
+        if (snapshot == null) return BigDecimal.ZERO;
+        return lines.stream()
+                .map(t -> snapshot.getOrDefault(t.getId(), LineSnapshot.EMPTY))
+                .filter(old -> contractItemId.equals(old.commitmentContractItemId()))
+                .map(LineSnapshot::quantity)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private void validateSalesOrderRemaining(RequestContext context, List<PoTransactionDTO> transactionDTOs) {
@@ -255,10 +274,26 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
             // scm-so-sdk cu).
             BigDecimal remaining = soLine.getRemainingQuantity();
             if (remaining == null) continue;
-            if (requestedTotal.compareTo(remaining) > 0) {
+            // BUG DA SUA — xem giai thich chi tiet o validateContractCommitment(): remaining tu API
+            // da tru san phan chinh cac dong dang sua dang giu tren SO nay, phai cong lai truoc khi
+            // so sanh, neu khong SUA GIAM SL van bi bao vuot muc sai.
+            BigDecimal ownOldUsage = sumOldQuantityForSoLine(lines, soLineId);
+            BigDecimal effectiveRemaining = remaining.add(ownOldUsage);
+            if (requestedTotal.compareTo(effectiveRemaining) > 0) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.stavian_po_over_sales_order_remaining, lines.get(0).getItemName());
             }
         }
+    }
+
+    private BigDecimal sumOldQuantityForSoLine(List<PoTransactionDTO> lines, Long soLineId) {
+        Map<Long, LineSnapshot> snapshot = snapshotHolder.get();
+        if (snapshot == null) return BigDecimal.ZERO;
+        return lines.stream()
+                .map(t -> snapshot.getOrDefault(t.getId(), LineSnapshot.EMPTY))
+                .filter(old -> soLineId.equals(old.salesOrderTransactionId()))
+                .map(LineSnapshot::quantity)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private BigDecimal fetchContractRemaining(RequestContext context, Long contractId, String itemCode, Long contractItemId) {
@@ -305,9 +340,10 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
         Long newContractItemId = toLong(extVal(t, "commitmentContractItemId"));
         Long newSoLineId = toLong(extVal(t, "salesOrderTransactionId"));
 
-        // Contract: API ghi bên contract-service là CỘNG DỒN (delta), không phải SET như bên SO —
-        // nên PHẢI huỷ theo SL CŨ trước (nếu dòng này TRƯỚC ĐÓ có gắn, dù cùng hay khác contractItemId,
-        // kể cả khi chỉ đổi SL mà không đổi hợp đồng), rồi mới ghi lại theo SL MỚI.
+        // Contract: API ghi bên contract-service là CỘNG DỒN (delta) — PHẢI huỷ theo SL CŨ trước
+        // (nếu dòng này TRƯỚC ĐÓ có gắn, dù cùng hay khác contractItemId, kể cả khi chỉ đổi SL mà
+        // không đổi hợp đồng), rồi mới ghi lại theo SL MỚI. SO bên dưới (so-service-v3) áp dụng ĐÚNG
+        // pattern y hệt (cũng cộng dồn) — không còn khác nhau như giả định ban đầu lúc port Task 6.
         if (old.commitmentContractItemId() != null) {
             cancelContractUsage(context, old.commitmentContractItemId(), t.getId(), old.quantity());
         }
@@ -315,9 +351,13 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
             saveContractUsage(context, newContractItemId, t.getId(), t.getQuantity());
         }
 
-        // SO: API ghi bên scm-so-service là SET (ghi đè quantity), nhưng vẫn huỷ trước khi đổi SANG
-        // dòng SO KHÁC để không để lại ledger "ma" ở dòng SO cũ.
-        if (old.salesOrderTransactionId() != null && !old.salesOrderTransactionId().equals(newSoLineId)) {
+        // BUG DA SUA (TASK-007946): SO da PORT sang so-service-v3 — ledger o do la CONG DON (delta,
+        // xem SoTransactionUsageService.processInternal), KHONG con la SET (ghi de) nhu
+        // scm-so-service cu nua. Phai ap dung DUNG pattern nhu Contract o tren: huy SL CU truoc NEU
+        // dong nay TRUOC DO co gan (du cung hay khac soLineId), roi moi ghi SL MOI — neu chi huy khi
+        // DOI SANG SO khac (nhu code cu gia dinh SET) thi SUA SL (giu nguyen SO) se bi CONG DON sai
+        // thay vi THAY THE, lam usedQuantity/remainingQuantity sai ngay ca khi GIAM SL.
+        if (old.salesOrderTransactionId() != null) {
             cancelSoUsage(context, old.salesOrderTransactionId(), t.getId(), old.headerCode(), old.itemId(), old.unit(), old.quantity());
         }
         if (newSoLineId != null) {
