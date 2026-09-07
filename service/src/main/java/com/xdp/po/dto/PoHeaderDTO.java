@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Setter
 @Getter
@@ -220,6 +221,10 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.setStatus(ApplicationConstants.STATUS_NEW);
         this.setVersion(0L);
         this.setNew(true);
+
+        this.setOrderStatus(
+                Optional.ofNullable(this.getOrderStatus())
+                        .orElse(ApplicationConstants.BusinessStatus.OPEN.getValue()));
     }
 
     public void normalizeReceivingTolerance() {
