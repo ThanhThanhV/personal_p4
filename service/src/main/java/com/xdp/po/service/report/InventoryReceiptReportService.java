@@ -209,7 +209,7 @@ public class InventoryReceiptReportService {
 
                 InventoryReceiptReportResponse dto = buildDto(
                         grHeader, grt,
-                        vendorName, currencyName, trangThaiText, loaiGiaoDich, poCode, referencePrCode,
+                        vendorCode, vendorName, currencyName, trangThaiText, loaiGiaoDich, poCode, referencePrCode,
                         itemMap, scmItem, warehouseMap, unitNameMap, siteName);
                 result.add(dto);
             }
@@ -295,7 +295,7 @@ public class InventoryReceiptReportService {
             String siteName = Optional.ofNullable(sitesById.get(row.getSiteId()))
                     .map(SiteDTO::getName).orElse(null);
 
-            return buildDtoFromRow(row, vendorName, currencyName, trangThaiText, loaiGiaoDich,
+            return buildDtoFromRow(row, row.getVendorCode(), vendorName, currencyName, trangThaiText, loaiGiaoDich,
                     itemMap, scmItem, warehouseMap, unitNameMap, siteName);
         });
     }
@@ -316,6 +316,7 @@ public class InventoryReceiptReportService {
 
     private InventoryReceiptReportResponse buildDto(GrHeader grHeader,
                                                     GrTransaction grt,
+                                                    String supplierCode,
                                                     String vendorName,
                                                     String currencyName,
                                                     String trangThaiText,
@@ -331,6 +332,7 @@ public class InventoryReceiptReportService {
 
         dto.setTransactionDate(grHeader.getTransDate());
         dto.setReceiptCode(grHeader.getCode());
+        dto.setSupplierCode(supplierCode);
         dto.setSupplierName(vendorName);
         dto.setCurrency(currencyName);
         dto.setExchangeRate(grHeader.getExchangeRate() != null ? grHeader.getExchangeRate() : BigDecimal.ZERO);
@@ -359,6 +361,7 @@ public class InventoryReceiptReportService {
     }
 
     private InventoryReceiptReportResponse buildDtoFromRow(InventoryReceiptReportRowDTO row,
+                                                           String supplierCode,
                                                            String vendorName,
                                                            String currencyName,
                                                            String trangThaiText,
@@ -372,6 +375,7 @@ public class InventoryReceiptReportService {
 
         dto.setTransactionDate(row.getTransactionDate());
         dto.setReceiptCode(row.getReceiptCode());
+        dto.setSupplierCode(supplierCode);
         dto.setSupplierName(vendorName);
         dto.setCurrency(currencyName);
         dto.setExchangeRate(row.getExchangeRate() != null ? row.getExchangeRate() : BigDecimal.ZERO);
