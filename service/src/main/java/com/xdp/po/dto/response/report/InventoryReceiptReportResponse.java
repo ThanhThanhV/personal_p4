@@ -22,8 +22,6 @@ public class InventoryReceiptReportResponse {
      @Schema(description = "Mã receipt code")
      String receiptCode;            // Mã phiếu nhập
 
-     @Schema(description = "Tên supplier name")
-     @Schema(description = "Mã nhà cung cấp")
      String supplierCode;           // Mã nhà cung cấp
 
      String supplierName;           // Tên nhà cung cấp
