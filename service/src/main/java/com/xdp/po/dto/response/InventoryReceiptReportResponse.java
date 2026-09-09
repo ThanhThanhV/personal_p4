@@ -20,6 +20,9 @@ public class InventoryReceiptReportResponse {
     private String receiptCode;            // Mã phiếu nhập
 
     @Schema(description = "Tên supplier name")
+    @Schema(description = "Mã nhà cung cấp")
+    private String supplierCode;           // Mã nhà cung cấp
+
     private String supplierName;           // Tên nhà cung cấp
 
     @Schema(description = "Thông tin currency")
