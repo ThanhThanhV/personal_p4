@@ -100,8 +100,6 @@ subprojects {
         compileOnly {
             extendsFrom annotationProcessor
         }
-        // compile.exclude module: 'spring-boot-starter-tomcat'
-        // compile.exclude group: 'org.apache.tomcat'
         // compile.exclude(group: 'org.springframework.boot',module: 'spring-boot-starter-logging')
         // runtime.exclude(group: 'org.springframework.boot',module: 'spring-boot-starter-logging')
     }

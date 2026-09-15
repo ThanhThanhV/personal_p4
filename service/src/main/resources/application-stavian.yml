@@ -318,14 +318,3 @@ springdoc:
     enabled: ${SPRING_DOC_ENABLE:true}
     path: /swagger-ui.html
     disable-swagger-default-url: true
-
-otel:
-  service:
-    name: ${APP_NAME}
-  exporter:
-    otlp:
-      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4317}
-      metrics:
-        enabled: false
-    jaeger:
-      endpoint: http://jaeger:14250
