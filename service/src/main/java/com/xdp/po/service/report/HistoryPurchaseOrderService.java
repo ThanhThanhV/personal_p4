@@ -141,7 +141,8 @@ public class HistoryPurchaseOrderService {
                     .map(PurType::getName).orElse("");
 
             // Lấy tên nhà cung cấp
-            String supplierName = Optional.ofNullable(vendorMap.get(header.getSupplier()))
+            String supplierCode = header.getSupplier();
+            String supplierName = Optional.ofNullable(vendorMap.get(supplierCode))
                     .map(VendorDTO::getNameViPri).orElse("");
 
             // Lấy tên loại tiền tệ
@@ -157,7 +158,7 @@ public class HistoryPurchaseOrderService {
                 String unitName = unitMap.getOrDefault(trans.getUnit(), "");
 
                 result.add(buildResponse(
-                        header.getOrderDate(), header.getCode(), typeName, supplierName, currencyName,
+                        header.getOrderDate(), header.getCode(), typeName, supplierCode, supplierName, currencyName,
                         header.getExchangeRate(), trangThai,
                         Optional.ofNullable(itemsById.get(trans.getItemId())).map(ItemDTO::getCode).orElse(null), trans.getItemName(), warehouseName, unitName,
                         trans.getQuantity(), trans.getUnitCost(), trans.getTotalAmount(),
@@ -216,7 +217,8 @@ public class HistoryPurchaseOrderService {
         return rows.map(row -> {
             String typeName = Optional.ofNullable(purTypeMap.get(row.getTypeCode()))
                     .map(PurType::getName).orElse("");
-            String supplierName = Optional.ofNullable(vendorMap.get(row.getSupplierCode()))
+            String supplierCode = row.getSupplierCode();
+            String supplierName = Optional.ofNullable(vendorMap.get(supplierCode))
                     .map(VendorDTO::getNameViPri).orElse("");
             String currencyName = unitMap.getOrDefault(row.getCurrency(), "");
             String warehouseName = Optional.ofNullable(warehouseMap.get(row.getWarehouseCode()))
@@ -225,7 +227,7 @@ public class HistoryPurchaseOrderService {
             String statusText = mapStatus(row.getStatus());
 
             return buildResponse(
-                    row.getOrderDate(), row.getOrderCode(), typeName, supplierName, currencyName,
+                    row.getOrderDate(), row.getOrderCode(), typeName, supplierCode, supplierName, currencyName,
                     row.getExchangeRate(), statusText,
                     row.getItemCode(), row.getItemName(), warehouseName, unitName,
                     row.getQuantity(), row.getUnitCost(), row.getTotalAmount(),
@@ -237,7 +239,7 @@ public class HistoryPurchaseOrderService {
     }
 
     // Dùng chung cho cả 2 nguồn: header+transaction entity (List) và row DTO đã flatten (Page)
-    private PurchaseOrderResponse buildResponse(Instant orderDate, String orderCode, String typeName, String supplierName,
+    private PurchaseOrderResponse buildResponse(Instant orderDate, String orderCode, String typeName, String vendorCode, String supplierName,
                                                 String currencyName, BigDecimal exchangeRateValue, String statusText,
                                                 String itemCode, String itemName, String warehouseName, String unitName,
                                                 BigDecimal quantity, BigDecimal unitCost, BigDecimal totalAmount,
@@ -248,6 +250,7 @@ public class HistoryPurchaseOrderService {
         dto.setOrderDate(orderDate);
         dto.setOrderCode(orderCode);
         dto.setOrderType(typeName);
+        dto.setVendorCode(vendorCode);
         dto.setVendorName(supplierName);
         dto.setCurrency(currencyName);
         dto.setExchangeRate(exchangeRateValue);

@@ -24,6 +24,9 @@ public class PurchaseOrderResponse {
 
     String orderType; // Loại đơn đặt hàng
 
+    @Schema(description = "Mã nhà cung cấp")
+    String vendorCode; // Mã nhà cung cấp
+
     String vendorName; // Tên nhà cung cấp
 
     String currency; // Loại tiền tệ
