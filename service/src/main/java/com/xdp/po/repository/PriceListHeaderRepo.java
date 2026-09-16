@@ -219,12 +219,12 @@ public interface PriceListHeaderRepo extends BaseRepo<PriceListHeader, Long> {
                       AND (
                             CAST(:fromEffectiveDate AS timestamp) IS NULL
                             OR plh.from_effective_date IS NULL
-                            OR plh.from_effective_date >= CAST(:fromEffectiveDate AS timestamp)
+                            OR plh.from_effective_date >= :fromEffectiveDate
                       )
                       AND (
                             CAST(:toEffectiveDate AS timestamp) IS NULL
                             OR plh.to_effective_date IS NULL
-                            OR plh.to_effective_date <= CAST(:toEffectiveDate AS timestamp)
+                            OR plh.to_effective_date <= :toEffectiveDate
                       )
                       AND (-1 IN (:statuses) OR plh.status IN (:statuses))
                     """,
