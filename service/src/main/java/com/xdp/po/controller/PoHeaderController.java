@@ -41,6 +41,9 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     ExecuteCrmMdService executeCrmMdService;
 
     @Autowired
+    com.xdp.po.integration.PoSapPushService poSapPushService;
+
+    @Autowired
     public PoHeaderController(PoHeaderService poHeaderService) {
         super(poHeaderService);
         this.poHeaderService = poHeaderService;
@@ -600,6 +603,29 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
         try {
             poHeaderService.testNotify(RequestContext.of(cid, uid), id);
             return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    /**
+     * Bản đầy đủ của đơn cho bên tích hợp SAP đọc — cùng khuôn với
+     * {@code GET /so-header/sap-push-dto/{id}} của Đơn bán hàng.
+     *
+     * <p>Gọi từ service sang service: sap-integration-service nhận tin báo trên Kafka rồi gọi ngược
+     * vào đây lấy dữ liệu, thay vì nhét cả payload vào sự kiện. Nhờ vậy chỉ còn MỘT hợp đồng dữ
+     * liệu, không phải hai bản khớp nhau bằng tay như trước.
+     */
+    @GetMapping("/sap-push-dto/{id}")
+    @ActionMapping(action = Permission.VIEW, role = "internal")
+    @Operation(summary = "Bản đầy đủ của đơn mua hàng cho bên tích hợp SAP đọc")
+    ResponseEntity<?> sapPushDto(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "sap-sync") String uid,
+            @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poSapPushService.buildPushData(RequestContext.of(cid, uid), id));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
