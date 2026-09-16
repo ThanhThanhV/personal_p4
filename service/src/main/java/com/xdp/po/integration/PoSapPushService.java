@@ -64,6 +64,15 @@ public class PoSapPushService {
     private final PoTransactionExtensionFactory poTransactionExtFactory;
     private final ObjectMapper objectMapper;
 
+    /*
+     * BẮT BUỘC có giao dịch: itemPayloads dùng repo trả Stream, mà truy vấn dạng luồng cần một
+     * giao dịch bao ngoài để giữ kết nối mở suốt lúc duyệt. Gọi thẳng từ controller (không giao
+     * dịch) thì Hibernate ném "streaming query method without a surrounding transaction" và
+     * endpoint trả database_error — đo trên UAT 16/09/2026.
+     *
+     * readOnly vì đây thuần đọc; cũng cho phép đi replica nếu sau này tách đọc/ghi.
+     */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Map<String, Object> buildPushData(RequestContext context, Long id) {
         Long cid = context.getCompanyId();
         PoHeader header = poHeaderRepo.findByCompanyIdAndId(cid, id)
