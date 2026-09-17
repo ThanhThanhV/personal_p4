@@ -34,7 +34,6 @@ import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
@@ -88,7 +87,6 @@ public class PoHeaderService
 
     final SapPoProcess sapPoProcess;   // CRM→SAP PO push (publishes on approval)
     final WorkflowApi workflowApi;
-    final ItemClient itemClient;
     final PoHeaderExtensionFactory poHeaderExtFactory;
     final EntityReferenceResolver entityReferenceResolver;
     final PoPrAmountUsageService poPrAmountUsageService;
@@ -442,9 +440,9 @@ public class PoHeaderService
 
         // Lay thong tin hang hoa
         Set<Long> itemIds = list.stream().map(PoTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
-       if (itemIds.isEmpty()){
-           return Collections.emptyList();
-       }
+        if (itemIds.isEmpty()) {
+            return Collections.emptyList();
+        }
         Map<Long, ItemDTO> itemDTOByMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
                 sharedItemAPI.getMapByIds(context, itemIds));
         List<PoTransactionDTO> filteredList = list.stream()

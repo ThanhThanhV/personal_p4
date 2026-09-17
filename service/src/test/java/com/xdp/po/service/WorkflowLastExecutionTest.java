@@ -8,12 +8,7 @@ import com.xdp.po.integration.InventoryProcess;
 import com.xdp.po.integration.SapPoProcess;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
-import com.xdp.po.model.GrHeader;
-import com.xdp.po.model.GrTransaction;
-import com.xdp.po.model.PoHeader;
-import com.xdp.po.model.PoTransaction;
-import com.xdp.po.model.PrHeader;
-import com.xdp.po.model.PrTransaction;
+import com.xdp.po.model.*;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.support.EntityReferenceResolver;
@@ -21,7 +16,6 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowApi;
@@ -113,7 +107,7 @@ class WorkflowLastExecutionTest {
                 mock(PrTransactionRepo.class), mock(PriceListHeaderRepo.class), mock(RefUsageRepo.class),
                 mock(RefUsagePoService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 mock(ItemPriceBankService.class), mock(UserService.class), workflowService,
-                mock(SapPoProcess.class), mock(WorkflowApi.class), mock(ItemClient.class),
+                mock(SapPoProcess.class), mock(WorkflowApi.class),
                 mock(PoHeaderExtensionFactory.class), mock(EntityReferenceResolver.class),
                 mock(PoPrAmountUsageService.class), mock(SharedItemAPI.class)
         ) {
@@ -163,7 +157,7 @@ class WorkflowLastExecutionTest {
                 mock(PoHeaderRepo.class), headerRepo, transactionRepo, mock(PoTransactionRepo.class),
                 mock(RefUsageRepo.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 workflowService, mock(TransactionTypeSharedService.class), mock(InventoryProcess.class),
-                mock(ItemClient.class), mock(EntityReferenceResolver.class),
+                mock(EntityReferenceResolver.class),
                 mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class)
         ) {
             @Override
