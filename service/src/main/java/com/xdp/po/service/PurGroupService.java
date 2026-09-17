@@ -107,6 +107,7 @@ public class PurGroupService {
         purGroup.changeStatus(context, status);
         PurGroup updatedPurGroup = repo.save(purGroup);
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
+        sendMd(context, updatedPurGroup, ApplicationConstants.CMD_UPDATE);
         return updatedPurGroup;
     }
 
