@@ -5,7 +5,7 @@ import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MapUtils;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.cache.PurGroupCacheService;
 import com.xdp.po.dto.PurGroupDTO;
@@ -106,6 +106,7 @@ public class PurGroupService {
         purGroup.changeStatus(context, status);
         PurGroup updatedPurGroup = repo.save(purGroup);
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
+        sendMd(context, updatedPurGroup, ApplicationConstants.CMD_UPDATE);
         return updatedPurGroup;
     }
 
@@ -234,6 +235,137 @@ public class PurGroupService {
         return result;
     }
 
+    /**
+     * Nhận PurGroup được md-service broadcast (topic {@code sync-to-app.scm-po-service}, xem
+     * {@code PurGroupMdSyncHandler}). Cố ý KHÔNG gọi {@link #create}/{@link #update} vì 2 hàm
+     * đó gọi {@link #sendMd} — nếu gọi qua sẽ tạo vòng lặp PO→MD→PO→MD... Pattern tách path
+     * nhận/gửi này tham khảo từ {@code CategoryService.syncFromMasterData} bên scm-inv-service
+     * (đã chạy ổn định trong production).
+     *
+     * <p>KHÔNG map {@code purchaseTypes} (Hình thức mua hàng) / {@code permission} (Phạm vi dữ
+     * liệu) từ payload MD — đây là field chỉ PO quản lý, md-service không có khái niệm này.
+     */
+    @Transactional
+    public void syncFromMd(Long companyId, Map<String, Object> data) {
+        String code = MapUtils.getString(data, "code");
+        String type = MapUtils.getString(data, "type");
+        if (StringUtils.isEmpty(code)) {
+            log.warn("pur_group syncFromMd skip: missing code, companyId={}, data={}", companyId, data);
+            return;
+        }
+
+        Object idRaw = data.get("id");
+        Long mdId = idRaw == null ? null : Long.valueOf(String.valueOf(idRaw));
+        if (mdId == null) {
+            log.warn("pur_group syncFromMd skip: missing id, companyId={}, code={}", companyId, code);
+            return;
+        }
+
+        RequestContext context = RequestContext.of(companyId, "md-service");
+        // Tim theo id (khop voi chieu PO->MD tim theo id o SyncEntityHandler), khong con tim
+        // theo type+code nhu truoc - tranh bat doi xung 2 chieu dung 2 khoa khac nhau (nguyen
+        // nhan Bug #7).
+        Optional<PurGroup> existing = repo.findByCompanyIdAndId(companyId, mdId);
+
+        if (existing.isEmpty()) {
+            // Id nay chua co o PO, nhung neu code da ton tai voi 1 id KHAC - nghia la ban ghi
+            // dang bi lech ID tu truoc (du lieu cu, xem Bug #7). Khong tao ban ghi trung code,
+            // chi canh bao de xu ly thu cong (vd: xoa ban ghi cu roi de MD publish lai).
+            Optional<PurGroup> codeConflict = repo.findByCompanyIdAndTypeAndCode(companyId, type, code);
+            if (codeConflict.isPresent()) {
+                log.warn("pur_group syncFromMd skip: ID LECH - md_id={} chua ton tai o PO nhung "
+                                + "code={} da co voi po_id={} - can xu ly thu cong",
+                        mdId, code, codeConflict.get().getId());
+                return;
+            }
+        }
+
+        boolean isNew = existing.isEmpty();
+        PurGroup purGroup = existing.orElseGet(PurGroup::new);
+        if (isNew) {
+            purGroup.setId(mdId);
+            purGroup.setCompanyId(companyId);
+            purGroup.setCreateBy(context.getRequester());
+            purGroup.setCreateDate(context.getRequestTime());
+            purGroup.setStatus(ApplicationConstants.ENTITY_ACTIVE);
+        }
+
+        boolean changed = applyMdFields(purGroup, data, isNew);
+        if (!changed) {
+            log.info("pur_group syncFromMd skip: no change, companyId={}, type={}, code={}", companyId, type, code);
+            return;
+        }
+
+        purGroup.setUpdateBy(context.getRequester());
+        purGroup.setModifiedDate(context.getRequestTime());
+
+        PurGroup saved = repo.save(purGroup);
+        cacheService.putToCache(companyId, BasePurGroup.of(saved));
+
+        log.info("pur_group syncFromMd {}: companyId={}, type={}, code={}, id={}, status={}",
+                isNew ? "CREATE" : "UPDATE", companyId, type, code, saved.getId(), saved.getStatus());
+    }
+
+    /**
+     * Áp field dùng chung từ payload MD vào entity, trả về true nếu có thay đổi thực sự (để
+     * tránh ghi DB thừa khi nhận lại chính dữ liệu vừa gửi lên — xem echo round-trip đã biết ở
+     * {@code PurGroupService.publishToPo} bên md-service-v3-core). Có đồng bộ {@code status}
+     * (active/inactive) vì đây là field dùng chung ở cả 2 bên — chỉ riêng
+     * purchaseTypes/permission mới là field PO-only bị loại trừ, theo đúng ràng buộc đã thống
+     * nhất.
+     */
+    @SuppressWarnings("unchecked")
+    private boolean applyMdFields(PurGroup purGroup, Map<String, Object> data, boolean isNew) {
+        boolean changed = isNew;
+
+        String name = MapUtils.getString(data, "name");
+        String description = MapUtils.getString(data, "description");
+        String type = MapUtils.getString(data, "type");
+        String code = MapUtils.getString(data, "code");
+        Object parentIdRaw = data.get("parentId");
+        Long parentId = parentIdRaw == null ? null : Long.valueOf(String.valueOf(parentIdRaw));
+        List<Long> orgs = ((List<?>) data.getOrDefault("orgs", List.of())).stream()
+                .map(o -> Long.valueOf(String.valueOf(o)))
+                .collect(Collectors.toList());
+        Map<String, List<String>> involves = (Map<String, List<String>>) data.getOrDefault("involves", Map.of());
+        Object statusRaw = data.get("status");
+        Integer status = statusRaw == null ? null : Integer.valueOf(String.valueOf(statusRaw));
+
+        if (!Objects.equals(purGroup.getName(), name)) {
+            purGroup.setName(name);
+            changed = true;
+        }
+        if (!Objects.equals(purGroup.getDescription(), description)) {
+            purGroup.setDescription(description);
+            changed = true;
+        }
+        if (!Objects.equals(purGroup.getType(), type)) {
+            purGroup.setType(type);
+            changed = true;
+        }
+        if (!Objects.equals(purGroup.getCode(), code)) {
+            purGroup.setCode(code);
+            changed = true;
+        }
+        if (!Objects.equals(purGroup.getParentId(), parentId)) {
+            purGroup.setParentId(parentId);
+            changed = true;
+        }
+        if (!Objects.equals(purGroup.getOrgs(), orgs)) {
+            purGroup.setOrgs(orgs);
+            changed = true;
+        }
+        if (!Objects.equals(purGroup.getInvolves(), involves)) {
+            purGroup.setInvolves(involves);
+            changed = true;
+        }
+        if (status != null && !Objects.equals(purGroup.getStatus(), status)) {
+            purGroup.setStatus(status);
+            changed = true;
+        }
+        return changed;
+    }
+
     private void sendMd(RequestContext context, PurGroup purGroup, String action) {
         try {
             EventRequest<Map<String, Object>> eventRequest = new EventRequest<>();
@@ -247,7 +379,8 @@ public class PurGroupService {
             eventRequest.setCompanyId(context.getCompanyId());
             eventRequest.setEvent("sync-entity");
             StaticContextAccessor.getBean(EventPublish.class).publish("md-service", context.getCompanyId(), eventRequest);
-            log.info("--------> eventRequest: {}", eventRequest);
+            log.info("pur_group sendMd {}: id={}, code={}, status={}, eventRequest={}",
+                    action, purGroup.getId(), purGroup.getCode(), purGroup.getStatus(), eventRequest);
         } catch (Exception ignored) {
             log.error("Error sending MD event for sale org: {}", purGroup.getId(), ignored);
         }
