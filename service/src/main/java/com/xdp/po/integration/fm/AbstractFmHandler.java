@@ -1,15 +1,13 @@
 package com.xdp.po.integration.fm;
 
 import com.xdp.fm.sdk.api.SharedTransactionAPI;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.shared.OrgSharedService;
-import com.xdp.po.integration.MasterDataService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +19,6 @@ import org.springframework.beans.factory.annotation.Value;
 
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -34,13 +31,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
     private String application;
 
     @Autowired
-    ItemClient itemClient;
-
-    @Autowired
     OrgSharedService orgSharedService;
-
-    @Autowired
-    MasterDataService masterDataService;
 
     @Autowired
     SharedTransactionAPI fmShareAPI;

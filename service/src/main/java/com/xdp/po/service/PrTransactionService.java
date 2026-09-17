@@ -7,14 +7,13 @@ import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.po.dto.search.PrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
-import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PrTransactionRepo;
-import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -51,7 +50,7 @@ public class PrTransactionService {
 
     final TransactionProcessor transactionProcessor;
 
-    final ItemClient itemClient;
+    final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
 
@@ -247,9 +246,8 @@ public class PrTransactionService {
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
-        Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getCode, item -> item))
+        Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemCodes)
+                ? sharedItemAPI.findMapByCodes(context, itemCodes)
                 : new HashMap<>();
 
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);

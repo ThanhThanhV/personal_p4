@@ -7,9 +7,9 @@ import com.xdp.po.dto.QuotationDetailDTO;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.model.QuotationDetail;
 import com.xdp.po.repository.QuotationDetailRepo;
-import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.client.ItemClient;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -43,7 +43,7 @@ public class QuotationDetailService {
 
     final TransactionProcessor transactionProcessor;
 
-    final ItemClient itemClient;
+    final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
 
@@ -133,9 +133,8 @@ public class QuotationDetailService {
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
-        Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getCode, item -> item))
+        Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemCodes)
+                ? sharedItemAPI.findMapByCodes(context, itemCodes)
                 : new HashMap<>();
 
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);

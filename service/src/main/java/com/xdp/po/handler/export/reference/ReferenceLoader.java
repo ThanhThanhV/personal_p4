@@ -3,6 +3,7 @@ package com.xdp.po.handler.export.reference;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.UnitInfo;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.md.sdk.shared.EmployeeSharedService;
 import com.xdp.md.sdk.shared.OrgSharedService;
 import com.xdp.md.sdk.shared.UnitSharedService;
@@ -21,14 +22,10 @@ import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.client.SiteClient;
-import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
-import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TaxDTO;
 import com.xdp.scm_inv.sdk.dto.erp.TermDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
@@ -53,15 +50,6 @@ import java.util.stream.Collectors;
 @Slf4j
 @FieldDefaults(level = AccessLevel.PUBLIC)
 public class ReferenceLoader {
-
-    @Autowired
-    ItemClient itemClient;
-
-    @Autowired
-    WarehouseClient warehouseClient;
-
-    @Autowired
-    SiteClient siteClient;
 
     @Autowired
     SharedItemWarehouseAPI sharedItemWarehouseAPI;
