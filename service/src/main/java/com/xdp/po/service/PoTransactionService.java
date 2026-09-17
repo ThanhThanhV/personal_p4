@@ -39,7 +39,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -225,7 +224,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     }*/
 
     @Transactional(readOnly = true)
-    private PoTransaction findEntityById(RequestContext context, Long id) {
+    public PoTransaction findEntityById(RequestContext context, Long id) {
         return poTransactionRepo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoTransaction.class, id));
     }
@@ -432,9 +431,8 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             exchangeDTOs.add(infoExchangeDTO);
         });
 
-        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
-        Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemDTOs)
-                ? itemDTOs.stream().collect(Collectors.toMap(ItemDTO::getCode, item -> item))
+        Map<String, ItemDTO> itemDTOMap = ObjectUtils.isNotEmpty(itemCodes)
+                ? sharedItemAPI.findMapByCodes(context, itemCodes)
                 : new HashMap<>();
 
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);
@@ -443,7 +441,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 : new HashMap<>();
 
         list.forEach(dto -> {
-            ItemDTO itemDTO = itemDTOByMap.get(dto.getItemCode());
+            ItemDTO itemDTO = itemDTOMap.get(dto.getItemCode());
             if (ObjectUtils.isNotEmpty(itemDTO)) {
                 dto.setItemCode(itemDTO.getCode());
                 dto.setItemName(itemDTO.getName());
@@ -522,19 +520,13 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             return;
         }
 
-        List<ItemDTO> itemDTOs = itemClient.getByCode(context, itemCodes);
+        Map<String, ItemDTO> itemDTOMap = ObjectUtils.isNotEmpty(itemCodes)
+                ? sharedItemAPI.findMapByCodes(context, itemCodes)
+                : null;
 
-        if (ObjectUtils.isEmpty(itemDTOs)) {
+        if (ObjectUtils.isEmpty(itemDTOMap)) {
             return;
         }
-
-        Map<String, ItemDTO> itemDTOMap = itemDTOs.stream()
-                .filter(item -> item.getCode() != null)
-                .collect(Collectors.toMap(
-                        ItemDTO::getCode,
-                        Function.identity(),
-                        (oldValue, newValue) -> oldValue
-                ));
 
         list.forEach(dto -> {
             ItemDTO itemDTO = itemDTOMap.get(dto.getItemCode());

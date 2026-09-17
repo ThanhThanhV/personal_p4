@@ -33,7 +33,6 @@ import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
@@ -85,7 +84,6 @@ public class GrHeaderService
     final TransactionTypeSharedService transactionTypeSharedService;
     final InventoryProcess inventoryProcess;
 
-    final ItemClient itemClient;
     final EntityReferenceResolver entityReferenceResolver;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final SharedItemAPI sharedItemAPI;
@@ -117,7 +115,8 @@ public class GrHeaderService
         // logic check map lại refId nếu sai
         if (header.getTransType().equals(BusinessType.GI_RET.getValue()) && header.getRefCode() != null) {
             GrHeader refGR = grHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), header.getRefCode()).orElse(null);
-            if (refGR == null) throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_found_ref_code_param, header.getRefCode());
+            if (refGR == null)
+                throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_found_ref_code_param, header.getRefCode());
             List<GrTransaction> transactionList = grTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), refGR.getId()).toList();
             Set<Long> grIds = transactionList.stream().map(GrTransaction::getId).collect(Collectors.toSet());
             Map<String, GrTransaction> grTransactionMap = transactionList.stream()
