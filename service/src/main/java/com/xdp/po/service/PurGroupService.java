@@ -5,8 +5,7 @@ import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MapUtils;
-import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.po.utils.MapUtils;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.cache.PurGroupCacheService;
 import com.xdp.po.dto.PurGroupDTO;
@@ -255,13 +254,36 @@ public class PurGroupService {
             return;
         }
 
+        Object idRaw = data.get("id");
+        Long mdId = idRaw == null ? null : Long.valueOf(String.valueOf(idRaw));
+        if (mdId == null) {
+            log.warn("pur_group syncFromMd skip: missing id, companyId={}, code={}", companyId, code);
+            return;
+        }
+
         RequestContext context = RequestContext.of(companyId, "md-service");
-        Optional<PurGroup> existing = repo.findByCompanyIdAndTypeAndCode(companyId, type, code);
+        // Tim theo id (khop voi chieu PO->MD tim theo id o SyncEntityHandler), khong con tim
+        // theo type+code nhu truoc - tranh bat doi xung 2 chieu dung 2 khoa khac nhau (nguyen
+        // nhan Bug #7).
+        Optional<PurGroup> existing = repo.findByCompanyIdAndId(companyId, mdId);
+
+        if (existing.isEmpty()) {
+            // Id nay chua co o PO, nhung neu code da ton tai voi 1 id KHAC - nghia la ban ghi
+            // dang bi lech ID tu truoc (du lieu cu, xem Bug #7). Khong tao ban ghi trung code,
+            // chi canh bao de xu ly thu cong (vd: xoa ban ghi cu roi de MD publish lai).
+            Optional<PurGroup> codeConflict = repo.findByCompanyIdAndTypeAndCode(companyId, type, code);
+            if (codeConflict.isPresent()) {
+                log.warn("pur_group syncFromMd skip: ID LECH - md_id={} chua ton tai o PO nhung "
+                                + "code={} da co voi po_id={} - can xu ly thu cong",
+                        mdId, code, codeConflict.get().getId());
+                return;
+            }
+        }
 
         boolean isNew = existing.isEmpty();
         PurGroup purGroup = existing.orElseGet(PurGroup::new);
         if (isNew) {
-            purGroup.setId(SnowflakeId.getInstance().nextId());
+            purGroup.setId(mdId);
             purGroup.setCompanyId(companyId);
             purGroup.setCreateBy(context.getRequester());
             purGroup.setCreateDate(context.getRequestTime());
@@ -357,7 +379,8 @@ public class PurGroupService {
             eventRequest.setCompanyId(context.getCompanyId());
             eventRequest.setEvent("sync-entity");
             StaticContextAccessor.getBean(EventPublish.class).publish("md-service", context.getCompanyId(), eventRequest);
-            log.info("--------> eventRequest: {}", eventRequest);
+            log.info("pur_group sendMd {}: id={}, code={}, status={}, eventRequest={}",
+                    action, purGroup.getId(), purGroup.getCode(), purGroup.getStatus(), eventRequest);
         } catch (Exception ignored) {
             log.error("Error sending MD event for sale org: {}", purGroup.getId(), ignored);
         }
