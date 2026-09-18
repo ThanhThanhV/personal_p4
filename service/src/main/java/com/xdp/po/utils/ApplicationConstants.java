@@ -955,6 +955,9 @@ public class ApplicationConstants extends Constants {
         stavian_po_over_contract_commitment("5510", "stavian.validate.po.over_contract_commitment", "stavian.validate.po.over_contract_commitment"),
         stavian_po_over_sales_order_remaining("5511", "stavian.validate.po.over_sales_order_remaining", "stavian.validate.po.over_sales_order_remaining"),
 
+        // Stavian - Required field theo PO type (param {0} = tên field bị thiếu)
+        stavian_required_field_missing("5514", "stavian.validate.field.required", "stavian.validate.field.required"),
+
         // Company Module Config
         company_module_config_not_found_module_code("5503", "company_module_config.validate.not_found.module_code", "company_module_config.validate.not_found.module_code"),
 

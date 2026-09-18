@@ -205,7 +205,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
         if (ObjectUtils.isNotEmpty(transactionDTOs)) {
             for (PoTransactionDTO transactionDTO : transactionDTOs) {
                 Map<String, Object> extData = transactionDTO.getExtData() != null ? transactionDTO.getExtData() : Map.of();
-                ext.validate(context, transactionDTO.getId(), extData);
+                ext.validate(context, transactionDTO.getId(), headerDTO.getType(), extData);
             }
         }
         // Điểm mở rộng cho Stavian (BE Task 8) — validate CỘNG DỒN qua nhiều dòng trong CÙNG payload

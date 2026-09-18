@@ -15,7 +15,7 @@ public class CorePoTransactionExtension implements IPoTransactionExtension {
     }
 
     @Override
-    public void validate(RequestContext context, Long poTransactionId, Map<String, Object> extData) {
+    public void validate(RequestContext context, Long poTransactionId, String poType, Map<String, Object> extData) {
         // No op
     }
 

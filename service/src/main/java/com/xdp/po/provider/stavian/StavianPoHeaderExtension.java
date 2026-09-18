@@ -7,7 +7,9 @@ import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.stavian.dto.request.StaPoHeaderExtRequest;
+import com.xdp.po.stavian.model.StaPoTypeFieldConfig;
 import com.xdp.po.stavian.service.StaPoHeaderExtService;
+import com.xdp.po.stavian.service.StaPoTypeFieldConfigService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +22,7 @@ import java.util.Set;
 public class StavianPoHeaderExtension implements IPoHeaderExtension {
 
     final StaPoHeaderExtService staPoHeaderExtService;
+    final StaPoTypeFieldConfigService staPoTypeFieldConfigService;
     final ObjectMapper objectMapper;
     final ExecuteCrmMdService executeCrmMdService;
 
@@ -29,7 +32,7 @@ public class StavianPoHeaderExtension implements IPoHeaderExtension {
     }
 
     @Override
-    public void validate(RequestContext context, Long poHeaderId, Map<String, Object> extData) {
+    public void validate(RequestContext context, Long poHeaderId, String poType, Map<String, Object> extData) {
         Long versionId = toLong(extData.get("incotermVersionId"));
         Long termId    = toLong(extData.get("incotermTermId"));
         if (termId != null && versionId == null) {
@@ -37,6 +40,13 @@ public class StavianPoHeaderExtension implements IPoHeaderExtension {
         }
         if (termId != null && !isTermBelongToVersion(context, termId, versionId)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.stavian_incoterm_term_invalid_version);
+        }
+
+        // Field bắt buộc theo PO type, vd ZPO2 -> incotermVersionId (cấu hình ở sta_po_type_field_config)
+        String missingField = staPoTypeFieldConfigService.findFirstMissingRequiredField(
+                context, poType, StaPoTypeFieldConfig.FieldScope.HEADER, extData);
+        if (missingField != null) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.stavian_required_field_missing, missingField);
         }
     }
 

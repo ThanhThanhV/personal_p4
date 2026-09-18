@@ -509,7 +509,7 @@ public class PoHeaderService
 
         IPoHeaderExtension ext = poHeaderExtFactory.get(context.getCompanyId());
         Map<String, Object> extData = dto.getExtData() != null ? dto.getExtData() : Map.of();
-        ext.validate(context, dto.getId(), extData);
+        ext.validate(context, dto.getId(), dto.getType(), extData);
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
@@ -547,7 +547,7 @@ public class PoHeaderService
 
         IPoHeaderExtension ext = poHeaderExtFactory.get(context.getCompanyId());
         Map<String, Object> extData = dto.getExtData() != null ? dto.getExtData() : Map.of();
-        ext.validate(context, id, extData);
+        ext.validate(context, id, dto.getType(), extData);
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,

@@ -11,7 +11,7 @@ public interface IPoHeaderExtension {
     String getModuleCode();
 
     /** Gọi trước khi lưu — validate riêng của module, ném BusinessException nếu sai */
-    void validate(RequestContext context, Long poHeaderId, Map<String, Object> extData);
+    void validate(RequestContext context, Long poHeaderId, String poType, Map<String, Object> extData);
 
     /** Gọi sau khi PoHeader (Core) đã được lưu — nơi ghi dữ liệu mở rộng */
     void afterSave(RequestContext context, Long poHeaderId, Map<String, Object> extData);
