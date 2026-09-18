@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -31,6 +32,17 @@ public class StaPoTypeFieldConfigService {
                 .stream()
                 .map(StaPoTypeFieldConfig::getFieldName)
                 .collect(Collectors.toSet());
+    }
+
+    /** Field bắt buộc cho cả HEADER và ITEM của 1 PO type — FE dùng để hiện dấu bắt buộc trên form. */
+    @Transactional(readOnly = true)
+    public Map<String, Set<String>> getRequiredFieldsGrouped(RequestContext context, String poType) {
+        Map<String, Set<String>> result = new HashMap<>();
+        result.put(StaPoTypeFieldConfig.FieldScope.HEADER,
+                getRequiredFieldNames(context, poType, StaPoTypeFieldConfig.FieldScope.HEADER));
+        result.put(StaPoTypeFieldConfig.FieldScope.ITEM,
+                getRequiredFieldNames(context, poType, StaPoTypeFieldConfig.FieldScope.ITEM));
+        return result;
     }
 
     /** Field bắt buộc đầu tiên bị thiếu/rỗng trong extData, hoặc null nếu đủ hết. */

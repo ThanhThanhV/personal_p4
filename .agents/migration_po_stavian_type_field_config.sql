@@ -1,5 +1,5 @@
 -- Migration: cấu hình field bắt buộc theo PO type (Stavian) — sta_po_type_field_config
--- Yêu cầu (2026-09-18): PO type ZPO2 -> bắt buộc:
+-- Yêu cầu (2026-09-18): PO type ZP02 -> bắt buộc:
 --   Header: incotermVersionId (Phiên bản điều khoản thương mại)
 --   Item:   incotermTermId (Điều khoản thương mại), originPointId (Điểm xuất), destinationPointId (Điểm đến)
 -- Thiết kế lưu DB thay vì hard-code để sau này có UI cấu hình đổi được không cần deploy lại.
@@ -51,22 +51,22 @@ BEGIN
 END $$;
 
 -- ============================================================
--- 2. Seed field bắt buộc cho PO type ZPO2 — company_id Stavian = 9366708912125952
+-- 2. Seed field bắt buộc cho PO type ZP02 — company_id Stavian = 9366708912125952
 -- ============================================================
 -- Header: Incoterm version
 INSERT INTO scm_po_service.sta_po_type_field_config
     (id, company_id, po_type, field_scope, field_name, required, status, version, create_by, create_date, modified_date)
 VALUES
-    (684897132061440, 9366708912125952, 'ZPO2', 'HEADER', 'incotermVersionId', TRUE, 1, 0, 'system', NOW(), NOW())
+    (684897132061440, 9366708912125952, 'ZP02', 'HEADER', 'incotermVersionId', TRUE, 1, 0, 'system', NOW(), NOW())
 ON CONFLICT (company_id, po_type, field_scope, field_name) DO NOTHING;
 
 -- Item: Incoterm (điều khoản thương mại), Điểm xuất, Điểm đến
 INSERT INTO scm_po_service.sta_po_type_field_config
     (id, company_id, po_type, field_scope, field_name, required, status, version, create_by, create_date, modified_date)
 VALUES
-    (684897132094208, 9366708912125952, 'ZPO2', 'ITEM', 'incotermTermId',     TRUE, 1, 0, 'system', NOW(), NOW()),
-    (684897132094209, 9366708912125952, 'ZPO2', 'ITEM', 'originPointId',      TRUE, 1, 0, 'system', NOW(), NOW()),
-    (684897132094210, 9366708912125952, 'ZPO2', 'ITEM', 'destinationPointId', TRUE, 1, 0, 'system', NOW(), NOW())
+    (684897132094208, 9366708912125952, 'ZP02', 'ITEM', 'incotermTermId',     TRUE, 1, 0, 'system', NOW(), NOW()),
+    (684897132094209, 9366708912125952, 'ZP02', 'ITEM', 'originPointId',      TRUE, 1, 0, 'system', NOW(), NOW()),
+    (684897132094210, 9366708912125952, 'ZP02', 'ITEM', 'destinationPointId', TRUE, 1, 0, 'system', NOW(), NOW())
 ON CONFLICT (company_id, po_type, field_scope, field_name) DO NOTHING;
 
 -- ============================================================
