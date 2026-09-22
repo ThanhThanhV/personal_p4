@@ -192,8 +192,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             Pageable pageable
     );
 
-    @Query("""
-            SELECT poh
+    @Query(value = """
+            SELECT DISTINCT poh
             FROM PoHeader poh
             INNER JOIN PoTransaction pot ON pot.headerId = poh.id
             LEFT JOIN (
@@ -251,9 +251,69 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         AND i.entityId = poh.purGroupId
                         AND i.involveId = :uid
                   ))
-            
+
             ORDER BY poh.createDate DESC
-            """)
+            """,
+            countQuery = """
+                    SELECT COUNT(DISTINCT poh.id)
+                    FROM PoHeader poh
+                    INNER JOIN PoTransaction pot ON pot.headerId = poh.id
+                    LEFT JOIN (
+                        SELECT grt.refId AS pid,
+                               SUM(grt.quantity) AS draftQuantity
+                        FROM GrTransaction grt
+                        JOIN GrHeader grh ON grh.id = grt.headerId
+                        WHERE grt.companyId = :cid AND grh.status = 5
+                        GROUP BY grt.refId
+                    ) g ON g.pid = pot.id
+                    LEFT JOIN (
+                        SELECT ru.sourceTransId AS pid,
+                               SUM(ru.quantity) AS usedQuantity
+                        FROM RefUsage ru
+                        WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                        GROUP BY ru.sourceTransId
+                    ) r ON r.pid = pot.id
+                    WHERE poh.companyId = :cid
+                      AND (
+                            LOWER(CONCAT(COALESCE(poh.code, ''), COALESCE(poh.name, '')))
+                            LIKE CONCAT('%', LOWER(:keyword), '%')
+                            OR :keyword = '#'
+                          )
+                      AND (
+                            :remainingStock = FALSE
+                            OR
+                            (
+                                CASE poh.toleranceType
+                                    WHEN 'unlimited' THEN TRUE
+                                    WHEN 'limited' THEN
+                                        (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                                    WHEN 'missing_delivery' THEN
+                                        (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                                    WHEN 'over_delivery' THEN
+                                        (
+                                            ROUND(COALESCE(r.usedQuantity, 0) + COALESCE(g.draftQuantity, 0), 6)
+                                            <
+                                            ROUND(pot.quantity * (1 + COALESCE(poh.toleranceRate, 0) / 100), 6)
+                                        )
+                                    ELSE
+                                        (pot.quantity - COALESCE(g.draftQuantity,0) - COALESCE(r.usedQuantity,0)) > 0
+                                END
+                            )
+                          )
+                      AND (:siteId = -1 OR pot.siteId = :siteId)
+                      AND ('#' = :supplier OR poh.supplier = :supplier)
+                      AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
+                      AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
+                      AND (poh.status = 1)
+                      AND (EXISTS (
+                            SELECT 1
+                            FROM Involve i
+                            WHERE i.companyId = :cid
+                                AND i.entity = 'PurGroup'
+                                AND i.entityId = poh.purGroupId
+                                AND i.involveId = :uid
+                          ))
+                    """)
     Page<PoHeader> searchForRef(
             @Param("cid") Long cid,
             @Param("uid") String uid,
