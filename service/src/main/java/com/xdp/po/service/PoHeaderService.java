@@ -1394,6 +1394,23 @@ public class PoHeaderService
                 } catch (Exception e) {
                     log.error("---> PoHeaderService.finishRequest() ---> FM changeStatusData() ---> Error: {}", e.getMessage());
                 }
+
+                /*
+                 * 5. CRM→SAP: day don mua hang sang connector khi duyet xong.
+                 *
+                 * Truoc day loi goi nay CHI nam trong changeStatus() — duong doi trang thai thu cong
+                 * (PUT /po-header/change-status). Quy trinh duyet lai di qua finishRequest()
+                 * (taskcenter goi POST /po-header/finish-request), nen duyet xong khong he ban gi:
+                 * log khong co dong "SAP PO sync", sap_integration_service.sync_log khong co luot day PO nao.
+                 *
+                 * Dat SAU khoi FM va trong nhanh !hasError co chu dich: finishRequest co duong lui
+                 * trang thai khi hasError (dong 1376), ban truoc thi SAP nhan don ma ben minh da lui
+                 * ve chua duyet. Loi day SAP tu nuot ben trong SapPoProcess.publish() nen khong lam
+                 * hong giao dich duyet.
+                 */
+                if (CompareUtil.compare(status, ApplicationConstants.STATUS_APPROVED)) {
+                    sapPoProcess.syncOnApproval(context, entity);
+                }
             }
         } catch (Exception e) {
             log.error("---> PoHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
