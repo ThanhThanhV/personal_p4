@@ -54,6 +54,25 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
             Pageable pageable
     );
 
+    @Query(value = """
+            SELECT pt
+            FROM PurType pt
+            WHERE pt.companyId = :cid
+              AND (-1 = :status OR pt.status = :status)
+              AND (
+                  ('#' IN :codes AND -1L IN :ids)
+                  OR (pt.code IN :codes)
+                  OR (pt.id IN :ids)
+              )
+            ORDER BY pt.createDate DESC
+            """)
+    List<PurType> searchByCodesOrIds(
+            @Param("cid") Long cid,
+            @Param("codes") Set<String> codes,
+            @Param("ids") Set<Long> ids,
+            @Param("status") Integer status
+    );
+
     @Query("""
             SELECT NEW com.xdp.po.dto.PurTypeDTO(
                     pt.id, pt.code, pt.name, pt.type, pt.duration, pt.transType, pt.itemType, pt.description,
