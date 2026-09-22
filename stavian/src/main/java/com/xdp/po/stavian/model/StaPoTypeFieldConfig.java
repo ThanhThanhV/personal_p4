@@ -43,6 +43,10 @@ public class StaPoTypeFieldConfig extends PersistableEntity<Long> {
     @Column(length = 50, nullable = false)
     private String fieldName;
 
+    /** i18n key FE dùng để dịch tên field hiển thị trong thông báo lỗi. Nullable. */
+    @Column(name = "field_label_key", length = 150)
+    private String fieldLabelKey;
+
     /** true = bắt buộc nhập. Cho phép seed sẵn dòng required=false để "tắt" mà không xoá cấu hình. */
     @Column(nullable = false)
     private Boolean required;

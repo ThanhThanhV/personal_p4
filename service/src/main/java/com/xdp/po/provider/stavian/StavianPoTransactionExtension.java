@@ -92,10 +92,11 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
         }
 
         // Field bắt buộc theo PO type, vd ZPO2 -> incoterm/originPoint/destinationPoint
-        String missingField = staPoTypeFieldConfigService.findFirstMissingRequiredField(
+        StaPoTypeFieldConfig missingField = staPoTypeFieldConfigService.findFirstMissingRequiredField(
                 context, poType, StaPoTypeFieldConfig.FieldScope.ITEM, extData);
         if (missingField != null) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.stavian_required_field_missing, missingField);
+            throw new BusinessException(ApplicationConstants.ValidationCode.stavian_required_field_missing,
+                    missingField.getFieldName());
         }
     }
 

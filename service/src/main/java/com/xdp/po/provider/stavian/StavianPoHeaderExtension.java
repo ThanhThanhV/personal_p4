@@ -43,10 +43,11 @@ public class StavianPoHeaderExtension implements IPoHeaderExtension {
         }
 
         // Field bắt buộc theo PO type, vd ZPO2 -> incotermVersionId (cấu hình ở sta_po_type_field_config)
-        String missingField = staPoTypeFieldConfigService.findFirstMissingRequiredField(
+        StaPoTypeFieldConfig missingField = staPoTypeFieldConfigService.findFirstMissingRequiredField(
                 context, poType, StaPoTypeFieldConfig.FieldScope.HEADER, extData);
         if (missingField != null) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.stavian_required_field_missing, missingField);
+            throw new BusinessException(ApplicationConstants.ValidationCode.stavian_required_field_missing,
+                    missingField.getFieldName());
         }
     }
 

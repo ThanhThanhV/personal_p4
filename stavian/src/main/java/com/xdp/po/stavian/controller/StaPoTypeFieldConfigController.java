@@ -15,9 +15,8 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @RestController
 @RequestMapping("/stavian/po-type-field-config")
@@ -37,13 +36,25 @@ public class StaPoTypeFieldConfigController {
     ) {
         try {
             RequestContext context = RequestContext.of(cid, uid);
-            Map<String, Set<String>> grouped = service.getRequiredFieldsGrouped(context, poType);
+            Map<String, List<StaPoTypeFieldConfig>> grouped = service.getRequiredFieldsGrouped(context, poType);
             return ResponseUtils.handlerSuccess(StaPoTypeFieldConfigResponse.builder()
-                    .header(new ArrayList<>(grouped.getOrDefault(StaPoTypeFieldConfig.FieldScope.HEADER, Set.of())))
-                    .item(new ArrayList<>(grouped.getOrDefault(StaPoTypeFieldConfig.FieldScope.ITEM, Set.of())))
+                    .header(toFieldItems(grouped.get(StaPoTypeFieldConfig.FieldScope.HEADER)))
+                    .item(toFieldItems(grouped.get(StaPoTypeFieldConfig.FieldScope.ITEM)))
                     .build());
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
+    }
+
+    private List<StaPoTypeFieldConfigResponse.FieldItem> toFieldItems(List<StaPoTypeFieldConfig> configs) {
+        if (configs == null) {
+            return List.of();
+        }
+        return configs.stream()
+                .map(c -> StaPoTypeFieldConfigResponse.FieldItem.builder()
+                        .fieldName(c.getFieldName())
+                        .labelKey(c.getFieldLabelKey())
+                        .build())
+                .toList();
     }
 }
