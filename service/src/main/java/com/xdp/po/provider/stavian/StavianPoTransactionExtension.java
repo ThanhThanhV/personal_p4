@@ -15,7 +15,9 @@ import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.external.ExecuteSoV3Service;
 import com.xdp.po.stavian.dto.request.StaPoTransactionExtRequest;
 import com.xdp.po.stavian.model.StaPoTransactionExt;
+import com.xdp.po.stavian.model.StaPoTypeFieldConfig;
 import com.xdp.po.stavian.service.StaPoTransactionExtService;
+import com.xdp.po.stavian.service.StaPoTypeFieldConfigService;
 import com.xdp.po.utils.ApplicationConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +53,7 @@ import java.util.stream.Collectors;
 public class StavianPoTransactionExtension implements IPoTransactionExtension {
 
     final StaPoTransactionExtService staPoTransactionExtService;
+    final StaPoTypeFieldConfigService staPoTypeFieldConfigService;
     final ObjectMapper objectMapper;
     final ExecuteCrmMdService executeCrmMdService;
     final PoTransactionRepo poTransactionRepo;
@@ -78,7 +81,7 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
     }
 
     @Override
-    public void validate(RequestContext context, Long poTransactionId, Map<String, Object> extData) {
+    public void validate(RequestContext context, Long poTransactionId, String poType, Map<String, Object> extData) {
         Long versionId = toLong(extData.get("incotermVersionId"));
         Long termId    = toLong(extData.get("incotermTermId"));
         if (termId != null && versionId == null) {
@@ -86,6 +89,14 @@ public class StavianPoTransactionExtension implements IPoTransactionExtension {
         }
         if (termId != null && !isTermBelongToVersion(context, termId, versionId)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.stavian_incoterm_term_invalid_version);
+        }
+
+        // Field bắt buộc theo PO type, vd ZPO2 -> incoterm/originPoint/destinationPoint
+        StaPoTypeFieldConfig missingField = staPoTypeFieldConfigService.findFirstMissingRequiredField(
+                context, poType, StaPoTypeFieldConfig.FieldScope.ITEM, extData);
+        if (missingField != null) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.stavian_required_field_missing,
+                    missingField.getFieldName());
         }
     }
 

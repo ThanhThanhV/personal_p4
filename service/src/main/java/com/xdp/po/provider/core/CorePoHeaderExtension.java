@@ -15,7 +15,7 @@ public class CorePoHeaderExtension implements IPoHeaderExtension {
     }
 
     @Override
-    public void validate(RequestContext context, Long poHeaderId, Map<String, Object> extData) {
+    public void validate(RequestContext context, Long poHeaderId, String poType, Map<String, Object> extData) {
         // No op
     }
 

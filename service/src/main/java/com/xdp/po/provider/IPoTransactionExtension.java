@@ -17,7 +17,7 @@ public interface IPoTransactionExtension {
     String getModuleCode();
 
     /** Gọi trước khi lưu — validate riêng của module, ném BusinessException nếu sai. */
-    void validate(RequestContext context, Long poTransactionId, Map<String, Object> extData);
+    void validate(RequestContext context, Long poTransactionId, String poType, Map<String, Object> extData);
 
     /** Gọi sau khi PoTransaction (Core) đã được lưu — nơi ghi dữ liệu mở rộng. */
     void afterSave(RequestContext context, Long poTransactionId, Map<String, Object> extData);
