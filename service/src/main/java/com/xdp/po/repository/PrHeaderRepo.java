@@ -1127,4 +1127,27 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND h.id = :headerId
             """, nativeQuery = true)
     void updateTotalAmount(@Param("companyId") Long companyId, @Param("headerId") Long headerId);
+
+    @Query("""
+            SELECT DISTINCT ph.companyId
+            FROM PrHeader ph
+            WHERE ph.dueDate IS NOT NULL
+              AND ph.dueDate < :expiredBefore
+              AND (ph.requestStatus IS NULL OR ph.requestStatus <> 'close')
+            """)
+    Set<Long> findCompanyIdsHasExpiredPrs(@Param("expiredBefore") Instant expiredBefore);
+
+    @Query("""
+            SELECT ph
+            FROM PrHeader ph
+            WHERE ph.companyId = :companyId
+              AND ph.dueDate IS NOT NULL
+              AND ph.dueDate < :expiredBefore
+              AND (ph.requestStatus IS NULL OR ph.requestStatus <> 'close')
+            """)
+    List<PrHeader> findExpiredPrs(
+            @Param("companyId") Long companyId,
+            @Param("expiredBefore") Instant expiredBefore
+    );
+
 }
