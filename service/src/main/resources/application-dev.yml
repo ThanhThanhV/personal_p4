@@ -19,7 +19,7 @@ REDIS_CONFIG: '{"singleServerConfig":{"tcpNoDelay":true,"idleConnectionTimeout":
 SPRING_DOC_ENABLE: true
 
 server:
-  port: 8091
+  port: 8092
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
@@ -170,6 +170,9 @@ nspace:
     configs:
       price-list-expired:
         cron: "0 31 18 * * *"
+      pr-expired:
+#        cron: "0 0 0 * * *"
+        cron: "*/10 * * * * *"
       job-log-cleanup:
         cron: "0 0 2 * * *"
         retry:
