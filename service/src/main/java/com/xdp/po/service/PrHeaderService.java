@@ -34,6 +34,7 @@ import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
+import com.xdp.po.service.support.WorkflowTxService;
 import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -67,6 +68,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final SupportService supportService;
     final EntityReferenceResolver entityReferenceResolver;
     final WorkflowService workflowService;
+    final WorkflowTxService workflowTxService;
     final WorkflowApi workflowApi;
     final UserService userService;
 
@@ -799,12 +801,12 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         // 2. Workflow cancel
         if (cancelWorkflow) {
             try {
-                workflowService.cancelRequest(
-                        context,
-                        entity.getId(),
-                        entityName,
-                        ApplicationConstants.WorkflowRootType.PR.name()
-                );
+                workflowTxService.cancelRequest(
+                    context,
+                    entity.getId(),
+                    entityName,
+                    ApplicationConstants.WorkflowRootType.PR.name()
+            );
             } catch (Exception ex) {
                 log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
                 if (!ex.getMessage().contains("process-instance-not-found")) {
