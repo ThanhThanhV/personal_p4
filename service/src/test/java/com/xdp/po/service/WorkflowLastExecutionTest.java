@@ -13,6 +13,7 @@ import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
@@ -61,7 +62,7 @@ class WorkflowLastExecutionTest {
 
         PrHeaderService service = new PrHeaderService(
                 headerRepo, transactionRepo, mock(PoTransactionRepo.class), supportService,
-                mock(EntityReferenceResolver.class), workflowService, mock(WorkflowApi.class), mock(UserService.class)
+                mock(EntityReferenceResolver.class), workflowService, mock(WorkflowTxService.class), mock(WorkflowApi.class), mock(UserService.class)
         ) {
             @Override
             protected FmHandlerRegistry getFmHandlerRegistry() {

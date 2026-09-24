@@ -11,6 +11,7 @@ import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowApi;
@@ -75,6 +76,7 @@ class PrHeaderSupportServiceTest {
                 mock(SupportService.class),
                 mock(EntityReferenceResolver.class),
                 mock(WorkflowService.class),
+                mock(WorkflowTxService.class),
                 mock(WorkflowApi.class),
                 mock(UserService.class)
         );
@@ -94,6 +96,7 @@ class PrHeaderSupportServiceTest {
                 mock(SupportService.class),
                 mock(EntityReferenceResolver.class),
                 workflowService,
+                mock(WorkflowTxService.class),
                 mock(WorkflowApi.class),
                 mock(UserService.class)
         ));
@@ -149,6 +152,7 @@ class PrHeaderSupportServiceTest {
                 supportService,
                 mock(EntityReferenceResolver.class),
                 workflowService,
+                mock(WorkflowTxService.class),
                 mock(WorkflowApi.class),
                 mock(UserService.class)
         ));
