@@ -807,7 +807,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 );
             } catch (Exception ex) {
                 log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
-                throw new BusinessException(ex.getMessage());
+                if (!ex.getMessage().contains("process-instance-not-found")) {
+                    throw new BusinessException(ex.getMessage());
+                }
             }
         }
 
