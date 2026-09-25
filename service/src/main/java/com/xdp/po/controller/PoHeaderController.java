@@ -444,12 +444,17 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     /**
      * Mở đơn đã phê duyệt ra để sửa — TASK-008789.
      *
-     * <p>Quyền riêng {@code ADJUST}, KHÔNG dùng chung {@code UPDATE}: sửa một đơn đã được duyệt là
+     * <p>Quyền riêng {@code adjust}, KHÔNG dùng chung {@code update}: sửa một đơn đã được duyệt là
      * việc nặng hơn sửa đơn nháp nên nghiệp vụ muốn giao cho nhóm hẹp hơn. Đổi lại phải khai quyền
      * này cho vai trò trước khi dùng được.
+     *
+     * <p><b>Mã quyền viết THƯỜNG.</b> Bản đầu khai {@code "ADJUST"} viết hoa nên nút Sửa đổi không
+     * bao giờ hiện dù đã cấp quyền: {@code usePermission} so đúng chuỗi {@code "adjust"} trên
+     * {@code Object.keys(menuActions[menuCode])}, không chuẩn hoá chữ hoa thường. Mọi mã quyền
+     * khác của nền tảng đều viết thường.
      */
     @PutMapping("/start-adjust/{id}")
-    @ActionMapping(action = {"ADJUST", Permission.ADMIN})
+    @ActionMapping(action = {"adjust", Permission.ADMIN})
     ResponseEntity<?> startAdjust(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
