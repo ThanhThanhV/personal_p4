@@ -17,7 +17,10 @@ public class ValidateUtils {
     public static void validateStatus(Integer status) {
         Set<Integer> allowed = Set.of(
                 ApplicationConstants.STATUS_NEW,
-                ApplicationConstants.STATUS_RE_OPEN
+                ApplicationConstants.STATUS_RE_OPEN,
+                // TASK-008789 — đơn đã duyệt được mở ra sửa thì phải LƯU và GỬI DUYỆT LẠI được,
+                // nếu không thì vào được trạng thái mà không làm gì được, đúng thứ nó sinh ra để làm.
+                ApplicationConstants.STATUS_ADJUSTING
         );
 
         if (!allowed.contains(status)) {

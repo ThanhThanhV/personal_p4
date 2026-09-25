@@ -441,6 +441,28 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
         }
     }
 
+    /**
+     * Mở đơn đã phê duyệt ra để sửa — TASK-008789.
+     *
+     * <p>Quyền riêng {@code ADJUST}, KHÔNG dùng chung {@code UPDATE}: sửa một đơn đã được duyệt là
+     * việc nặng hơn sửa đơn nháp nên nghiệp vụ muốn giao cho nhóm hẹp hơn. Đổi lại phải khai quyền
+     * này cho vai trò trước khi dùng được.
+     */
+    @PutMapping("/start-adjust/{id}")
+    @ActionMapping(action = {"ADJUST", Permission.ADMIN})
+    ResponseEntity<?> startAdjust(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Ngôn ngữ (Locale)", example = "vi") @RequestHeader(value = "Accept-Language", defaultValue = "vi") String locale,
+            @Parameter(description = "Mã ID (Khóa chính)") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(poHeaderService.startAdjust(RequestContext.of(cid, uid, locale), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PutMapping("/start-request/{id}")
     @ActionMapping(action = {Permission.CREATE, Permission.UPDATE, Permission.ADMIN})
     ResponseEntity<?> startRequest(

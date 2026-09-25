@@ -26,6 +26,13 @@ public class ApplicationConstants extends Constants {
     public static final Integer STATUS_RE_OPEN = 6;
     public static final Integer STATUS_EXPIRED = 7;
     public static final Integer STATUS_REQUEST = 8;
+    /**
+     * Đang sửa đổi (TASK-008789) — đơn đã duyệt được mở ra sửa, chờ gửi duyệt lại.
+     *
+     * <p>PO lấy 9 còn Đơn bán hàng lấy 6: hai bên vốn đã lệch dải số từ trước (PO dùng tới 8),
+     * ép cho trùng thì phải đụng vào dải đang chạy.
+     */
+    public static final Integer STATUS_ADJUSTING = 9;
     // Entity Status
     public static final Integer ENTITY_ACTIVE = 1;
     public static final Integer ENTITY_INACTIVE = 0;
@@ -723,6 +730,9 @@ public class ApplicationConstants extends Constants {
         pr_transaction_not_blank_unit_cost("4103", "pr_transaction.validate.not_blank.unit_cost", "pr_transaction.validate.not_blank.unit_cost"),
         // PO Header
         po_header_not_found("5000", "po_header.validate.not_found", "po_header.validate.not_found"),
+        // TASK-008789 — Sửa đổi đơn đã phê duyệt.
+        po_adjust_only_approved("5090", "po_header.validate.adjust.only_approved", "po_header.validate.adjust.only_approved"),
+        po_adjust_already_synced_sap("5091", "po_header.validate.adjust.already_synced_sap", "po_header.validate.adjust.already_synced_sap"),
         po_header_validate_not_found_check_period("5001", "po_header.validate.not_found.check_period", "po_header.validate.not_found.check_period"),
         po_header_not_blank_transaction("5100", "po_header.validate.not_blank.transaction", "po_header.validate.not_blank.transaction"),
         po_header_not_blank_type("5101", "po_header.validate.not_blank.type", "po_header.validate.not_blank.type"),
