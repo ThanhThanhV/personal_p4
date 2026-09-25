@@ -862,6 +862,30 @@ public class PoHeaderService
         }
     }*/
 
+    /**
+     * Mở đơn mua hàng đã phê duyệt ra để sửa — TASK-008789.
+     *
+     * <p>Không đụng tới quy trình: đơn đã duyệt thì process của nó đã đóng. Lúc người dùng bấm gửi
+     * duyệt lại, {@code startRequest} mở vòng mới như bình thường.
+     *
+     * <p><b>Đơn đã sang SAP thì không cho sửa.</b> Số chứng từ (EBELN) đã tồn tại bên SAP mà sửa ở
+     * CRM là hai bên lệch nhau, và connector không có đường rút lại chứng từ đã tạo.
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public PoHeader startAdjust(RequestContext context, Long id) {
+        PoHeader entity = poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .orElseThrow(() -> new EntityNotFoundException(PoHeader.class, id));
+        if (!ApplicationConstants.STATUS_APPROVED.equals(entity.getStatus())) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_adjust_only_approved);
+        }
+        if (entity.getSapPoNumber() != null && !entity.getSapPoNumber().isBlank()) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_adjust_already_synced_sap);
+        }
+        entity.setStatus(ApplicationConstants.STATUS_ADJUSTING);
+        entity.setUpdateBy(context.getRequester());
+        return poHeaderRepo.save(entity);
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public FMResponse startRequest(RequestContext context, Long id) {
         return startRequest(context, id, true);
