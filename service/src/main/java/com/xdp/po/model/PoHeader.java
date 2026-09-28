@@ -186,6 +186,9 @@ public class PoHeader extends PersistableEntity<Long> {
     // loại hàng hóa
     String goodsMode;
 
+    @Column(name = "cashflow_type_id")
+    Long cashflowTypeId;
+
     @PostPersist
     void markPersisted() {
         markNotNew();
@@ -237,6 +240,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .description(dto.getDescription())
                 .responsibleId(dto.getResponsibleId())
                 .goodsMode(dto.getGoodsMode())
+                .cashflowTypeId(dto.getCashflowTypeId())
                 .isNew(true)
                 .build();
     }
@@ -287,6 +291,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .description(entity.getDescription())
                 .responsibleId(entity.getResponsibleId())
                 .goodsMode(entity.getGoodsMode())
+                .cashflowTypeId(entity.getCashflowTypeId())
                 .isNew(true)
                 .build();
     }
@@ -327,6 +332,7 @@ public class PoHeader extends PersistableEntity<Long> {
         // this.setOrderStatus(dto.getOrderStatus());
         this.setDescription(dto.getDescription());
         this.setGoodsMode(dto.getGoodsMode());
+        this.setCashflowTypeId(dto.getCashflowTypeId());
 
         // Audit
         this.setModifiedDate(now);

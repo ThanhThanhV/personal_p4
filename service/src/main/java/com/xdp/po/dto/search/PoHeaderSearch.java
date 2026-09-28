@@ -56,7 +56,6 @@ public class PoHeaderSearch extends BasicSearch {
     @Schema(description = "Số hóa đơn liên kết (INVOICE_AP)")
     Set<String> invoiceDocNos = DEFAULT_STRING_SET;
 
-
     public boolean isRemainingOnly() {
         return Boolean.TRUE.equals(remainingOnly) || isRemainingStock();
     }
