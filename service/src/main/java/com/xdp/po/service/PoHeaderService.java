@@ -30,6 +30,7 @@ import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
@@ -78,6 +79,7 @@ public class PoHeaderService
     final PriceListHeaderRepo priceListHeaderRepo;
     final RefUsageRepo refUsageRepo;
     final RefUsagePoService refUsagePoService;
+    final WorkflowTxService workflowTxService;
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
@@ -1201,8 +1203,10 @@ public class PoHeaderService
                 poPrAmountUsageService.removeByPoHeaderId(entity.getId());
                 return null;
             } catch (Exception ex) {
-                log.error("---> Cancel PO NEW FAILED: {}", ex.getMessage(), ex);
-                throw new BusinessException(ex.getMessage());
+                log.error("---> Workflow Cancel FAILED: {}", ex.getMessage(), ex);
+                if (!ex.getMessage().contains("process-instance-not-found")) {
+                    throw new BusinessException(ex.getMessage());
+                }
             }
         }
 
@@ -1211,7 +1215,7 @@ public class PoHeaderService
         // 3. Workflow cancel
         if (cancelWorkflow) {
             try {
-                workflowService.cancelRequest(
+                workflowTxService.cancelRequest(
                         context,
                         entity.getId(),
                         entityName,
