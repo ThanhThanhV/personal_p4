@@ -11,6 +11,7 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
+import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
@@ -166,6 +167,7 @@ class PoHeaderServiceTest {
                 mock(PriceListHeaderRepo.class),
                 mock(RefUsageRepo.class),
                 refUsagePoService,
+                mock(WorkflowTxService.class),
                 mock(LogSyncDataService.class),
                 mock(SupportService.class),
                 mock(ItemPriceBankService.class),

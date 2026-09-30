@@ -106,7 +106,7 @@ class WorkflowLastExecutionTest {
         PoHeaderService service = spy(new PoHeaderService(
                 prHeaderRepo, headerRepo, transactionRepo, mock(GrTransactionRepo.class),
                 mock(PrTransactionRepo.class), mock(PriceListHeaderRepo.class), mock(RefUsageRepo.class),
-                mock(RefUsagePoService.class), mock(LogSyncDataService.class), mock(SupportService.class),
+                mock(RefUsagePoService.class), mock(WorkflowTxService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 mock(ItemPriceBankService.class), mock(UserService.class), workflowService,
                 mock(SapPoProcess.class), mock(WorkflowApi.class),
                 mock(PoHeaderExtensionFactory.class), mock(EntityReferenceResolver.class),
