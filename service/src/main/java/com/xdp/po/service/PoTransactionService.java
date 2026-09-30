@@ -241,6 +241,16 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     }
 
     @Transactional(readOnly = true)
+    public Stream<PoTransactionDTO> getByIds(RequestContext context, Set<Long> ids) {
+        List<PoTransactionDTO> result;
+        try (Stream<PoTransactionDTO> stream = poTransactionRepo.getByIds(context.getCompanyId(), ids)) {
+            result = stream.toList();
+        }
+        entityReferenceResolver.resolvePoTransactions(context, result);
+        return result.stream();
+    }
+
+    @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByHeader(RequestContext context, Long headerId) {
         try (Stream<PoTransactionProjection> stream = poTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
             List<PoTransactionDTO> result = stream.map(PoTransactionDTO::toDTO).toList();
