@@ -138,4 +138,8 @@ public class PoTransactionDTO {
     @Schema(description = "Ngày hoặc thời điểm description")
     String description;
 
+    // Mã PO SAP (EBELN) do SAP trả về sau CREATE_PO
+    @Schema(description = "Mã PO SAP (EBELN)")
+    String sapPoNumber;
+
 }

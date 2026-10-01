@@ -62,6 +62,10 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Mã header code")
     String headerCode;
 
+    // Mã PO SAP (EBELN) do SAP trả về sau CREATE_PO, lưu ở PoHeader.sapPoNumber
+    @Schema(description = "Mã PO SAP (EBELN)")
+    String sapPoNumber;
+
     // ID tham chieu Giao dich
     @Schema(description = "ID ref id")
     Long refId;
@@ -446,6 +450,28 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+    }
+
+    // Biến thể kèm mã PO SAP (EBELN) cho projection /po-transaction/by-ids.
+    public PoTransactionDTO(Long id, String code, Long headerId, String headerCode,
+                            Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemName,
+                            Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
+                            String unit, BigDecimal quantity, BigDecimal usedQtyAtTime, BigDecimal remainQtyAtTime, BigDecimal unitCost,
+                            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
+                            String taxType, BigDecimal taxRate, BigDecimal taxAmount,
+                            BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
+                            String description, Map<String, Object> data,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+                            String updateBy, Long version, Integer status, String sapPoNumber) {
+        this(id, code, headerId, headerCode, refId, refCode, refHeaderCode, itemId, itemName,
+                siteId, warehouseId, orgId, orgCode, promiseDate,
+                unit, quantity, usedQtyAtTime, remainQtyAtTime, unitCost,
+                discountPercent, discount, finalUnitCost,
+                taxType, taxRate, taxAmount, totalAmountAfterTax, totalAmount,
+                description, data,
+                companyId, createDate, createBy, modifiedDate, updateBy, version, status);
+        this.sapPoNumber = sapPoNumber;
     }
 
     // Invoice Used Quantity
