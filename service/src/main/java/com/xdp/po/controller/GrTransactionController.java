@@ -36,6 +36,19 @@ import java.util.Set;
 public class GrTransactionController {
 
     final GrTransactionService grTransactionService;
+
+    @PostMapping("/inventory-lines")
+    @Operation(summary = "Dong GR da duyet theo batch ma nguon cho kho")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> inventoryLines(@RequestHeader(name = "cid", defaultValue = "0") Long cid,
+                                            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+                                            @RequestBody Set<String> codes) {
+        try {
+            return ResponseUtils.handlerSuccess(grTransactionService.inventoryLines(RequestContext.of(cid, uid), codes));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
     // final GrTransactionCacheService grTransactionCacheService;
 
     @PostMapping("/search")

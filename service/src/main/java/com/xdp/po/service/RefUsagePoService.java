@@ -54,7 +54,90 @@ public class RefUsagePoService {
     final SharedItemAPI sharedItemAPI;
     final EntityReferenceResolver entityReferenceResolver;
 
+    private static final String INVENTORY_GR_TYPE = com.xdp.scm_inv.sdk.utils.ApplicationConstants.TransactionType.INV_GR.getValue();
+
+    public void enrichPoHeaders(RequestContext context, List<com.xdp.po.dto.PoHeaderDTO> headers) {
+        Map<String, List<com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO>> progress = referenceQuantities(context,
+                BusinessType.PO.getValue(), headers.stream().map(com.xdp.po.dto.PoHeaderDTO::getCode).collect(Collectors.toSet()));
+        headers.forEach(h -> h.setReferenceQuantities(progress.getOrDefault(h.getCode(), List.of())));
+    }
+
+    public void enrichGrHeaders(RequestContext context, List<com.xdp.po.dto.GrHeaderDTO> headers) {
+        Map<String, List<com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO>> progress = referenceQuantities(context,
+                BusinessType.GR.getValue(), headers.stream().map(com.xdp.po.dto.GrHeaderDTO::getCode).collect(Collectors.toSet()));
+        headers.forEach(h -> h.setReferenceQuantities(progress.getOrDefault(h.getCode(), List.of())));
+    }
+
+    private Map<String, List<com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO>> referenceQuantities(
+            RequestContext context, String type, Set<String> codes) {
+        if (codes.isEmpty()) return Map.of();
+        List<RefUsage> first = refUsageRepo.findInventoryUsage(context.getCompanyId(), type, codes, ApplicationConstants.ENTITY_ACTIVE);
+        boolean po = BusinessType.PO.getValue().equals(type);
+        first = first.stream().filter(u -> (po ? BusinessType.GR.getValue() : INVENTORY_GR_TYPE).equals(u.getTargetType())).toList();
+        Map<String, Map<QuantityKey, QuantityProgress>> result = new LinkedHashMap<>();
+        Map<Long, RefUsage> poByGrLine = new HashMap<>();
+        for (RefUsage ref : first) {
+            QuantityProgress row = progress(result, ref.getSourceCode(), ref.getSourceTransId(), ref.getBaseUnit());
+            if (po) {
+                row.gr = row.gr.add(MapUtils.safe(ref.getBaseQuantity()));
+                row.grCodes.add(ref.getTargetCode());
+                poByGrLine.put(ref.getTargetTransId(), ref);
+            } else {
+                row.inv = row.inv.add(MapUtils.safe(ref.getBaseQuantity()));
+                row.invCodes.add(ref.getTargetCode());
+            }
+        }
+        if (po && !poByGrLine.isEmpty()) {
+            Set<String> grCodes = first.stream().map(RefUsage::getTargetCode).collect(Collectors.toSet());
+            // Join theo ID dong GR, khong nhan doi luong PO khi mot GR co nhieu INV.
+            for (RefUsage inv : refUsageRepo.findInventoryUsage(context.getCompanyId(), BusinessType.GR.getValue(), grCodes, ApplicationConstants.ENTITY_ACTIVE)) {
+                RefUsage source = poByGrLine.get(inv.getSourceTransId());
+                if (source == null || !INVENTORY_GR_TYPE.equals(inv.getTargetType())
+                        || !source.getTargetCode().equals(inv.getSourceCode())) continue;
+                QuantityProgress row = progress(result, source.getSourceCode(), source.getSourceTransId(), inv.getBaseUnit());
+                row.inv = row.inv.add(MapUtils.safe(inv.getBaseQuantity()));
+                row.invCodes.add(inv.getTargetCode());
+            }
+        }
+        Map<String, List<com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO>> mapped = new LinkedHashMap<>();
+        result.forEach((code, rows) -> mapped.put(code, rows.entrySet().stream().map(entry ->
+                new com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO(entry.getKey().id(), entry.getKey().unit(),
+                        entry.getValue().gr, entry.getValue().inv, Set.copyOf(entry.getValue().grCodes),
+                        Set.copyOf(entry.getValue().invCodes))).toList()));
+        return mapped;
+    }
+
+    private record QuantityKey(Long id, String unit) { }
+
+    private static class QuantityProgress {
+        BigDecimal gr = BigDecimal.ZERO;
+        BigDecimal inv = BigDecimal.ZERO;
+        final Set<String> grCodes = new LinkedHashSet<>();
+        final Set<String> invCodes = new LinkedHashSet<>();
+    }
+
+    private QuantityProgress progress(Map<String, Map<QuantityKey, QuantityProgress>> result,
+                                      String code, Long id, String unit) {
+        return result.computeIfAbsent(code, ignored -> new LinkedHashMap<>())
+                .computeIfAbsent(new QuantityKey(id, unit), ignored -> new QuantityProgress());
+    }
+
     record SourceKey(String type, String code, Long transId) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<RefUsagePoDTO> inventoryUsage(RequestContext context, Set<String> codes) {
+        if (codes == null || codes.isEmpty()) return List.of();
+        if (codes.size() > 200 || codes.contains("#")) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+        }
+        return refUsageRepo.findInventoryUsage(context.getCompanyId(), BusinessType.GR.getValue(), codes,
+                        ApplicationConstants.ENTITY_ACTIVE).stream()
+                .filter(u -> com.xdp.scm_inv.sdk.utils.ApplicationConstants.TransactionType.INV_GR.getValue().equals(u.getTargetType()))
+                .<RefUsagePoDTO>map(u -> RefUsagePoDTO.builder().sourceType(u.getSourceType()).sourceCode(u.getSourceCode())
+                        .sourceTransId(u.getSourceTransId()).targetType(u.getTargetType()).targetCode(u.getTargetCode())
+                        .targetTransId(u.getTargetTransId()).quantity(u.getQuantity()).unit(u.getUnit())
+                        .baseQuantity(u.getBaseQuantity()).baseUnit(u.getBaseUnit()).build()).toList();
     }
 
     record ItemMaps(Map<Long, ItemDTO> itemById, Map<String, ItemDTO> itemByCode) {
@@ -189,11 +272,36 @@ public class RefUsagePoService {
 
     @Transactional
     public void processSave(RequestContext context, List<RefUsagePoDTO> DTOs) {
+        validateAndSave(context, DTOs, true);
+    }
+
+    @Transactional
+    public void validateInventoryUsage(RequestContext context, List<RefUsagePoDTO> DTOs) {
+        // Nhap chi kiem tra; khong tao ref_usage truoc khi gui duyet.
+        validateAndSave(context, DTOs, false);
+    }
+
+    private void validateAndSave(RequestContext context, List<RefUsagePoDTO> DTOs, boolean save) {
         if (ObjectUtils.isEmpty(DTOs)) {
             return;
         }
 
         sanitizeTextFields(DTOs);
+
+        Set<Long> grIds = DTOs.stream()
+                .filter(dto -> BusinessType.GR.getValue().equals(dto.getSourceType()))
+                .map(RefUsagePoDTO::getSourceTransId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (!grIds.isEmpty()) {
+            grTransactionRepo.lockInventorySources(context.getCompanyId(), grIds);
+        }
+
+        for (RefUsagePoDTO dto : DTOs) {
+            if (dto.getQuantity() == null || dto.getQuantity().signum() <= 0) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_check_value_quantity);
+            }
+        }
 
         // Nhom theo Source
         Map<SourceKey, List<RefUsagePoDTO>> grouped = DTOs.stream()
@@ -204,14 +312,20 @@ public class RefUsagePoService {
         // Validate
         Map<String, RefUsage> existingUsageMap = validateAndLoadUsages(context, DTOs);
 
-        // Load tong da dung
-        Map<SourceKey, BigDecimal> usedMap = loadUsedQuantity(context, DTOs);
-
         // Load du lieu nguon
         Map<SourceKey, SourceInfo> sourceMap = loadSourceInfo(context, grouped.keySet());
+        if (!grIds.isEmpty()) {
+            Set<String> grCodes = DTOs.stream().filter(dto -> BusinessType.GR.getValue().equals(dto.getSourceType()))
+                    .map(RefUsagePoDTO::getSourceCode).collect(Collectors.toSet());
+            Set<Long> approvedIds = grTransactionRepo.inventoryLines(context.getCompanyId(), grCodes, ApplicationConstants.STATUS_APPROVED)
+                    .stream().map(GrTransaction::getId).collect(Collectors.toSet());
+            sourceMap.entrySet().removeIf(entry -> BusinessType.GR.getValue().equals(entry.getKey().type())
+                    && !approvedIds.contains(entry.getKey().transId()));
+        }
 
         // Load du lieu Item
         ItemMaps itemMaps = loadTargetItems(context, DTOs);
+        Map<SourceKey, BigDecimal> usedMap = loadUsedQuantity(context, DTOs, sourceMap, itemMaps);
 
         // Validate
         for (var entry : grouped.entrySet()) {
@@ -228,7 +342,16 @@ public class RefUsagePoService {
 
             for (RefUsagePoDTO dto : list) {
                 ItemDTO itemDTO = resolveTargetItem(dto, itemMaps);
+                if (!Objects.equals(source.getItemId(), itemDTO.getId())) {
+                    throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_source_with_key, key);
+                }
                 convertDTOToBase(dto, itemDTO);
+
+                // Thay the luong cua chinh dong dich, khong cong lai khi goi lap.
+                RefUsage existing = existingUsageMap.get(dto.buildUsageKey());
+                if (existing != null && Objects.equals(existing.getStatus(), ApplicationConstants.ENTITY_ACTIVE)) {
+                    used = used.subtract(normalizeStoredBaseQuantity(itemDTO, existing, source.getBaseUnit()));
+                }
 
                 if (dto.getBaseQuantity() != null) {
                     requestBase = requestBase.add(dto.getBaseQuantity());
@@ -237,7 +360,9 @@ public class RefUsagePoService {
 
             BigDecimal remain = source.getBaseQuantity().subtract(used);
 
-            if (requestBase.compareTo(remain.add(EPSILON)) > 0) {
+            BigDecimal tolerance = BusinessType.GR.getValue().equals(key.type())
+                    ? BigDecimal.ZERO : EPSILON;
+            if (requestBase.compareTo(remain.add(tolerance)) > 0) {
                 throw new BusinessException(
                         ApplicationConstants.ValidationCode.ref_usage_validate_check_value_remain_quantity,
                         key.type(),
@@ -249,6 +374,10 @@ public class RefUsagePoService {
             }
         }
 
+        if (!save) {
+            return;
+        }
+
         // Luu du lieu
         List<RefUsage> entities =
                 DTOs.stream()
@@ -257,6 +386,7 @@ public class RefUsagePoService {
                             RefUsage existing = existingUsageMap.get(key);
                             if (ObjectUtils.isNotEmpty(existing)) {
                                 existing.update(context, dto);
+                                existing.setStatus(ApplicationConstants.ENTITY_ACTIVE);
                                 return existing;
                             }
                             return RefUsage.of(context, dto);
@@ -269,6 +399,27 @@ public class RefUsagePoService {
     @Transactional
     public void processCancel(RequestContext context, List<RefUsagePoDTO> DTOs) {
         processCancelInternal(context, DTOs, -1, ApplicationConstants.ENTITY_ACTIVE);
+    }
+
+    @Transactional
+    public void releaseInventoryUsage(RequestContext context, List<RefUsagePoDTO> usages) {
+        if (ObjectUtils.isEmpty(usages)) return;
+        sanitizeTextFields(usages);
+        Set<Long> ids = usages.stream().filter(u -> BusinessType.GR.getValue().equals(u.getSourceType()))
+                .map(RefUsagePoDTO::getSourceTransId).collect(Collectors.toSet());
+        if (!ids.isEmpty()) grTransactionRepo.lockInventorySources(context.getCompanyId(), ids);
+        Map<String, RefUsage> existing = validateAndLoadUsages(context, usages);
+        for (RefUsagePoDTO dto : usages) {
+            RefUsage usage = existing.get(dto.buildUsageKey());
+            if (usage == null) continue;
+            // Go dung lien ket dich; goi lap khong tru them so luong.
+            usage.setStatus(ApplicationConstants.ENTITY_INACTIVE);
+            usage.setQuantity(BigDecimal.ZERO);
+            usage.setBaseQuantity(BigDecimal.ZERO);
+            usage.setModifiedDate(context.getRequestTime());
+            usage.setUpdateBy(context.getRequester());
+        }
+        refUsageRepo.saveAll(existing.values());
     }
 
     @Transactional
@@ -710,7 +861,9 @@ public class RefUsagePoService {
 
     private Map<SourceKey, BigDecimal> loadUsedQuantity(
             RequestContext context,
-            List<RefUsagePoDTO> DTOs
+            List<RefUsagePoDTO> DTOs,
+            Map<SourceKey, SourceInfo> sources,
+            ItemMaps items
     ) {
         if (ObjectUtils.isEmpty(DTOs)) {
             return Map.of();
@@ -718,24 +871,24 @@ public class RefUsagePoService {
 
         Set<String> usedSourceKeys = DTOs.stream().map(RefUsagePoDTO::buildUsedSourceKey).collect(Collectors.toSet());
 
-        return refUsageRepo
-                .findByUsedSources(
+        try (Stream<RefUsage> usages = refUsageRepo.findByUsedSources(
                         context.getCompanyId(),
                         usedSourceKeys,
                         ApplicationConstants.ENTITY_ACTIVE
-                )
-                .filter(u -> MapUtils.safe(u.getBaseQuantity()).compareTo(BigDecimal.ZERO) > 0)
-                .collect(Collectors.groupingBy(
-                        u -> new SourceKey(
-                                u.getSourceType(),
-                                u.getSourceCode(),
-                                u.getSourceTransId()
-                        ),
-                        Collectors.mapping(
-                                RefUsage::getBaseQuantity,
-                                Collectors.reducing(BigDecimal.ZERO, BigDecimal::add)
-                        )
-                ));
+                )) {
+            Map<SourceKey, BigDecimal> result = new HashMap<>();
+            usages.forEach(usage -> {
+                SourceKey key = buildSourceKey(usage);
+                SourceInfo source = sources.get(key);
+                if (source == null) return;
+                ItemDTO item = items.itemById().get(source.getItemId());
+                if (item == null) item = items.itemByCode().values().stream()
+                        .filter(value -> Objects.equals(value.getId(), source.getItemId())).findFirst().orElse(null);
+                // Usage cu thieu snapshot base van phai duoc tinh vao han muc.
+                result.merge(key, normalizeStoredBaseQuantity(item, usage, source.getBaseUnit()), BigDecimal::add);
+            });
+            return result;
+        }
     }
 
     private Map<String, RefUsage> loadActiveRefUsage(
@@ -870,6 +1023,26 @@ public class RefUsagePoService {
         if (transIds.isEmpty()) return map;
 
         List<GrTransaction> grTransactions = grTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), transIds).toList();
+
+        Set<Long> poIds = grTransactions.stream().map(GrTransaction::getRefId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, PoTransaction> poSources = new HashMap<>();
+        if (!poIds.isEmpty()) {
+            try (Stream<PoTransaction> stream = poTransactionRepo.findByCompanyIdAndIdIn(context.getCompanyId(), poIds)) {
+                stream.forEach(po -> poSources.put(po.getId(), po));
+            }
+        }
+        for (GrTransaction gr : grTransactions) {
+            boolean hasCode = StringUtils.hasText(gr.getRefHeaderCode());
+            if (hasCode != (gr.getRefId() != null)) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_source_with_key, gr.getCode());
+            }
+            if (hasCode) {
+                PoTransaction po = poSources.get(gr.getRefId());
+                if (po == null || !gr.getRefHeaderCode().equals(po.getHeaderCode()) || !Objects.equals(gr.getItemId(), po.getItemId())) {
+                    throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_source_with_key, gr.getCode());
+                }
+            }
+        }
 
         Set<Long> itemIds = grTransactions.stream().map(GrTransaction::getItemId).collect(Collectors.toSet());
         Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(

@@ -794,6 +794,7 @@ public class ApplicationConstants extends Constants {
         gr_header_exists_close("7204", "gr_header.validate.exists.close", "gr_header.validate.exists.close"),
         gr_header_check_value_ref_site("7205", "gr_header.validate.check_value.ref.site", "gr_header.validate.check_value.ref.site"),
         gr_header_gi_return_invalid_source_status("7206", "gr_header.validate.gi_return.invalid_source_status", "gr_header.validate.gi_return.invalid_source_status"),
+        gr_header_inventory_cancel_in_use("7210", "gr_header.validate.inventory_cancel.in_use", "gr_header.validate.inventory_cancel.in_use"),
         // PO Transaction
         gr_transaction_not_found("8100", "gr_transaction.validate.not_found", "gr_transaction.validate.not_found"),
         gr_transaction_not_found_item("8101", "gr_transaction.validate.not_found.item", "gr_transaction.validate.not_found.item"),

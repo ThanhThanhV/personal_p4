@@ -29,6 +29,10 @@ import java.util.Optional;
 // Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrHeaderDTO extends XDPBaseDTO {
 
+    @Schema(description = "INV da dung theo tung dong GR; khong bao gom nhap kho", accessMode = Schema.AccessMode.READ_ONLY)
+    @Builder.Default
+    List<com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO> referenceQuantities = List.of();
+
     @Schema(description = "ID kiểm tra trùng lặp", example = "100001")
     Long checkId;
 
@@ -114,9 +118,13 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Danh sách dòng chi tiết phiếu nhập kho")
     List<GrTransactionDTO> transactions;
 
-    @Schema(description = "Tự động đồng bộ tồn kho sau khi lưu", example = "false")
+    @Schema(description = "Che do tu dong xu ly kho; mac dinh true, nguoi dung chon false de tao nhap kho", example = "true", defaultValue = "true")
     @Builder.Default
-    Boolean syncAuto = false;
+    Boolean syncAuto = true;
+
+    @Schema(description = "Ket qua dong bo sang kho, doc lap voi syncAuto", accessMode = Schema.AccessMode.READ_ONLY)
+    @Builder.Default
+    Boolean inventorySynced = false;
 
     public void buildConfigWorkflow() {
         if (workflowConfig == null) {
@@ -156,7 +164,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
             Instant exchangeEffectDate, Instant documentDate, Instant expiredDate, Instant closeDate, String requestStatus,
             BigDecimal totalAmount, String description, String responsibleId,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
-            String updateBy, Long version, Integer status, String vendorCode, String receiver
+            String updateBy, Long version, Integer status, String vendorCode, String receiver,
+            Boolean syncAuto, Boolean inventorySynced
     ) {
         this.id = id;
         this.code = code;
@@ -183,6 +192,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.responsibleId = responsibleId;
         this.receiver = receiver;
         this.vendorCode = vendorCode;
+        this.syncAuto = syncAuto;
+        this.inventorySynced = inventorySynced;
 
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -251,6 +262,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
                 .description(p.getDescription())
                 .responsibleId(p.getResponsibleId())
                 .receiver(p.getReceiver())
+                .syncAuto(p.getSyncAuto())
+                .inventorySynced(p.getInventorySynced())
                 .vendorCode(p.getVendorCode())
                 .companyId(p.getCompanyId())
                 .createDate(p.getCreateDate())

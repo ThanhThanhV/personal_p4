@@ -8,6 +8,10 @@ import java.time.Instant;
 @Schema(description = "Projection dữ liệu GrHeaderProjection")
 public interface GrHeaderProjection extends BaseInfo {
 
+    Boolean getSyncAuto();
+
+    Boolean getInventorySynced();
+
     @Schema(description = "ID id")
     Long getId();
 

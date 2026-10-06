@@ -36,6 +36,24 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
 
     final GrHeaderService grHeaderService;
 
+    @GetMapping("/inventory-refs")
+    @Operation(summary = "GR da duyet cho kho chon tham chieu, khong loc theo co sync")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> inventoryReferences(@RequestHeader(name = "cid", defaultValue = "0") Long cid,
+                                                 @RequestHeader(name = "uid", defaultValue = "system") String uid,
+                                                 @RequestParam(required = false) String keyword,
+                                                 @RequestParam(required = false) Long siteId,
+                                                 Pageable pageable) {
+        try {
+            if (pageable.isUnpaged() || pageable.getPageSize() > 200) {
+                throw new com.xdp.lib.exceptions.BusinessException(com.xdp.po.utils.ApplicationConstants.ValidationCode.request_invalid);
+            }
+            return ResponseUtils.handlerSuccess(grHeaderService.inventoryReferences(RequestContext.of(cid, uid), keyword, siteId, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @Autowired
     public GrHeaderController(GrHeaderService grHeaderService) {
         super(grHeaderService);
@@ -386,12 +404,28 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
         }
     }
 
+    @PutMapping("/{code}/inventory-sync")
+    @ActionMapping(action = Permission.UPDATE)
+    @io.swagger.v3.oas.annotations.Operation(summary = "Kho cap nhat ket qua dong bo GR")
+    public ResponseEntity<?> updateInventorySync(
+            @RequestHeader("cid") Long cid,
+            @RequestHeader("uid") String uid,
+            @PathVariable String code,
+            @RequestParam boolean synced) {
+        try {
+            grHeaderService.updateInventorySynced(RequestContext.of(cid, uid), code, synced);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/sync-inventory")
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> syncInventory(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Đồng bộ tự động") @RequestParam(value = "syncAuto", defaultValue = "false") boolean syncAuto,
+            @Parameter(description = "Dong bo tu dong; mac dinh true") @RequestParam(value = "syncAuto", defaultValue = "true") boolean syncAuto,
             @Parameter(description = "Dữ liệu yêu cầu") @RequestBody WorkflowRequest request
     ) {
         try {

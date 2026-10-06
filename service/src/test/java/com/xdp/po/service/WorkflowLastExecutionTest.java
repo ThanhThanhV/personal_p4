@@ -156,7 +156,7 @@ class WorkflowLastExecutionTest {
 
         GrHeaderService service = spy(new GrHeaderService(
                 mock(PoHeaderRepo.class), headerRepo, transactionRepo, mock(PoTransactionRepo.class),
-                mock(RefUsageRepo.class), mock(LogSyncDataService.class), mock(SupportService.class),
+                mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 workflowService, mock(TransactionTypeSharedService.class), mock(InventoryProcess.class),
                 mock(EntityReferenceResolver.class),
                 mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class)

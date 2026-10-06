@@ -21,6 +21,19 @@ import java.util.stream.Stream;
 @Repository
 public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
+    // Khoa theo ID tang dan de cac phieu gui duyet khong tranh cung so luong GR.
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT g FROM GrTransaction g WHERE g.companyId = :cid AND g.id IN :ids ORDER BY g.id")
+    List<GrTransaction> lockInventorySources(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+
+    @Query("""
+            SELECT t FROM GrTransaction t JOIN GrHeader h ON h.id = t.headerId AND h.companyId = t.companyId
+            WHERE t.companyId = :cid AND t.headerCode IN :codes AND h.status = :status
+              AND t.status = :status AND h.transType <> 'GI-RET' ORDER BY t.id
+            """)
+    List<GrTransaction> inventoryLines(@Param("cid") Long cid, @Param("codes") Set<String> codes,
+                                       @Param("status") Integer status);
+
     @Query("""
             SELECT CASE WHEN COUNT(grt) > 0 THEN true ELSE false END
             FROM GrTransaction grt

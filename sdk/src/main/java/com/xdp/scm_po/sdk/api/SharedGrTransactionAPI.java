@@ -30,6 +30,11 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
+    public List<GrTransactionDTO> inventoryLines(RequestContext context, Set<String> codes) {
+        String uri = UriComponentsBuilder.fromUriString(scmPoServiceURL).path("/gr-transaction/inventory-lines").toUriString();
+        return exchangeList(uri, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {}, false);
+    }
+
     public List<GrTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {
         String URI = UriComponentsBuilder
                 .fromUriString(this.scmPoServiceURL)
@@ -44,7 +49,7 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
     public List<GrTransactionDTO> getByHeaderCode(RequestContext context, String headerCode) {
         String URI = UriComponentsBuilder
                 .fromUriString(this.scmPoServiceURL)
-                .pathSegment("gr-transaction", "header", headerCode)
+                .pathSegment("gr-transaction", "header-code", headerCode)
                 .toUriString();
 
         return exchangeList(URI, HttpMethod.GET, null, createHeader(context), new ParameterizedTypeReference<>() {
