@@ -3,6 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.RefUsage;
 import com.xdp.po.repository.*;
@@ -101,6 +102,35 @@ class GrInventoryUsageTest {
             assertThat(q.invQuantity()).isEqualByComparingTo("9");
             assertThat(q.invCodes()).containsExactlyInAnyOrder("INV-1", "INV-2");
         });
+    }
+
+    @Test void transactionGomDungDongPOVaGRKhongLayUsageDongKhac() {
+        RefUsage po = RefUsage.builder().sourceType("PO").sourceCode("PO-1").sourceTransId(1L)
+                .targetType("GR").targetCode("GR-1").targetTransId(10L)
+                .baseQuantity(BigDecimal.TEN).baseUnit("EA").build();
+        RefUsage otherPo = RefUsage.builder().sourceType("PO").sourceCode("PO-1").sourceTransId(2L)
+                .targetType("GR").targetCode("GR-2").targetTransId(11L)
+                .baseQuantity(new BigDecimal("20")).baseUnit("EA").build();
+        RefUsage inv = stored("9");
+        when(usageRepo.findInventoryUsage(137L, "PO", Set.of("PO-1"), 1)).thenReturn(List.of(po, otherPo));
+        when(usageRepo.findInventoryUsage(137L, "GR", Set.of("GR-1", "GR-2"), 1)).thenReturn(List.of(inv));
+        var poLine = PoTransactionDTO.builder().id(1L).headerCode("PO-1").build();
+        var emptyLine = PoTransactionDTO.builder().id(3L).headerCode("PO-1").build();
+        service.enrichPoTransactions(context, List.of(poLine, emptyLine));
+        assertThat(poLine.getReferenceQuantities()).singleElement().satisfies(q -> {
+            assertThat(q.grQuantity()).isEqualByComparingTo("10");
+            assertThat(q.invQuantity()).isEqualByComparingTo("9");
+            assertThat(q.sourceTransId()).isEqualTo(1L);
+        });
+        assertThat(emptyLine.getReferenceQuantities()).isEmpty();
+        when(usageRepo.findInventoryUsage(137L, "GR", Set.of("GR-1"), 1)).thenReturn(List.of(inv));
+        var grLine = com.xdp.po.dto.GrTransactionDTO.builder().id(10L).headerCode("GR-1").build();
+        service.enrichGrTransactions(context, List.of(grLine));
+        assertThat(grLine.getReferenceQuantities()).singleElement().satisfies(q -> {
+            assertThat(q.invQuantity()).isEqualByComparingTo("9");
+            assertThat(q.invCodes()).containsExactly("INV-1");
+        });
+        verify(usageRepo, times(1)).findInventoryUsage(137L, "PO", Set.of("PO-1"), 1);
     }
 
     RefUsagePoDTO request(Long targetId, String quantity) {

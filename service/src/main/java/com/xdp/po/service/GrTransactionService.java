@@ -69,6 +69,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
+    final RefUsagePoService refUsagePoService;
 
     @Transactional(readOnly = true)
     public Page<GrTransactionDTO> search(RequestContext context, GrTransactionSearch search, Pageable pageable) {
@@ -298,7 +299,10 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeaderCode(RequestContext context, String poHeaderCode) {
-        List<GrTransactionDTO> list = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        List<GrTransactionDTO> list;
+        try (Stream<GrTransactionDTO> stream = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1)) {
+            list = stream.toList();
+        }
         if (ObjectUtils.isEmpty(list)) {
             return Collections.emptyList();
         }
@@ -359,6 +363,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         }
 
         entityReferenceResolver.resolveGrTransactions(context, list);
+        refUsagePoService.enrichGrTransactions(context, list);
 
         Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();

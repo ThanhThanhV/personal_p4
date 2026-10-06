@@ -3,6 +3,8 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrTransaction;
@@ -66,6 +68,27 @@ public class RefUsagePoService {
         Map<String, List<com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO>> progress = referenceQuantities(context,
                 BusinessType.GR.getValue(), headers.stream().map(com.xdp.po.dto.GrHeaderDTO::getCode).collect(Collectors.toSet()));
         headers.forEach(h -> h.setReferenceQuantities(progress.getOrDefault(h.getCode(), List.of())));
+    }
+
+    public void enrichPoTransactions(RequestContext context, List<PoTransactionDTO> transactions) {
+        Map<String, List<ReferenceQuantityDTO>> progress = referenceQuantities(context,
+                BusinessType.PO.getValue(), transactions.stream().map(PoTransactionDTO::getHeaderCode)
+                        .filter(Objects::nonNull).collect(Collectors.toSet()));
+        transactions.forEach(t -> t.setReferenceQuantities(lineProgress(progress, t.getHeaderCode(), t.getId())));
+    }
+
+    public void enrichGrTransactions(RequestContext context, List<GrTransactionDTO> transactions) {
+        Map<String, List<ReferenceQuantityDTO>> progress = referenceQuantities(context,
+                BusinessType.GR.getValue(), transactions.stream().map(GrTransactionDTO::getHeaderCode)
+                        .filter(Objects::nonNull).collect(Collectors.toSet()));
+        transactions.forEach(t -> t.setReferenceQuantities(lineProgress(progress, t.getHeaderCode(), t.getId())));
+    }
+
+    private List<ReferenceQuantityDTO> lineProgress(Map<String, List<ReferenceQuantityDTO>> progress,
+                                                  String headerCode, Long transactionId) {
+        // Batch theo header, sau do gan dung dong; khong goi API/query cho tung giao dich.
+        return progress.getOrDefault(headerCode, List.of()).stream()
+                .filter(q -> Objects.equals(q.sourceTransId(), transactionId)).toList();
     }
 
     private Map<String, List<com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO>> referenceQuantities(

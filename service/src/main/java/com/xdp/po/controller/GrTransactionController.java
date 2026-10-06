@@ -312,7 +312,7 @@ public class GrTransactionController {
     @GetMapping("/header/{grHeaderId}")
     @Operation(
             summary = "Lấy danh sách dòng giao dịch theo header ID",
-            description = "Trả về tất cả các dòng giao dịch nhập kho thuộc một phiếu nhập kho (header) cụ thể."
+            description = "Dong GR theo header ID, kem referenceQuantities: INV da dung theo dong va don vi co so."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
@@ -336,7 +336,7 @@ public class GrTransactionController {
     @GetMapping("/header-code/{grHeaderCode}")
     @Operation(
             summary = "Lấy danh sách dòng giao dịch theo mã header",
-            description = "Trả về tất cả các dòng giao dịch nhập kho dựa trên mã phiếu nhập kho."
+            description = "Dong GR theo header code, kem referenceQuantities: INV da dung theo dong va don vi co so."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),

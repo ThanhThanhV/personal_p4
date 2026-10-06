@@ -10,6 +10,7 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -32,6 +33,10 @@ import java.util.Optional;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Hang hoa trong Chi tiet don dat hang
 public class PoTransactionDTO extends BaseTransactionDTO {
+
+    @Schema(description = "GR va INV da dung cua dong PO, theo don vi co so; khong bao gom nhap kho", accessMode = Schema.AccessMode.READ_ONLY)
+    @Builder.Default
+    List<ReferenceQuantityDTO> referenceQuantities = List.of();
 
     @Schema(description = "ID tolerance_config_key")
     static final String TOLERANCE_CONFIG_KEY = "toleranceConfig";

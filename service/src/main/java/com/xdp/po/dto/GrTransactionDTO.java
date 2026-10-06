@@ -8,6 +8,7 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -29,6 +30,10 @@ import java.util.Optional;
 @Schema(description = "Dòng giao dịch phiếu nhập kho (GR Transaction) - chi tiết từng mặt hàng trong phiếu nhập")
 // Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrTransactionDTO extends BaseTransactionDTO {
+
+    @Schema(description = "INV da dung cua dong GR, theo don vi co so; khong bao gom nhap kho", accessMode = Schema.AccessMode.READ_ONLY)
+    @Builder.Default
+    List<ReferenceQuantityDTO> referenceQuantities = List.of();
 
     @Schema(description = "ID duy nhất của dòng giao dịch", example = "700001")
     Long id;

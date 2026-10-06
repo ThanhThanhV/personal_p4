@@ -136,6 +136,40 @@ class GrInventoryRepositoryTest {
         assertThat(usages.findInventoryUsage(137L, "GR", Set.of("GR-1"), 1)).isEmpty();
     }
 
+    @Test void transactionUsageTuRepositoryChiCongActiveDungTenantVaDungDong() {
+        em.persist(quantityUsage(801L, 137L, "PO", "PO-1", 1L, "GR", "GR-1", 10L, "10", 1));
+        em.persist(quantityUsage(802L, 137L, "GR", "GR-1", 10L, "INV-GR", "INV-1", 100L, "4", 1));
+        em.persist(quantityUsage(803L, 137L, "GR", "GR-1", 10L, "INV-GR", "INV-2", 101L, "5", 1));
+        em.persist(quantityUsage(804L, 137L, "GR", "GR-1", 10L, "INV-GR", "INV-CANCEL", 102L, "3", 0));
+        em.persist(quantityUsage(805L, 138L, "GR", "GR-1", 10L, "INV-GR", "INV-OTHER-TENANT", 103L, "7", 1));
+        em.persist(quantityUsage(806L, 137L, "GR", "GR-1", 11L, "INV-GR", "INV-OTHER-LINE", 104L, "8", 1));
+        em.flush();
+        var service = new com.xdp.po.service.RefUsagePoService(usages,
+                org.mockito.Mockito.mock(PrTransactionRepo.class), org.mockito.Mockito.mock(PoTransactionRepo.class),
+                transactions, org.mockito.Mockito.mock(com.xdp.scm_inv.sdk.api.SharedItemAPI.class),
+                org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
+        var context = com.xdp.lib.dto.RequestContext.of(137L, "test");
+        var po = com.xdp.po.dto.PoTransactionDTO.builder().id(1L).headerCode("PO-1").build();
+        var gr = com.xdp.po.dto.GrTransactionDTO.builder().id(10L).headerCode("GR-1").build();
+        service.enrichPoTransactions(context, java.util.List.of(po));
+        service.enrichGrTransactions(context, java.util.List.of(gr));
+        assertThat(po.getReferenceQuantities()).singleElement().satisfies(q -> {
+            assertThat(q.grQuantity()).isEqualByComparingTo("10");
+            assertThat(q.invQuantity()).isEqualByComparingTo("9");
+            assertThat(q.invCodes()).containsExactlyInAnyOrder("INV-1", "INV-2");
+        });
+        assertThat(gr.getReferenceQuantities()).singleElement().satisfies(q ->
+                assertThat(q.invQuantity()).isEqualByComparingTo("9"));
+    }
+
+    private RefUsage quantityUsage(Long id, Long companyId, String sourceType, String sourceCode, Long sourceId,
+                                   String targetType, String targetCode, Long targetId, String quantity, int status) {
+        return RefUsage.builder().id(id).companyId(companyId).sourceType(sourceType).sourceCode(sourceCode)
+                .sourceTransId(sourceId).targetType(targetType).targetCode(targetCode).targetTransId(targetId)
+                .quantity(new BigDecimal(quantity)).unit("EA").baseQuantity(new BigDecimal(quantity))
+                .baseUnit("EA").status(status).build();
+    }
+
     void persist(Long id, Long cid, String code, int status, boolean auto, boolean synced) {
         em.persist(GrHeader.builder().id(id).companyId(cid).code(code).transCode("GR-PO").transType("GR-PO")
                 .transDate(Instant.now()).documentDate(Instant.now()).period("2026-10").currency("VND")

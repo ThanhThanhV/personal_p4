@@ -62,6 +62,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
     final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
+    final RefUsagePoService refUsagePoService;
     final PoTransactionExtensionFactory poTransactionExtensionFactory;
 
     @Transactional(readOnly = true)
@@ -293,7 +294,10 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     @Transactional(readOnly = true)
     public List<PoTransactionDTO> getByHeaderCode(RequestContext context, String poHeaderCode) {
-        List<PoTransactionDTO> list = poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        List<PoTransactionDTO> list;
+        try (Stream<PoTransactionDTO> stream = poTransactionRepo.getPoTransactionBy(context.getCompanyId(), poHeaderCode, -1)) {
+            list = stream.toList();
+        }
         if (ObjectUtils.isEmpty(list)) {
             return Collections.emptyList();
         }
@@ -419,6 +423,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         }
 
         entityReferenceResolver.resolvePoTransactions(context, list);
+        refUsagePoService.enrichPoTransactions(context, list);
 
         Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
