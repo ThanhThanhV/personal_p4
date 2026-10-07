@@ -83,9 +83,11 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Tỷ lệ exchange rate")
     BigDecimal exchangeRate;
 
-    // Ngay hieu luc ty giaInstant exchangeEffectDate;
+    @Schema(description = "Ngay hieu luc ty gia")
+    Instant exchangeEffectDate;
 
-    // Ngay chung tuInstant documentDate;
+    @Schema(description = "Ngay chung tu")
+    Instant documentDate;
 
     // Ngay het han giao dichInstant expiredDate;
 
