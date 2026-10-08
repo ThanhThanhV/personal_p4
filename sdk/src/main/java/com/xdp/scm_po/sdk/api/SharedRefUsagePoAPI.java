@@ -31,9 +31,14 @@ public class SharedRefUsagePoAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
+    /** Khong bo qua loi nguon/usage vi luong kha dung phai dua tren du lieu PO day du. */
     public List<RefUsagePoDTO> inventoryUsages(RequestContext context, Set<String> codes) {
-        String uri = UriComponentsBuilder.fromUriString(scmPoServiceURL).path("/ref-usage/inventory-usages").toUriString();
-        return exchangeList(uri, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {}, false);
+        String uri = UriComponentsBuilder.fromUriString(scmPoServiceURL)
+                .path("/ref-usage/inventory-usages")
+                .toUriString();
+        return exchangeList(uri, HttpMethod.POST, codes, createHeader(context),
+                new ParameterizedTypeReference<>() {
+                }, true);
     }
 
     public List<PoGrInvUsageDTO> getPoGrInvUsages(RequestContext context, Set<String> grHeaderCodes) {

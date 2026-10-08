@@ -1,13 +1,15 @@
 package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.po.utils.ApplicationConstants.Entity;
 import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.service.GrInvSyncConfigService;
+import com.xdp.po.utils.ApplicationConstants.Entity;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
 import com.xdp.scm_inv.sdk.utils.DbSanitizer;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,9 +24,12 @@ import java.util.Map;
 import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
+
+    final GrInvSyncConfigService grInvSyncConfigService;
 
     @Override
     public String getName() {
@@ -39,12 +44,12 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(32, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(33, "?") + ")";
         sql.append("INSERT INTO {db_schema}.gr_header( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, name, contract_no, ref_code, ref_type, trans_code, trans_type, trans_date, transaction, \n");
         sql.append("type, period, currency, exchange_type, exchange_rate, exchange_effect_date, document_date, expired_date, close_date, \n");
-        sql.append("request_status, total_amount, description, responsible_id, vendor_code, receiver) \n");
+        sql.append("request_status, total_amount, description, responsible_id, vendor_code, receiver, sync_auto) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -53,12 +58,15 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
     @Override
     public StringBuilder getUpdateSql() {
         String sql = """
-                UPDATE {db_schema}.gr_header SET\s
-                update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                name = ?, contract_no = ?, ref_code = ?, ref_type = ?, trans_code = ?, trans_type = ?, trans_date = ?, transaction = ?, \s
-                type = ?, period = ?, currency = ?, exchange_type = ?, exchange_rate = ?, exchange_effect_date = ?, document_date = ?, expired_date = ?, close_date = ?, \s
-                request_status = ?, total_amount = ?, description = ?, responsible_id = ?, vendor_code = ?, receiver = ? \s
-                WHERE company_id = ? AND id = ?\s
+                UPDATE {db_schema}.gr_header SET
+                    update_by = ?, modified_date = ?, version = ?, status = ?,
+                    name = ?, contract_no = ?, ref_code = ?, ref_type = ?,
+                    trans_code = ?, trans_type = ?, trans_date = ?, transaction = ?,
+                    type = ?, period = ?, currency = ?, exchange_type = ?, exchange_rate = ?,
+                    exchange_effect_date = ?, document_date = ?, expired_date = ?, close_date = ?,
+                    request_status = ?, total_amount = ?, description = ?, responsible_id = ?,
+                    vendor_code = ?, receiver = ?, sync_auto = ?
+                WHERE company_id = ? AND id = ?
                 """;
         return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
     }
@@ -74,6 +82,11 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
     }
 
     public void processSaveAll(Connection connection, RequestContext context, List<GrHeaderDTO> records) {
+        // Tao/sua V2 va import deu lay lai cau hinh, chi query mot lan cho ca batch.
+        if (records != null && !records.isEmpty()) {
+            boolean syncAuto = grInvSyncConfigService.effective(context, null).syncAuto();
+            records.forEach(record -> record.setSyncAuto(syncAuto));
+        }
         XDPBaseBatchSaver.processSaveAll(
                 connection,
                 context,
@@ -83,7 +96,9 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
                 this::insertPrePared,
                 this::updatePrePared,
                 GrHeaderDTO::isNew, // Kiem tra dieu kien tao moi
-                record -> record.setId(Optional.ofNullable(record.getId()).orElse(snowflakeId.nextId()))  // Bo sung them cua Insert neu chua co ID tu tao ID
+                record -> {
+                    record.setId(Optional.ofNullable(record.getId()).orElse(snowflakeId.nextId()));
+                }
         );
     }
 
@@ -96,7 +111,8 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
     }
 
     private void insertPrePared(PreparedStatement ps, RequestContext context, GrHeaderDTO dto) throws SQLException {
-        Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+        // Moc audit cung thoi diem dung de chot cau hinh cho ca batch.
+        Timestamp createdAt = DateUtils.toTimestamp(context.getRequestTime());
         Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
 
         ps.setObject(1, context.getCompanyId());
@@ -131,6 +147,7 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
         ps.setObject(30, DbSanitizer.clean(dto.getResponsibleId()));
         ps.setObject(31, DbSanitizer.clean(dto.getVendorCode()));
         ps.setObject(32, dto.getReceiver());
+        ps.setObject(33, dto.getSyncAuto());
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, GrHeaderDTO dto) throws SQLException {
@@ -163,8 +180,9 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
         ps.setObject(25, DbSanitizer.clean(dto.getResponsibleId()));
         ps.setObject(26, DbSanitizer.clean(dto.getVendorCode()));
         ps.setObject(27, dto.getReceiver());
-        ps.setObject(28, context.getCompanyId());
-        ps.setObject(29, dto.getId());
+        ps.setObject(28, dto.getSyncAuto());
+        ps.setObject(29, context.getCompanyId());
+        ps.setObject(30, dto.getId());
     }
 
 }

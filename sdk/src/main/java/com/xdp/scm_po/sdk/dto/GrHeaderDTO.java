@@ -108,7 +108,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "ID responsible id")
     String responsibleId;
 
-    @Schema(description = "Che do tu dong xu ly kho; mac dinh true, nguoi dung chon false de tao nhap kho", defaultValue = "true")
+    @Schema(description = "Che do kho duoc PO chot tu cau hinh company khi tao/sua/gui duyet GR; consumer dung gia tri nay", defaultValue = "true")
     @Builder.Default
     Boolean syncAuto = true;
 

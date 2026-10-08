@@ -1,6 +1,9 @@
 package com.xdp.scm_po.sdk.api;
 
+import com.xdp.lib.dto.PageResponse;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.scm_po.sdk.dto.GrInvLineDTO;
+import com.xdp.scm_po.sdk.dto.GrInvRefSearch;
 import com.xdp.scm_po.sdk.dto.GrTransactionDTO;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -26,13 +29,34 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
         super(restClient);
     }
 
+    /** Query native tai PO, tra trang da loc kha dung; khong nuot loi API. */
+    public PageResponse<GrInvLineDTO> inventoryLinePage(
+            RequestContext context,
+            GrInvRefSearch request,
+            int page,
+            int size
+    ) {
+        String uri = UriComponentsBuilder.fromUriString(scmPoServiceURL)
+                .path("/gr-inv-ref/lines")
+                .queryParam("page", page).queryParam("size", size)
+                .build().encode().toUriString();
+        return exchangePage(uri, HttpMethod.POST, request, createHeader(context),
+                new ParameterizedTypeReference<>() {
+                });
+    }
+
     private HttpHeaders createHeader(RequestContext context) {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
+    /** Khong bo qua loi nguon/usage vi luong kha dung phai dua tren du lieu PO day du. */
     public List<GrTransactionDTO> inventoryLines(RequestContext context, Set<String> codes) {
-        String uri = UriComponentsBuilder.fromUriString(scmPoServiceURL).path("/gr-transaction/inventory-lines").toUriString();
-        return exchangeList(uri, HttpMethod.POST, codes, createHeader(context), new ParameterizedTypeReference<>() {}, false);
+        String uri = UriComponentsBuilder.fromUriString(scmPoServiceURL)
+                .path("/gr-transaction/inventory-lines")
+                .toUriString();
+        return exchangeList(uri, HttpMethod.POST, codes, createHeader(context),
+                new ParameterizedTypeReference<>() {
+                }, true);
     }
 
     public List<GrTransactionDTO> getByHeaderId(RequestContext context, Long headerId) {

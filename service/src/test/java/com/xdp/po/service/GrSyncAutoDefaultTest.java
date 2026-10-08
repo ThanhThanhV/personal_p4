@@ -24,12 +24,23 @@ class GrSyncAutoDefaultTest {
     }
 
     @Test
-    void chiChonFalseMoiTaoCoCheThuCong() throws Exception {
+    void payloadKhongDuocDoiModeNhungSdkVanDocDuocSnapshotFalse() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         GrHeaderDTO dto = mapper.readValue("{\"syncAuto\":false}", GrHeaderDTO.class);
-        assertThat(dto.getSyncAuto()).isFalse();
-        assertThat(GrHeader.of(RequestContext.of(137L, "test"), dto).getSyncAuto()).isFalse();
+        assertThat(dto.getSyncAuto()).isTrue();
+        assertThat(GrHeader.of(RequestContext.of(137L, "test"), dto).getSyncAuto()).isTrue();
         assertThat(mapper.readValue("{\"syncAuto\":false}", com.xdp.scm_po.sdk.dto.GrHeaderDTO.class)
                 .getSyncAuto()).isFalse();
+    }
+    @Test
+    void suaEntityVaDtoGiuModeDaChotDuPayloadGuiModeKhac() {
+        var context = RequestContext.of(137L, "test");
+        var entity = GrHeader.builder().syncAuto(false).build();
+        var stored = GrHeaderDTO.builder().syncAuto(false).build();
+        var payload = GrHeaderDTO.builder().syncAuto(true).build();
+        entity.update(context, payload);
+        stored.update(context, payload);
+        assertThat(entity.getSyncAuto()).isFalse();
+        assertThat(stored.getSyncAuto()).isFalse();
     }
 }

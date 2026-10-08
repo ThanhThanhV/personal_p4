@@ -977,6 +977,11 @@ public class ApplicationConstants extends Constants {
         support_not_support_type("5505", "support.validate.not_support.type", "support.validate.not_support.type"),
         support_purchase_type_adjustment_only_pr("5506", "support.validate.purchase_type_adjustment.only_pr", "support.validate.purchase_type_adjustment.only_pr"),
 
+        // Cau hinh che do kho cua GR theo company va thoi gian.
+        gr_inventory_sync_config_invalid_period("5700", "gr_inventory_sync_config.validate.invalid_period", "gr_inventory_sync_config.validate.invalid_period"),
+        gr_inventory_sync_config_overlap("5701", "gr_inventory_sync_config.validate.overlap", "gr_inventory_sync_config.validate.overlap"),
+        gr_inventory_sync_config_not_found("5702", "gr_inventory_sync_config.validate.not_found", "gr_inventory_sync_config.validate.not_found"),
+
         // Column Config
         column_config_not_found("5600", "column_config.validate.not_found", "column_config.validate.not_found"),
 

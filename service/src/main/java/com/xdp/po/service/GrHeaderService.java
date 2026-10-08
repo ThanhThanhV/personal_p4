@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
@@ -84,6 +85,7 @@ public class GrHeaderService
     final WorkflowService workflowService;
     final TransactionTypeSharedService transactionTypeSharedService;
     final InventoryProcess inventoryProcess;
+    final GrInvSyncConfigService grInvSyncConfigService;
 
     final EntityReferenceResolver entityReferenceResolver;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
@@ -107,12 +109,12 @@ public class GrHeaderService
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void syncInventory(RequestContext context, Long headerId, boolean syncAuto) {
+    public void syncInventory(RequestContext context, Long headerId) {
         GrHeaderDTO header = getById(context, headerId);
-        header.setSyncAuto(syncAuto);
         header.setInventorySynced(false);
-        // Gui lai khong dong nghia thanh cong. Chi callback tu kho moi danh dau synced.
-        grHeaderRepo.updateInventoryMode(context.getCompanyId(), headerId, syncAuto);
+        // Gui lai giu che do da chot cua GR; khong nhan override tu UI/cau hinh moi.
+        // Chi callback tu kho moi danh dau dong bo thanh cong.
+        grHeaderRepo.updateInventorySynced(context.getCompanyId(), header.getCode(), false);
 
         List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerId, Set.of(-1L), Set.of(-1L), -1).toList();
 
@@ -349,12 +351,12 @@ public class GrHeaderService
             List<GrHeaderDTO> headers;
             try (Stream<GrHeaderDTO> headerStream = grHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)) {
                 headers = headerStream
-                    .peek(header -> {
-                        List<GrTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
-                        header.setTransactions(transactions);
-                        header.setSupplier(transactions.getFirst().getSupplier());
-                    })
-                    .toList();
+                        .peek(header -> {
+                            List<GrTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                            header.setTransactions(transactions);
+                            header.setSupplier(transactions.getFirst().getSupplier());
+                        })
+                        .toList();
             }
             refUsagePoService.enrichGrHeaders(context, headers);
             return headers;
@@ -383,6 +385,8 @@ public class GrHeaderService
         validateAndBindTransactionType(context, dto);
 
         dto.setCode(generateCode(context, dto));
+        // Lay cau hinh hieu luc cua company tai request; khong tin syncAuto tu payload.
+        dto.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
         GrHeader entity = GrHeader.of(context, dto);
 
         // Kiem tra chan ky
@@ -397,12 +401,15 @@ public class GrHeaderService
     @Transactional
     public GrHeader update(RequestContext context, Long id, GrHeaderDTO dto) {
         GrHeader entity = findById(context, id);
+        ValidateUtils.validateStatus(entity.getStatus());
         validate(dto, entity);
 
         // Validate du lieu
         validateAndBindTransactionType(context, dto);
 
         entity.update(context, dto);
+        // Nhap duoc sua thi lay lai che do moi; inventorySynced chi do callback kho thay doi.
+        entity.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
 
         // Kiem tra chan ky
         supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getTransDate());
@@ -530,7 +537,7 @@ public class GrHeaderService
         return grHeaderRepo.inventoryReferences(context.getCompanyId(), STATUS_APPROVED,
                         keyword == null || "#".equals(keyword) ? "" : keyword.trim(),
                         siteId == null ? -1L : siteId, pageable)
-                .stream().map(header -> com.xdp.lib.utils.MapperUtils.copy(header, new GrHeaderDTO())).toList();
+                .stream().map(header -> MapperUtils.copy(header, new GrHeaderDTO())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -844,6 +851,10 @@ public class GrHeaderService
                 .collect(Collectors.toSet());
 
         validateHasTransaction(context, id);
+
+        // Chot lai che do tai lan gui duyet, ap dung ca gui co/khong workflow.
+        // Sau moc nay phe duyet/sync lai/huy dung mode da luu, khong doc cau hinh moi.
+        entity.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
 
         // 4. Kiem tra cau hinh quy trinh
         String entityName = StringUtils.toEntityName(GrHeader.class);
@@ -1222,7 +1233,7 @@ public class GrHeaderService
                     boolean allowType = Set.of(BusinessType.GR_PO.getValue(), BusinessType.GI_RET.getValue()).contains(entity.getTransType());
                     if (status.equals(ApplicationConstants.STATUS_APPROVED) && allowType) {
                         log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}", entity.getCode(), entity.getTransType());
-                        syncInventory(context, entity.getId(), !Boolean.FALSE.equals(entity.getSyncAuto()));
+                        syncInventory(context, entity.getId());
                     }
                 } catch (Exception e) {
                     hasError = true;

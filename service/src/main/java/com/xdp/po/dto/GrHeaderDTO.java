@@ -1,6 +1,7 @@
 package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.utils.ApplicationConstants;
@@ -118,7 +119,8 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Danh sách dòng chi tiết phiếu nhập kho")
     List<GrTransactionDTO> transactions;
 
-    @Schema(description = "Che do tu dong xu ly kho; mac dinh true, nguoi dung chon false de tao nhap kho", example = "true", defaultValue = "true")
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Schema(description = "Che do kho duoc backend chot tu danh muc cau hinh company khi tao/sua/gui duyet GR", example = "true", accessMode = Schema.AccessMode.READ_ONLY)
     @Builder.Default
     Boolean syncAuto = true;
 

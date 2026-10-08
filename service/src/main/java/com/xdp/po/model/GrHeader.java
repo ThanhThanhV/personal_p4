@@ -228,9 +228,7 @@ public class GrHeader extends PersistableEntity<Long> {
         this.description = dto.getDescription();
         this.vendorCode = dto.getVendorCode();
         this.receiver = dto.getReceiver();
-        if (dto.getSyncAuto() != null) {
-            this.syncAuto = dto.getSyncAuto();
-        }
+        // Sua GR giu nguyen che do kho da chot khi tao, khong lay lai tu payload.
 
         // Audit
         this.setUpdateBy(context.getRequester());

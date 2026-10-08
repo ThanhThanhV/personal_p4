@@ -13,9 +13,11 @@ import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Stream;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -114,8 +116,8 @@ class GrInventoryUsageTest {
         RefUsage inv = stored("9");
         when(usageRepo.findInventoryUsage(137L, "PO", Set.of("PO-1"), 1)).thenReturn(List.of(po, otherPo));
         when(usageRepo.findInventoryUsage(137L, "GR", Set.of("GR-1", "GR-2"), 1)).thenReturn(List.of(inv));
-        var poLine = PoTransactionDTO.builder().id(1L).headerCode("PO-1").build();
-        var emptyLine = PoTransactionDTO.builder().id(3L).headerCode("PO-1").build();
+        PoTransactionDTO poLine = PoTransactionDTO.builder().id(1L).headerCode("PO-1").build();
+        PoTransactionDTO emptyLine = PoTransactionDTO.builder().id(3L).headerCode("PO-1").build();
         service.enrichPoTransactions(context, List.of(poLine, emptyLine));
         assertThat(poLine.getReferenceQuantities()).singleElement().satisfies(q -> {
             assertThat(q.grQuantity()).isEqualByComparingTo("10");
@@ -124,7 +126,7 @@ class GrInventoryUsageTest {
         });
         assertThat(emptyLine.getReferenceQuantities()).isEmpty();
         when(usageRepo.findInventoryUsage(137L, "GR", Set.of("GR-1"), 1)).thenReturn(List.of(inv));
-        var grLine = com.xdp.po.dto.GrTransactionDTO.builder().id(10L).headerCode("GR-1").build();
+        com.xdp.po.dto.GrTransactionDTO grLine = com.xdp.po.dto.GrTransactionDTO.builder().id(10L).headerCode("GR-1").build();
         service.enrichGrTransactions(context, List.of(grLine));
         assertThat(grLine.getReferenceQuantities()).singleElement().satisfies(q -> {
             assertThat(q.invQuantity()).isEqualByComparingTo("9");

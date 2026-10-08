@@ -28,7 +28,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             SELECT h FROM GrHeader h
             WHERE h.companyId = :cid AND h.status = :status
               AND h.transType <> 'GI-RET'
-              AND (:keyword = '' OR lower(h.code) LIKE concat('%', lower(:keyword), '%'))
+              AND (:keyword = '' OR LOWER(h.code) LIKE CONCAT('%', LOWER(:keyword), '%'))
               AND (:siteId = -1 OR EXISTS (
                   SELECT t.id FROM GrTransaction t WHERE t.companyId = :cid
                     AND t.headerId = h.id AND t.siteId = :siteId))
@@ -42,11 +42,6 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
     @Query("UPDATE GrHeader h SET h.inventorySynced = :synced WHERE h.companyId = :cid AND h.code = :code")
     int updateInventorySynced(@Param("cid") Long companyId, @Param("code") String code,
                               @Param("synced") boolean synced);
-
-    @Modifying
-    @Query("UPDATE GrHeader h SET h.syncAuto = :auto, h.inventorySynced = false WHERE h.companyId = :cid AND h.id = :id")
-    int updateInventoryMode(@Param("cid") Long companyId, @Param("id") Long id,
-                            @Param("auto") boolean auto);
 
     @Query(
             value = """

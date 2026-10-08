@@ -26,13 +26,30 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
     @Query("SELECT g FROM GrTransaction g WHERE g.companyId = :cid AND g.id IN :ids ORDER BY g.id")
     List<GrTransaction> lockInventorySources(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
+    default List<GrTransaction> inventoryLines(Long cid, Set<String> codes, Integer status) {
+        return eligibleInventoryLines(cid, codes, status,
+                com.xdp.po.utils.ApplicationConstants.ENTITY_INACTIVE,
+                com.xdp.po.utils.ApplicationConstants.STATUS_CANCELLED,
+                com.xdp.po.utils.ApplicationConstants.BusinessType.GR_PO.getValue());
+    }
+
     @Query("""
             SELECT t FROM GrTransaction t JOIN GrHeader h ON h.id = t.headerId AND h.companyId = t.companyId
-            WHERE t.companyId = :cid AND t.headerCode IN :codes AND h.status = :status
-              AND t.status = :status AND h.transType <> 'GI-RET' ORDER BY t.id
+            WHERE t.companyId = :cid AND h.code IN :codes AND h.status = :status
+              AND t.status NOT IN (:inactive, :cancelled) AND t.quantity > 0 AND h.transType = :grType
+              AND (NULLIF(TRIM(t.headerCode), '') IS NULL OR t.headerCode = h.code)
+              AND ((t.refId IS NULL AND NULLIF(TRIM(t.refHeaderCode), '') IS NULL) OR EXISTS (
+                  SELECT p.id FROM PoTransaction p JOIN PoHeader ph ON ph.id = p.headerId AND ph.companyId = p.companyId
+                  WHERE p.companyId = :cid AND p.id = t.refId AND ph.code = t.refHeaderCode
+                    AND p.itemId = t.itemId AND p.status NOT IN (:inactive, :cancelled)
+                    AND ph.status NOT IN (:inactive, :cancelled)))
+            ORDER BY t.id
             """)
-    List<GrTransaction> inventoryLines(@Param("cid") Long cid, @Param("codes") Set<String> codes,
-                                       @Param("status") Integer status);
+    List<GrTransaction> eligibleInventoryLines(
+            @Param("cid") Long cid, @Param("codes") Set<String> codes, @Param("status") Integer status,
+            @Param("inactive") Integer inactive, @Param("cancelled") Integer cancelled,
+            @Param("grType") String grType
+    );
 
     @Query("""
             SELECT CASE WHEN COUNT(grt) > 0 THEN true ELSE false END

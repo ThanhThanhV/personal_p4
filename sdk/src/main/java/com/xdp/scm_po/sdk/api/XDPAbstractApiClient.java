@@ -3,8 +3,10 @@ package com.xdp.scm_po.sdk.api;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.BaseResponse;
+import com.xdp.lib.dto.PageResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.BaseState;
 import com.xdp.md.sdk.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
@@ -87,6 +89,16 @@ public abstract class XDPAbstractApiClient {
             BaseResponse<T> base = spec.retrieve()
                     .body(typeRef);
 
+            if (isThrow) {
+                if (base == null || base.getCode() == null) {
+                    throw new BusinessException(BaseState.ResponseCode.BAD_REQUEST.getCode(),
+                            BaseState.getMessage(BaseState.ResponseCode.BAD_REQUEST.getCode()));
+                }
+                if (!base.isSuccess()) {
+                    throw new BusinessException(base.getCode(), base.getMessage());
+                }
+            }
+
             if (ObjectUtils.isEmpty(base) || ObjectUtils.isEmpty(base.getData())) {
                 if (isThrow) {
                     throw buildBusinessException(new BusinessException(ApplicationConstants.ValidationCode.not_found_data));
@@ -105,6 +117,22 @@ public abstract class XDPAbstractApiClient {
 
             return null;
         }
+    }
+
+    /** Trang rong hop le can content=[]; response loi/sai contract khong duoc gia lam het nguon. */
+    protected <T> PageResponse<T> exchangePage(
+            String url,
+            HttpMethod method,
+            Object body,
+            HttpHeaders headers,
+            ParameterizedTypeReference<BaseResponse<PageResponse<T>>> typeRef
+    ) {
+        PageResponse<T> page = exchange(url, method, body, headers, typeRef, true);
+        if (page.getContent() == null || page.getTotal() < 0) {
+            throw buildBusinessException(new BusinessException(BaseState.ResponseCode.BAD_REQUEST.getCode(),
+                    BaseState.getMessage(BaseState.ResponseCode.BAD_REQUEST.getCode())));
+        }
+        return page;
     }
 
     protected <T> List<T> exchangeList(
@@ -127,6 +155,21 @@ public abstract class XDPAbstractApiClient {
 
             BaseResponse<List<T>> base = spec.retrieve()
                     .body(typeRef);
+
+            // Strict caller can phan biet PO loi voi response thanh cong data=[].
+            if (isThrow) {
+                if (base == null || base.getCode() == null) {
+                    throw new BusinessException(BaseState.ResponseCode.BAD_REQUEST.getCode(),
+                            BaseState.getMessage(BaseState.ResponseCode.BAD_REQUEST.getCode()));
+                }
+                if (!base.isSuccess()) {
+                    throw new BusinessException(base.getCode(), base.getMessage());
+                }
+                if (base.getData() == null) {
+                    throw new BusinessException(BaseState.ResponseCode.NO_CONTENT.getCode(),
+                            BaseState.getMessage(BaseState.ResponseCode.NO_CONTENT.getCode()));
+                }
+            }
 
             if (ObjectUtils.isEmpty(base) || CollectionUtils.isEmpty(base.getData())) {
                 return Collections.emptyList();
