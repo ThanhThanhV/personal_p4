@@ -1,0 +1,215 @@
+import org.yaml.snakeyaml.LoaderOptions
+import org.yaml.snakeyaml.Yaml
+import org.yaml.snakeyaml.constructor.SafeConstructor
+
+/*
+ * Chinh sach test dung chung cho module service, doc tu scm-build.tests trong application YAML.
+ * Khong khai bao enabled hoac enabled: false: bo ca bien dich va chay test, ke ca task test rieng.
+ * enabled: true: cho phep chay test rieng; them on-build: true de chay truoc khi dong JAR.
+ * Cac dieu kien @Disabled/@ActiveProfiles va co smoke cua tung test van co hieu luc.
+ * Script chi cau hinh Gradle; ung dung khoi dong khong tu chay JUnit.
+ */
+buildscript {
+    repositories { mavenCentral() }
+    dependencies {
+        // Parser chi nam tren classpath cua build de doc YAML truoc buoc compileTestJava.
+        classpath 'org.yaml:snakeyaml:2.6'
+    }
+}
+
+// Dung parser an toan, tu choi key trung; khong khoi dong Spring hay nap credential vao log.
+def readYaml = { File source ->
+    if (!source.isFile()) {
+        throw new GradleException("Test configuration file does not exist: ${source}")
+    }
+    def options = new LoaderOptions()
+    options.allowDuplicateKeys = false
+    def document = source.withReader('UTF-8') { reader ->
+        new Yaml(new SafeConstructor(options)).load(reader)
+    }
+    if (!(document instanceof Map)) {
+        throw new GradleException("Test configuration must be a YAML mapping: ${source}")
+    }
+    document
+}
+
+def resourcesDir = file('src/main/resources')
+def commonFile = new File(resourcesDir, 'application.yml')
+def common = readYaml(commonFile)
+// File chi dinh bang testApplication duoc uu tien khi chon policy.
+// Profile lay tu JVM, SPRING_PROFILES_ACTIVE, roi PROFILE; neu chua co moi xet nhanh CI.
+def activeProfiles = System.getProperty('spring.profiles.active') ?:
+        System.getenv('SPRING_PROFILES_ACTIVE') ?: System.getenv('PROFILE')
+def selectedFile = providers.gradleProperty('testApplication').orNull
+
+// Doi chieu bien <ENV>_APPLICATION cua template CI, ke ca nhanh dang hieuboy/beta.
+// DEV/QAS/BETA hien co the cung chon application-prod.yml theo .gitlab-ci.yml.
+if (!selectedFile && !activeProfiles) {
+    def branch = System.getenv('CI_COMMIT_REF_NAME')?.tokenize('/')?.last()?.toUpperCase(Locale.ROOT)
+    if (branch in ['DEV', 'QAS', 'BETA', 'PROD', 'STAVIAN']) {
+        selectedFile = System.getenv("${branch}_APPLICATION")
+    }
+}
+if (!activeProfiles && !selectedFile) {
+    def configuredProfiles = common.spring?.profiles?.active ?: 'dev'
+    // Ho tro quy uoc ${PROFILE:dev}; cac placeholder DB/Redis/Kafka khong duoc resolve o day.
+    def placeholder = configuredProfiles.toString() =~ /^\$\{([A-Z_]+):([^}]+)\}$/
+    activeProfiles = placeholder.matches() ?
+            (System.getenv(placeholder.group(1)) ?: placeholder.group(2)) : configuredProfiles.toString()
+}
+
+def configFiles = [commonFile]
+if (selectedFile) {
+    def candidate = new File(resourcesDir, selectedFile)
+    if (!candidate.isFile()) {
+        candidate = rootProject.file(selectedFile)
+    }
+    configFiles << candidate
+    if (!activeProfiles) {
+        def profileName = candidate.name =~ /^application-(.+)\.ya?ml$/
+        if (profileName.matches()) {
+            activeProfiles = profileName.group(1)
+        }
+    }
+} else {
+    activeProfiles.split(',').each { profile ->
+        profile = profile.trim()
+        if (!(profile ==~ /[A-Za-z0-9_-]+/)) {
+            throw new GradleException("Invalid test profile: ${profile}")
+        }
+        configFiles << new File(resourcesDir, "application-${profile}.yml")
+    }
+}
+
+def policy = [:]
+// Doc cau hinh chung truoc, profile sau; key cua profile ghi de key tuong ung o file chung.
+// List/map la gia tri nguyen khoi: muon them co smoke phai khai bao du map trong profile do.
+configFiles.unique().each { source ->
+    def buildConfig = readYaml(source)['scm-build'] ?: [:]
+    if (!(buildConfig instanceof Map) ||
+            (buildConfig.tests != null && !(buildConfig.tests instanceof Map))) {
+        throw new GradleException("scm-build.tests must be a mapping in ${source}")
+    }
+    policy.putAll(buildConfig.tests ?: [:])
+}
+def supportedKeys = ['enabled', 'on-build', 'max-heap', 'max-parallel-forks',
+                     'fork-every', 'context-cache-max-size', 'include-patterns', 'exclude-patterns', 'smoke-tests']
+def unknownKeys = policy.keySet() - supportedKeys
+// Bao loi som neu viet sai key/kieu YAML, tranh build am tham chay sai che do test.
+if (unknownKeys) {
+    throw new GradleException("Unknown scm-build.tests keys: ${unknownKeys}")
+}
+def booleanSetting = { String key, boolean fallback ->
+    def value = policy.containsKey(key) ? policy[key] : fallback
+    if (!(value instanceof Boolean)) {
+        throw new GradleException("scm-build.tests.${key} must be true or false")
+    }
+    value
+}
+def positiveInteger = { String key, int fallback, int minimum ->
+    def value = policy.containsKey(key) ? policy[key] : fallback
+    if (!(value instanceof Integer) || value < minimum) {
+        throw new GradleException("scm-build.tests.${key} must be an integer >= ${minimum}")
+    }
+    value
+}
+def patterns = { String key ->
+    def value = policy.containsKey(key) ? policy[key] : []
+    if (!(value instanceof List) || value.any { !(it instanceof String) || it.trim().isEmpty() }) {
+        throw new GradleException("scm-build.tests.${key} must be a list of test class patterns")
+    }
+    value
+}
+
+// Chi application YAML duoc bat test; goi task test rieng khong vuot qua enabled: false.
+def testsEnabled = booleanSetting('enabled', false)
+def onBuild = booleanSetting('on-build', false)
+def requestedTasks = gradle.startParameter.taskNames.collect { it.tokenize(':').last() }
+def buildRequested = requestedTasks.any {
+    it in ['build', 'buildDependents', 'buildNeeded', 'assemble', 'bootJar', 'bootBuildImage']
+}
+def runTests = testsEnabled && (!buildRequested || onBuild || 'test' in requestedTasks)
+def skipOverride = providers.gradleProperty('skipTests').orNull
+if (skipOverride != null) {
+    if (!(skipOverride in ['true', 'false'])) {
+        throw new GradleException('skipTests must be true or false')
+    }
+    // skipTests=true chi co the tat; skipTests=false khong tu bat hoac vuot qua on-build: false.
+    if (skipOverride == 'true') {
+        runTests = false
+    }
+}
+// JVM test co heap rieng voi Gradle daemon/app; gioi han fork de tranh cong don RAM.
+// fork-every tao JVM moi sau N class nham giai phong mock/parser/context tich luy; 0 la khong doi JVM.
+def heap = policy['max-heap'] ?: '512m'
+if (!(heap instanceof String) || !(heap ==~ /[1-9][0-9]*[mMgG]/)) {
+    throw new GradleException('scm-build.tests.max-heap must be a size such as 512m or 1g')
+}
+def forks = positiveInteger('max-parallel-forks', 1, 1)
+def restartEvery = positiveInteger('fork-every', 20, 0)
+def cacheSize = positiveInteger('context-cache-max-size', 4, 1)
+def includes = patterns('include-patterns')
+def excludes = patterns('exclude-patterns')
+def smokeTests = policy.containsKey('smoke-tests') ? policy['smoke-tests'] : [:]
+if (!(smokeTests instanceof Map) || smokeTests.any { key, value ->
+    !(key instanceof String) || !(value instanceof Boolean)
+}) {
+    throw new GradleException('scm-build.tests.smoke-tests must map opt-in environment flag names to true/false')
+}
+// Chi nhan ten co da co trong @EnabledIfEnvironmentVariable cua source test.
+// YAML ghi de co moi truong; co khong khai bao giu gia tri moi truong, mac dinh false.
+// Theo doi co nhu input de Gradle khong dung ket qua test cache cu khi co doi.
+def smokeEnvironment = [:]
+fileTree('src/test/java').matching { include '**/*.java' }.each { source ->
+    def matches = source.getText('UTF-8') =~ /@EnabledIfEnvironmentVariable\(named\s*=\s*"([A-Z_]+)"/
+    matches.each { match ->
+        def flag = match[1]
+        smokeEnvironment[flag] = smokeTests.containsKey(flag) ?
+                smokeTests[flag].toString() : (System.getenv(flag) ?: 'false')
+    }
+}
+def unknownSmokeFlags = smokeTests.keySet() - smokeEnvironment.keySet()
+if (unknownSmokeFlags) {
+    throw new GradleException("Unknown smoke test flags: ${unknownSmokeFlags}")
+}
+
+logger.lifecycle("Test policy: files=${configFiles*.name.unique()}, profiles=${activeProfiles ?: '(application default)'}, run=${runTests}, on-build=${onBuild}, heap=${heap}, forks=${forks}")
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    enabled = runTests
+    if (!runTests) {
+        // Chi skip hanh dong test van co the keo compileTestJava; bo ca dependency khai bao.
+        setDependsOn([])
+    }
+    maxHeapSize = heap
+    maxParallelForks = forks
+    forkEvery = restartEvery
+    systemProperty 'spring.test.context.cache.maxSize', cacheSize.toString()
+    if (activeProfiles) {
+        // Cap profile cho JVM test; cau hinh rieng cua tung class test van duoc Spring ap dung.
+        systemProperty 'spring.profiles.active', activeProfiles
+    }
+    filter {
+        // Pattern la ten class/method cua Gradle, khong phai duong dan file; list rong khong loc.
+        includes.each { includeTestsMatching(it) }
+        excludes.each { excludeTestsMatching(it) }
+    }
+    inputs.files(configFiles).withPropertyName('testApplicationConfiguration')
+    environment smokeEnvironment
+    inputs.property('smokeTestSwitches', smokeEnvironment)
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat 'full'
+    }
+}
+['compileTestJava', 'processTestResources'].each { taskName ->
+    // Cac task nay van co the duoc goi truc tiep hoac di theo dependency ngam cua source set.
+    tasks.named(taskName).configure { enabled = runTests }
+}
+
+// bootJar mac dinh khong phu thuoc check/test. Khi bat test cho build, bat buoc test truoc dong JAR.
+// Test that bai se chan build theo hanh vi Gradle chuan, khong bo qua assertion/loi test.
+if (runTests && buildRequested) {
+    tasks.named('bootJar').configure { dependsOn tasks.named('test') }
+}

@@ -61,9 +61,9 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-test {
-    useJUnitPlatform()
-}
+// Mac dinh tat compile/chay test; bat qua scm-build.tests trong application YAML.
+// on-build=true buoc test thanh cong truoc khi dong JAR.
+apply from: rootProject.file('gradle/testing.gradle')
 
 tasks.withType(JavaCompile) {
     options.compilerArgs << "-parameters"

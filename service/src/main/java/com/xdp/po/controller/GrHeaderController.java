@@ -87,7 +87,18 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
         }
     }
 
+    /**
+     * @deprecated UI kho dung POST /gr-po/refs; tich hop PO dung POST /gr-inv-ref/refs.
+     */
+    @Deprecated(since = "2026-10-09", forRemoval = false)
     @GetMapping("/search-for-ref")
+    @Operation(
+            deprecated = true,
+            summary = "[CU] Tim GR de tham chieu",
+            description = "API cu, giu de tuong thich caller hien huu. UI kho chuyen sang POST /gr-po/refs "
+                    + "tai Inventory; tich hop service dung POST /gr-inv-ref/refs tai PO. "
+                    + "API moi loc kha dung va COUNT truoc phan trang, co scope GR goc va snapshot nhap kho."
+    )
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> searchForRef(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,

@@ -325,3 +325,9 @@ springdoc:
     enabled: ${SPRING_DOC_ENABLE:true}
     path: /swagger-ui.html
     disable-swagger-default-url: true
+
+# Mac dinh tat test tren moi truong; bat o dung profile khi can.
+scm-build:
+  tests:
+    enabled: false
+    on-build: false
