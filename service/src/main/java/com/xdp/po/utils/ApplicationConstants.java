@@ -976,6 +976,12 @@ public class ApplicationConstants extends Constants {
         support_not_support_type("5505", "support.validate.not_support.type", "support.validate.not_support.type"),
         support_purchase_type_adjustment_only_pr("5506", "support.validate.purchase_type_adjustment.only_pr", "support.validate.purchase_type_adjustment.only_pr"),
 
+        // Item usage validation: cùng cụm message cho API kiểm tra đơn vị liên service.
+        item_usage_invalid_request("ITEM_USAGE_INVALID_REQUEST", "item.validate.usage.request.invalid", "item.validate.usage.request.invalid"),
+        item_usage_items_not_found("ITEM_USAGE_ITEMS_NOT_FOUND", "item.validate.usage.items.not_found", "item.validate.usage.items.not_found"),
+        item_usage_resolve_failed("ITEM_USAGE_RESOLVE_FAILED", "item.validate.usage.resolve.failed", "item.validate.usage.resolve.failed"),
+        item_usage_query_failed("ITEM_USAGE_QUERY_FAILED", "item.validate.usage.query.failed", "item.validate.usage.query.failed"),
+        item_usage_response_invalid("ITEM_USAGE_RESPONSE_INVALID", "item.validate.usage.response.invalid", "item.validate.usage.response.invalid"),
         // Column Config
         column_config_not_found("5600", "column_config.validate.not_found", "column_config.validate.not_found"),
 
