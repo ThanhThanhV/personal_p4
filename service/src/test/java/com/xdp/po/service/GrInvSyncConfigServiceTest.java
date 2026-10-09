@@ -169,6 +169,8 @@ class GrInvSyncConfigServiceTest {
         assertThat(result.effectiveTo()).isNull();
         assertThat(result.effective()).isTrue();
         assertThat(result.description()).isEqualTo("Kho thu cong");
+        assertThat(new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules()
+                .valueToTree(result).path("updateBy").asText()).isEqualTo("test");
         verify(repo).overlaps(137L, ENTITY_ACTIVE, -1L, requestTime, null);
     }
 

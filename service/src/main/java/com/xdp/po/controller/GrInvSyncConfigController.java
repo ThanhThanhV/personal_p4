@@ -57,7 +57,7 @@ public class GrInvSyncConfigController {
     @GetMapping
     @ActionMapping(action = ApplicationPermission.VIEW)
     @Operation(operationId = "listGrInvSyncConfigs", summary = "Lich su va cau hinh hien tai",
-            description = "Tra tat ca ban ghi cua company, gom cu/hien tai/tuong lai/inactive, co mo ta. "
+            description = "Tra tat ca ban ghi cua company, gom cu/hien tai/tuong lai/inactive, co mo ta, updateBy va modifiedDate. "
                     + "effective=true neu dang hieu luc tai request. effectiveTo=null la vo thoi han. "
                     + "page tu 0, size 1..200 (mac dinh 20); thu tu effectiveFrom DESC, ID DESC. "
                     + "data.content la GrInvSyncConfigDTO[], data.page, data.pageSize, data.total.")

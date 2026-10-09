@@ -78,12 +78,18 @@ public class GrTransactionDTO {
     @Schema(description = "Mã site code")
     String siteCode;
 
+    @Schema(description = "Ten nha may/chi nhanh, bo sung tu danh muc kho", accessMode = Schema.AccessMode.READ_ONLY)
+    String siteName;
+
     @Schema(description = "ID warehouse id")
     Long warehouseId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     @Schema(description = "ID warehouse code")
     String warehouseCode;
+
+    @Schema(description = "Ten kho, bo sung tu danh muc kho", accessMode = Schema.AccessMode.READ_ONLY)
+    String warehouseName;
 
     // Don vi phong ban
     @Schema(description = "ID org id")

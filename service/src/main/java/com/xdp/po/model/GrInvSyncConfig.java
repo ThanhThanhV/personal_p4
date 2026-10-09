@@ -66,6 +66,6 @@ public class GrInvSyncConfig extends PersistableEntity<Long> {
         boolean effective = java.util.Objects.equals(getStatus(), ApplicationConstants.ENTITY_ACTIVE)
                 && !effectiveFrom.isAfter(at) && (effectiveTo == null || effectiveTo.isAfter(at));
         return new GrInvSyncConfigDTO(id, syncAuto, effectiveFrom, effectiveTo,
-                getStatus(), description, getModifiedDate(), effective);
+                getStatus(), description, getModifiedDate(), getUpdateBy(), effective);
     }
 }

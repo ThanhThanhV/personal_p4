@@ -27,6 +27,9 @@ public record GrInvSyncConfigDTO(
         @Schema(description = "Thoi diem cap nhat gan nhat")
         Instant modifiedDate,
 
+        @Schema(description = "Nguoi cap nhat gan nhat; lay tu uid cua request, khong nhan tu body", accessMode = Schema.AccessMode.READ_ONLY)
+        String updateBy,
+
         @Schema(description = "Dang hieu luc tai thoi diem request; xet ca status va khoang thoi gian")
         boolean effective
 ) {

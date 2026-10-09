@@ -30,7 +30,7 @@ class GrInvSyncConfigControllerTest {
         GrInvSyncConfigService service = mock(GrInvSyncConfigService.class);
         Instant now = Instant.parse("2026-10-08T09:00:00Z");
         when(service.mode(any(), any())).thenReturn(new GrInvSyncConfigDTO(
-                10L, false, now, null, 1, "Kho thu cong", now, true));
+                10L, false, now, null, 1, "Kho thu cong", now, "editor", true));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new GrInvSyncConfigController(service)).build();
         mvc.perform(put("/gr-inv-config/mode").header("cid", "137")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"syncAuto\":false}"))
@@ -38,6 +38,7 @@ class GrInvSyncConfigControllerTest {
                 .andExpect(jsonPath("$.data.syncAuto").value(false))
                 .andExpect(jsonPath("$.data.effective").value(true))
                 .andExpect(jsonPath("$.data.description").value("Kho thu cong"))
+                .andExpect(jsonPath("$.data.updateBy").value("editor"))
                 .andExpect(jsonPath("$.data.effectiveTo").doesNotExist());
         verify(service).mode(argThat(context -> context.getCompanyId().equals(137L)),
                 argThat(request -> Boolean.FALSE.equals(request.getSyncAuto()) && request.getDescription() == null));
@@ -48,8 +49,8 @@ class GrInvSyncConfigControllerTest {
         GrInvSyncConfigService service = mock(GrInvSyncConfigService.class);
         Instant now = Instant.parse("2026-10-08T09:00:00Z");
         when(service.list(any(), any())).thenReturn(new PageImpl<>(List.of(
-                new GrInvSyncConfigDTO(10L, false, now, null, 1, "Thu cong", now, true),
-                new GrInvSyncConfigDTO(9L, true, now.minusSeconds(60), now, 1, "Auto cu", now, false)),
+                new GrInvSyncConfigDTO(10L, false, now, null, 1, "Thu cong", now, "editor", true),
+                new GrInvSyncConfigDTO(9L, true, now.minusSeconds(60), now, 1, "Auto cu", now, "old-editor", false)),
                 PageRequest.of(0, 20), 2));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new GrInvSyncConfigController(service))
                 .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver()).build();
@@ -58,6 +59,8 @@ class GrInvSyncConfigControllerTest {
                 .andExpect(jsonPath("$.data.content[0].effective").value(true))
                 .andExpect(jsonPath("$.data.content[1].effective").value(false))
                 .andExpect(jsonPath("$.data.content[1].description").value("Auto cu"))
+                .andExpect(jsonPath("$.data.content[0].updateBy").value("editor"))
+                .andExpect(jsonPath("$.data.content[1].updateBy").value("old-editor"))
                 .andExpect(jsonPath("$.data.total").value(2))
                 .andExpect(jsonPath("$.data.pageSize").value(20));
     }

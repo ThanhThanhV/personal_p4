@@ -302,6 +302,7 @@ public class EntityReferenceResolver {
             if (site != null) {
                 dto.setSiteCode(site.getCode());
                 dto.setSiteId(site.getId());
+                dto.setSiteName(site.getName());
             }
 
             // Resolve Warehouse
@@ -315,6 +316,7 @@ public class EntityReferenceResolver {
             if (warehouse != null) {
                 dto.setWarehouseCode(warehouse.getCode());
                 dto.setWarehouseId(warehouse.getId());
+                dto.setWarehouseName(warehouse.getName());
             }
         }
     }
