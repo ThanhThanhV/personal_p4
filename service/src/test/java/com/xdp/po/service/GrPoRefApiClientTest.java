@@ -37,7 +37,7 @@ class GrPoRefApiClientTest {
     private final RequestContext context = RequestContext.of(137L, "tester");
 
     @ParameterizedTest
-    @ValueSource(strings = {"refs", "lines", "usages", "bound"})
+    @ValueSource(strings = {"refs", "lines", "usages", "bound", "headers"})
     void loiHttpKhongDuocBienThanhDanhSachRong(String endpoint) {
         Fixture fixture = fixture(endpoint);
         fixture.server().expect(requestTo(fixture.url()))
@@ -52,7 +52,7 @@ class GrPoRefApiClientTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"refs", "lines", "usages", "bound"})
+    @ValueSource(strings = {"refs", "lines", "usages", "bound", "headers"})
     void envelopeLoiHttp200VanPhaiBaoLoi(String endpoint) {
         Fixture fixture = fixture(endpoint);
         fixture.server().expect(requestTo(fixture.url()))
@@ -66,7 +66,7 @@ class GrPoRefApiClientTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"refs", "lines", "usages", "bound"})
+    @ValueSource(strings = {"refs", "lines", "usages", "bound", "headers"})
     void responseSaiKieuKhongDuocBienThanhDanhSachRong(String endpoint) {
         Fixture fixture = fixture(endpoint);
         fixture.server().expect(requestTo(fixture.url()))
@@ -94,7 +94,7 @@ class GrPoRefApiClientTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"refs", "lines", "usages", "bound"})
+    @ValueSource(strings = {"refs", "lines", "usages", "bound", "headers"})
     void responseCoDuLieuDuocMapQuaSdk(String endpoint) {
         Fixture fixture = fixture(endpoint);
         String row = "usages".equals(endpoint)
@@ -224,6 +224,12 @@ class GrPoRefApiClientTest {
                 api = usages;
                 path = "/ref-usage/inventory-usages";
                 call = () -> usages.inventoryUsages(context, Set.of("GR-1"));
+            }
+            case "headers" -> {
+                SharedGrHeaderAPI headers = new SharedGrHeaderAPI(client);
+                api = headers;
+                path = "/gr-header/get-by-codes";
+                call = () -> headers.getByCodes(context, Set.of("GR-1"), true);
             }
             case "bound" -> {
                 SharedGrHeaderAPI headers = new SharedGrHeaderAPI(client);

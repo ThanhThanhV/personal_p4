@@ -91,9 +91,15 @@ public class SharedGrHeaderAPI extends XDPAbstractApiClient {
                 }, strict);
     }
 
+    public List<GrHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
+        return getByCodes(context, codes, false);
+    }
+
+    /** Validate tham chieu dung strict=true de khong bien loi PO thanh danh sach rong. */
     public List<GrHeaderDTO> getByCodes(
             RequestContext context,
-            Set<String> codes
+            Set<String> codes,
+            boolean strict
     ) {
         String uri = UriComponentsBuilder
                 .fromUriString(this.scmPoServiceURL)
@@ -107,7 +113,7 @@ public class SharedGrHeaderAPI extends XDPAbstractApiClient {
                 createHeader(context),
                 new ParameterizedTypeReference<>() {
                 },
-                false
+                strict
         );
     }
 
