@@ -46,6 +46,11 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
 
     @Override
     protected Collection<Long> extractOrgIds(GrHeaderDTO header, List<GrTransactionDTO> transactions) {
+        // GR - No PO can be null
+        if (header.getTransType().equals(ApplicationConstants.BusinessType.GR_PO.getValue())){
+            return transactions.stream().map(GrTransactionDTO::getOrgId).collect(Collectors.toSet());
+        }
+
         return transactions.stream().map(GrTransactionDTO::getOrgId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 

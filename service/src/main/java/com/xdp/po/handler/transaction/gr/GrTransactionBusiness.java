@@ -51,7 +51,8 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
 
         String refHeaderCode = record.getRefHeaderCode();
         PoHeaderDTO poHeaderDTO = refResponse.getPoHeaderDTOMap().get(refHeaderCode);
-        if (ObjectUtils.isEmpty(poHeaderDTO)) {
+        if (ObjectUtils.isEmpty(poHeaderDTO)
+                && !ApplicationConstants.BusinessType.GR_PO.getValue().equals(headerDTO.getTransType())) {
             handleInfoMessages(
                     showError, infoMessages, record.getCheckId(), "poHeader",
                     ApplicationConstants.ValidationCode.po_header_not_found
@@ -61,7 +62,8 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
 
         Long refId = record.getRefId();
         PoTransactionDTO poTransactionDTO = refResponse.getPoTransactionDTOMap().getOrDefault(refId, new PoTransactionDTO());
-        if (ObjectUtils.isEmpty(poTransactionDTO.getId())) {
+        if (ObjectUtils.isEmpty(poTransactionDTO.getId())
+                && !ApplicationConstants.BusinessType.GR_PO.getValue().equals(headerDTO.getTransType())) {
             handleInfoMessages(
                     showError, infoMessages, record.getCheckId(), "prTransaction",
                     ApplicationConstants.ValidationCode.pr_transaction_not_found
@@ -106,13 +108,14 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
             );
             return;
         }
-        if (ObjectUtils.isEmpty(record.getOrgId())) {
+        // org can be null in GR -no PO case
+        /*if (ObjectUtils.isEmpty(record.getOrgId())) {
             handleInfoMessages(
                     showError, infoMessages, record.getCheckId(), "org",
                     ApplicationConstants.ValidationCode.po_transaction_not_blank_org_id
             );
             return;
-        }
+        }*/
         /*if (ObjectUtils.isEmpty(record.getSiteId())) {
             handleInfoMessages(
                     showError, infoMessages, id, "site",
