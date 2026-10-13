@@ -177,13 +177,22 @@ public class GrHeaderService
         if (ObjectUtils.isNotEmpty(headerIds)) {
             headers = grHeaderRepo.getByIds(cid, headerIds, -1).toList();
         } else {
+            Set<String> matchedGrCodes = resolveMatchedGrCodes(cid, search);
+            if (matchedGrCodes != null && matchedGrCodes.isEmpty()) {
+                return Collections.emptyList();
+            }
+            Set<String> filterGrCodes = (matchedGrCodes == null || matchedGrCodes.isEmpty())
+                    ? (ObjectUtils.isNotEmpty(search.getGrHeaderCodes()) ? search.getGrHeaderCodes() : Set.of("#"))
+                    : matchedGrCodes;
+
             if (search.getStatusWork() == -1) {
                 try (Stream<GrHeaderProjection> stream = grHeaderRepo.listAll(
                         cid, uid,
                         search.getKeyword(), search.getTransCodes(),
                         search.getFromDate(), search.getToDate(),
                         search.getFromDocumentDate(), search.getToDocumentDate(),
-                        search.getCreators(), search.getStatuses(), search.getRequestStatus()
+                        search.getCreators(), search.getStatuses(), search.getRequestStatus(),
+                        filterGrCodes
                 )) {
                     headers = stream.map(GrHeaderDTO::toDTO).toList();
                 }
@@ -194,7 +203,7 @@ public class GrHeaderService
                         search.getFromDate(), search.getToDate(),
                         search.getFromDocumentDate(), search.getToDocumentDate(),
                         search.getCreators(), search.getStatuses(),
-                        search.getRequestStatus(), search.getStatusWork()
+                        search.getRequestStatus(), filterGrCodes, search.getStatusWork()
                 )) {
                     headers = stream.map(GrHeaderDTO::toDTO).toList();
                 }
@@ -228,6 +237,7 @@ public class GrHeaderService
                 .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, id));
         dto.buildConfigWorkflow();
         refUsagePoService.enrichGrHeaders(context, List.of(dto));
+        enrichRefCodes(context.getCompanyId(), List.of(dto));
         return dto;
     }
 
@@ -237,6 +247,7 @@ public class GrHeaderService
         GrHeaderDTO dto = grHeaderRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, code));
         refUsagePoService.enrichGrHeaders(context, List.of(dto));
+        enrichRefCodes(context.getCompanyId(), List.of(dto));
         return dto;
     }
 
@@ -247,6 +258,15 @@ public class GrHeaderService
 
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> search(RequestContext context, GrHeaderSearch search, Pageable pageable) {
+        // 1. QUERY TRUOC: Xu ly bo loc So phieu kho (invCodes) & So hoa don (invoiceDocNos) bang JPQL
+        Set<String> matchedGrCodes = resolveMatchedGrCodes(context.getCompanyId(), search);
+        if (matchedGrCodes != null && matchedGrCodes.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        Set<String> filterGrCodes = (matchedGrCodes == null || matchedGrCodes.isEmpty())
+                ? (ObjectUtils.isNotEmpty(search.getGrHeaderCodes()) ? search.getGrHeaderCodes() : Set.of("#"))
+                : matchedGrCodes;
+
         if (search.getStatusWork() == -1) {
             return enrichGrPage(context, grHeaderRepo.searchAll(
                     context.getCompanyId(),
@@ -260,6 +280,7 @@ public class GrHeaderService
                     search.getCreators(),
                     search.getStatuses(),
                     search.getRequestStatus(),
+                    filterGrCodes,
                     pageable
             ).map(GrHeaderDTO::toDTO));
         }
@@ -275,6 +296,7 @@ public class GrHeaderService
                 search.getCreators(),
                 search.getStatuses(),
                 search.getRequestStatus(),
+                filterGrCodes,
                 search.getStatusWork(),
                 pageable
         ).map(GrHeaderDTO::toDTO));
@@ -282,6 +304,7 @@ public class GrHeaderService
 
     private Page<GrHeaderDTO> enrichGrPage(RequestContext context, Page<GrHeaderDTO> page) {
         refUsagePoService.enrichGrHeaders(context, page.getContent());
+        enrichRefCodes(context.getCompanyId(), page.getContent());
         return page;
     }
 
@@ -1813,6 +1836,87 @@ public class GrHeaderService
     @Transactional
     public ImportResult importData(RequestContext context, ImportRequest<GrHeaderDTO> request) {
         return getImportHandlerFactory().importData(context, request);
+    }
+
+
+    private Set<String> resolveMatchedGrCodes(Long companyId, GrHeaderSearch search) {
+        Set<String> invCodes = search.getInvCodes();
+        Set<String> invoiceDocNos = search.getInvoiceDocNos();
+
+        boolean hasInvCodes = ObjectUtils.isNotEmpty(invCodes) && !invCodes.contains("#");
+        boolean hasInvoiceDocNos = ObjectUtils.isNotEmpty(invoiceDocNos) && !invoiceDocNos.contains("#");
+
+        if (!hasInvCodes && !hasInvoiceDocNos) {
+            return null;
+        }
+
+        Set<String> result = null;
+
+        if (hasInvCodes) {
+            Set<String> grFromInv = refUsageRepo.findGrCodesByTargetCodes(companyId, "INV-GR", invCodes);
+            result = new HashSet<>(grFromInv);
+        }
+
+        if (hasInvoiceDocNos) {
+            Set<String> grFromInvoice = refUsageRepo.findGrCodesByTargetCodes(companyId, "INVOICE_AP", invoiceDocNos);
+            if (result == null) {
+                result = new HashSet<>(grFromInvoice);
+            } else {
+                result.retainAll(grFromInvoice);
+            }
+        }
+
+        if (ObjectUtils.isNotEmpty(search.getGrHeaderCodes()) && !search.getGrHeaderCodes().contains("#")) {
+            if (result == null) {
+                result = new HashSet<>(search.getGrHeaderCodes());
+            } else {
+                result.retainAll(search.getGrHeaderCodes());
+            }
+        }
+
+        return result;
+    }
+
+    private void enrichRefCodes(Long companyId, List<GrHeaderDTO> list) {
+        if (ObjectUtils.isEmpty(list)) {
+            return;
+        }
+        Set<String> grCodes = list.stream()
+                .map(GrHeaderDTO::getCode)
+                .filter(code -> code != null && !code.isBlank())
+                .collect(Collectors.toSet());
+        if (grCodes.isEmpty()) {
+            return;
+        }
+
+        List<Object[]> refList = refUsageRepo.findRefCodesByGrCodes(companyId, grCodes);
+        Map<String, List<String>> invMap = new HashMap<>();
+        Map<String, List<String>> invoiceMap = new HashMap<>();
+
+        for (Object[] row : refList) {
+            String grCode = (String) row[0];
+            String targetType = (String) row[1];
+            String targetCode = (String) row[2];
+            if (targetCode == null || targetCode.isBlank()) {
+                continue;
+            }
+            if ("INV-GR".equals(targetType)) {
+                invMap.computeIfAbsent(grCode, k -> new ArrayList<>()).add(targetCode);
+            } else if ("INVOICE_AP".equals(targetType)) {
+                invoiceMap.computeIfAbsent(grCode, k -> new ArrayList<>()).add(targetCode);
+            }
+        }
+
+        for (GrHeaderDTO dto : list) {
+            List<String> invs = invMap.get(dto.getCode());
+            if (ObjectUtils.isNotEmpty(invs)) {
+                dto.setInvCodes(invs.stream().distinct().toList());
+            }
+            List<String> invoices = invoiceMap.get(dto.getCode());
+            if (ObjectUtils.isNotEmpty(invoices)) {
+                dto.setInvoiceDocNos(invoices.stream().distinct().toList());
+            }
+        }
     }
 
 }

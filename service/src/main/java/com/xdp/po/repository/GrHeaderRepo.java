@@ -93,6 +93,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                        AND ('#' IN (:creators) OR grh.create_by IN (:creators))
                        AND (-1 IN (:statuses) OR grh.status IN (:statuses))
                        AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                       AND ('#' IN (:grHeaderCodes) OR grh.code IN (:grHeaderCodes))
                        AND (
                             :statusWork = -1
                             OR (:statusWork = 0 AND grh.create_by = :uid)
@@ -148,6 +149,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                        AND ('#' IN (:creators) OR grh.create_by IN (:creators))
                        AND (-1 IN (:statuses) OR grh.status IN (:statuses))
                        AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                       AND ('#' IN (:grHeaderCodes) OR grh.code IN (:grHeaderCodes))
                        AND (
                             :statusWork = -1
                             OR (:statusWork = 0 AND grh.create_by = :uid)
@@ -199,6 +201,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("requestStatus") String requestStatus,
+            @Param("grHeaderCodes") Set<String> grHeaderCodes,
             @Param("statusWork") Integer statusWork,
             Pageable pageable
     );
@@ -253,6 +256,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         AND ('#' IN (:creators) OR grh.create_by IN (:creators))
                         AND (-1 IN (:statuses) OR grh.status IN (:statuses))
                         AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                        AND ('#' IN (:grHeaderCodes) OR grh.code IN (:grHeaderCodes))
                         AND (
                             (grh.id IN (
                                 SELECT grt.header_id
@@ -359,6 +363,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         AND ('#' IN (:creators) OR grh.create_by IN (:creators))
                         AND (-1 IN (:statuses) OR grh.status IN (:statuses))
                         AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                        AND ('#' IN (:grHeaderCodes) OR grh.code IN (:grHeaderCodes))
                         AND (
                             (grh.id IN (
                                 SELECT grt.header_id
@@ -459,6 +464,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("requestStatus") String requestStatus,
+            @Param("grHeaderCodes") Set<String> grHeaderCodes,
             Pageable pageable
     );
 
@@ -553,6 +559,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         AND ('#' IN (:creators) OR grh.create_by IN (:creators))
                         AND (-1 IN (:statuses) OR grh.status IN (:statuses))
                         AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                        AND ('#' IN (:grHeaderCodes) OR grh.code IN (:grHeaderCodes))
                         AND (
                             (grh.id IN (
                                 SELECT grt.header_id
@@ -653,7 +660,8 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("toDocumentDate") Instant toDocumentDate,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("requestStatus") String requestStatus
+            @Param("requestStatus") String requestStatus,
+            @Param("grHeaderCodes") Set<String> grHeaderCodes
     );
 
     @Query(
@@ -706,6 +714,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                        AND ('#' IN (:creators) OR grh.create_by IN (:creators))
                        AND (-1 IN (:statuses) OR grh.status IN (:statuses))
                        AND ('#' = :requestStatus OR grh.request_status = :requestStatus)
+                       AND ('#' IN (:grHeaderCodes) OR grh.code IN (:grHeaderCodes))
                        AND (
                             :statusWork = -1
                             OR (:statusWork = 0 AND grh.create_by = :uid)
@@ -758,6 +767,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("requestStatus") String requestStatus,
+            @Param("grHeaderCodes") Set<String> grHeaderCodes,
             @Param("statusWork") Integer statusWork
     );
 

@@ -14,6 +14,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -127,6 +128,14 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Ket qua dong bo sang kho, doc lap voi syncAuto", accessMode = Schema.AccessMode.READ_ONLY)
     @Builder.Default
     Boolean inventorySynced = false;
+
+    @Schema(description = "Danh sách số phiếu nhập kho liên kết (INV-GR)")
+    @Builder.Default
+    List<String> invCodes = new ArrayList<>();
+
+    @Schema(description = "Danh sách số hóa đơn liên kết (INVOICE_AP)")
+    @Builder.Default
+    List<String> invoiceDocNos = new ArrayList<>();
 
     public void buildConfigWorkflow() {
         if (workflowConfig == null) {

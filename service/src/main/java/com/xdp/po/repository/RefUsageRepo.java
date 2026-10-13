@@ -637,4 +637,33 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             @Param("grHeaderCodes") Set<String> grHeaderCodes
     );
 
+    @Query("""
+            SELECT DISTINCT ru.sourceCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'GR'
+              AND ru.targetType = :targetType
+              AND ru.targetCode IN :targetCodes
+            """)
+    Set<String> findGrCodesByTargetCodes(
+            @Param("companyId") Long companyId,
+            @Param("targetType") String targetType,
+            @Param("targetCodes") Set<String> targetCodes
+    );
+
+    @Query("""
+            SELECT DISTINCT ru.sourceCode, ru.targetType, ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'GR'
+              AND ru.sourceCode IN :grCodes
+              AND ru.targetType IN ('INV-GR', 'INVOICE_AP')
+            """)
+    List<Object[]> findRefCodesByGrCodes(
+            @Param("companyId") Long companyId,
+            @Param("grCodes") Set<String> grCodes
+    );
+
 }

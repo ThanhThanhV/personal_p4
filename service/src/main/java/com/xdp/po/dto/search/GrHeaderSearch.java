@@ -48,6 +48,23 @@ public class GrHeaderSearch extends BasicSearch {
 
     @Schema(description = "Ngày hoặc thời điểm to document date")
     Instant toDocumentDate;
+    @Builder.Default
+    @Schema(description = "Số phiếu nhập kho liên kết (INV-GR)")
+    Set<String> invCodes = DEFAULT_STRING_SET;
+
+    @Builder.Default
+    @Schema(description = "Số hóa đơn liên kết (INVOICE_AP)")
+    Set<String> invoiceDocNos = DEFAULT_STRING_SET;
+
+    public void setInvCodes(Set<String> invCodes) {
+        this.invCodes = ObjectUtils.isEmpty(invCodes) ? DEFAULT_STRING_SET : invCodes;
+    }
+
+    public void setInvoiceDocNos(Set<String> invoiceDocNos) {
+        this.invoiceDocNos = ObjectUtils.isEmpty(invoiceDocNos) ? DEFAULT_STRING_SET : invoiceDocNos;
+    }
+
+
 
     public void setPoHeaderCodes(Set<String> poHeaderCodes) {
         this.poHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? DEFAULT_STRING_SET : poHeaderCodes;
