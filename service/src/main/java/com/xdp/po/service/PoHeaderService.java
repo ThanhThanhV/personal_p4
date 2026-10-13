@@ -206,13 +206,20 @@ public class PoHeaderService
         if (ObjectUtils.isNotEmpty(headerIds)) {
             headers = poHeaderRepo.getByIds(cid, headerIds, -1).toList();
         } else {
+            Set<String> matchedPoCodes = resolveMatchedPoCodes(cid, search);
+            if (matchedPoCodes != null && matchedPoCodes.isEmpty()) {
+                return Collections.emptyList();
+            }
+            Set<String> poCodes = (matchedPoCodes == null) ? Set.of("#") : matchedPoCodes;
+
             if (search.getStatusWork() == -1) {
                 headers = poHeaderRepo.listAll(
                         cid, uid,
                         search.getKeyword(), search.getTypes(),
                         search.getTransCodes(), search.getSuppliers(),
                         search.getCode(), search.getName(), search.getOrderStatus(),
-                        search.getCreators(), search.getStatuses()
+                        search.getCreators(), search.getStatuses(),
+                        poCodes
                 ).toList();
             } else {
                 headers = poHeaderRepo.listWithTask(
@@ -220,7 +227,8 @@ public class PoHeaderService
                         search.getKeyword(), search.getTypes(),
                         search.getTransCodes(), search.getSuppliers(),
                         search.getCode(), search.getName(), search.getOrderStatus(),
-                        search.getCreators(), search.getStatuses(), search.getStatusWork()
+                        search.getCreators(), search.getStatuses(), search.getStatusWork(),
+                        poCodes
                 ).toList();
             }
 
@@ -292,6 +300,7 @@ public class PoHeaderService
         PoHeaderDTO dto = poHeaderRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, code));
         refUsagePoService.enrichPoHeaders(context, List.of(dto));
+        enrichPoRefCodes(context.getCompanyId(), List.of(dto));
         return dto;
     }
 
@@ -302,6 +311,12 @@ public class PoHeaderService
 
     @Transactional(readOnly = true)
     public Page<PoHeaderDTO> search(RequestContext context, PoHeaderSearch search, Pageable pageable) {
+        Set<String> matchedPoCodes = resolveMatchedPoCodes(context.getCompanyId(), search);
+        if (matchedPoCodes != null && matchedPoCodes.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        Set<String> poCodes = (matchedPoCodes == null) ? Set.of("#") : matchedPoCodes;
+
         Page<PoHeaderDTO> page;
         if (search.getStatusWork() == -1) {
             page = poHeaderRepo.searchAll(
@@ -316,6 +331,7 @@ public class PoHeaderService
                     search.getOrderStatus(),
                     search.getCreators(),
                     search.getStatuses(),
+                    poCodes,
                     pageable
             );
         } else {
@@ -332,6 +348,7 @@ public class PoHeaderService
                     search.getCreators(),
                     search.getStatuses(),
                     search.getStatusWork(),
+                    poCodes,
                     pageable
             );
         }
@@ -354,6 +371,7 @@ public class PoHeaderService
         }
 
         refUsagePoService.enrichPoHeaders(context, page.getContent());
+        enrichPoRefCodes(context.getCompanyId(), page.getContent());
         return page;
     }
 
@@ -1833,4 +1851,137 @@ public class PoHeaderService
                 Set.of(ApplicationConstants.KeyMapper.web.getKey(), ApplicationConstants.KeyMapper.email.getKey())
         );
     }
+
+    private Set<String> resolveMatchedPoCodes(Long companyId, PoHeaderSearch search) {
+        Set<String> grCodes = ObjectUtils.isNotEmpty(search.getGrCodes()) ? search.getGrCodes() : search.getGrHeaderCodes();
+        Set<String> invCodes = search.getInvCodes();
+        Set<String> invoiceDocNos = search.getInvoiceDocNos();
+
+        boolean hasGrCodes = ObjectUtils.isNotEmpty(grCodes) && !grCodes.contains("#");
+        boolean hasInvCodes = ObjectUtils.isNotEmpty(invCodes) && !invCodes.contains("#");
+        boolean hasInvoiceDocNos = ObjectUtils.isNotEmpty(invoiceDocNos) && !invoiceDocNos.contains("#");
+
+        if (!hasGrCodes && !hasInvCodes && !hasInvoiceDocNos) {
+            return null;
+        }
+
+        Set<String> result = null;
+
+        // 1. Lọc theo mã GR
+        if (hasGrCodes) {
+            Set<String> matchedPo = refUsageRepo.findPoCodesByGrCodes(companyId, grCodes);
+            result = new HashSet<>(matchedPo);
+        }
+
+        // 2. Lọc theo mã Phiếu nhập kho (INV-GR)
+        if (hasInvCodes) {
+            Set<String> grFromInv = refUsageRepo.findGrCodesByTargetCodes(companyId, "INV-GR", invCodes);
+            Set<String> poFromInv = new HashSet<>();
+            if (ObjectUtils.isNotEmpty(grFromInv)) {
+                poFromInv.addAll(refUsageRepo.findPoCodesByGrCodes(companyId, grFromInv));
+            }
+            if (result == null) {
+                result = new HashSet<>(poFromInv);
+            } else {
+                result.retainAll(poFromInv);
+            }
+        }
+
+        // 3. Lọc theo Số phiếu hóa đơn (INVOICE_AP)
+        if (hasInvoiceDocNos) {
+            // Hóa đơn trực tiếp từ PO
+            Set<String> directPo = refUsageRepo.findPoCodesByInvoiceDocNos(companyId, invoiceDocNos);
+            Set<String> poFromInvoice = new HashSet<>(directPo);
+
+            // Hóa đơn kéo từ GR
+            Set<String> grFromInvoice = refUsageRepo.findGrCodesByTargetCodes(companyId, "INVOICE_AP", invoiceDocNos);
+            if (ObjectUtils.isNotEmpty(grFromInvoice)) {
+                poFromInvoice.addAll(refUsageRepo.findPoCodesByGrCodes(companyId, grFromInvoice));
+            }
+
+            if (result == null) {
+                result = new HashSet<>(poFromInvoice);
+            } else {
+                result.retainAll(poFromInvoice);
+            }
+        }
+
+        return result != null ? result : Collections.emptySet();
+    }
+
+    private void enrichPoRefCodes(Long companyId, List<PoHeaderDTO> list) {
+        if (ObjectUtils.isEmpty(list)) {
+            return;
+        }
+        Set<String> poCodes = list.stream()
+                .map(PoHeaderDTO::getCode)
+                .filter(code -> code != null && !code.isBlank())
+                .collect(Collectors.toSet());
+        if (poCodes.isEmpty()) {
+            return;
+        }
+
+        // Bước 1: Query liên kết trực tiếp cấp 1 từ PO
+        List<Object[]> directRefs = refUsageRepo.findDirectRefsByPoCodes(companyId, poCodes);
+
+        Map<String, Set<String>> grMap = new HashMap<>();
+        Map<String, Set<String>> invMap = new HashMap<>();
+        Map<String, Set<String>> invoiceMap = new HashMap<>();
+        Map<String, Set<String>> grToPoMap = new HashMap<>();
+
+        for (Object[] row : directRefs) {
+            String poCode = (String) row[0];
+            String targetType = (String) row[1];
+            String targetCode = (String) row[2];
+            if (targetCode == null || targetCode.isBlank()) {
+                continue;
+            }
+            if ("GR".equals(targetType)) {
+                grMap.computeIfAbsent(poCode, k -> new LinkedHashSet<>()).add(targetCode);
+                grToPoMap.computeIfAbsent(targetCode, k -> new LinkedHashSet<>()).add(poCode);
+            } else if ("INVOICE_AP".equals(targetType)) {
+                invoiceMap.computeIfAbsent(poCode, k -> new LinkedHashSet<>()).add(targetCode);
+            } else if ("INV-GR".equals(targetType)) {
+                invMap.computeIfAbsent(poCode, k -> new LinkedHashSet<>()).add(targetCode);
+            }
+        }
+
+        // Bước 2: Query liên kết cấp 2 từ GR (nếu có GR)
+        Set<String> allGrCodes = grToPoMap.keySet();
+        if (!allGrCodes.isEmpty()) {
+            List<Object[]> grRefs = refUsageRepo.findRefCodesByGrCodes(companyId, allGrCodes);
+            for (Object[] row : grRefs) {
+                String grCode = (String) row[0];
+                String targetType = (String) row[1];
+                String targetCode = (String) row[2];
+                if (targetCode == null || targetCode.isBlank()) {
+                    continue;
+                }
+                Set<String> relatedPoCodes = grToPoMap.get(grCode);
+                if (relatedPoCodes != null) {
+                    for (String poCode : relatedPoCodes) {
+                        if ("INV-GR".equals(targetType)) {
+                            invMap.computeIfAbsent(poCode, k -> new LinkedHashSet<>()).add(targetCode);
+                        } else if ("INVOICE_AP".equals(targetType)) {
+                            invoiceMap.computeIfAbsent(poCode, k -> new LinkedHashSet<>()).add(targetCode);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bước 3: Gán vào từng DTO (null nếu rỗng để UI render ô trống)
+        for (PoHeaderDTO dto : list) {
+            if (dto.getCode() == null) continue;
+            Set<String> grs = grMap.get(dto.getCode());
+            dto.setGrCodes(grs != null && !grs.isEmpty() ? new ArrayList<>(grs) : null);
+
+            Set<String> invs = invMap.get(dto.getCode());
+            dto.setInvCodes(invs != null && !invs.isEmpty() ? new ArrayList<>(invs) : null);
+
+            Set<String> invoices = invoiceMap.get(dto.getCode());
+            dto.setInvoiceDocNos(invoices != null && !invoices.isEmpty() ? new ArrayList<>(invoices) : null);
+        }
+    }
+
 }

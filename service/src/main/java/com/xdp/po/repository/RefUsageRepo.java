@@ -666,4 +666,46 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             @Param("grCodes") Set<String> grCodes
     );
 
+    @Query("""
+            SELECT DISTINCT ru.sourceCode, ru.targetType, ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.sourceCode IN :poCodes
+              AND ru.targetType IN ('GR', 'INVOICE_AP', 'INV-GR')
+            """)
+    List<Object[]> findDirectRefsByPoCodes(
+            @Param("companyId") Long companyId,
+            @Param("poCodes") Set<String> poCodes
+    );
+
+    @Query("""
+            SELECT DISTINCT ru.sourceCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.targetType = 'GR'
+              AND ru.targetCode IN :grCodes
+            """)
+    Set<String> findPoCodesByGrCodes(
+            @Param("companyId") Long companyId,
+            @Param("grCodes") Set<String> grCodes
+    );
+
+    @Query("""
+            SELECT DISTINCT ru.sourceCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.targetType = 'INVOICE_AP'
+              AND ru.targetCode IN :invoiceDocNos
+            """)
+    Set<String> findPoCodesByInvoiceDocNos(
+            @Param("companyId") Long companyId,
+            @Param("invoiceDocNos") Set<String> invoiceDocNos
+    );
+
 }

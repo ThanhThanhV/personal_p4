@@ -41,6 +41,22 @@ public class PoHeaderSearch extends BasicSearch {
     @Schema(description = "Chỉ lấy các dòng còn số lượng")
     Boolean remainingOnly;
 
+    @Schema(description = "ID loại dòng tiền")
+    Long cashflowTypeId;
+
+    @Builder.Default
+    @Schema(description = "Số phiếu GR liên kết")
+    Set<String> grCodes = DEFAULT_STRING_SET;
+
+    @Builder.Default
+    @Schema(description = "Số phiếu nhập kho liên kết (INV-GR)")
+    Set<String> invCodes = DEFAULT_STRING_SET;
+
+    @Builder.Default
+    @Schema(description = "Số hóa đơn liên kết (INVOICE_AP)")
+    Set<String> invoiceDocNos = DEFAULT_STRING_SET;
+
+
     public boolean isRemainingOnly() {
         return Boolean.TRUE.equals(remainingOnly) || isRemainingStock();
     }
@@ -55,6 +71,19 @@ public class PoHeaderSearch extends BasicSearch {
 
     public void setSuppliers(Set<String> suppliers) {
         this.suppliers = ObjectUtils.isEmpty(suppliers) ? DEFAULT_STRING_SET : suppliers;
+    }
+
+
+    public void setGrCodes(Set<String> grCodes) {
+        this.grCodes = ObjectUtils.isEmpty(grCodes) ? DEFAULT_STRING_SET : grCodes;
+    }
+
+    public void setInvCodes(Set<String> invCodes) {
+        this.invCodes = ObjectUtils.isEmpty(invCodes) ? DEFAULT_STRING_SET : invCodes;
+    }
+
+    public void setInvoiceDocNos(Set<String> invoiceDocNos) {
+        this.invoiceDocNos = ObjectUtils.isEmpty(invoiceDocNos) ? DEFAULT_STRING_SET : invoiceDocNos;
     }
 
 }

@@ -49,6 +49,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
+              AND ('#' IN :poCodes OR poh.code IN :poCodes)
               AND (
                 :statusWork = -1
                 OR (:statusWork = 0 AND poh.createBy = :uid)
@@ -100,6 +101,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
             @Param("statusWork") Integer statusWork,
+            @Param("poCodes") Set<String> poCodes,
             Pageable pageable
     );
 
@@ -130,6 +132,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
+              AND ('#' IN :poCodes OR poh.code IN :poCodes)
               AND (
                 (EXISTS (
                     SELECT 1
@@ -189,6 +192,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("orderStatus") String orderStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
+            @Param("poCodes") Set<String> poCodes,
             Pageable pageable
     );
 
@@ -387,6 +391,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
+              AND ('#' IN :poCodes OR poh.code IN :poCodes)
               AND (
                 (EXISTS (
                     SELECT 1
@@ -445,7 +450,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("name") String name,
             @Param("orderStatus") String orderStatus,
             @Param("creators") Set<String> creators,
-            @Param("statuses") Set<Integer> statuses
+            @Param("statuses") Set<Integer> statuses,
+            @Param("poCodes") Set<String> poCodes
     );
 
     @Query("""
@@ -475,6 +481,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus)
               AND ('#' IN :creators OR poh.createBy IN :creators)
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
+              AND ('#' IN :poCodes OR poh.code IN :poCodes)
               AND (
                 :statusWork = -1
                 OR (:statusWork = 0 AND poh.createBy = :uid)
@@ -525,7 +532,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             @Param("orderStatus") String orderStatus,
             @Param("creators") Set<String> creators,
             @Param("statuses") Set<Integer> statuses,
-            @Param("statusWork") Integer statusWork
+            @Param("statusWork") Integer statusWork,
+            @Param("poCodes") Set<String> poCodes
     );
 
     @Query("""

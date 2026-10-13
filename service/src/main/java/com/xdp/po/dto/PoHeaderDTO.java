@@ -205,6 +205,19 @@ public class PoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Danh sách dòng chi tiết đơn đặt hàng")
     List<PoTransactionDTO> transactions = new ArrayList<>();
 
+    @Schema(description = "Danh sách số phiếu GR liên kết")
+    @Builder.Default
+    List<String> grCodes = new ArrayList<>();
+
+    @Schema(description = "Danh sách số phiếu nhập kho liên kết (INV-GR)")
+    @Builder.Default
+    List<String> invCodes = new ArrayList<>();
+
+    @Schema(description = "Danh sách số hóa đơn liên kết (INVOICE_AP)")
+    @Builder.Default
+    List<String> invoiceDocNos = new ArrayList<>();
+
+
     public void buildConfigWorkflow() {
         if (workflowConfig == null) {
             workflowConfig = new HashMap<>();
