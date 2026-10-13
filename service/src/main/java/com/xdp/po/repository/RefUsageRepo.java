@@ -779,4 +779,37 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             Pageable pageable
     );
 
+
+    @Query("""
+            SELECT DISTINCT ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'GR'
+              AND ru.targetType = 'INV-GR'
+              AND (:keyword = '#' OR LOWER(ru.targetCode) LIKE CONCAT('%', LOWER(:keyword), '%'))
+            ORDER BY ru.targetCode ASC
+            """)
+    List<String> suggestInvCodesForGr(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT DISTINCT ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'GR'
+              AND ru.targetType = 'INVOICE_AP'
+              AND (:keyword = '#' OR LOWER(ru.targetCode) LIKE CONCAT('%', LOWER(:keyword), '%'))
+            ORDER BY ru.targetCode ASC
+            """)
+    List<String> suggestInvoiceDocNosForGr(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
 }
