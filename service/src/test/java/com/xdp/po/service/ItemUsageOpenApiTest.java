@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ItemUsageOpenApiTest {
 
     @Test
-    void batchSchemaKeepsEnvelopeAndMapsItemCodesToSixRequiredBooleans() {
+    void batchSchemaKeepsEnvelopeAndMapsItemCodesToSevenRequiredBooleans() {
         Map<String, Schema> schemas = ModelConverters.getInstance().readAll(ItemUsageResponse.class);
         Schema<?> envelope = schemas.get("ItemUsageBatchResponse");
         assertThat(envelope.getProperties()).containsKeys("code", "message", "data");

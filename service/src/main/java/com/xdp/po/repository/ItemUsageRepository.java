@@ -12,12 +12,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
 
-/** Một HQL UNION cho mọi Item và sáu nguồn; không query theo dòng hoặc theo nguồn. */
+/** Mot HQL UNION cho moi Item va bay nguon; khong query theo dong hoac theo nguon. */
 @Repository
 @RequiredArgsConstructor
 public class ItemUsageRepository {
 
-    public static final Set<String> SOURCES = Set.of("PR", "PO", "GR", "PRICE_LIST", "ITEM_PRICE_BANK", "REF_USAGE");
+    public static final Set<String> SOURCES = Set.of(
+            "PR", "PO", "GR", "PRICE_LIST", "ITEM_PRICE_BANK", "REF_USAGE", "QUOTATION");
     private static final Map<ApplicationConstants.BusinessType, String> REFERENCE_ENTITIES = Map.of(
             ApplicationConstants.BusinessType.PR, "PrTransaction",
             ApplicationConstants.BusinessType.PO, "PoTransaction",
@@ -32,6 +33,7 @@ public class ItemUsageRepository {
         return checkBatch(companyId, Set.of(itemId)).get(itemId);
     }
 
+    /** Thuc thi mot query cho ca tap ID; vong lap chi bind tham so va map ket qua. */
     public Map<Long, Map<String, Boolean>> checkBatch(Long companyId, Set<Long> itemIds) {
         if (itemIds.isEmpty()) {
             return Map.of();
@@ -43,7 +45,7 @@ public class ItemUsageRepository {
                         ApplicationConstants.STATUS_PENDING, ApplicationConstants.STATUS_NEW))
                 .setParameter("active", ApplicationConstants.ENTITY_ACTIVE);
         for (ApplicationConstants.BusinessType type : REFERENCE_ENTITIES.keySet()) {
-            // Bind không thực thi query; toàn bộ SQL chỉ chạy tại getResultList.
+            // Bind khong thuc thi query; toan bo SQL chi chay tai getResultList.
             query.setParameter("type" + type.name(), type.getValue());
         }
         List<Object[]> rows = query.getResultList();
@@ -62,14 +64,16 @@ public class ItemUsageRepository {
     }
 
     private static String buildQuery() {
-        StringJoiner branches = new StringJoiner(" UNION ");
+        // DISTINCT tung nhanh gioi han so dong; map gan true nen khong can loai trung giua cac nhanh.
+        StringJoiner branches = new StringJoiner(" UNION ALL ");
         branches.add(documentBranch("PrTransaction", "PrHeader", "PR"));
         branches.add(documentBranch("PoTransaction", "PoHeader", "PO"));
         branches.add(documentBranch("GrTransaction", "GrHeader", "GR"));
+        branches.add(documentBranch("QuotationDetail", "Quotation", "QUOTATION", "quotationId"));
         branches.add(activeBranch("PriceListTransaction", "PRICE_LIST"));
         branches.add(activeBranch("ItemPriceBank", "ITEM_PRICE_BANK"));
-        // RefUsage không có itemId. Ghép cả source/target theo type, transaction
-        // và company; ref đang active đủ chặn, không lọc thêm trạng thái header.
+        // RefUsage khong co itemId. Ghep ca source/target theo type, transaction
+        // va company; ref dang active du chan, khong loc them trang thai header.
         for (Map.Entry<ApplicationConstants.BusinessType, String> entry : REFERENCE_ENTITIES.entrySet()) {
             String typeParameter = ":type" + entry.getKey().name();
             branches.add("SELECT DISTINCT t.itemId, 'REF_USAGE' FROM " + entry.getValue()
@@ -78,13 +82,17 @@ public class ItemUsageRepository {
                     + typeParameter + " AND r.targetTransId = t.id))"
                     + " WHERE t.companyId = :companyId AND t.itemId IN :itemIds AND r.status = :active");
         }
-        // Vòng lặp chỉ dựng HQL từ tên entity cố định, không truy cập DB/service.
+        // Vong lap chi dung HQL tu ten entity co dinh, khong truy cap DB/service.
         return branches.toString();
     }
 
     private static String documentBranch(String line, String header, String source) {
+        return documentBranch(line, header, source, "headerId");
+    }
+
+    private static String documentBranch(String line, String header, String source, String headerId) {
         return "SELECT DISTINCT t.itemId, '" + source + "' FROM " + line + " t JOIN " + header
-                + " h ON h.id = t.headerId AND h.companyId = t.companyId"
+                + " h ON h.id = t." + headerId + " AND h.companyId = t.companyId"
                 + " WHERE t.companyId = :companyId AND t.itemId IN :itemIds AND h.status IN :statuses";
     }
 

@@ -35,7 +35,7 @@ import java.util.Set;
 public class ItemUsageController {
 
     private static final String USAGE_RULES = "Kiểm tra theo company từ cid, resolve bằng itemCode. "
-            + "PR/PO/GR chặn theo trạng thái đầu phiếu 1=đã duyệt, 2=chờ duyệt, 5=nháp; "
+            + "PR/PO/GR/QUOTATION chặn theo trạng thái đầu phiếu 1=đã duyệt, 2=chờ duyệt, 5=nháp; "
             + "PRICE_LIST/ITEM_PRICE_BANK/REF_USAGE chặn theo trạng thái bản ghi 1. "
             + "REF_USAGE kiểm tra cả đầu nguồn và đích qua loại tham chiếu. "
             + "Có usage vẫn là kết quả kiểm tra thành công với cờ true; caller quyết định chặn đổi unit. "
@@ -44,14 +44,14 @@ public class ItemUsageController {
             + "ITEM_USAGE_INVALID_REQUEST: mã rỗng/null hoặc batch không có 1..1000 mã hợp lệ; "
             + "ITEM_USAGE_ITEMS_NOT_FOUND: thiếu hàng hóa trong company, message nêu mã thiếu; "
             + "ITEM_USAGE_RESOLVE_FAILED: gọi Inventory lỗi; ITEM_USAGE_QUERY_FAILED: đọc usage PO lỗi; "
-            + "ITEM_USAGE_RESPONSE_INVALID: thiếu Item hoặc thiếu/null một trong sáu cờ. "
+            + "ITEM_USAGE_RESPONSE_INVALID: thiếu Item hoặc thiếu/null một trong bảy cờ. "
             + "Không dùng phản hồi lỗi để cho phép đổi đơn vị; không fallback gọi từng Item.";
     private static final String SINGLE_EXAMPLE = """
-            {"data":{"PR":false,"PO":true,"GR":false,"PRICE_LIST":false,"ITEM_PRICE_BANK":false,"REF_USAGE":false}}
+            {"data":{"PR":false,"PO":true,"GR":false,"PRICE_LIST":false,"ITEM_PRICE_BANK":false,"REF_USAGE":false,"QUOTATION":false}}
             """;
     private static final String BATCH_EXAMPLE = """
-            {"data":{"ITEM-01":{"PR":false,"PO":true,"GR":false,"PRICE_LIST":false,"ITEM_PRICE_BANK":false,"REF_USAGE":false},
-            "ITEM-02":{"PR":false,"PO":false,"GR":false,"PRICE_LIST":false,"ITEM_PRICE_BANK":false,"REF_USAGE":false}}}
+            {"data":{"ITEM-01":{"PR":false,"PO":true,"GR":false,"PRICE_LIST":false,"ITEM_PRICE_BANK":false,"REF_USAGE":false,"QUOTATION":false},
+            "ITEM-02":{"PR":false,"PO":false,"GR":false,"PRICE_LIST":false,"ITEM_PRICE_BANK":false,"REF_USAGE":false,"QUOTATION":false}}}
             """;
 
     private final ItemUsageService service;
@@ -65,7 +65,7 @@ public class ItemUsageController {
                     @Parameter(name = "Accept-Language", in = ParameterIn.HEADER, description = "Ngôn ngữ message: en, vi hoặc lo", example = "vi")
             },
             responses = {
-                    @ApiResponse(responseCode = "200", description = "BaseResponse.data có đúng sáu boolean PR/PO/GR/PRICE_LIST/ITEM_PRICE_BANK/REF_USAGE",
+                    @ApiResponse(responseCode = "200", description = "BaseResponse.data có đúng bảy boolean PR/PO/GR/PRICE_LIST/ITEM_PRICE_BANK/REF_USAGE/QUOTATION",
                             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ItemUsageResponse.Single.class),
                                     examples = @ExampleObject(name = "usageData", description = "Minh họa phần data của envelope; Item đã có PO", value = SINGLE_EXAMPLE))),
                     @ApiResponse(responseCode = "400", description = FAILURE_CODES,
@@ -84,12 +84,14 @@ public class ItemUsageController {
         }
     }
 
-    /** Service validate để REST/internal caller cùng nhận lỗi i18n; không fallback từng hàng. */
+    /**
+     * Service validate để REST/internal caller cùng nhận lỗi i18n; không fallback từng hàng.
+     */
     @PostMapping("/check-batch")
     @ActionMapping(action = {Permission.ADMIN, Permission.VIEW})
     @Operation(summary = "Kiểm tra usage theo lô, tối đa 1000 mã hàng hóa", description = USAGE_RULES
             + " Body là JSON array mã, không phải object itemCodes. Resolve một lần và query usage một lần cho cả tập. "
-            + "data là map theo đúng tập mã yêu cầu; mỗi mã có đủ sáu boolean. Vượt giới hạn phải chia lô.",
+            + "data là map theo đúng tập mã yêu cầu; mỗi mã có đủ bảy boolean. Vượt giới hạn phải chia lô.",
             parameters = {
                     @Parameter(name = "key", in = ParameterIn.HEADER, description = "Service key theo cơ chế xác thực liên service hiện có"),
                     @Parameter(name = "Accept-Language", in = ParameterIn.HEADER, description = "Ngôn ngữ message: en, vi hoặc lo", example = "vi")
@@ -101,7 +103,7 @@ public class ItemUsageController {
                                     schema = @Schema(type = "string", minLength = 1, example = "ITEM-01")),
                             examples = @ExampleObject(name = "twoItems", value = "[\"ITEM-01\",\"ITEM-02\"]"))),
             responses = {
-                    @ApiResponse(responseCode = "200", description = "BaseResponse.data: map itemCode → sáu cờ boolean; false chỉ khi kiểm tra thành công và không có usage",
+                    @ApiResponse(responseCode = "200", description = "BaseResponse.data: map itemCode → bảy cờ boolean; false chỉ khi kiểm tra thành công và không có usage",
                             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ItemUsageResponse.class),
                                     examples = @ExampleObject(name = "batchUsageData", description = "Minh họa phần data của envelope: Item thứ nhất có PO, Item thứ hai chưa dùng", value = BATCH_EXAMPLE))),
                     @ApiResponse(responseCode = "400", description = FAILURE_CODES,
