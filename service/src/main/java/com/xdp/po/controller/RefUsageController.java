@@ -203,4 +203,22 @@ public class RefUsageController {
         }
     }
 
+
+    @GetMapping("/suggest-codes")
+    @Operation(summary = "Gợi ý danh sách mã chứng từ liên kết (GR, INV-GR, INVOICE_AP) cho bộ lọc PO")
+    @ActionMapping(action = Permission.VIEW)
+    ResponseEntity<?> suggestCodes(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Loại chứng từ: GR, INV, INVOICE", example = "GR") @RequestParam("type") String type,
+            @Parameter(description = "Từ khóa tìm kiếm", example = "") @RequestParam(value = "keyword", required = false, defaultValue = "") String keyword,
+            @Parameter(description = "Số lượng tối đa", example = "20") @RequestParam(value = "limit", required = false, defaultValue = "20") int limit
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.suggestCodes(RequestContext.of(cid, uid), type, keyword, limit));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

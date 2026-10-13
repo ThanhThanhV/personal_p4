@@ -6,6 +6,7 @@ import com.xdp.po.dto.RefUsageWithSummaryDTO;
 import com.xdp.po.dto.projection.RefUsageCloseProjection;
 import com.xdp.po.model.RefUsage;
 import com.xdp.scm_po.sdk.dto.projection.PoGrInvUsageProjection;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -706,6 +707,76 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
     Set<String> findPoCodesByInvoiceDocNos(
             @Param("companyId") Long companyId,
             @Param("invoiceDocNos") Set<String> invoiceDocNos
+    );
+
+
+    @Query("""
+            SELECT DISTINCT ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.targetType = 'GR'
+              AND (:keyword = '#' OR LOWER(ru.targetCode) LIKE CONCAT('%', LOWER(:keyword), '%'))
+            ORDER BY ru.targetCode ASC
+            """)
+    List<String> suggestGrCodes(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT DISTINCT ruInv.targetCode
+            FROM RefUsage ruInv
+            WHERE ruInv.companyId = :companyId
+              AND ruInv.status = 1
+              AND ruInv.sourceType = 'GR'
+              AND ruInv.targetType = 'INV-GR'
+              AND (:keyword = '#' OR LOWER(ruInv.targetCode) LIKE CONCAT('%', LOWER(:keyword), '%'))
+              AND EXISTS (
+                  SELECT 1 FROM RefUsage ruPo
+                  WHERE ruPo.companyId = :companyId
+                    AND ruPo.status = 1
+                    AND ruPo.sourceType = 'PO'
+                    AND ruPo.targetType = 'GR'
+                    AND ruPo.targetCode = ruInv.sourceCode
+              )
+            ORDER BY ruInv.targetCode ASC
+            """)
+    List<String> suggestInvCodes(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT DISTINCT ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.targetType = 'INVOICE_AP'
+              AND (:keyword = '#' OR LOWER(ru.targetCode) LIKE CONCAT('%', LOWER(:keyword), '%'))
+              AND (
+                  ru.sourceType = 'PO'
+                  OR (
+                      ru.sourceType = 'GR'
+                      AND EXISTS (
+                          SELECT 1 FROM RefUsage ruPo
+                          WHERE ruPo.companyId = :companyId
+                            AND ruPo.status = 1
+                            AND ruPo.sourceType = 'PO'
+                            AND ruPo.targetType = 'GR'
+                            AND ruPo.targetCode = ru.sourceCode
+                      )
+                  )
+              )
+            ORDER BY ru.targetCode ASC
+            """)
+    List<String> suggestInvoiceDocNos(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            Pageable pageable
     );
 
 }

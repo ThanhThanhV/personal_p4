@@ -22,6 +22,8 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.jdbc.datasource.DataSourceUtils;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -592,6 +594,24 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
 
     private String key(String type, String code, Object refId) {
         return StringUtils.buildMultiKey(type, code, refId);
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<String> suggestCodes(RequestContext context, String type, String keyword, int limit) {
+        final Long cid = context.getCompanyId();
+        final String kw = (keyword == null || keyword.isBlank()) ? "#" : keyword.trim();
+        final int safeLimit = Math.max(1, Math.min(limit <= 0 ? 20 : limit, 100));
+        final Pageable pageable = PageRequest.of(0, safeLimit);
+
+        if ("GR".equalsIgnoreCase(type)) {
+            return refUsageRepo.suggestGrCodes(cid, kw, pageable);
+        } else if ("INV".equalsIgnoreCase(type) || "INV-GR".equalsIgnoreCase(type)) {
+            return refUsageRepo.suggestInvCodes(cid, kw, pageable);
+        } else if ("INVOICE".equalsIgnoreCase(type) || "INVOICE_AP".equalsIgnoreCase(type)) {
+            return refUsageRepo.suggestInvoiceDocNos(cid, kw, pageable);
+        }
+        return Collections.emptyList();
     }
 
 }
