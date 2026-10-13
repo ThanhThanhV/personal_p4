@@ -43,51 +43,51 @@ class TransactionHeaderUsageTest {
 
     @Test
     void poHeaderIdVaHeaderCodeTraUsageTheoDong() {
-        var projection = mock(PoTransactionProjection.class);
+        PoTransactionProjection projection = mock(PoTransactionProjection.class);
         when(projection.getId()).thenReturn(1L);
         when(projection.getHeaderCode()).thenReturn("PO-1");
         when(projection.getQuantity()).thenReturn(BigDecimal.TEN);
         when(poTransactionRepo.findByHeaderId(137L, 100L)).thenReturn(Stream.of(projection));
         // Tenant core khong co extData; chi kiem tra response duong header.
-        var extFactory = mock(com.xdp.po.factory.PoTransactionExtensionFactory.class, RETURNS_DEEP_STUBS);
+        com.xdp.po.factory.PoTransactionExtensionFactory extFactory = mock(com.xdp.po.factory.PoTransactionExtensionFactory.class, RETURNS_DEEP_STUBS);
         when(extFactory.get(137L).loadExtraFields(context, 1L)).thenReturn(java.util.Map.of());
         ReflectionTestUtils.setField(poService, "poTransactionExtensionFactory", extFactory);
         doAnswer(call -> {
             List<PoTransactionDTO> lines = call.getArgument(1);
-            lines.forEach(t -> t.setReferenceQuantities(List.of(progress(t.getId()))));
+            lines.forEach(t -> t.setReferenceQuantity(progress(t.getId())));
             return null;
-        }).when(refUsagePoService).enrichPoTransactions(eq(context), anyList());
-        assertUsage(poService.getByHeaderId(context, 100L).getFirst().getReferenceQuantities());
-        var line = PoTransactionDTO.builder().id(1L).headerCode("PO-1").quantity(BigDecimal.TEN).build();
+        }).when(refUsagePoService).enrichPoTransactions(eq(context), anyList(), anyMap());
+        assertUsage(poService.getByHeaderId(context, 100L).getFirst().getReferenceQuantity());
+        PoTransactionDTO line = PoTransactionDTO.builder().id(1L).headerCode("PO-1").quantity(BigDecimal.TEN).build();
         when(poTransactionRepo.getPoTransactionBy(137L, "PO-1", -1)).thenReturn(Stream.of(line));
-        assertUsage(poService.getByHeaderCode(context, "PO-1").getFirst().getReferenceQuantities());
-        verify(refUsagePoService, times(2)).enrichPoTransactions(eq(context), anyList());
+        assertUsage(poService.getByHeaderCode(context, "PO-1").getFirst().getReferenceQuantity());
+        verify(refUsagePoService, times(2)).enrichPoTransactions(eq(context), anyList(), anyMap());
     }
 
     @Test
     void grHeaderIdVaHeaderCodeTraUsageTheoDong() {
         when(grHeaderService.getById(context, 100L)).thenReturn(GrHeaderDTO.builder().transType("GR").build());
-        var projection = mock(GrTransactionProjection.class);
+        GrTransactionProjection projection = mock(GrTransactionProjection.class);
         when(projection.getId()).thenReturn(10L);
         when(projection.getHeaderCode()).thenReturn("GR-1");
         when(grTransactionRepo.findByHeaderId(137L, 100L)).thenReturn(Stream.of(projection));
         doAnswer(call -> {
             List<GrTransactionDTO> lines = call.getArgument(1);
-            lines.forEach(t -> t.setReferenceQuantities(List.of(progress(t.getId()))));
+            lines.forEach(t -> t.setReferenceQuantity(progress(t.getId())));
             return null;
-        }).when(refUsagePoService).enrichGrTransactions(eq(context), anyList());
-        assertUsage(grService.getByHeaderId(context, 100L).getFirst().getReferenceQuantities());
+        }).when(refUsagePoService).enrichGrTransactions(eq(context), anyList(), anyMap());
+        assertUsage(grService.getByHeaderId(context, 100L).getFirst().getReferenceQuantity());
         when(grTransactionRepo.getGrTransactionDTOsBy(137L, "GR-1", -1)).thenReturn(Stream.of(
                 GrTransactionDTO.builder().id(10L).headerCode("GR-1").build()));
-        assertUsage(grService.getByHeaderCode(context, "GR-1").getFirst().getReferenceQuantities());
-        verify(refUsagePoService, times(2)).enrichGrTransactions(eq(context), anyList());
+        assertUsage(grService.getByHeaderCode(context, "GR-1").getFirst().getReferenceQuantity());
+        verify(refUsagePoService, times(2)).enrichGrTransactions(eq(context), anyList(), anyMap());
     }
 
     private ReferenceQuantityDTO progress(Long id) {
         return new ReferenceQuantityDTO(id, "EA", BigDecimal.TEN, new BigDecimal("9"), Set.of("GR-1"), Set.of("INV-1"));
     }
 
-    private void assertUsage(List<ReferenceQuantityDTO> quantities) {
-        assertThat(quantities).singleElement().satisfies(q -> assertThat(q.invQuantity()).isEqualByComparingTo("9"));
+    private void assertUsage(ReferenceQuantityDTO quantity) {
+        assertThat(quantity.invQuantity()).isEqualByComparingTo("9");
     }
 }

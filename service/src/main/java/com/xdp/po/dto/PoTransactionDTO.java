@@ -34,9 +34,8 @@ import java.util.Optional;
 // Hang hoa trong Chi tiet don dat hang
 public class PoTransactionDTO extends BaseTransactionDTO {
 
-    @Schema(description = "GR va INV da dung cua dong PO, theo don vi co so; khong bao gom nhap kho", accessMode = Schema.AccessMode.READ_ONLY)
-    @Builder.Default
-    List<ReferenceQuantityDTO> referenceQuantities = List.of();
+    @Schema(description = "Một object GR/INV đã dùng của dòng PO: quantity theo đơn vị dòng, baseQuantity theo đơn vị cơ sở; chưa dùng trả 0, không gồm nháp kho", accessMode = Schema.AccessMode.READ_ONLY)
+    ReferenceQuantityDTO referenceQuantity;
 
     @Schema(description = "ID tolerance_config_key")
     static final String TOLERANCE_CONFIG_KEY = "toleranceConfig";

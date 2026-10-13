@@ -116,19 +116,22 @@ class GrInventoryUsageTest {
         RefUsage inv = stored("9");
         when(usageRepo.findInventoryUsage(137L, "PO", Set.of("PO-1"), 1)).thenReturn(List.of(po, otherPo));
         when(usageRepo.findInventoryUsage(137L, "GR", Set.of("GR-1", "GR-2"), 1)).thenReturn(List.of(inv));
-        PoTransactionDTO poLine = PoTransactionDTO.builder().id(1L).headerCode("PO-1").build();
-        PoTransactionDTO emptyLine = PoTransactionDTO.builder().id(3L).headerCode("PO-1").build();
-        service.enrichPoTransactions(context, List.of(poLine, emptyLine));
-        assertThat(poLine.getReferenceQuantities()).singleElement().satisfies(q -> {
+        PoTransactionDTO poLine = PoTransactionDTO.builder().id(1L).headerCode("PO-1").unit("EA").build();
+        PoTransactionDTO emptyLine = PoTransactionDTO.builder().id(3L).headerCode("PO-1").unit("EA").build();
+        service.enrichPoTransactions(context, List.of(poLine, emptyLine), Map.of());
+        assertThat(poLine.getReferenceQuantity()).satisfies(q -> {
             assertThat(q.grQuantity()).isEqualByComparingTo("10");
             assertThat(q.invQuantity()).isEqualByComparingTo("9");
             assertThat(q.sourceTransId()).isEqualTo(1L);
         });
-        assertThat(emptyLine.getReferenceQuantities()).isEmpty();
+        assertThat(emptyLine.getReferenceQuantity().grQuantity()).isZero();
+        assertThat(emptyLine.getReferenceQuantity().invQuantity()).isZero();
+        assertThat(emptyLine.getReferenceQuantity().unit()).isEqualTo("EA");
         when(usageRepo.findInventoryUsage(137L, "GR", Set.of("GR-1"), 1)).thenReturn(List.of(inv));
-        com.xdp.po.dto.GrTransactionDTO grLine = com.xdp.po.dto.GrTransactionDTO.builder().id(10L).headerCode("GR-1").build();
-        service.enrichGrTransactions(context, List.of(grLine));
-        assertThat(grLine.getReferenceQuantities()).singleElement().satisfies(q -> {
+        com.xdp.po.dto.GrTransactionDTO grLine = com.xdp.po.dto.GrTransactionDTO.builder()
+                .id(10L).headerCode("GR-1").unit("EA").build();
+        service.enrichGrTransactions(context, List.of(grLine), Map.of());
+        assertThat(grLine.getReferenceQuantity()).satisfies(q -> {
             assertThat(q.invQuantity()).isEqualByComparingTo("9");
             assertThat(q.invCodes()).containsExactly("INV-1");
         });

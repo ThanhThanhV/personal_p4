@@ -423,7 +423,6 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         }
 
         entityReferenceResolver.resolvePoTransactions(context, list);
-        refUsagePoService.enrichPoTransactions(context, list);
 
         Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
@@ -470,16 +469,8 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             String key = StringUtils.buildMultiKey(dto.getSiteCode(), dto.getWarehouseCode(), dto.getItemCode());
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
-
-            // Gia tri quy doi
-            BigDecimal rate = BigDecimal.ONE;
-            if (!Objects.equals(dto.getUnit(), dto.getUnitBase()) && ObjectUtils.isNotEmpty(infoExchanges)) {
-                InfoExchangeDTO exchangeDTO = infoExchanges.stream().filter(o -> Objects.equals(dto.getUnit(), o.getUnit())).findFirst().orElse(null);
-                rate = ObjectUtils.isNotEmpty(exchangeDTO) && ObjectUtils.isNotEmpty(exchangeDTO.getRate()) ? exchangeDTO.getRate() : BigDecimal.ONE;
-            }
-            dto.setRate(rate);
-            dto.setBaseQuantity(dto.getQuantity().multiply(rate));
         });
+        refUsagePoService.enrichPoTransactions(context, list, itemDTOMap);
     }
 
     private void validateConfirm(
