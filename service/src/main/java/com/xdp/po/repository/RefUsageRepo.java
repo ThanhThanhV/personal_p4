@@ -17,6 +17,10 @@ import java.util.stream.Stream;
 @Repository
 public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
 
+    @Query("SELECT u FROM RefUsage u WHERE u.companyId = :cid AND u.sourceType = :type AND u.sourceCode IN :codes AND u.status = :status")
+    List<RefUsage> findInventoryUsage(@Param("cid") Long cid, @Param("type") String type,
+                                      @Param("codes") Set<String> codes, @Param("status") Integer status);
+
     @Query("""
             SELECT NEW com.xdp.po.dto.RefUsageDTO(
                 ru.id, ru.sourceType, ru.sourceCode, ru.sourceTransId, ru.targetType, ru.targetCode, ru.targetTransId,
@@ -437,7 +441,6 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                 SELECT ru
                 FROM RefUsage ru
                 WHERE ru.companyId = :cid
-                    AND ru.status = 1
                     AND CONCAT(
                             ru.sourceType, '#', ru.sourceCode, '#', ru.sourceTransId, '#',
                             ru.targetType, '#', ru.targetCode, '#', ru.targetTransId

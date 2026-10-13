@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
+import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
@@ -77,12 +78,14 @@ public class GrHeaderService
     final GrTransactionRepo grTransactionRepo;
     final PoTransactionRepo poTransactionRepo;
     final RefUsageRepo refUsageRepo;
+    final RefUsagePoService refUsagePoService;
 
     final LogSyncDataService logSyncDataService;
     final SupportService supportService;
     final WorkflowService workflowService;
     final TransactionTypeSharedService transactionTypeSharedService;
     final InventoryProcess inventoryProcess;
+    final GrInvSyncConfigService grInvSyncConfigService;
 
     final EntityReferenceResolver entityReferenceResolver;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
@@ -105,10 +108,13 @@ public class GrHeaderService
         return String.format("%s_%s_%s", siteId, itemId, wareHouseId);
     }
 
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
-    public void syncInventory(RequestContext context, Long headerId, boolean syncAuto) {
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void syncInventory(RequestContext context, Long headerId) {
         GrHeaderDTO header = getById(context, headerId);
-        header.setSyncAuto(syncAuto);
+        header.setInventorySynced(false);
+        // Gui lai giu che do da chot cua GR; khong nhan override tu UI/cau hinh moi.
+        // Chi callback tu kho moi danh dau dong bo thanh cong.
+        grHeaderRepo.updateInventorySynced(context.getCompanyId(), header.getCode(), false);
 
         List<GrTransactionDTO> transactions = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerId, Set.of(-1L), Set.of(-1L), -1).toList();
 
@@ -141,14 +147,23 @@ public class GrHeaderService
         inventoryProcess.syncInventory(context, header, transactions);
     }
 
+    @Transactional
+    public void updateInventorySynced(RequestContext context, String code, boolean synced) {
+        if (grHeaderRepo.updateInventorySynced(context.getCompanyId(), code, synced) != 1) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_found_ref_code_param, code);
+        }
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<GrHeaderDTO> getList(RequestContext context, GrHeaderSearch search) {
-        return grHeaderRepo.getList(
-                        context.getCompanyId(), search.getKeyword(),
-                        search.getIgnoreTransTypes(), search.getStatus()
-                )
-                .toList();
+        try (Stream<GrHeaderDTO> stream = grHeaderRepo.getList(
+                context.getCompanyId(), search.getKeyword(), search.getIgnoreTransTypes(), search.getStatus()
+        )) {
+            List<GrHeaderDTO> result = stream.toList();
+            refUsagePoService.enrichGrHeaders(context, result);
+            return result;
+        }
     }
 
     @Override
@@ -202,6 +217,7 @@ public class GrHeaderService
 
         // Gan transaction vao header
         headers.forEach(h -> h.setTransactions(transactionByHeaderId.getOrDefault(h.getId(), Collections.emptyList())));
+        refUsagePoService.enrichGrHeaders(context, headers);
         return headers;
     }
 
@@ -211,14 +227,17 @@ public class GrHeaderService
         GrHeaderDTO dto = grHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, id));
         dto.buildConfigWorkflow();
+        refUsagePoService.enrichGrHeaders(context, List.of(dto));
         return dto;
     }
 
     @Override
     @Transactional(readOnly = true)
     public GrHeaderDTO getByCode(RequestContext context, String code) {
-        return grHeaderRepo.getByCode(context.getCompanyId(), code)
+        GrHeaderDTO dto = grHeaderRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, code));
+        refUsagePoService.enrichGrHeaders(context, List.of(dto));
+        return dto;
     }
 
     @Override
@@ -229,7 +248,7 @@ public class GrHeaderService
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> search(RequestContext context, GrHeaderSearch search, Pageable pageable) {
         if (search.getStatusWork() == -1) {
-            return grHeaderRepo.searchAll(
+            return enrichGrPage(context, grHeaderRepo.searchAll(
                     context.getCompanyId(),
                     context.getRequester(),
                     search.getKeyword(),
@@ -242,9 +261,9 @@ public class GrHeaderService
                     search.getStatuses(),
                     search.getRequestStatus(),
                     pageable
-            ).map(GrHeaderDTO::toDTO);
+            ).map(GrHeaderDTO::toDTO));
         }
-        return grHeaderRepo.searchWithTask(
+        return enrichGrPage(context, grHeaderRepo.searchWithTask(
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),
@@ -258,7 +277,12 @@ public class GrHeaderService
                 search.getRequestStatus(),
                 search.getStatusWork(),
                 pageable
-        ).map(GrHeaderDTO::toDTO);
+        ).map(GrHeaderDTO::toDTO));
+    }
+
+    private Page<GrHeaderDTO> enrichGrPage(RequestContext context, Page<GrHeaderDTO> page) {
+        refUsagePoService.enrichGrHeaders(context, page.getContent());
+        return page;
     }
 
     @Transactional(readOnly = true)
@@ -269,13 +293,13 @@ public class GrHeaderService
     ) {
         keyword = Optional.ofNullable(keyword).orElse("#");
 
-        return grHeaderRepo.searchForRef(
+        return enrichGrPage(context, grHeaderRepo.searchForRef(
                 context.getCompanyId(),
                 keyword,
                 transaction,
                 remainingStock,
                 pageable
-        );
+        ));
     }
 
     @Transactional(readOnly = true)
@@ -324,13 +348,18 @@ public class GrHeaderService
                             Collectors.toList()
                     ));
 
-            return grHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
-                    .peek(header -> {
-                        List<GrTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
-                        header.setTransactions(transactions);
-                        header.setSupplier(transactions.getFirst().getSupplier());
-                    })
-                    .toList();
+            List<GrHeaderDTO> headers;
+            try (Stream<GrHeaderDTO> headerStream = grHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)) {
+                headers = headerStream
+                        .peek(header -> {
+                            List<GrTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
+                            header.setTransactions(transactions);
+                            header.setSupplier(transactions.getFirst().getSupplier());
+                        })
+                        .toList();
+            }
+            refUsagePoService.enrichGrHeaders(context, headers);
+            return headers;
         }
     }
 
@@ -356,6 +385,8 @@ public class GrHeaderService
         validateAndBindTransactionType(context, dto);
 
         dto.setCode(generateCode(context, dto));
+        // Lay cau hinh hieu luc cua company tai request; khong tin syncAuto tu payload.
+        dto.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
         GrHeader entity = GrHeader.of(context, dto);
 
         // Kiem tra chan ky
@@ -370,12 +401,15 @@ public class GrHeaderService
     @Transactional
     public GrHeader update(RequestContext context, Long id, GrHeaderDTO dto) {
         GrHeader entity = findById(context, id);
+        ValidateUtils.validateStatus(entity.getStatus());
         validate(dto, entity);
 
         // Validate du lieu
         validateAndBindTransactionType(context, dto);
 
         entity.update(context, dto);
+        // Nhap duoc sua thi lay lai che do moi; inventorySynced chi do callback kho thay doi.
+        entity.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
 
         // Kiem tra chan ky
         supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getTransDate());
@@ -499,9 +533,19 @@ public class GrHeaderService
     }
 
     @Transactional(readOnly = true)
+    public List<GrHeaderDTO> inventoryReferences(RequestContext context, String keyword, Long siteId, Pageable pageable) {
+        return grHeaderRepo.inventoryReferences(context.getCompanyId(), STATUS_APPROVED,
+                        keyword == null || "#".equals(keyword) ? "" : keyword.trim(),
+                        siteId == null ? -1L : siteId, pageable)
+                .stream().map(header -> MapperUtils.copy(header, new GrHeaderDTO())).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<GrHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
         try (Stream<GrHeaderDTO> stream = grHeaderRepo.getByCodes(context.getCompanyId(), codes)) {
-            return stream.toList();
+            List<GrHeaderDTO> result = stream.toList();
+            refUsagePoService.enrichGrHeaders(context, result);
+            return result;
         }
     }
 
@@ -582,6 +626,7 @@ public class GrHeaderService
         try (Stream<GrHeader> stream = grHeaderRepo.findByCompanyIdAndCodeIn(context.getCompanyId(), codes)) {
             approvedHeaders = stream
                     .filter(h -> STATUS_APPROVED.equals(h.getStatus()))
+                    .filter(h -> Boolean.TRUE.equals(h.getSyncAuto()))
                     .peek(x -> {
                         headerIds.add(x.getId());
                         approvedCodes.add(x.getCode());
@@ -593,6 +638,13 @@ public class GrHeaderService
         }
 
         try {
+            Set<Long> sourceIds = grTransactionRepo.inventoryLines(context.getCompanyId(), approvedCodes, STATUS_APPROVED)
+                    .stream().map(GrTransaction::getId).collect(Collectors.toSet());
+            if (!sourceIds.isEmpty()) grTransactionRepo.lockInventorySources(context.getCompanyId(), sourceIds);
+            if (refUsageRepo.findInventoryUsage(context.getCompanyId(), BusinessType.GR.getValue(), approvedCodes,
+                    ENTITY_ACTIVE).stream().anyMatch(u -> MapUtils.safe(u.getBaseQuantity()).signum() > 0)) {
+                throw new BusinessException(ValidationCode.gr_header_inventory_cancel_in_use);
+            }
             // Huy GR-PO RefUsage
             cancelRefUsageGRPO(context, approvedCodes);
 
@@ -799,6 +851,10 @@ public class GrHeaderService
                 .collect(Collectors.toSet());
 
         validateHasTransaction(context, id);
+
+        // Chot lai che do tai lan gui duyet, ap dung ca gui co/khong workflow.
+        // Sau moc nay phe duyet/sync lai/huy dung mode da luu, khong doc cau hinh moi.
+        entity.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
 
         // 4. Kiem tra cau hinh quy trinh
         String entityName = StringUtils.toEntityName(GrHeader.class);
@@ -1177,7 +1233,7 @@ public class GrHeaderService
                     boolean allowType = Set.of(BusinessType.GR_PO.getValue(), BusinessType.GI_RET.getValue()).contains(entity.getTransType());
                     if (status.equals(ApplicationConstants.STATUS_APPROVED) && allowType) {
                         log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}", entity.getCode(), entity.getTransType());
-                        syncInventory(context, entity.getId(), true);
+                        syncInventory(context, entity.getId());
                     }
                 } catch (Exception e) {
                     hasError = true;

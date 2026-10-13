@@ -37,6 +37,47 @@ public class RefUsageController {
     final RefUsageService<BaseTransactionDTO, BaseTransactionDTO> service;
     final RefUsagePoService otherService;
 
+    @PostMapping("/inventory-usages")
+    @Operation(summary = "Usage GR sang INV theo batch ma nguon, doc lap tham chieu PO")
+    @ActionMapping(action = Permission.VIEW)
+    ResponseEntity<?> inventoryUsages(@RequestHeader(name = "cid", defaultValue = "0") Long cid,
+                                     @RequestHeader(name = "uid", defaultValue = "system") String uid,
+                                     @RequestBody Set<String> codes) {
+        try {
+            return ResponseUtils.handlerSuccess(otherService.inventoryUsage(RequestContext.of(cid, uid), codes));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/release/other")
+    @Operation(summary = "Go tham chieu cua dung phieu kho; goi lap an toan")
+    @ActionMapping(action = {Permission.ADMIN, Permission.UPDATE, Permission.CANCEL})
+    ResponseEntity<?> releaseOther(@RequestHeader(name = "cid", defaultValue = "0") Long cid,
+                                  @RequestHeader(name = "uid", defaultValue = "system") String uid,
+                                  @RequestBody List<RefUsagePoDTO> usages) {
+        try {
+            otherService.releaseInventoryUsage(RequestContext.of(cid, uid), usages);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/validate/other")
+    @Operation(summary = "Kiem tra so luong GR cho kho, khong ghi ref_usage")
+    @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
+    ResponseEntity<?> validateOther(@RequestHeader(name = "cid", defaultValue = "0") Long cid,
+                                    @RequestHeader(name = "uid", defaultValue = "system") String uid,
+                                    @RequestBody List<RefUsagePoDTO> usages) {
+        try {
+            otherService.validateInventoryUsage(RequestContext.of(cid, uid), usages);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/get-data-by-map")
     @Operation(
             summary = "Lấy dữ liệu theo ánh xạ tém",

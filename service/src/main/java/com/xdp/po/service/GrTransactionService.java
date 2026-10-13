@@ -69,6 +69,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
+    final RefUsagePoService refUsagePoService;
 
     @Transactional(readOnly = true)
     public Page<GrTransactionDTO> search(RequestContext context, GrTransactionSearch search, Pageable pageable) {
@@ -258,6 +259,16 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     }
 
     @Transactional(readOnly = true)
+    public List<GrTransactionDTO> inventoryLines(RequestContext context, Set<String> codes) {
+        if (codes == null || codes.isEmpty()) return List.of();
+        if (codes.size() > 200 || codes.contains("#")) throw new BusinessException(ValidationCode.request_invalid);
+        List<GrTransactionDTO> result = grTransactionRepo.inventoryLines(context.getCompanyId(), codes, STATUS_APPROVED)
+                .stream().map(t -> com.xdp.lib.utils.MapperUtils.copy(t, new GrTransactionDTO())).toList();
+        entityReferenceResolver.resolveGrTransactions(context, result);
+        return result;
+    }
+
+    @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeader(RequestContext context, Long headerId) {
         try (Stream<GrTransactionProjection> stream = grTransactionRepo.findByHeaderId(context.getCompanyId(), headerId)) {
             List<GrTransactionDTO> result = stream.map(GrTransactionDTO::toDTO).toList();
@@ -288,7 +299,10 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     @Transactional(readOnly = true)
     public List<GrTransactionDTO> getByHeaderCode(RequestContext context, String poHeaderCode) {
-        List<GrTransactionDTO> list = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1).toList();
+        List<GrTransactionDTO> list;
+        try (Stream<GrTransactionDTO> stream = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), poHeaderCode, -1)) {
+            list = stream.toList();
+        }
         if (ObjectUtils.isEmpty(list)) {
             return Collections.emptyList();
         }
@@ -349,6 +363,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         }
 
         entityReferenceResolver.resolveGrTransactions(context, list);
+        refUsagePoService.enrichGrTransactions(context, list);
 
         Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();

@@ -143,6 +143,7 @@ public class PoHeaderService
                         search.getSupplier(), search.getStatus(), search.isRemainingStock()
                 )
                 .toList();
+        refUsagePoService.enrichPoHeaders(context, DTOs);
         return DTOs;
     }
 
@@ -230,6 +231,7 @@ public class PoHeaderService
         PoHeaderDTO dto = poHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, id));
         dto.buildConfigWorkflow();
+        refUsagePoService.enrichPoHeaders(context, List.of(dto));
         Map<String, Object> extData = poHeaderExtFactory.get(context.getCompanyId()).loadExtraFields(context, id);
         if (!extData.isEmpty()) {
             dto.setExtData(extData);
@@ -240,8 +242,10 @@ public class PoHeaderService
     @Override
     @Transactional(readOnly = true)
     public PoHeaderDTO getByCode(RequestContext context, String code) {
-        return poHeaderRepo.getByCode(context.getCompanyId(), code)
+        PoHeaderDTO dto = poHeaderRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, code));
+        refUsagePoService.enrichPoHeaders(context, List.of(dto));
+        return dto;
     }
 
     @Override
@@ -302,6 +306,7 @@ public class PoHeaderService
             }
         }
 
+        refUsagePoService.enrichPoHeaders(context, page.getContent());
         return page;
     }
 
@@ -462,12 +467,17 @@ public class PoHeaderService
                         Collectors.toList()
                 ));
 
-        return poHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)
+        List<PoHeaderDTO> headers;
+        try (Stream<PoHeaderDTO> headerStream = poHeaderRepo.getByIds(context.getCompanyId(), grouped.keySet(), STATUS_APPROVED)) {
+            headers = headerStream
                 .peek(header -> {
                     List<PoTransactionDTO> transactions = grouped.getOrDefault(header.getId(), Collections.emptyList());
                     header.setTransactions(transactions);
                 })
                 .toList();
+        }
+        refUsagePoService.enrichPoHeaders(context, headers);
+        return headers;
     }
 
     @Transactional
@@ -1669,8 +1679,11 @@ public class PoHeaderService
 
     @Transactional(readOnly = true)
     public List<PoHeaderDTO> getByCodes(RequestContext context, Set<String> codes) {
-        return poHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))
-                .toList();
+        try (Stream<PoHeaderDTO> stream = poHeaderRepo.getByCodes(context.getCompanyId(), new HashSet<>(codes))) {
+            List<PoHeaderDTO> result = stream.toList();
+            refUsagePoService.enrichPoHeaders(context, result);
+            return result;
+        }
     }
 
     @Transactional(readOnly = true)

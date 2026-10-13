@@ -147,6 +147,15 @@ public class GrHeader extends PersistableEntity<Long> {
     // Nguoi nhan hang
     String receiver;
 
+    // Che do xu ly kho va ket qua dong bo la hai thong tin doc lap.
+    @Column(nullable = false)
+    @Builder.Default
+    Boolean syncAuto = true;
+
+    @Column(nullable = false)
+    @Builder.Default
+    Boolean inventorySynced = false;
+
     public static GrHeader of(RequestContext context, GrHeaderDTO dto) {
         Instant now = context.getRequestTime();
         Long id = SnowflakeId.getInstance().nextId();
@@ -177,6 +186,7 @@ public class GrHeader extends PersistableEntity<Long> {
                 .responsibleId(dto.getResponsibleId())
                 .vendorCode(dto.getVendorCode())
                 .receiver(dto.getReceiver())
+                .syncAuto(!Boolean.FALSE.equals(dto.getSyncAuto()))
                 .companyId(context.getCompanyId())
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
@@ -218,6 +228,7 @@ public class GrHeader extends PersistableEntity<Long> {
         this.description = dto.getDescription();
         this.vendorCode = dto.getVendorCode();
         this.receiver = dto.getReceiver();
+        // Sua GR giu nguyen che do kho da chot khi tao, khong lay lai tu payload.
 
         // Audit
         this.setUpdateBy(context.getRequester());

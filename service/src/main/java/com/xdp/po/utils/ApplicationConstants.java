@@ -794,6 +794,7 @@ public class ApplicationConstants extends Constants {
         gr_header_exists_close("7204", "gr_header.validate.exists.close", "gr_header.validate.exists.close"),
         gr_header_check_value_ref_site("7205", "gr_header.validate.check_value.ref.site", "gr_header.validate.check_value.ref.site"),
         gr_header_gi_return_invalid_source_status("7206", "gr_header.validate.gi_return.invalid_source_status", "gr_header.validate.gi_return.invalid_source_status"),
+        gr_header_inventory_cancel_in_use("7210", "gr_header.validate.inventory_cancel.in_use", "gr_header.validate.inventory_cancel.in_use"),
         // PO Transaction
         gr_transaction_not_found("8100", "gr_transaction.validate.not_found", "gr_transaction.validate.not_found"),
         gr_transaction_not_found_item("8101", "gr_transaction.validate.not_found.item", "gr_transaction.validate.not_found.item"),
@@ -976,12 +977,18 @@ public class ApplicationConstants extends Constants {
         support_not_support_type("5505", "support.validate.not_support.type", "support.validate.not_support.type"),
         support_purchase_type_adjustment_only_pr("5506", "support.validate.purchase_type_adjustment.only_pr", "support.validate.purchase_type_adjustment.only_pr"),
 
-        // Item usage validation: cùng cụm message cho API kiểm tra đơn vị liên service.
+        // Cau hinh che do kho cua GR theo company va thoi gian.
+        gr_inventory_sync_config_invalid_period("5700", "gr_inventory_sync_config.validate.invalid_period", "gr_inventory_sync_config.validate.invalid_period"),
+        gr_inventory_sync_config_overlap("5701", "gr_inventory_sync_config.validate.overlap", "gr_inventory_sync_config.validate.overlap"),
+        gr_inventory_sync_config_not_found("5702", "gr_inventory_sync_config.validate.not_found", "gr_inventory_sync_config.validate.not_found"),
+
+        // Kiem tra su dung item: cung cum message cho API kiem tra don vi lien service.
         item_usage_invalid_request("ITEM_USAGE_INVALID_REQUEST", "item.validate.usage.request.invalid", "item.validate.usage.request.invalid"),
         item_usage_items_not_found("ITEM_USAGE_ITEMS_NOT_FOUND", "item.validate.usage.items.not_found", "item.validate.usage.items.not_found"),
         item_usage_resolve_failed("ITEM_USAGE_RESOLVE_FAILED", "item.validate.usage.resolve.failed", "item.validate.usage.resolve.failed"),
         item_usage_query_failed("ITEM_USAGE_QUERY_FAILED", "item.validate.usage.query.failed", "item.validate.usage.query.failed"),
         item_usage_response_invalid("ITEM_USAGE_RESPONSE_INVALID", "item.validate.usage.response.invalid", "item.validate.usage.response.invalid"),
+
         // Column Config
         column_config_not_found("5600", "column_config.validate.not_found", "column_config.validate.not_found"),
 

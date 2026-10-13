@@ -8,6 +8,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.time.Instant;
 
 @Setter
@@ -19,6 +20,10 @@ import java.time.Instant;
 // Phieu nhap kho tu PO (Goods Receipt Header)
 @Schema(description = "Thông tin phiếu nhập kho")
 public class GrHeaderDTO extends XDPBaseDTO {
+
+    @Schema(description = "INV da dung theo dong GR va don vi co so")
+    @lombok.Builder.Default
+    List<ReferenceQuantityDTO> referenceQuantities = List.of();
 
     // Ma giao dich (La so chung tu)
     @Schema(description = "Mã code")
@@ -78,9 +83,11 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Tỷ lệ exchange rate")
     BigDecimal exchangeRate;
 
-    // Ngay hieu luc ty giaInstant exchangeEffectDate;
+    @Schema(description = "Ngay hieu luc ty gia")
+    Instant exchangeEffectDate;
 
-    // Ngay chung tuInstant documentDate;
+    @Schema(description = "Ngay chung tu")
+    Instant documentDate;
 
     // Ngay het han giao dichInstant expiredDate;
 
@@ -100,5 +107,12 @@ public class GrHeaderDTO extends XDPBaseDTO {
     // Nguoi phu trach
     @Schema(description = "ID responsible id")
     String responsibleId;
+
+    @Schema(description = "Che do kho duoc PO chot tu cau hinh company khi tao/sua/gui duyet GR; consumer dung gia tri nay", defaultValue = "true")
+    @Builder.Default
+    Boolean syncAuto = true;
+
+    @Schema(description = "Ket qua dong bo kho; khong co nghia GR da duoc su dung het")
+    Boolean inventorySynced;
 
 }

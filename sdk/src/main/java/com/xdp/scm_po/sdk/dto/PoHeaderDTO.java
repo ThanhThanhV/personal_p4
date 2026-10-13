@@ -7,6 +7,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Setter
 @Getter
@@ -17,6 +18,10 @@ import java.math.BigDecimal;
 // Phieu dat hang
 @Schema(description = "Thông tin đơn mua hàng")
 public class PoHeaderDTO extends XDPBaseDTO {
+
+    @Schema(description = "GR va INV da dung theo tung dong PO va don vi co so")
+    @Builder.Default
+    List<ReferenceQuantityDTO> referenceQuantities = List.of();
 
     @Schema(description = "Mã code")
     String code;

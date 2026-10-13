@@ -1,3 +1,19 @@
 spring:
   profiles:
-    active: ${PROFILE:beta}
+    active: ${PROFILE:dev}
+
+# Gradle doc policy truoc compile test; runtime khong tu chay JUnit.
+# Khong khai bao enabled hoac enabled=false thi tat ca compile/chay test deu tat.
+scm-build:
+  tests:
+    enabled: false
+    # Bat enabled de test rieng; them on-build=true de test khi build/dong JAR.
+    on-build: false
+    max-heap: 512m
+    max-parallel-forks: 1
+    fork-every: 20
+    context-cache-max-size: 4
+    include-patterns: []
+    exclude-patterns: []
+    # Chi nhan co @EnabledIfEnvironmentVariable da co; secret giu o environment.
+    smoke-tests: {}

@@ -24,6 +24,25 @@ import java.util.stream.Stream;
 @Repository
 public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
 
+    @Query("""
+            SELECT h FROM GrHeader h
+            WHERE h.companyId = :cid AND h.status = :status
+              AND h.transType <> 'GI-RET'
+              AND (:keyword = '' OR LOWER(h.code) LIKE CONCAT('%', LOWER(:keyword), '%'))
+              AND (:siteId = -1 OR EXISTS (
+                  SELECT t.id FROM GrTransaction t WHERE t.companyId = :cid
+                    AND t.headerId = h.id AND t.siteId = :siteId))
+            ORDER BY h.id
+            """)
+    Page<GrHeader> inventoryReferences(@Param("cid") Long cid, @Param("status") Integer status,
+                                        @Param("keyword") String keyword, @Param("siteId") Long siteId,
+                                        Pageable pageable);
+
+    @Modifying
+    @Query("UPDATE GrHeader h SET h.inventorySynced = :synced WHERE h.companyId = :cid AND h.code = :code")
+    int updateInventorySynced(@Param("cid") Long companyId, @Param("code") String code,
+                              @Param("synced") boolean synced);
+
     @Query(
             value = """
                     SELECT
@@ -58,7 +77,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         grh.version               AS version,
                         grh.status                AS status,
                         grh.vendor_code           AS vendorCode,
-                        grh.receiver              AS receiver
+                        grh.receiver              AS receiver, grh.sync_auto AS syncAuto, grh.inventory_synced AS inventorySynced
                     FROM {h-schema}gr_header grh
                     WHERE grh.company_id = :cid
                       AND (
@@ -218,7 +237,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         grh.version               AS version,
                         grh.status                AS status,
                         grh.vendor_code           AS vendorCode,
-                        grh.receiver              AS receiver
+                        grh.receiver              AS receiver, grh.sync_auto AS syncAuto, grh.inventory_synced AS inventorySynced
                     FROM {h-schema}gr_header grh
                     WHERE grh.company_id = :cid
                         AND (
@@ -451,7 +470,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     grh.expiredDate, grh.closeDate, grh.requestStatus,
                     grh.totalAmount, grh.description, grh.responsibleId,
                     grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                    grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver
+                    grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver, grh.syncAuto, grh.inventorySynced
                 )
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
@@ -518,7 +537,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         grh.version               AS version,
                         grh.status                AS status,
                         grh.vendor_code           AS vendorCode,
-                        grh.receiver              AS receiver
+                        grh.receiver              AS receiver, grh.sync_auto AS syncAuto, grh.inventory_synced AS inventorySynced
                     FROM {h-schema}gr_header grh
                     WHERE grh.company_id = :cid
                         AND (
@@ -671,7 +690,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                         grh.version               AS version,
                         grh.status                AS status,
                         grh.vendor_code           AS vendorCode,
-                        grh.receiver              AS receiver
+                        grh.receiver              AS receiver, grh.sync_auto AS syncAuto, grh.inventory_synced AS inventorySynced
                     FROM {h-schema}gr_header grh
                     WHERE grh.company_id = :cid
                       AND (
@@ -904,7 +923,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 h.currency, h.exchangeType, h.exchangeRate, h.exchangeEffectDate, h.documentDate,
                 h.expiredDate, h.closeDate, h.requestStatus, h.totalAmount, h.description, h.responsibleId,
                 h.companyId, h.createDate, h.createBy, h.modifiedDate, h.updateBy, h.version, h.status,
-                h.vendorCode, h.receiver)
+                h.vendorCode, h.receiver, h.syncAuto, h.inventorySynced)
             FROM GrHeader h
             JOIN GrTransaction source ON source.headerId = h.id
             WHERE h.companyId = :cid
@@ -942,7 +961,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver
+                grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver, grh.syncAuto, grh.inventorySynced
             )
             FROM GrHeader grh
             JOIN GrTransaction grt ON grt.headerId = grh.id
@@ -971,7 +990,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                     grh.expiredDate, grh.closeDate, grh.requestStatus,
                     grh.totalAmount, grh.description, grh.responsibleId,
                     grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                    grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver
+                    grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver, grh.syncAuto, grh.inventorySynced
                 )
                 FROM GrHeader grh
                 WHERE grh.companyId = :cid
@@ -997,7 +1016,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver
+                grh.updateBy, grh.version, grh.status, grh.vendorCode, grh.receiver, grh.syncAuto, grh.inventorySynced
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid
@@ -1013,7 +1032,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver
+                grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver, grh.syncAuto, grh.inventorySynced
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid
@@ -1029,7 +1048,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                 grh.expiredDate, grh.closeDate, grh.requestStatus,
                 grh.totalAmount, grh.description, grh.responsibleId,
                 grh.companyId, grh.createDate, grh.createBy, grh.modifiedDate,
-                grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver
+                grh.updateBy, grh.version, grh.status,grh.vendorCode, grh.receiver, grh.syncAuto, grh.inventorySynced
             )
             FROM GrHeader grh
             WHERE grh.companyId = :cid

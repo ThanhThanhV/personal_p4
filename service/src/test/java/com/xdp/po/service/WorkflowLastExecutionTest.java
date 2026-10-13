@@ -154,10 +154,14 @@ class WorkflowLastExecutionTest {
         doThrow(new IllegalStateException("workflow failed")).when(workflowService).startRequest(
                 eq(CONTEXT), eq(HEADER_ID), anyString(), eq("GR"), eq("GR 10"), anyMap());
 
+        GrInvSyncConfigService configs = mock(GrInvSyncConfigService.class);
+        when(configs.effective(CONTEXT, null)).thenReturn(new com.xdp.po.dto.GrInvSyncModeDTO(
+                false, CONTEXT.getRequestTime(), 10L));
         GrHeaderService service = spy(new GrHeaderService(
                 mock(PoHeaderRepo.class), headerRepo, transactionRepo, mock(PoTransactionRepo.class),
-                mock(RefUsageRepo.class), mock(LogSyncDataService.class), mock(SupportService.class),
+                mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 workflowService, mock(TransactionTypeSharedService.class), mock(InventoryProcess.class),
+                configs,
                 mock(EntityReferenceResolver.class),
                 mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class)
         ) {

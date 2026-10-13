@@ -31,6 +31,16 @@ public class SharedRefUsagePoAPI extends XDPAbstractApiClient {
         return createDefaultHeaders(context, scmPoServiceKey);
     }
 
+    /** Khong bo qua loi nguon/usage vi luong kha dung phai dua tren du lieu PO day du. */
+    public List<RefUsagePoDTO> inventoryUsages(RequestContext context, Set<String> codes) {
+        String uri = UriComponentsBuilder.fromUriString(scmPoServiceURL)
+                .path("/ref-usage/inventory-usages")
+                .toUriString();
+        return exchangeList(uri, HttpMethod.POST, codes, createHeader(context),
+                new ParameterizedTypeReference<>() {
+                }, true);
+    }
+
     public List<PoGrInvUsageDTO> getPoGrInvUsages(RequestContext context, Set<String> grHeaderCodes) {
         String URI = UriComponentsBuilder
                 .fromUriString(this.scmPoServiceURL)
@@ -49,6 +59,18 @@ public class SharedRefUsagePoAPI extends XDPAbstractApiClient {
                 .toUriString();
 
         exchange(URI, HttpMethod.POST, DTOs, createHeader(context));
+    }
+
+    public void validateOther(RequestContext context, List<RefUsagePoDTO> usages) {
+        String uri = UriComponentsBuilder.fromUriString(scmPoServiceURL)
+                .path("/ref-usage/validate/other").toUriString();
+        exchange(uri, HttpMethod.POST, usages, createHeader(context));
+    }
+
+    public void releaseOther(RequestContext context, List<RefUsagePoDTO> usages) {
+        String uri = UriComponentsBuilder.fromUriString(scmPoServiceURL)
+                .path("/ref-usage/release/other").toUriString();
+        exchange(uri, HttpMethod.PUT, usages, createHeader(context));
     }
 
     public void processCancelOther(RequestContext context, List<RefUsagePoDTO> DTOs) {

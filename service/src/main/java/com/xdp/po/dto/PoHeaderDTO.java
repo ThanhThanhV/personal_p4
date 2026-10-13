@@ -31,6 +31,10 @@ import java.util.Optional;
 // Phieu dat hang
 public class PoHeaderDTO extends XDPBaseDTO {
 
+    @Schema(description = "GR va INV da dung theo tung dong PO; khong bao gom nhap kho", accessMode = Schema.AccessMode.READ_ONLY)
+    @Builder.Default
+    List<com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO> referenceQuantities = List.of();
+
     @Schema(description = "ID kiểm tra trùng lặp", example = "100001")
     Long checkId;
 

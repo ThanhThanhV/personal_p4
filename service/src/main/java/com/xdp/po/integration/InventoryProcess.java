@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.HashMap;
 import java.util.List;
@@ -63,13 +65,27 @@ public class InventoryProcess {
                     .payload(data)
                     .build();
 
-            eventPublish.publish(
-                    inventoryTopic,
-                    companyId,
-                    eventRequest
-            );
-            log.info("[InventoryProcess] Successfully published event '{}' to topic '{}' for headerCode: {}",
-                    eventName, inventoryTopic, headerCode);
+            Runnable publish = () -> {
+                try {
+                    eventPublish.publish(inventoryTopic, companyId, eventRequest);
+                    log.info("Published inventory event: companyId={} grCode={}", companyId, headerCode);
+                } catch (Exception error) {
+                    // Co synced da duoc reset false truoc commit; chi kho moi xac nhan thanh cong.
+                    log.error("Inventory publish failed: companyId={} grCode={}", companyId, headerCode, error);
+                }
+            };
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                // Kho phai doc duoc GR da duyet, khong nhan event truoc commit PO.
+                TransactionSynchronizationManager.registerSynchronization(
+                        new TransactionSynchronization() {
+                            @Override
+                            public void afterCommit() {
+                                publish.run();
+                            }
+                        });
+            } else {
+                publish.run();
+            }
         } catch (Exception e) {
             log.error("[InventoryProcess] Error publishing event '{}' to topic '{}' for headerCode: {} - Error: {}",
                     eventName, inventoryTopic, headerCode, e.getMessage(), e);

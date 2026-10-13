@@ -2,6 +2,7 @@ package com.xdp.po.controller;
 
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.request.GrRequest;
@@ -9,6 +10,7 @@ import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.service.GrHeaderService;
+import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,6 +37,24 @@ import java.util.Set;
 public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHeaderSearch> {
 
     final GrHeaderService grHeaderService;
+
+    @GetMapping("/inventory-refs")
+    @Operation(summary = "GR da duyet cho kho chon tham chieu, khong loc theo co sync")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> inventoryReferences(@RequestHeader(name = "cid", defaultValue = "0") Long cid,
+                                                 @RequestHeader(name = "uid", defaultValue = "system") String uid,
+                                                 @RequestParam(required = false) String keyword,
+                                                 @RequestParam(required = false) Long siteId,
+                                                 Pageable pageable) {
+        try {
+            if (pageable.isUnpaged() || pageable.getPageSize() > 200) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+            }
+            return ResponseUtils.handlerSuccess(grHeaderService.inventoryReferences(RequestContext.of(cid, uid), keyword, siteId, pageable));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
     @Autowired
     public GrHeaderController(GrHeaderService grHeaderService) {
@@ -67,7 +87,18 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
         }
     }
 
+    /**
+     * @deprecated UI kho dung POST /gr-po/refs; tich hop PO dung POST /gr-inv-ref/refs.
+     */
+    @Deprecated(since = "2026-10-09", forRemoval = false)
     @GetMapping("/search-for-ref")
+    @Operation(
+            deprecated = true,
+            summary = "[CU] Tim GR de tham chieu",
+            description = "API cu, giu de tuong thich caller hien huu. UI kho chuyen sang POST /gr-po/refs "
+                    + "tai Inventory; tich hop service dung POST /gr-inv-ref/refs tai PO. "
+                    + "API moi loc kha dung va COUNT truoc phan trang, co scope GR goc va snapshot nhap kho."
+    )
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> searchForRef(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -386,17 +417,32 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
         }
     }
 
+    @PutMapping("/{code}/inventory-sync")
+    @ActionMapping(action = Permission.UPDATE)
+    @io.swagger.v3.oas.annotations.Operation(summary = "Kho cap nhat ket qua dong bo GR")
+    public ResponseEntity<?> updateInventorySync(
+            @RequestHeader("cid") Long cid,
+            @RequestHeader("uid") String uid,
+            @PathVariable String code,
+            @RequestParam boolean synced) {
+        try {
+            grHeaderService.updateInventorySynced(RequestContext.of(cid, uid), code, synced);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/sync-inventory")
     @ActionMapping(action = Permission.VIEW)
     ResponseEntity<?> syncInventory(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
             @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
-            @Parameter(description = "Đồng bộ tự động") @RequestParam(value = "syncAuto", defaultValue = "false") boolean syncAuto,
             @Parameter(description = "Dữ liệu yêu cầu") @RequestBody WorkflowRequest request
     ) {
         try {
             Long rootId = request.getRootId();
-            grHeaderService.syncInventory(RequestContext.of(cid, uid), rootId, syncAuto);
+            grHeaderService.syncInventory(RequestContext.of(cid, uid), rootId);
             return ResponseUtils.handlerSuccess();
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);

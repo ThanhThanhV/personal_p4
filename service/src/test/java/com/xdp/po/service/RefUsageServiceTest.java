@@ -2,6 +2,7 @@ package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MessageContext;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.RefUsageDTO;
@@ -182,7 +183,15 @@ class RefUsageServiceTest {
         when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
         when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR")).thenReturn(Stream.empty());
 
-        Map<Long, List<InfoMessageDTO>> messages = service.processCheck(context, request);
+        Map<Long, List<InfoMessageDTO>> messages;
+        // Test validation dung message key on dinh; test template ben tren kiem tra noi dung dich.
+        // Khong phu thuoc Spring MessageContext da duoc khoi tao boi repository test truoc do.
+        try (var localization = org.mockito.Mockito.mockStatic(MessageContext.class)) {
+            localization.when(() -> MessageContext.getMessage(
+                    org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(Object[].class)))
+                    .thenAnswer(call -> call.getArgument(0));
+            messages = service.processCheck(context, request);
+        }
 
         assertThat(messages.get(201L)).singleElement()
                 .extracting(InfoMessageDTO::getMessage)
@@ -214,7 +223,15 @@ class RefUsageServiceTest {
         when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of());
         when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR")).thenReturn(Stream.empty());
 
-        Map<Long, List<InfoMessageDTO>> messages = service.processCheck(context, request);
+        Map<Long, List<InfoMessageDTO>> messages;
+        // Test validation dung message key on dinh; test template ben tren kiem tra noi dung dich.
+        // Khong phu thuoc Spring MessageContext da duoc khoi tao boi repository test truoc do.
+        try (var localization = org.mockito.Mockito.mockStatic(MessageContext.class)) {
+            localization.when(() -> MessageContext.getMessage(
+                    org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(Object[].class)))
+                    .thenAnswer(call -> call.getArgument(0));
+            messages = service.processCheck(context, request);
+        }
 
         assertThat(messages.get(201L)).singleElement()
                 .extracting(InfoMessageDTO::getMessage)

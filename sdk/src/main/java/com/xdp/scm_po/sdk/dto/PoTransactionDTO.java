@@ -7,6 +7,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Setter
 @Getter
@@ -17,6 +18,10 @@ import java.math.BigDecimal;
 // Hang hoa trong Chi tiet don dat hang
 @Schema(description = "Chi tiết giao dịch đơn mua hàng")
 public class PoTransactionDTO {
+
+    @Schema(description = "GR va INV da dung cua dong PO, theo don vi co so", accessMode = Schema.AccessMode.READ_ONLY)
+    @Builder.Default
+    List<ReferenceQuantityDTO> referenceQuantities = List.of();
 
     @Schema(description = "ID id")
     Long id;

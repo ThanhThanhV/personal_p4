@@ -1,10 +1,13 @@
 package com.xdp.scm_po.sdk.api;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.BaseResponse;
+import com.xdp.lib.dto.PageResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.BaseState;
 import com.xdp.md.sdk.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
@@ -14,9 +17,14 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -24,10 +32,81 @@ import java.util.Map;
 @Slf4j
 public abstract class XDPAbstractApiClient {
 
+    private static final ObjectMapper ERROR_MAPPER = new ObjectMapper();
+
     protected final RestClient restClient;
 
     protected XDPAbstractApiClient(RestClient restClient) {
-        this.restClient = restClient;
+        // Doc loi truoc converter data; giu nguyen converter/date/module cua RestClient caller.
+        this.restClient = restClient.mutate()
+                .requestInterceptor((request, body, execution) -> {
+                    ClientHttpResponse response = execution.execute(request, body);
+                    try {
+                        byte[] bytes = response.getBody().readAllBytes();
+                        checkErrorEnvelope(bytes);
+                        return new BufferedResponse(response, bytes);
+                    } catch (IOException | RuntimeException error) {
+                        response.close();
+                        throw error;
+                    }
+                })
+                .build();
+    }
+
+    private void checkErrorEnvelope(byte[] bytes) throws IOException {
+        if (bytes.length == 0) {
+            return;
+        }
+
+        JsonNode envelope;
+        try {
+            envelope = ERROR_MAPPER.readTree(bytes);
+        } catch (JsonProcessingException error) {
+            // Body HTML/text/sai JSON van de HTTP handler va converter goc xu ly.
+            return;
+        }
+        if (envelope == null || !envelope.isObject() || !envelope.hasNonNull("code")) {
+            return;
+        }
+
+        String code = envelope.get("code").asText();
+        if (!BaseState.ResponseCode.SUCCESS.getCode().equals(code)) {
+            String message = errorMessage(envelope);
+            throw new BusinessException(code, formatErrorMessage(message));
+        }
+    }
+
+    private String errorMessage(JsonNode envelope) {
+        String message = envelope.path("message").asText("");
+        return message.isBlank() ? envelope.path("title").asText("") : message;
+    }
+
+    /** Tra lai cung body cho converter, khong chuyen response thanh cong bang mapper tu tao. */
+    private record BufferedResponse(ClientHttpResponse delegate, byte[] bytes) implements ClientHttpResponse {
+        @Override
+        public HttpStatusCode getStatusCode() throws IOException {
+            return delegate.getStatusCode();
+        }
+
+        @Override
+        public String getStatusText() throws IOException {
+            return delegate.getStatusText();
+        }
+
+        @Override
+        public HttpHeaders getHeaders() {
+            return delegate.getHeaders();
+        }
+
+        @Override
+        public InputStream getBody() {
+            return new ByteArrayInputStream(bytes);
+        }
+
+        @Override
+        public void close() {
+            delegate.close();
+        }
     }
 
     protected HttpHeaders createDefaultHeaders(RequestContext context, String key) {
@@ -87,6 +166,16 @@ public abstract class XDPAbstractApiClient {
             BaseResponse<T> base = spec.retrieve()
                     .body(typeRef);
 
+            if (isThrow) {
+                if (base == null || base.getCode() == null) {
+                    throw new BusinessException(BaseState.ResponseCode.BAD_REQUEST.getCode(),
+                            BaseState.getMessage(BaseState.ResponseCode.BAD_REQUEST.getCode()));
+                }
+                if (!base.isSuccess()) {
+                    throw new BusinessException(base.getCode(), base.getMessage());
+                }
+            }
+
             if (ObjectUtils.isEmpty(base) || ObjectUtils.isEmpty(base.getData())) {
                 if (isThrow) {
                     throw buildBusinessException(new BusinessException(ApplicationConstants.ValidationCode.not_found_data));
@@ -105,6 +194,22 @@ public abstract class XDPAbstractApiClient {
 
             return null;
         }
+    }
+
+    /** Trang rong hop le can content=[]; response loi/sai contract khong duoc gia lam het nguon. */
+    protected <T> PageResponse<T> exchangePage(
+            String url,
+            HttpMethod method,
+            Object body,
+            HttpHeaders headers,
+            ParameterizedTypeReference<BaseResponse<PageResponse<T>>> typeRef
+    ) {
+        PageResponse<T> page = exchange(url, method, body, headers, typeRef, true);
+        if (page.getContent() == null || page.getTotal() < 0) {
+            throw buildBusinessException(new BusinessException(BaseState.ResponseCode.BAD_REQUEST.getCode(),
+                    BaseState.getMessage(BaseState.ResponseCode.BAD_REQUEST.getCode())));
+        }
+        return page;
     }
 
     protected <T> List<T> exchangeList(
@@ -127,6 +232,21 @@ public abstract class XDPAbstractApiClient {
 
             BaseResponse<List<T>> base = spec.retrieve()
                     .body(typeRef);
+
+            // Strict caller can phan biet PO loi voi response thanh cong data=[].
+            if (isThrow) {
+                if (base == null || base.getCode() == null) {
+                    throw new BusinessException(BaseState.ResponseCode.BAD_REQUEST.getCode(),
+                            BaseState.getMessage(BaseState.ResponseCode.BAD_REQUEST.getCode()));
+                }
+                if (!base.isSuccess()) {
+                    throw new BusinessException(base.getCode(), base.getMessage());
+                }
+                if (base.getData() == null) {
+                    throw new BusinessException(BaseState.ResponseCode.NO_CONTENT.getCode(),
+                            BaseState.getMessage(BaseState.ResponseCode.NO_CONTENT.getCode()));
+                }
+            }
 
             if (ObjectUtils.isEmpty(base) || CollectionUtils.isEmpty(base.getData())) {
                 return Collections.emptyList();
@@ -205,10 +325,15 @@ public abstract class XDPAbstractApiClient {
 
     protected BusinessException buildBusinessException(Exception e) {
         if (e instanceof BusinessException be) {
+            if (be.getMessage() != null && be.getMessage().startsWith("[SCM-PO]")) {
+                return be;
+            }
             String formattedMsg = formatErrorMessage(be.getMessage());
-            return ObjectUtils.isNotEmpty(be.getCode())
-                    ? new BusinessException(be.getCode(), formattedMsg)
+            BusinessException wrapped = ObjectUtils.isNotEmpty(be.getCode())
+                    ? new BusinessException(be.getCode(), be.getTitle(), formattedMsg, be.getArgs())
                     : new BusinessException(formattedMsg);
+            wrapped.initCause(be);
+            return wrapped;
         }
 
         String rawString = e.getMessage();
@@ -225,11 +350,7 @@ public abstract class XDPAbstractApiClient {
                 String code = jsonNode.hasNonNull("code") ? jsonNode.get("code").asText() : null;
                 String message = null;
 
-                if (jsonNode.hasNonNull("message")) {
-                    message = jsonNode.get("message").asText();
-                } else if (jsonNode.hasNonNull("title")) {
-                    message = jsonNode.get("title").asText();
-                }
+                message = errorMessage(jsonNode);
 
                 if (ObjectUtils.isNotEmpty(message)) {
                     String formattedMsg = formatErrorMessage(message);

@@ -7,6 +7,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Setter
 @Getter
@@ -17,6 +18,10 @@ import java.math.BigDecimal;
 // Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
 @Schema(description = "Chi tiết giao dịch phiếu nhập kho")
 public class GrTransactionDTO {
+
+    @Schema(description = "INV da dung cua dong GR, theo don vi co so", accessMode = Schema.AccessMode.READ_ONLY)
+    @Builder.Default
+    List<ReferenceQuantityDTO> referenceQuantities = List.of();
 
     @Schema(description = "ID id")
     Long id;
@@ -73,12 +78,18 @@ public class GrTransactionDTO {
     @Schema(description = "Mã site code")
     String siteCode;
 
+    @Schema(description = "Ten nha may/chi nhanh, bo sung tu danh muc kho", accessMode = Schema.AccessMode.READ_ONLY)
+    String siteName;
+
     @Schema(description = "ID warehouse id")
     Long warehouseId;
 
     // Kho hang (Lay tu Kho hang trong scm_inv_service.warehouse)
     @Schema(description = "ID warehouse code")
     String warehouseCode;
+
+    @Schema(description = "Ten kho, bo sung tu danh muc kho", accessMode = Schema.AccessMode.READ_ONLY)
+    String warehouseName;
 
     // Don vi phong ban
     @Schema(description = "ID org id")
