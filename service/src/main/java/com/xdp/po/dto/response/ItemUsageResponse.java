@@ -6,7 +6,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.Map;
 
-/** Models OpenAPI giữ nguyên envelope BaseResponse và tên nguồn của API runtime. */
+/**
+ * Models OpenAPI giữ nguyên envelope BaseResponse và tên nguồn của API runtime.
+ */
 @Schema(name = "ItemUsageBatchResponse", description = "Envelope kiểm tra usage; data có đúng tập itemCode yêu cầu")
 public class ItemUsageResponse extends BaseResponse<Map<String, ItemUsageResponse.Flags>> {
 
@@ -14,7 +16,7 @@ public class ItemUsageResponse extends BaseResponse<Map<String, ItemUsageRespons
     public static class Single extends BaseResponse<Flags> {
     }
 
-    @Schema(name = "ItemUsageFlags", description = "Luôn trả đủ sáu boolean; true nghĩa nguồn đang chặn đổi đơn vị gốc")
+    @Schema(name = "ItemUsageFlags", description = "Luôn trả đủ bảy boolean; true nghĩa nguồn đang chặn đổi đơn vị gốc hoặc ngừng sử dụng")
     public record Flags(
             @JsonProperty("PR")
             @Schema(name = "PR", description = "Yêu cầu mua: đầu phiếu trạng thái 1, 2 hoặc 5", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -33,7 +35,10 @@ public class ItemUsageResponse extends BaseResponse<Map<String, ItemUsageRespons
             boolean itemPriceBank,
             @JsonProperty("REF_USAGE")
             @Schema(name = "REF_USAGE", description = "Tham chiếu nguồn/đích trạng thái 1", requiredMode = Schema.RequiredMode.REQUIRED)
-            boolean refUsage
+            boolean refUsage,
+            @JsonProperty("QUOTATION")
+            @Schema(name = "QUOTATION", description = "Báo giá mua: đầu phiếu trạng thái 1, 2 hoặc 5, kể cả chưa có tham chiếu", requiredMode = Schema.RequiredMode.REQUIRED)
+            boolean quotation
     ) {
     }
 }

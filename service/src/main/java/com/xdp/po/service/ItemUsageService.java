@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/** Resolve Item mot lan va doc usage mot lan cho ca batch; khong I/O trong vong map. */
 @Service
 @RequiredArgsConstructor
 public class ItemUsageService {
@@ -31,14 +32,15 @@ public class ItemUsageService {
         return checkBatch(context, Set.of(itemCode)).get(itemCode);
     }
 
+    /** Loi resolve, DB hoac thieu co usage phai chan thay doi Item, khong coi la chua su dung. */
     @Transactional(readOnly = true)
     public Map<String, Map<String, Boolean>> checkBatch(RequestContext context, Set<String> itemCodes) {
         if (itemCodes == null || itemCodes.isEmpty() || itemCodes.size() > 1000
                 || itemCodes.stream().anyMatch(code -> code == null || code.isBlank())) {
             throw new BusinessException(ValidationCode.item_usage_invalid_request);
         }
-        // Resolve một lần cho cả tập. Không trả false khi service tham chiếu lỗi
-        // hoặc thiếu hàng hóa: caller chưa có bằng chứng để cho phép đổi đơn vị.
+        // Resolve mot lan cho ca tap. Khong tra false khi service tham chieu loi
+        // hoac thieu hang hoa: caller chua co bang chung de cho phep doi don vi.
         Map<String, ItemDTO> items;
         try {
             items = resolver.getItemsMapByCodes(context, itemCodes);
@@ -60,8 +62,8 @@ public class ItemUsageService {
         } catch (RuntimeException exception) {
             throw usageFailure(ValidationCode.item_usage_query_failed, exception);
         }
-        // Repository phải trả đủ sáu cờ cho từng Item. Thiếu dữ liệu cũng phải
-        // lỗi nghiệp vụ có bản dịch, không gửi map null rồi để caller tự suy đoán.
+        // Repository phai tra du bay co cho tung Item. Thieu du lieu cung phai
+        // loi nghiep vu co ban dich, khong gui map null roi de caller tu suy doan.
         if (usages == null || itemIds.stream().anyMatch(id -> usages.get(id) == null
                 || !usages.get(id).keySet().equals(ItemUsageRepository.SOURCES)
                 || usages.get(id).values().stream().anyMatch(value -> value == null))) {
