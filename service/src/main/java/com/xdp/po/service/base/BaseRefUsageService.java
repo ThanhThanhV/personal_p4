@@ -59,7 +59,7 @@ public abstract class BaseRefUsageService<SRC extends BaseTransactionDTO, TAR ex
         if (refIds.isEmpty()) {
             if (isRefRequiredForEmpty()) {
                 log.error("---> handleRefUsage() Empty RefIDs NOT ALLOWED for type: {}", getTargetType());
-                throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+                //throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
             } else {
                 log.warn("---> handleRefUsage() Empty RefIDs ALLOWED for type: {}", getTargetType());
                 return new HashMap<>();

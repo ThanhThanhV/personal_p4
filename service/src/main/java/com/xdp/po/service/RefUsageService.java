@@ -299,13 +299,16 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         if (ObjectUtils.isEmpty(request)
                 || ObjectUtils.isEmpty(request.getSourceTransactions())
                 || ObjectUtils.isEmpty(request.getTargetTransactions())) {
-            throw new BusinessException(ValidationCode.request_required);
+            //throw new BusinessException(ValidationCode.request_required);
+            log.error(ValidationCode.request_required.getMsg());
         }
         if (ObjectUtils.isEmpty(request.getSourceType())) {
-            throw new BusinessException(ValidationCode.ref_usage_validate_not_blank_source_type);
+            //throw new BusinessException(ValidationCode.ref_usage_validate_not_blank_source_type);
+            log.error(ValidationCode.ref_usage_validate_not_blank_source_type.getMsg());
         }
         if (ObjectUtils.isEmpty(request.getTargetType())) {
-            throw new BusinessException(ValidationCode.ref_usage_validate_not_blank_target_type);
+            //throw new BusinessException(ValidationCode.ref_usage_validate_not_blank_target_type);
+            log.error(ValidationCode.ref_usage_validate_not_blank_target_type.getMsg());
         }
     }
 
