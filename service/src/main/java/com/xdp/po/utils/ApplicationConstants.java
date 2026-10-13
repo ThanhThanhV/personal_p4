@@ -982,6 +982,13 @@ public class ApplicationConstants extends Constants {
         gr_inventory_sync_config_overlap("5701", "gr_inventory_sync_config.validate.overlap", "gr_inventory_sync_config.validate.overlap"),
         gr_inventory_sync_config_not_found("5702", "gr_inventory_sync_config.validate.not_found", "gr_inventory_sync_config.validate.not_found"),
 
+        // Kiem tra su dung item: cung cum message cho API kiem tra don vi lien service.
+        item_usage_invalid_request("ITEM_USAGE_INVALID_REQUEST", "item.validate.usage.request.invalid", "item.validate.usage.request.invalid"),
+        item_usage_items_not_found("ITEM_USAGE_ITEMS_NOT_FOUND", "item.validate.usage.items.not_found", "item.validate.usage.items.not_found"),
+        item_usage_resolve_failed("ITEM_USAGE_RESOLVE_FAILED", "item.validate.usage.resolve.failed", "item.validate.usage.resolve.failed"),
+        item_usage_query_failed("ITEM_USAGE_QUERY_FAILED", "item.validate.usage.query.failed", "item.validate.usage.query.failed"),
+        item_usage_response_invalid("ITEM_USAGE_RESPONSE_INVALID", "item.validate.usage.response.invalid", "item.validate.usage.response.invalid"),
+
         // Column Config
         column_config_not_found("5600", "column_config.validate.not_found", "column_config.validate.not_found"),
 
