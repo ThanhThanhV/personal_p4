@@ -114,4 +114,16 @@ public class SharedGrTransactionAPI extends XDPAbstractApiClient {
         );
     }
 
+
+    public List<GrTransactionDTO> getByPoTransactionIds(RequestContext context, Set<Long> poTransactionIds) {
+        String URI = org.springframework.web.util.UriComponentsBuilder
+                .fromUriString(this.scmPoServiceURL)
+                .path("/gr-transaction/by-po-transaction-ids")
+                .toUriString();
+
+        return exchangeList(URI, org.springframework.http.HttpMethod.POST, poTransactionIds, createHeader(context), new org.springframework.core.ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
 }

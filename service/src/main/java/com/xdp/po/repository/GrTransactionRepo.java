@@ -812,4 +812,17 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
             @Param("itemIds") Set<Long> itemIds,
             @Param("warehouseIds") Set<Long> warehouseIds
     );
+
+    @Query("""
+            SELECT grt FROM GrTransaction grt
+            JOIN GrHeader grh ON grt.headerId = grh.id AND grt.companyId = grh.companyId
+            WHERE grt.companyId = :cid
+              AND grt.refId IN :poTransactionIds
+              AND grh.status = 1
+            """)
+    List<GrTransaction> findApprovedByPoTransactionIds(
+            @Param("cid") Long cid,
+            @Param("poTransactionIds") java.util.Collection<Long> poTransactionIds
+    );
+
 }

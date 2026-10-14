@@ -386,4 +386,20 @@ public class GrTransactionController {
         }
     }*/
 
+
+    @PostMapping("/by-po-transaction-ids")
+    @Operation(summary = "Lấy danh sách dòng GR đã duyệt theo danh sách po_transaction_id")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getByPoTransactionIds(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody Set<Long> poTransactionIds
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(grTransactionService.getByPoTransactionIds(RequestContext.of(cid, uid), poTransactionIds));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

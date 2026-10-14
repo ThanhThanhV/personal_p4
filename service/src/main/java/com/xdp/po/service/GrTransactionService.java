@@ -534,4 +534,11 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         return list;
     }
 
+
+    public List<GrTransactionDTO> getByPoTransactionIds(RequestContext context, Set<Long> poTransactionIds) {
+        if (org.springframework.util.CollectionUtils.isEmpty(poTransactionIds)) return List.of();
+        return grTransactionRepo.findApprovedByPoTransactionIds(context.getCompanyId(), poTransactionIds)
+                .stream().map(t -> com.xdp.lib.utils.MapperUtils.copy(t, new GrTransactionDTO())).toList();
+    }
+
 }
