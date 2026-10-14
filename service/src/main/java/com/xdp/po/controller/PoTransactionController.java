@@ -244,7 +244,7 @@ public class PoTransactionController {
     }
 
     @GetMapping("/header/{poHeaderId}")
-    @Operation(summary = "Dong PO theo header ID", description = "Kem referenceQuantities: GR va INV da dung theo tung dong va don vi co so")
+    @Operation(summary = "Dong PO theo header ID", description = "Kem referenceQuantity (object): GR va INV da dung theo don vi dong; grBaseQuantity/invBaseQuantity theo baseUnit")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByHeaderId(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
@@ -259,7 +259,7 @@ public class PoTransactionController {
     }
 
     @GetMapping("/header-code/{poHeaderCode}")
-    @Operation(summary = "Dong PO theo header code", description = "Kem referenceQuantities: GR va INV da dung theo tung dong va don vi co so")
+    @Operation(summary = "Dong PO theo header code", description = "Kem referenceQuantity (object): GR va INV da dung theo don vi dong; grBaseQuantity/invBaseQuantity theo baseUnit")
     @ActionMapping(action = ApplicationPermission.VIEW)
     public ResponseEntity<?> getByHeaderCode(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,

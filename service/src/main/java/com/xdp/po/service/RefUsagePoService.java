@@ -18,6 +18,7 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.scm_po.sdk.dto.PoGrInvUsageDTO;
@@ -34,8 +35,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -57,6 +60,7 @@ public class RefUsagePoService {
     final EntityReferenceResolver entityReferenceResolver;
 
     private static final String INVENTORY_GR_TYPE = com.xdp.scm_inv.sdk.utils.ApplicationConstants.TransactionType.INV_GR.getValue();
+    private static final int REFERENCE_QUANTITY_SCALE = 6;
 
     public void enrichPoHeaders(RequestContext context, List<com.xdp.po.dto.PoHeaderDTO> headers) {
         Map<String, List<com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO>> progress = referenceQuantities(context,
@@ -70,25 +74,108 @@ public class RefUsagePoService {
         headers.forEach(h -> h.setReferenceQuantities(progress.getOrDefault(h.getCode(), List.of())));
     }
 
-    public void enrichPoTransactions(RequestContext context, List<PoTransactionDTO> transactions) {
-        Map<String, List<ReferenceQuantityDTO>> progress = referenceQuantities(context,
-                BusinessType.PO.getValue(), transactions.stream().map(PoTransactionDTO::getHeaderCode)
-                        .filter(Objects::nonNull).collect(Collectors.toSet()));
-        transactions.forEach(t -> t.setReferenceQuantities(lineProgress(progress, t.getHeaderCode(), t.getId())));
+    public void enrichPoTransactions(RequestContext context, List<PoTransactionDTO> transactions,
+                                      Map<String, ItemDTO> itemsByCode) {
+        enrichTransactions(context, transactions, itemsByCode, BusinessType.PO.getValue(),
+                PoTransactionDTO::setReferenceQuantity);
     }
 
-    public void enrichGrTransactions(RequestContext context, List<GrTransactionDTO> transactions) {
-        Map<String, List<ReferenceQuantityDTO>> progress = referenceQuantities(context,
-                BusinessType.GR.getValue(), transactions.stream().map(GrTransactionDTO::getHeaderCode)
-                        .filter(Objects::nonNull).collect(Collectors.toSet()));
-        transactions.forEach(t -> t.setReferenceQuantities(lineProgress(progress, t.getHeaderCode(), t.getId())));
+    public void enrichGrTransactions(RequestContext context, List<GrTransactionDTO> transactions,
+                                      Map<String, ItemDTO> itemsByCode) {
+        enrichTransactions(context, transactions, itemsByCode, BusinessType.GR.getValue(),
+                GrTransactionDTO::setReferenceQuantity);
     }
 
-    private List<ReferenceQuantityDTO> lineProgress(Map<String, List<ReferenceQuantityDTO>> progress,
-                                                  String headerCode, Long transactionId) {
-        // Batch theo header, sau do gan dung dong; khong goi API/query cho tung giao dich.
-        return progress.getOrDefault(headerCode, List.of()).stream()
-                .filter(q -> Objects.equals(q.sourceTransId(), transactionId)).toList();
+    private <T extends BaseTransactionDTO> void enrichTransactions(
+            RequestContext context, List<T> transactions, Map<String, ItemDTO> itemsByCode,
+            String type, BiConsumer<T, ReferenceQuantityDTO> setter) {
+        if (transactions.isEmpty()) {
+            return;
+        }
+
+        Set<String> codes = transactions.stream().map(BaseTransactionDTO::getHeaderCode)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<String, List<ReferenceQuantityDTO>> progress = referenceQuantities(context, type, codes);
+        Map<SourceKey, List<ReferenceQuantityDTO>> byLine = new HashMap<>();
+        progress.forEach((code, quantities) -> quantities.forEach(quantity ->
+                byLine.computeIfAbsent(new SourceKey(type, code, quantity.sourceTransId()),
+                        ignored -> new ArrayList<>()).add(quantity)));
+
+        // Tai su dung item da nap theo batch o processBindData, khong goi API cho tung dong.
+        Map<Long, ItemDTO> itemsById = itemsByCode.values().stream()
+                .filter(item -> item.getId() != null)
+                .collect(Collectors.toMap(ItemDTO::getId, Function.identity(), (first, second) -> first));
+        for (T transaction : transactions) {
+            ItemDTO item = itemsById.get(transaction.getItemId());
+            if (item == null && transaction.getItemCode() != null) {
+                item = itemsByCode.get(transaction.getItemCode());
+            }
+            SourceKey key = new SourceKey(type, transaction.getHeaderCode(), transaction.getId());
+            setter.accept(transaction, lineProgress(transaction, item, byLine.getOrDefault(key, List.of())));
+        }
+    }
+
+    private ReferenceQuantityDTO lineProgress(BaseTransactionDTO transaction, ItemDTO item,
+                                              List<ReferenceQuantityDTO> quantities) {
+        String unit = normalizeReferenceUnit(transaction.getUnit());
+        String baseUnit = normalizeReferenceUnit(transaction.getUnitBase());
+        if (baseUnit == null) {
+            baseUnit = item == null ? unit : normalizeReferenceUnit(item.getUnit());
+        }
+        BigDecimal grBase = BigDecimal.ZERO;
+        BigDecimal invBase = BigDecimal.ZERO;
+        Set<String> grCodes = new LinkedHashSet<>();
+        Set<String> invCodes = new LinkedHashSet<>();
+        for (ReferenceQuantityDTO quantity : quantities) {
+            // Chi cong sau khi dua usage ve cung don vi; khong lay phan tu dau roi bo du lieu.
+            grBase = grBase.add(convertReferenceQuantity(item, quantity.baseUnit(), quantity.grQuantity(), baseUnit));
+            invBase = invBase.add(convertReferenceQuantity(item, quantity.baseUnit(), quantity.invQuantity(), baseUnit));
+            grCodes.addAll(quantity.grCodes());
+            invCodes.addAll(quantity.invCodes());
+        }
+
+        BigDecimal grQuantity = BigDecimal.ZERO;
+        BigDecimal invQuantity = BigDecimal.ZERO;
+        BigDecimal rate = null;
+        if (unit != null && baseUnit != null) {
+            // Cung mot ty le cho so luong dong va usage; khong lay fallback 1 tu ton kho.
+            rate = convertReferenceQuantity(item, unit, BigDecimal.ONE, baseUnit);
+            if (rate.signum() <= 0) {
+                throw missingItemExchange(item, unit, baseUnit);
+            }
+            transaction.setUnitBase(baseUnit);
+            transaction.setRate(rate);
+            if (transaction.getQuantity() != null) {
+                transaction.setBaseQuantity(transaction.getQuantity().multiply(rate));
+            }
+        }
+        if (grBase.signum() != 0 || invBase.signum() != 0) {
+            if (rate == null) {
+                if (unit == null) {
+                    throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_blank_source_unit);
+                }
+                throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_blank_item_base_unit,
+                        item == null ? Objects.toString(transaction.getItemId(), "") : describeItem(item));
+            }
+            // Chia ve don vi dong, khong sinh canh quy doi nguoc; lam tron sau khi cong.
+            grQuantity = grBase.divide(rate, REFERENCE_QUANTITY_SCALE, RoundingMode.HALF_UP);
+            invQuantity = invBase.divide(rate, REFERENCE_QUANTITY_SCALE, RoundingMode.HALF_UP);
+        }
+        return new ReferenceQuantityDTO(transaction.getId(), unit, baseUnit,
+                grQuantity, invQuantity, grBase, invBase, Set.copyOf(grCodes), Set.copyOf(invCodes));
+    }
+
+    private BigDecimal convertReferenceQuantity(ItemDTO item, String fromUnit,
+                                                 BigDecimal quantity, String toUnit) {
+        if (quantity.signum() == 0) {
+            return BigDecimal.ZERO;
+        }
+        String sourceUnit = normalizeReferenceUnit(fromUnit);
+        String targetUnit = normalizeReferenceUnit(toUnit);
+        if (sourceUnit != null && targetUnit != null && sourceUnit.equalsIgnoreCase(targetUnit)) {
+            return quantity;
+        }
+        return convertToBaseQuantity(item, sourceUnit, quantity, targetUnit);
     }
 
     private Map<String, List<com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO>> referenceQuantities(
@@ -1104,8 +1191,8 @@ public class RefUsagePoService {
             throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item);
         }
 
-        String normalizedUnit = normalizeNullableText(unit);
-        String normalizedBaseUnit = normalizeNullableText(baseUnit);
+        String normalizedUnit = normalizeReferenceUnit(unit);
+        String normalizedBaseUnit = normalizeReferenceUnit(baseUnit);
         BigDecimal safeQuantity = MapUtils.safe(quantity);
         if (!StringUtils.hasText(normalizedUnit) || !StringUtils.hasText(normalizedBaseUnit)) {
             throw missingItemExchange(item, normalizedUnit, normalizedBaseUnit);
@@ -1122,6 +1209,12 @@ public class RefUsagePoService {
             throw missingItemExchange(item, normalizedUnit, normalizedBaseUnit);
         }
         return converted;
+    }
+
+    private static String normalizeReferenceUnit(String unit) {
+        // Dong bo khoa tra cuu voi UnitConverter: trim va viet hoa ma don vi.
+        String normalized = normalizeNullableText(unit);
+        return normalized == null ? null : normalized.trim().toUpperCase(Locale.ROOT);
     }
 
     private static void validateItemExchanges(ItemDTO item, String unit, String baseUnit) {

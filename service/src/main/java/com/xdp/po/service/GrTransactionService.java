@@ -363,7 +363,6 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         }
 
         entityReferenceResolver.resolveGrTransactions(context, list);
-        refUsagePoService.enrichGrTransactions(context, list);
 
         Set<String> itemCodes = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
@@ -410,6 +409,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             List<InfoExchangeDTO> infoExchanges = infoExchangeDTOsByMap.get(key);
             dto.setInfoExchanges(infoExchanges);
         });
+        refUsagePoService.enrichGrTransactions(context, list, itemDTOByMap);
     }
 
     private void validateConfirm(

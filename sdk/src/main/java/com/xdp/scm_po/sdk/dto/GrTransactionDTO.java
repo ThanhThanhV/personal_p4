@@ -7,7 +7,6 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 @Setter
 @Getter
@@ -19,9 +18,8 @@ import java.util.List;
 @Schema(description = "Chi tiết giao dịch phiếu nhập kho")
 public class GrTransactionDTO {
 
-    @Schema(description = "INV da dung cua dong GR, theo don vi co so", accessMode = Schema.AccessMode.READ_ONLY)
-    @Builder.Default
-    List<ReferenceQuantityDTO> referenceQuantities = List.of();
+    @Schema(description = "Một object INV đã dùng riêng dòng GR: quantity theo đơn vị dòng, baseQuantity theo đơn vị cơ sở; chưa dùng trả 0, không gồm nháp kho", accessMode = Schema.AccessMode.READ_ONLY)
+    ReferenceQuantityDTO referenceQuantity;
 
     @Schema(description = "ID id")
     Long id;

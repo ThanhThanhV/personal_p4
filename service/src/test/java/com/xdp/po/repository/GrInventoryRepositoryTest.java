@@ -553,17 +553,127 @@ class GrInventoryRepositoryTest {
                 transactions, org.mockito.Mockito.mock(SharedItemAPI.class),
                 org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
         RequestContext context = RequestContext.of(137L, "test");
-        PoTransactionDTO po = PoTransactionDTO.builder().id(1L).headerCode("PO-1").build();
-        GrTransactionDTO gr = GrTransactionDTO.builder().id(10L).headerCode("GR-1").build();
-        service.enrichPoTransactions(context, List.of(po));
-        service.enrichGrTransactions(context, List.of(gr));
-        assertThat(po.getReferenceQuantities()).singleElement().satisfies(q -> {
+        PoTransactionDTO po = PoTransactionDTO.builder().id(1L).headerCode("PO-1").unit("EA").build();
+        GrTransactionDTO gr = GrTransactionDTO.builder().id(10L).headerCode("GR-1").unit("EA").build();
+        service.enrichPoTransactions(context, List.of(po), Map.of());
+        service.enrichGrTransactions(context, List.of(gr), Map.of());
+        assertThat(po.getReferenceQuantity()).satisfies(q -> {
             assertThat(q.grQuantity()).isEqualByComparingTo("10");
             assertThat(q.invQuantity()).isEqualByComparingTo("9");
             assertThat(q.invCodes()).containsExactlyInAnyOrder("INV-1", "INV-2");
         });
-        assertThat(gr.getReferenceQuantities()).singleElement().satisfies(q ->
+        assertThat(gr.getReferenceQuantity()).satisfies(q ->
                 assertThat(q.invQuantity()).isEqualByComparingTo("9"));
+    }
+
+    @Test
+    void repositoryMuoiGrMotTramInvQuyDoiVaGoUsageDungDong() {
+        RefUsage cancelled = null;
+        for (int grIndex = 0; grIndex < 10; grIndex++) {
+            long grId = 100L + grIndex;
+            String grCode = "GR-MANY-" + grIndex;
+            em.persist(quantityUsage(1000L + grIndex, 137L, "PO", "PO-MANY", 1L,
+                    "GR", grCode, grId, "10", 1));
+            for (int invIndex = 0; invIndex < 10; invIndex++) {
+                long invId = 2000L + grIndex * 10 + invIndex;
+                RefUsage usage = quantityUsage(invId, 137L, "GR", grCode, grId,
+                        "INV-GR", "INV-MANY-" + invId, invId, "1", 1);
+                em.persist(usage);
+                if (grIndex == 0 && invIndex == 0) {
+                    cancelled = usage;
+                }
+            }
+        }
+        em.flush();
+        RefUsagePoService service = new RefUsagePoService(usages,
+                org.mockito.Mockito.mock(PrTransactionRepo.class), org.mockito.Mockito.mock(PoTransactionRepo.class),
+                transactions, org.mockito.Mockito.mock(SharedItemAPI.class),
+                org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
+        com.xdp.scm_inv.sdk.dto.ItemDTO item = com.xdp.scm_inv.sdk.dto.ItemDTO.builder()
+                .id(7L).code("ITEM-1").unit("EA").exchanges(List.of(
+                        com.xdp.scm_inv.sdk.dto.ItemExchangeDTO.builder()
+                                .fromUnit("BOX").toUnit("EA").rate(BigDecimal.TEN).build())).build();
+        Map<String, com.xdp.scm_inv.sdk.dto.ItemDTO> items = Map.of("ITEM-1", item);
+        RequestContext context = RequestContext.of(137L, "test");
+        PoTransactionDTO po = PoTransactionDTO.builder().id(1L).headerCode("PO-MANY")
+                .itemId(7L).unit("BOX").quantity(BigDecimal.TEN).build();
+        GrTransactionDTO gr = GrTransactionDTO.builder().id(100L).headerCode("GR-MANY-0")
+                .itemId(7L).unit("EA").quantity(BigDecimal.TEN).build();
+        service.enrichPoTransactions(context, List.of(po), items);
+        service.enrichGrTransactions(context, List.of(gr), items);
+        assertThat(po.getReferenceQuantity()).satisfies(quantity -> {
+            assertThat(quantity.grQuantity()).isEqualByComparingTo("10");
+            assertThat(quantity.invQuantity()).isEqualByComparingTo("10");
+            assertThat(quantity.grBaseQuantity()).isEqualByComparingTo("100");
+            assertThat(quantity.invBaseQuantity()).isEqualByComparingTo("100");
+            assertThat(quantity.grCodes()).hasSize(10);
+            assertThat(quantity.invCodes()).hasSize(100);
+        });
+        assertThat(gr.getReferenceQuantity().invQuantity()).isEqualByComparingTo("10");
+
+        // Mo phong usage duoc go khi huy; khong duoc mat luong cua cac phieu con lai.
+        assertThat(cancelled).isNotNull();
+        cancelled.setStatus(0);
+        em.flush();
+        service.enrichPoTransactions(context, List.of(po), items);
+        service.enrichGrTransactions(context, List.of(gr), items);
+        assertThat(po.getReferenceQuantity().grQuantity()).isEqualByComparingTo("10");
+        assertThat(po.getReferenceQuantity().invQuantity()).isEqualByComparingTo("9.9");
+        assertThat(po.getReferenceQuantity().invBaseQuantity()).isEqualByComparingTo("99");
+        assertThat(po.getReferenceQuantity().invCodes()).hasSize(99);
+        assertThat(gr.getReferenceQuantity().invQuantity()).isEqualByComparingTo("9");
+        assertThat(gr.getReferenceQuantity().invCodes()).hasSize(9);
+    }
+
+    @Test
+    void repositoryTanKgCongBaseVaGoUsageSauHuy() {
+        RefUsage grUsage = quantityUsage(8100L, 137L, "PO", "PO-TAN", 1L,
+                "GR", "GR-TAN", 10L, "1500", 1);
+        grUsage.setUnit("TAN");
+        grUsage.setQuantity(new BigDecimal("1.5"));
+        grUsage.setBaseUnit("KG");
+        em.persist(grUsage);
+        RefUsage invUsage = quantityUsage(8101L, 137L, "GR", "GR-TAN", 10L,
+                "INV-GR", "INV-KG", 100L, "750", 1);
+        invUsage.setUnit("KG");
+        invUsage.setBaseUnit("KG");
+        em.persist(invUsage);
+        em.flush();
+
+        RefUsagePoService service = new RefUsagePoService(usages,
+                org.mockito.Mockito.mock(PrTransactionRepo.class), org.mockito.Mockito.mock(PoTransactionRepo.class),
+                transactions, org.mockito.Mockito.mock(SharedItemAPI.class),
+                org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
+        com.xdp.scm_inv.sdk.dto.ItemDTO item = com.xdp.scm_inv.sdk.dto.ItemDTO.builder()
+                .id(7L).code("ITEM-KG").unit("KG").exchanges(List.of(
+                        com.xdp.scm_inv.sdk.dto.ItemExchangeDTO.builder().fromUnit("TAN").toUnit("KG")
+                                .rate(new BigDecimal("1000")).build())).build();
+        Map<String, com.xdp.scm_inv.sdk.dto.ItemDTO> items = Map.of("ITEM-KG", item);
+        RequestContext context = RequestContext.of(137L, "test");
+        PoTransactionDTO po = PoTransactionDTO.builder().id(1L).headerCode("PO-TAN")
+                .itemId(7L).unit("TAN").quantity(new BigDecimal("2")).build();
+        GrTransactionDTO gr = GrTransactionDTO.builder().id(10L).headerCode("GR-TAN")
+                .itemId(7L).unit("TAN").quantity(new BigDecimal("1.5")).build();
+        service.enrichPoTransactions(context, List.of(po), items);
+        service.enrichGrTransactions(context, List.of(gr), items);
+        assertThat(po.getReferenceQuantity().grQuantity()).isEqualByComparingTo("1.5");
+        assertThat(po.getReferenceQuantity().grBaseQuantity()).isEqualByComparingTo("1500");
+        assertThat(po.getReferenceQuantity().invQuantity()).isEqualByComparingTo("0.75");
+        assertThat(po.getReferenceQuantity().invBaseQuantity()).isEqualByComparingTo("750");
+        assertThat(gr.getReferenceQuantity().invQuantity()).isEqualByComparingTo("0.75");
+        assertThat(gr.getReferenceQuantity().invBaseQuantity()).isEqualByComparingTo("750");
+
+        // Usage huy phai bien mat o ca hai cap, luong GR cua PO van giu nguyen.
+        invUsage.setStatus(0);
+        em.flush();
+        em.clear();
+        service.enrichPoTransactions(context, List.of(po), items);
+        service.enrichGrTransactions(context, List.of(gr), items);
+        assertThat(po.getReferenceQuantity().grQuantity()).isEqualByComparingTo("1.5");
+        assertThat(po.getReferenceQuantity().invQuantity()).isZero();
+        assertThat(po.getReferenceQuantity().invBaseQuantity()).isZero();
+        assertThat(gr.getReferenceQuantity().invQuantity()).isZero();
+        assertThat(gr.getReferenceQuantity().invBaseQuantity()).isZero();
     }
 
     private RefUsage quantityUsage(Long id, Long companyId, String sourceType, String sourceCode, Long sourceId,
