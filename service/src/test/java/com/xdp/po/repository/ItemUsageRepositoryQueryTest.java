@@ -69,4 +69,60 @@ class ItemUsageRepositoryQueryTest {
             StandardServiceRegistryBuilder.destroy(registry);
         }
     }
+
+    @Test
+    void detailsUseOneBoundedUnionQueryAndKeepCodeStatusFromSameRow() {
+        StandardServiceRegistry registry = new StandardServiceRegistryBuilder()
+                .applySetting("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect")
+                .applySetting("hibernate.boot.allow_jdbc_metadata_access", false)
+                .applySetting("hibernate.hbm2ddl.auto", "none").build();
+        try {
+            MetadataSources metadata = new MetadataSources(registry);
+            for (Class<?> entity : List.of(PrTransaction.class, PrHeader.class, PoTransaction.class, PoHeader.class,
+                    GrTransaction.class, GrHeader.class, QuotationDetail.class, Quotation.class)) {
+                metadata.addAnnotatedClass(entity);
+            }
+            try (SessionFactory factory = metadata.buildMetadata().buildSessionFactory();
+                 Session session = factory.openSession()) {
+                EntityManager manager = mock(EntityManager.class);
+                when(manager.createQuery(anyString(), eq(Object[].class))).thenAnswer(invocation -> {
+                    String hql = invocation.getArgument(0);
+                    assertThat(hql).contains("ROW_NUMBER() OVER (PARTITION BY t.itemId ORDER BY h.code, h.id)",
+                            "h.companyId = t.companyId", "t.companyId = :companyId", "t.itemId IN :itemIds",
+                            "h.status IN :statuses", "d.rn = 1", "UNION ALL", "t.quotationId");
+                    TypedQuery<Object[]> real = session.createQuery(hql, Object[].class);
+                    return mock(TypedQuery.class, call -> {
+                        if (call.getMethod().getName().equals("getResultList")) {
+                            assertThat(real.getParameterValue("companyId")).isEqualTo(10L);
+                            assertThat(new java.util.HashSet<>((java.util.Collection<?>) real.getParameterValue("itemIds")))
+                                    .isEqualTo(Set.of(100L, 101L));
+                            assertThat(real.getParameterValue("statuses")).isEqualTo(List.of(1, 2, 5));
+                            return List.of(new Object[]{100L, "PO-Z", 1}, new Object[]{100L, "GR-A", 5},
+                                    new Object[]{101L, "PR-B", 2});
+                        }
+                        if (call.getMethod().getName().equals("setParameter")) {
+                            call.getMethod().invoke(real, call.getArguments());
+                            return call.getMock();
+                        }
+                        return call.getMethod().invoke(real, call.getArguments());
+                    });
+                });
+                var result = new ItemUsageRepository(manager).findBlockingDocuments(10L, Set.of(100L, 101L));
+                assertThat(result.get(100L)).isEqualTo(new ItemUsageRepository.Document("GR-A", 5));
+                assertThat(result.get(101L)).isEqualTo(new ItemUsageRepository.Document("PR-B", 2));
+                verify(manager).createQuery(anyString(), eq(Object[].class));
+                verifyNoMoreInteractions(manager);
+            }
+        } finally {
+            StandardServiceRegistryBuilder.destroy(registry);
+        }
+    }
+
+    @Test
+    void emptyDetailsBatchDoesNotQuery() {
+        EntityManager manager = mock(EntityManager.class);
+        assertThat(new ItemUsageRepository(manager).findBlockingDocuments(10L, Set.of())).isEmpty();
+        verifyNoInteractions(manager);
+    }
+
 }

@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,6 +32,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("item-usage")
 @RequiredArgsConstructor
+@RegisterReflectionForBinding(ItemUsageResponse.Details.class)
 @Tag(name = "Item usage", description = "Kiểm tra dữ liệu Mua hàng trước khi đổi đơn vị gốc Item; quyền ADMIN hoặc VIEW.")
 public class ItemUsageController {
 
@@ -116,6 +118,39 @@ public class ItemUsageController {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.checkBatch(RequestContext.of(cid, uid), itemCodes));
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    @PostMapping("/check-details-batch")
+    @ActionMapping(action = {Permission.ADMIN, Permission.VIEW})
+    @Operation(summary = "Kiểm tra usage và chứng từ chặn ngừng sử dụng hàng hóa theo lô", description = USAGE_RULES
+            + " Thêm documentCode/documentStatus của cùng một phiếu PR/PO/GR/QUOTATION. "
+            + "Tối đa 1000 mã; một lần resolve, một query cờ và tối đa một query chứng từ cho cả batch. "
+            + "Nguồn bảng giá/ngân hàng giá/tham chiếu không có phiếu chặn trả hai trường null; không suy trạng thái phiếu từ cờ active.",
+            parameters = {
+                    @Parameter(name = "key", in = ParameterIn.HEADER, description = "Service key hiện có"),
+                    @Parameter(name = "Accept-Language", in = ParameterIn.HEADER, description = "Ngôn ngữ en, vi, lo")
+            },
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
+                    description = "JSON array 1..1000 mã hàng hóa cùng company",
+                    content = @Content(array = @ArraySchema(minItems = 1, maxItems = 1000, uniqueItems = true,
+                            schema = @Schema(type = "string", minLength = 1)),
+                            examples = @ExampleObject(value = "[\"TPS-000391\"]"))),
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Map itemCode tới sources và chứng từ chặn",
+                            content = @Content(schema = @Schema(implementation = ItemUsageResponse.DetailedBatch.class))),
+                    @ApiResponse(responseCode = "400", description = FAILURE_CODES,
+                            content = @Content(schema = @Schema(implementation = BaseResponse.class)))
+            })
+    public ResponseEntity<?> checkDetailsBatch(
+            @Parameter(description = "Company/tenant", required = true) @RequestHeader(name = "cid") Long cid,
+            @Parameter(description = "Người gọi") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody(required = false) Set<String> itemCodes
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.checkDetailsBatch(RequestContext.of(cid, uid), itemCodes));
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
         }

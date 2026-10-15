@@ -6,6 +6,7 @@ import jakarta.persistence.TypedQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ public class ItemUsageRepository {
 
     public static final Set<String> SOURCES = Set.of(
             "PR", "PO", "GR", "PRICE_LIST", "ITEM_PRICE_BANK", "REF_USAGE", "QUOTATION");
+    public static final Set<String> DOCUMENT_SOURCES = Set.of("PR", "PO", "GR", "QUOTATION");
     private static final Map<ApplicationConstants.BusinessType, String> REFERENCE_ENTITIES = Map.of(
             ApplicationConstants.BusinessType.PR, "PrTransaction",
             ApplicationConstants.BusinessType.PO, "PoTransaction",
@@ -26,6 +28,11 @@ public class ItemUsageRepository {
             ApplicationConstants.BusinessType.PRICE_LIST, "PriceListTransaction",
             ApplicationConstants.BusinessType.QUOTATION, "QuotationDetail");
     private static final String USAGE_QUERY = buildQuery();
+    private static final String DOCUMENT_QUERY = String.join(" UNION ALL ",
+            documentDetailBranch("PrTransaction", "PrHeader", "headerId"),
+            documentDetailBranch("PoTransaction", "PoHeader", "headerId"),
+            documentDetailBranch("GrTransaction", "GrHeader", "headerId"),
+            documentDetailBranch("QuotationDetail", "Quotation", "quotationId"));
 
     private final EntityManager entityManager;
 
@@ -61,6 +68,38 @@ public class ItemUsageRepository {
             result.get((Long) row[0]).put((String) row[1], true);
         }
         return result;
+    }
+
+    public record Document(String code, Integer status) {
+    }
+
+    /** Mot query lay toi da mot phieu moi nguon/Item; code va status luon cung dong. */
+    public Map<Long, Document> findBlockingDocuments(Long companyId, Set<Long> itemIds) {
+        if (itemIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Object[]> rows = entityManager.createQuery(DOCUMENT_QUERY, Object[].class)
+                .setParameter("companyId", companyId).setParameter("itemIds", itemIds)
+                .setParameter("statuses", List.of(ApplicationConstants.STATUS_APPROVED,
+                        ApplicationConstants.STATUS_PENDING, ApplicationConstants.STATUS_NEW))
+                .getResultList();
+        Map<Long, Document> result = new LinkedHashMap<>();
+        for (Object[] row : rows) {
+            Document document = new Document((String) row[1], (Integer) row[2]);
+            result.merge((Long) row[0], document, (first, second) ->
+                    Comparator.nullsLast(String::compareTo).compare(first.code(), second.code()) <= 0
+                            ? first : second);
+        }
+        return result;
+    }
+
+    private static String documentDetailBranch(String line, String header, String headerId) {
+        // Window chi xep hang trong DB; khong tai tat ca phieu len JVM de tim mot vi du.
+        return "SELECT d.itemId, d.code, d.status FROM (SELECT t.itemId AS itemId, h.code AS code, "
+                + "h.status AS status, ROW_NUMBER() OVER (PARTITION BY t.itemId ORDER BY h.code, h.id) AS rn "
+                + "FROM " + line + " t JOIN " + header + " h ON h.id = t." + headerId
+                + " AND h.companyId = t.companyId WHERE t.companyId = :companyId AND t.itemId IN :itemIds"
+                + " AND h.status IN :statuses) d WHERE d.rn = 1";
     }
 
     private static String buildQuery() {
