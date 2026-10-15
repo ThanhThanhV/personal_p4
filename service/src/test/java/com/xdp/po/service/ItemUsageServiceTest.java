@@ -119,4 +119,53 @@ class ItemUsageServiceTest {
         assertThatThrownBy(operation::run).isInstanceOfSatisfying(BusinessException.class,
                 exception -> assertThat(exception.getCode()).isEqualTo(code.getCode()));
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {1, 2, 5})
+    void detailedBatchLoadsDocumentOnceAndKeepsCodeAndStatusTogether(int status) {
+        Set<String> codes = Set.of("ITEM-01", "ITEM-02");
+        when(resolver.getItemsMapByCodes(context, codes)).thenReturn(Map.of(
+                "ITEM-01", ItemDTO.builder().id(100L).code("ITEM-01").build(),
+                "ITEM-02", ItemDTO.builder().id(101L).code("ITEM-02").build()));
+        when(repository.checkBatch(10L, Set.of(100L, 101L)))
+                .thenReturn(Map.of(100L, sources(true), 101L, sources(false)));
+        when(repository.findBlockingDocuments(10L, Set.of(100L)))
+                .thenReturn(Map.of(100L, new ItemUsageRepository.Document("PR-01", status)));
+        var result = service.checkDetailsBatch(context, codes);
+        assertThat(result.get("ITEM-01").documentCode()).isEqualTo("PR-01");
+        assertThat(result.get("ITEM-01").documentStatus()).isEqualTo(status);
+        assertThat(result.get("ITEM-02").documentCode()).isNull();
+        assertThat(result.get("ITEM-02").documentStatus()).isNull();
+        verify(resolver).getItemsMapByCodes(context, codes);
+        verify(repository).checkBatch(10L, Set.of(100L, 101L));
+        verify(repository).findBlockingDocuments(10L, Set.of(100L));
+        verifyNoMoreInteractions(resolver, repository);
+    }
+
+    @Test
+    void referenceOnlyBatchDoesNotQueryOrInventDocument() {
+        resolveOne();
+        Map<String, Boolean> flags = sources(false);
+        flags.put("PRICE_LIST", true);
+        when(repository.checkBatch(10L, Set.of(100L))).thenReturn(Map.of(100L, flags));
+        var result = service.checkDetailsBatch(context, Set.of("ITEM-01"));
+        assertThat(result.get("ITEM-01").sources()).containsEntry("PRICE_LIST", true);
+        assertThat(result.get("ITEM-01").documentCode()).isNull();
+        assertThat(result.get("ITEM-01").documentStatus()).isNull();
+        verify(repository).checkBatch(10L, Set.of(100L));
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void missingDocumentAndQueryFailureCannotMeanUnused() {
+        resolveOne();
+        when(repository.checkBatch(10L, Set.of(100L))).thenReturn(Map.of(100L, sources(true)));
+        when(repository.findBlockingDocuments(10L, Set.of(100L))).thenReturn(Map.of());
+        assertBusinessCode(() -> service.checkDetailsBatch(context, Set.of("ITEM-01")),
+                ValidationCode.item_usage_response_invalid);
+        when(repository.findBlockingDocuments(10L, Set.of(100L))).thenThrow(new IllegalStateException("DB unavailable"));
+        assertBusinessCode(() -> service.checkDetailsBatch(context, Set.of("ITEM-01")),
+                ValidationCode.item_usage_query_failed);
+    }
+
 }

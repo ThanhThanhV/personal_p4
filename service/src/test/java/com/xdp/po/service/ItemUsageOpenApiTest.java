@@ -34,4 +34,16 @@ class ItemUsageOpenApiTest {
         Schema<?> data = (Schema<?>) schemas.get("ItemUsageSingleResponse").getProperties().get("data");
         assertThat(data.get$ref()).endsWith("/ItemUsageFlags");
     }
+
+    @Test
+    void detailedBatchDocumentsFlagsAndPairedDocumentFields() {
+        Map<String, Schema> schemas = ModelConverters.getInstance().readAll(ItemUsageResponse.DetailedBatch.class);
+        Schema<?> data = (Schema<?>) schemas.get("ItemUsageDetailsBatchResponse").getProperties().get("data");
+        assertThat(((Schema<?>) data.getAdditionalProperties()).get$ref()).endsWith("/ItemUsageDetails");
+        Schema<?> details = schemas.get("ItemUsageDetails");
+        assertThat(details.getProperties()).containsKeys("sources", "documentCode", "documentStatus");
+        assertThat(((Schema<?>) details.getProperties().get("sources")).get$ref()).endsWith("/ItemUsageFlags");
+        assertThat(((Schema<?>) details.getProperties().get("documentStatus")).getType()).isEqualTo("integer");
+    }
+
 }
