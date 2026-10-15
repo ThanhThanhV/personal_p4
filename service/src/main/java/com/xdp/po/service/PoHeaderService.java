@@ -73,6 +73,53 @@ public class PoHeaderService
 
     final PrHeaderRepo prHeaderRepo;
     final PoHeaderRepo poHeaderRepo;
+
+    /**
+     * Danh sách đơn mua rút gọn cho ô chọn nguồn của Jobfile (luồng MUA).
+     *
+     * <p>Đối xứng với {@code SoHeaderService.listBrief} bên so-service-v3. Trả DTO gọn thay vì
+     * nguyên PoHeader: ô chọn chỉ hiển thị mã, tên, nhà cung cấp, ngày và tiền.
+     */
+    @Transactional(readOnly = true)
+    public List<PoForJobfileDto> listForJobfile(RequestContext ctx, List<Integer> statuses) {
+        return poHeaderRepo.findForJobfile(ctx.getCompanyId(), statuses).stream()
+                .map(h -> PoForJobfileDto.builder()
+                        .id(h.getId())
+                        .code(h.getCode())
+                        .name(h.getName())
+                        .supplier(h.getSupplier())
+                        .contractNo(h.getContractNo())
+                        .contractId(h.getContractId())
+                        .currency(h.getCurrency())
+                        .orderDate(h.getOrderDate())
+                        .deliveryDate(h.getDeliveryDate())
+                        .totalAmountAfterTax(h.getTotalAmountAfterTax())
+                        .status(h.getStatus())
+                        .createDate(h.getCreateDate())
+                        .build())
+                .toList();
+    }
+
+    /**
+     * Một đơn mua ở dạng rút gọn — jobfile-service gọi S2S để kiểm trạng thái trước khi tạo hồ sơ.
+     *
+     * <p>Không trả nguyên PoHeader: bên gọi chỉ cần biết đơn còn sống, trạng thái nào và neo hợp
+     * đồng nào.
+     */
+    @Transactional(readOnly = true)
+    public PoForJobfileDto rawForJobfile(RequestContext ctx, Long id) {
+        return poHeaderRepo.findByCompanyIdAndId(ctx.getCompanyId(), id)
+                .map(h -> PoForJobfileDto.builder()
+                        .id(h.getId()).code(h.getCode()).name(h.getName())
+                        .supplier(h.getSupplier())
+                        .contractNo(h.getContractNo()).contractId(h.getContractId())
+                        .currency(h.getCurrency()).orderDate(h.getOrderDate())
+                        .totalAmountAfterTax(h.getTotalAmountAfterTax())
+                        .status(h.getStatus()).createDate(h.getCreateDate())
+                        .build())
+                .orElse(null);
+    }
+
     final PoTransactionRepo poTransactionRepo;
     final GrTransactionRepo grTransactionRepo;
     final PrTransactionRepo prTransactionRepo;

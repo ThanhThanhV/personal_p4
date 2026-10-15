@@ -38,6 +38,9 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     final PoHeaderService poHeaderService;
 
     @Autowired
+    com.xdp.po.integration.ContractLookupClient contractLookupClient;
+
+    @Autowired
     ExecuteCrmMdService executeCrmMdService;
 
     @Autowired
@@ -47,6 +50,55 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     public PoHeaderController(PoHeaderService poHeaderService) {
         super(poHeaderService);
         this.poHeaderService = poHeaderService;
+    }
+
+    @GetMapping("/purchase-contracts")
+    @Operation(summary = "Hợp đồng MUA đã duyệt/ký — nguồn cho ô chọn Số hợp đồng trên đơn mua")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> purchaseContracts(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestParam(required = false) String keyword
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    contractLookupClient.purchaseContracts(RequestContext.of(cid, uid), keyword));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/list-for-jobfile")
+    @Operation(summary = "Danh sách đơn mua rút gọn cho ô chọn nguồn của Jobfile (luồng MUA)")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> listForJobfile(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Trạng thái cần lọc thêm; bỏ trống = mọi đơn còn sống")
+            @RequestBody(required = false) java.util.List<Integer> statuses
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    poHeaderService.listForJobfile(RequestContext.of(cid, uid), statuses));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/{id}/raw")
+    @Operation(summary = "Đơn mua rút gọn theo id — jobfile-service gọi S2S để kiểm trạng thái")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> rawForJobfile(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @PathVariable Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    poHeaderService.rawForJobfile(RequestContext.of(cid, uid), id));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
     }
 
     @PostMapping("/search")

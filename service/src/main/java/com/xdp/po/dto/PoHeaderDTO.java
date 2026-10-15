@@ -67,6 +67,9 @@ public class PoHeaderDTO extends XDPBaseDTO {
     // So hop dong
     String contractNo;
 
+    /** Hợp đồng mua đã neo bằng id — khoá nối thật, khác contractNo là chuỗi hiển thị. */
+    Long contractId;
+
     @Schema(description = "Địa chỉ giao hàng", example = "123 Đường ABC, Quận 1, TP.HCM")
     String address;
 
