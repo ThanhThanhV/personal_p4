@@ -207,6 +207,11 @@ nspace:
         "/webjars/**"
       ]}}'
   service:
+    contract:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/e-contract
+      url: ${ROUTE_CONTEXT}/e-contract
     storage:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}

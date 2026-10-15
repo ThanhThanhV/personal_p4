@@ -839,6 +839,23 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
 
     List<PoHeader> findByCompanyId(@Param("companyId") Long companyId);
 
+    /**
+     * Đơn mua cho ô chọn nguồn của Jobfile (luồng MUA).
+     *
+     * <p>LUÔN loại đơn đã huỷ (4) và từ chối (3) — đó là đơn đã chết, mở hồ sơ trên chúng chỉ sinh
+     * dữ liệu không ai xử lý được. Cùng quy ước với danh sách SO cho Jobfile.
+     *
+     * <p>{@code statuses} rỗng = không ràng buộc thêm; truyền {1} khi chặng yêu cầu "Đã duyệt".
+     */
+    @Query("""
+            SELECT h FROM PoHeader h
+            WHERE h.companyId = :cid
+              AND h.status NOT IN (3, 4)
+              AND (:#{#statuses == null || #statuses.isEmpty()} = TRUE OR h.status IN :statuses)
+            ORDER BY h.createDate DESC
+            """)
+    List<PoHeader> findForJobfile(@Param("cid") Long cid, @Param("statuses") java.util.List<Integer> statuses);
+
     @Query("""
             SELECT poh
             FROM PoHeader poh

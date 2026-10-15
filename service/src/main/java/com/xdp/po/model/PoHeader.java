@@ -72,9 +72,15 @@ public class PoHeader extends PersistableEntity<Long> {
     @Column(nullable = false)
     String supplier;
 
-    // So hop dong
+    // So hop dong — chuoi hien thi, GIU LAI cho du lieu cu.
+    // KHONG dung lam khoa noi: do tren beta va UAT khong mot gia tri nao khop ma hop dong co that
+    // (toan chuoi go tay kieu "12312", "PO_04092026"). Khoa noi that la contractId ben duoi.
     @Column(length = 30)
     String contractNo;
+
+    // Hop dong MUA da neo bang id — nguon cho luong MUA cua Jobfile.
+    // Null voi PO tao truoc khi co o chon; khong do nguoc chuoi contractNo de doan ra id.
+    Long contractId;
 
     String address;
 
@@ -206,6 +212,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .priceListCode(dto.getPriceListCode())
                 .supplier(dto.getSupplier())
                 .contractNo(dto.getContractNo())
+                .contractId(dto.getContractId())
                 .address(dto.getAddress())
                 .purOrgId(dto.getPurOrgId())
                 .purGroupId(dto.getPurGroupId())
@@ -255,6 +262,7 @@ public class PoHeader extends PersistableEntity<Long> {
                 .priceListCode(entity.getPriceListCode())
                 .supplier(entity.getSupplier())
                 .contractNo(entity.getContractNo())
+                .contractId(entity.getContractId())
                 .address(entity.getAddress())
                 .purOrgId(entity.getPurOrgId())
                 .purGroupId(entity.getPurGroupId())
@@ -295,6 +303,7 @@ public class PoHeader extends PersistableEntity<Long> {
         this.setPriceListCode(dto.getPriceListCode());
         this.setSupplier(dto.getSupplier());
         this.setContractNo(dto.getContractNo());
+        this.setContractId(dto.getContractId());
         this.setAddress(dto.getAddress());
         this.setPurOrgId(dto.getPurOrgId());
         this.setPurGroupId(dto.getPurGroupId());
