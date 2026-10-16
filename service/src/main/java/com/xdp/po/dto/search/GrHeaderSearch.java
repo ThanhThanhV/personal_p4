@@ -66,8 +66,22 @@ public class GrHeaderSearch extends BasicSearch {
 
 
 
+    @Builder.Default
+    @Schema(description = "Mã po codes")
+    Set<String> poCodes = DEFAULT_STRING_SET;
+
+    public void setPoCodes(Set<String> poCodes) {
+        this.poCodes = ObjectUtils.isEmpty(poCodes) ? DEFAULT_STRING_SET : poCodes;
+        if (ObjectUtils.isNotEmpty(this.poCodes)) {
+            this.poHeaderCodes = this.poCodes;
+        }
+    }
+
     public void setPoHeaderCodes(Set<String> poHeaderCodes) {
         this.poHeaderCodes = ObjectUtils.isEmpty(poHeaderCodes) ? DEFAULT_STRING_SET : poHeaderCodes;
+        if (ObjectUtils.isNotEmpty(this.poHeaderCodes)) {
+            this.poCodes = this.poHeaderCodes;
+        }
     }
 
     public void setGrHeaderCodes(Set<String> grHeaderCodes) {

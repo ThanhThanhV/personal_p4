@@ -91,6 +91,7 @@ public class GrHeaderService
     final EntityReferenceResolver entityReferenceResolver;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final SharedItemAPI sharedItemAPI;
+    final com.xdp.po.integration.InvRefClient invRefClient;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -1841,27 +1842,62 @@ public class GrHeaderService
 
 
     private Set<String> resolveMatchedGrCodes(Long companyId, GrHeaderSearch search) {
+        Set<String> poCodes = ObjectUtils.isNotEmpty(search.getPoCodes()) && !search.getPoCodes().contains("#")
+                ? search.getPoCodes()
+                : (ObjectUtils.isNotEmpty(search.getPoHeaderCodes()) && !search.getPoHeaderCodes().contains("#") ? search.getPoHeaderCodes() : null);
         Set<String> invCodes = search.getInvCodes();
         Set<String> invoiceDocNos = search.getInvoiceDocNos();
 
+        boolean hasPoCodes = ObjectUtils.isNotEmpty(poCodes);
         boolean hasInvCodes = ObjectUtils.isNotEmpty(invCodes) && !invCodes.contains("#");
         boolean hasInvoiceDocNos = ObjectUtils.isNotEmpty(invoiceDocNos) && !invoiceDocNos.contains("#");
 
-        if (!hasInvCodes && !hasInvoiceDocNos) {
+        if (!hasPoCodes && !hasInvCodes && !hasInvoiceDocNos) {
+            if (ObjectUtils.isNotEmpty(search.getGrHeaderCodes()) && !search.getGrHeaderCodes().contains("#")) {
+                return new HashSet<>(search.getGrHeaderCodes());
+            }
             return null;
         }
 
         Set<String> result = null;
 
+        if (hasPoCodes) {
+            Set<String> grFromPo = new HashSet<>(refUsageRepo.findGrCodesByPoCodes(companyId, poCodes));
+            Set<String> grFromTx = grTransactionRepo.findGrCodesByRefHeaderCodes(companyId, poCodes);
+            if (grFromTx != null) {
+                grFromPo.addAll(grFromTx);
+            }
+            result = grFromPo;
+        }
+
         if (hasInvCodes) {
             Set<String> grFromInv = refUsageRepo.findGrCodesByTargetCodes(companyId, "INV-GR", invCodes);
-            result = new HashSet<>(grFromInv);
+            if (result == null) {
+                result = new HashSet<>(grFromInv);
+            } else {
+                result.retainAll(grFromInv);
+            }
         }
 
         if (hasInvoiceDocNos) {
-            Set<String> grFromInvoice = refUsageRepo.findGrCodesByTargetCodes(companyId, "INVOICE_AP", invoiceDocNos);
+            Set<String> grFromInvoice = new HashSet<>(refUsageRepo.findGrCodesByTargetCodes(companyId, "INVOICE_AP", invoiceDocNos));
+            Set<String> poFromInvoice = refUsageRepo.findPoCodesByInvoiceDocNos(companyId, invoiceDocNos);
+            if (!poFromInvoice.isEmpty()) {
+                Set<String> grFromPoInvoice = refUsageRepo.findGrCodesByPoCodes(companyId, poFromInvoice);
+                grFromInvoice.addAll(grFromPoInvoice);
+                Set<String> grFromTxPo = grTransactionRepo.findGrCodesByRefHeaderCodes(companyId, poFromInvoice);
+                if (grFromTxPo != null) {
+                    grFromInvoice.addAll(grFromTxPo);
+                }
+            }
+            // Lọc qua Phieu nhap kho INV lien quan den Hoa don (GR -> INV -> INVOICE_AP)
+            Set<String> invFromInvoice = invRefClient.findInvCodesByInvoices(companyId, invoiceDocNos);
+            if (!invFromInvoice.isEmpty()) {
+                Set<String> grFromInv = refUsageRepo.findGrCodesByTargetCodes(companyId, "INV-GR", invFromInvoice);
+                grFromInvoice.addAll(grFromInv);
+            }
             if (result == null) {
-                result = new HashSet<>(grFromInvoice);
+                result = grFromInvoice;
             } else {
                 result.retainAll(grFromInvoice);
             }
@@ -1875,7 +1911,7 @@ public class GrHeaderService
             }
         }
 
-        return result;
+        return result != null ? result : Collections.emptySet();
     }
 
     private void enrichRefCodes(Long companyId, List<GrHeaderDTO> list) {
@@ -1890,9 +1926,10 @@ public class GrHeaderService
             return;
         }
 
+        // 1. Truc tiep tu GR: INV-GR (GR-INV.1) va INVOICE_AP (GR-IV.1)
         List<Object[]> refList = refUsageRepo.findRefCodesByGrCodes(companyId, grCodes);
-        Map<String, List<String>> invMap = new HashMap<>();
-        Map<String, List<String>> invoiceMap = new HashMap<>();
+        Map<String, Set<String>> invMap = new HashMap<>();
+        Map<String, Set<String>> invoiceMap = new HashMap<>();
 
         for (Object[] row : refList) {
             String grCode = (String) row[0];
@@ -1902,21 +1939,92 @@ public class GrHeaderService
                 continue;
             }
             if ("INV-GR".equals(targetType)) {
-                invMap.computeIfAbsent(grCode, k -> new ArrayList<>()).add(targetCode);
+                invMap.computeIfAbsent(grCode, k -> new LinkedHashSet<>()).add(targetCode);
             } else if ("INVOICE_AP".equals(targetType)) {
-                invoiceMap.computeIfAbsent(grCode, k -> new ArrayList<>()).add(targetCode);
+                invoiceMap.computeIfAbsent(grCode, k -> new LinkedHashSet<>()).add(targetCode);
             }
         }
 
+        // 2. Tim PO cho tung GR (GR-PO.1)
+        Map<String, Set<String>> poMap = new HashMap<>();
+        Map<String, Set<String>> poToGrMap = new HashMap<>();
+
+        // Tu ref_usage (PO -> GR)
+        List<Object[]> grPoRefs = refUsageRepo.findGrAndPoCodesByGrCodes(companyId, grCodes);
+        for (Object[] row : grPoRefs) {
+            String grCode = (String) row[0];
+            String poCode = (String) row[1];
+            if (StringUtils.isNotBlank(grCode) && StringUtils.isNotBlank(poCode)) {
+                poMap.computeIfAbsent(grCode, k -> new LinkedHashSet<>()).add(poCode);
+                poToGrMap.computeIfAbsent(poCode, k -> new LinkedHashSet<>()).add(grCode);
+            }
+        }
+
+        // Fallback tu gr_transaction.ref_header_code
+        List<Object[]> txPoRefs = refUsageRepo.findGrAndPoCodesFromTransactions(companyId, grCodes);
+        for (Object[] row : txPoRefs) {
+            String grCode = (String) row[0];
+            String poCode = (String) row[1];
+            if (StringUtils.isNotBlank(grCode) && StringUtils.isNotBlank(poCode)) {
+                poMap.computeIfAbsent(grCode, k -> new LinkedHashSet<>()).add(poCode);
+                poToGrMap.computeIfAbsent(poCode, k -> new LinkedHashSet<>()).add(grCode);
+            }
+        }
+
+        // 3. Tim Hoa don tu PO cha (GR-IV.3)
+        Set<String> allPoCodes = poToGrMap.keySet();
+        if (!allPoCodes.isEmpty()) {
+            List<Object[]> poInvoiceRefs = refUsageRepo.findPoInvoiceRefsByPoCodes(companyId, allPoCodes);
+            for (Object[] row : poInvoiceRefs) {
+                String poCode = (String) row[0];
+                String invDocNo = (String) row[1];
+                if (StringUtils.isNotBlank(poCode) && StringUtils.isNotBlank(invDocNo)) {
+                    Set<String> relatedGrs = poToGrMap.get(poCode);
+                    if (relatedGrs != null) {
+                        for (String grCode : relatedGrs) {
+                            invoiceMap.computeIfAbsent(grCode, k -> new LinkedHashSet<>()).add(invDocNo);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Tim Hoa don tu cac Phieu nhap kho INV lien quan (GR-IV.2) qua scm-inv-service
+        Set<String> allInvCodes = invMap.values().stream()
+                .flatMap(Set::stream)
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.toSet());
+        if (!allInvCodes.isEmpty()) {
+            Map<String, List<String>> invToInvoices = invRefClient.findInvoicesByInvCodes(companyId, allInvCodes);
+            if (invToInvoices != null && !invToInvoices.isEmpty()) {
+                for (Map.Entry<String, Set<String>> entry : invMap.entrySet()) {
+                    String grCode = entry.getKey();
+                    for (String invCode : entry.getValue()) {
+                        List<String> invDocNos = invToInvoices.get(invCode);
+                        if (invDocNos != null) {
+                            for (String docNo : invDocNos) {
+                                if (StringUtils.isNotBlank(docNo)) {
+                                    invoiceMap.computeIfAbsent(grCode, k -> new LinkedHashSet<>()).add(docNo);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Gan vao DTO
         for (GrHeaderDTO dto : list) {
-            List<String> invs = invMap.get(dto.getCode());
-            if (ObjectUtils.isNotEmpty(invs)) {
-                dto.setInvCodes(invs.stream().distinct().toList());
-            }
-            List<String> invoices = invoiceMap.get(dto.getCode());
-            if (ObjectUtils.isNotEmpty(invoices)) {
-                dto.setInvoiceDocNos(invoices.stream().distinct().toList());
-            }
+            if (dto.getCode() == null) continue;
+
+            Set<String> pos = poMap.get(dto.getCode());
+            dto.setPoCodes(pos != null && !pos.isEmpty() ? new ArrayList<>(pos) : null);
+
+            Set<String> invs = invMap.get(dto.getCode());
+            dto.setInvCodes(invs != null && !invs.isEmpty() ? new ArrayList<>(invs) : null);
+
+            Set<String> invoices = invoiceMap.get(dto.getCode());
+            dto.setInvoiceDocNos(invoices != null && !invoices.isEmpty() ? new ArrayList<>(invoices) : null);
         }
     }
 
@@ -1928,7 +2036,9 @@ public class GrHeaderService
         final int safeLimit = Math.max(1, Math.min(limit <= 0 ? 20 : limit, 100));
         final Pageable pageable = PageRequest.of(0, safeLimit);
 
-        if ("INV".equalsIgnoreCase(type) || "INV-GR".equalsIgnoreCase(type)) {
+        if ("PO".equalsIgnoreCase(type)) {
+            return refUsageRepo.suggestPoCodesForGr(cid, kw, pageable);
+        } else if ("INV".equalsIgnoreCase(type) || "INV-GR".equalsIgnoreCase(type)) {
             return refUsageRepo.suggestInvCodesForGr(cid, kw, pageable);
         } else if ("INVOICE".equalsIgnoreCase(type) || "INVOICE_AP".equalsIgnoreCase(type)) {
             return refUsageRepo.suggestInvoiceDocNosForGr(cid, kw, pageable);

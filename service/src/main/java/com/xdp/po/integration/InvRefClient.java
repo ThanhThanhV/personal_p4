@@ -1,0 +1,80 @@
+package com.xdp.po.integration;
+
+import com.xdp.lib.dto.BaseResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+import java.util.*;
+
+/**
+ * Client goi scm-inv-service de tra cuu lien ket giua Phieu nhap kho (INV) va Hoa don (INVOICE_AP).
+ */
+@Slf4j
+@Service
+public class InvRefClient {
+
+    private final RestClient restClient;
+    private final String invUrl;
+    private final String key;
+
+    public InvRefClient(
+            RestClient.Builder restClientBuilder,
+            @Value("${nspace.service.scm-inv.URL:${nspace.service.scm-inv.url:}}") String invUrl,
+            @Value("${nspace.service.scm-inv.key:nothing}") String key
+    ) {
+        this.invUrl = invUrl;
+        this.key = key;
+        this.restClient = restClientBuilder.build();
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public Map<String, List<String>> findInvoicesByInvCodes(Long companyId, Set<String> invCodes) {
+        if (invUrl == null || invUrl.isBlank() || invCodes == null || invCodes.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        String url = invUrl + "/inv-ref-usage/invoices-by-inv-codes";
+        try {
+            BaseResponse<Map> resp = restClient.post()
+                    .uri(url)
+                    .header("cid", String.valueOf(companyId))
+                    .header("uid", "system")
+                    .header("key", key)
+                    .body(invCodes)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<BaseResponse<Map>>() {});
+            if (resp != null && resp.isSuccess() && resp.getData() != null) {
+                return (Map<String, List<String>>) resp.getData();
+            }
+        } catch (Exception e) {
+            log.warn("[InvRefClient] Loi khi lay hoa don theo ma phieu nhap kho: {} - URL: {}", e.getMessage(), url);
+        }
+        return Collections.emptyMap();
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public Set<String> findInvCodesByInvoices(Long companyId, Set<String> invoiceCodes) {
+        if (invUrl == null || invUrl.isBlank() || invoiceCodes == null || invoiceCodes.isEmpty()) {
+            return Collections.emptySet();
+        }
+        String url = invUrl + "/inv-ref-usage/inv-codes-by-invoices";
+        try {
+            BaseResponse<List> resp = restClient.post()
+                    .uri(url)
+                    .header("cid", String.valueOf(companyId))
+                    .header("uid", "system")
+                    .header("key", key)
+                    .body(invoiceCodes)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<BaseResponse<List>>() {});
+            if (resp != null && resp.isSuccess() && resp.getData() != null) {
+                return new HashSet<String>((List<String>) resp.getData());
+            }
+        } catch (Exception e) {
+            log.warn("[InvRefClient] Loi khi lay ma phieu nhap kho theo hoa don: {} - URL: {}", e.getMessage(), url);
+        }
+        return Collections.emptySet();
+    }
+}

@@ -129,6 +129,10 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Builder.Default
     Boolean inventorySynced = false;
 
+    @Schema(description = "Danh sách đơn mua hàng liên kết (PO)")
+    @Builder.Default
+    List<String> poCodes = new ArrayList<>();
+
     @Schema(description = "Danh sách số phiếu nhập kho liên kết (INV-GR)")
     @Builder.Default
     List<String> invCodes = new ArrayList<>();

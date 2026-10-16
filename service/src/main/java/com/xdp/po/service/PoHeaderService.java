@@ -73,6 +73,7 @@ public class PoHeaderService
 
     final PrHeaderRepo prHeaderRepo;
     final PoHeaderRepo poHeaderRepo;
+    final com.xdp.po.integration.InvRefClient invRefClient;
 
     /**
      * Danh sách đơn mua rút gọn cho ô chọn nguồn của Jobfile (luồng MUA).
@@ -1970,7 +1971,31 @@ public class PoHeaderService
             }
         }
 
-        // Bước 3: Gán vào từng DTO (null nếu rỗng để UI render ô trống)
+        // Bước 3: Query liên kết cấp 3 từ INV sang Hóa đơn (PO-IV.3) qua scm-inv-service
+        Set<String> allInvCodes = invMap.values().stream()
+                .flatMap(Set::stream)
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.toSet());
+        if (!allInvCodes.isEmpty()) {
+            Map<String, List<String>> invToInvoices = invRefClient.findInvoicesByInvCodes(companyId, allInvCodes);
+            if (invToInvoices != null && !invToInvoices.isEmpty()) {
+                for (Map.Entry<String, Set<String>> entry : invMap.entrySet()) {
+                    String poCode = entry.getKey();
+                    for (String invCode : entry.getValue()) {
+                        List<String> invDocNos = invToInvoices.get(invCode);
+                        if (invDocNos != null) {
+                            for (String docNo : invDocNos) {
+                                if (StringUtils.isNotBlank(docNo)) {
+                                    invoiceMap.computeIfAbsent(poCode, k -> new LinkedHashSet<>()).add(docNo);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bước 4: Gán vào từng DTO (null nếu rỗng để UI render ô trống)
         for (PoHeaderDTO dto : list) {
             if (dto.getCode() == null) continue;
             Set<String> grs = grMap.get(dto.getCode());

@@ -812,4 +812,75 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             Pageable pageable
     );
 
+    @Query("""
+            SELECT DISTINCT ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.targetType = 'GR'
+              AND ru.sourceCode IN :poCodes
+            """)
+    Set<String> findGrCodesByPoCodes(
+            @Param("companyId") Long companyId,
+            @Param("poCodes") Set<String> poCodes
+    );
+
+    @Query("""
+            SELECT DISTINCT ru.targetCode, ru.sourceCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.targetType = 'GR'
+              AND ru.targetCode IN :grCodes
+            """)
+    List<Object[]> findGrAndPoCodesByGrCodes(
+            @Param("companyId") Long companyId,
+            @Param("grCodes") Set<String> grCodes
+    );
+
+    @Query("""
+            SELECT DISTINCT gt.headerCode, gt.refHeaderCode
+            FROM GrTransaction gt
+            WHERE gt.companyId = :companyId
+              AND gt.headerCode IN :grCodes
+              AND gt.refHeaderCode IS NOT NULL
+              AND gt.refHeaderCode <> ''
+            """)
+    List<Object[]> findGrAndPoCodesFromTransactions(
+            @Param("companyId") Long companyId,
+            @Param("grCodes") Set<String> grCodes
+    );
+
+    @Query("""
+            SELECT DISTINCT ru.sourceCode, ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.sourceCode IN :poCodes
+              AND ru.targetType = 'INVOICE_AP'
+            """)
+    List<Object[]> findPoInvoiceRefsByPoCodes(
+            @Param("companyId") Long companyId,
+            @Param("poCodes") Set<String> poCodes
+    );
+
+    @Query("""
+            SELECT DISTINCT ru.sourceCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.targetType = 'GR'
+              AND (:keyword = '#' OR LOWER(ru.sourceCode) LIKE CONCAT('%', LOWER(:keyword), '%'))
+            ORDER BY ru.sourceCode ASC
+            """)
+    List<String> suggestPoCodesForGr(
+            @Param("companyId") Long companyId,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
 }

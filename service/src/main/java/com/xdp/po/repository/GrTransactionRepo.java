@@ -799,6 +799,17 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
     List<GrTransaction> findByCompanyIdAndRefHeaderCodeIn(Long companyId, Set<String> refHeaderCodes);
 
     @Query("""
+            SELECT DISTINCT gt.headerCode
+            FROM GrTransaction gt
+            WHERE gt.companyId = :companyId
+              AND gt.refHeaderCode IN :refHeaderCodes
+            """)
+    Set<String> findGrCodesByRefHeaderCodes(
+            @Param("companyId") Long companyId,
+            @Param("refHeaderCodes") Set<String> refHeaderCodes
+    );
+
+    @Query("""
             SELECT grt
             FROM GrTransaction grt
             WHERE grt.companyId = :cid
