@@ -1891,7 +1891,7 @@ public class GrHeaderService
                 }
             }
             // Lọc qua Phieu nhap kho INV lien quan den Hoa don (GR -> INV -> INVOICE_AP)
-            Set<String> invFromInvoice = invRefClient.findInvCodesByInvoices(companyId, invoiceDocNos);
+            Set<String> invFromInvoice = invRefClient.findInvCodeSetByInvoices(companyId, invoiceDocNos);
             if (!invFromInvoice.isEmpty()) {
                 Set<String> grFromInv = refUsageRepo.findGrCodesByTargetCodes(companyId, "INV-GR", invFromInvoice);
                 grFromInvoice.addAll(grFromInv);

@@ -55,26 +55,40 @@ public class InvRefClient {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public Set<String> findInvCodesByInvoices(Long companyId, Set<String> invoiceCodes) {
+    public Map<String, List<String>> findInvCodesByInvoices(Long companyId, Set<String> invoiceCodes) {
         if (invUrl == null || invUrl.isBlank() || invoiceCodes == null || invoiceCodes.isEmpty()) {
-            return Collections.emptySet();
+            return Collections.emptyMap();
         }
         String url = invUrl + "/inv-ref-usage/inv-codes-by-invoices";
         try {
-            BaseResponse<List> resp = restClient.post()
+            BaseResponse<Map> resp = restClient.post()
                     .uri(url)
                     .header("cid", String.valueOf(companyId))
                     .header("uid", "system")
                     .header("key", key)
                     .body(invoiceCodes)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<BaseResponse<List>>() {});
+                    .body(new ParameterizedTypeReference<BaseResponse<Map>>() {});
             if (resp != null && resp.isSuccess() && resp.getData() != null) {
-                return new HashSet<String>((List<String>) resp.getData());
+                return (Map<String, List<String>>) resp.getData();
             }
         } catch (Exception e) {
             log.warn("[InvRefClient] Loi khi lay ma phieu nhap kho theo hoa don: {} - URL: {}", e.getMessage(), url);
         }
-        return Collections.emptySet();
+        return Collections.emptyMap();
+    }
+
+    public Set<String> findInvCodeSetByInvoices(Long companyId, Set<String> invoiceCodes) {
+        Map<String, List<String>> map = findInvCodesByInvoices(companyId, invoiceCodes);
+        if (map == null || map.isEmpty()) {
+            return Collections.emptySet();
+        }
+        Set<String> set = new HashSet<>();
+        for (List<String> list : map.values()) {
+            if (list != null) {
+                set.addAll(list);
+            }
+        }
+        return set;
     }
 }

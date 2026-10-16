@@ -1,5 +1,8 @@
 package com.xdp.po.service;
 
+import com.xdp.po.dto.TraceRefRequest;
+import com.xdp.po.dto.TraceRefResponse;
+
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.PoTransactionDTO;
@@ -50,6 +53,8 @@ import static com.xdp.po.utils.ApplicationConstants.EPSILON;
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class RefUsagePoService {
+
+    private final com.xdp.po.integration.InvRefClient invRefClient;
 
     final RefUsageRepo refUsageRepo;
     final PrTransactionRepo prTransactionRepo;
@@ -277,6 +282,290 @@ public class RefUsagePoService {
     }
 
     @Transactional(readOnly = true)
+    public TraceRefResponse traceRefs(RequestContext context, TraceRefRequest request) {
+        TraceRefResponse response = new TraceRefResponse();
+        if (request == null) return response;
+        Long cid = context.getCompanyId();
+
+        Set<String> poCodes = request.getPoCodes() != null ? request.getPoCodes().stream().filter(StringUtils::hasText).collect(Collectors.toSet()) : new HashSet<>();
+        Set<String> grCodes = request.getGrCodes() != null ? request.getGrCodes().stream().filter(StringUtils::hasText).collect(Collectors.toSet()) : new HashSet<>();
+        Set<String> invCodes = request.getInvCodes() != null ? request.getInvCodes().stream().filter(StringUtils::hasText).collect(Collectors.toSet()) : new HashSet<>();
+        Set<String> invoiceDocNos = request.getInvoiceDocNos() != null ? request.getInvoiceDocNos().stream().filter(StringUtils::hasText).collect(Collectors.toSet()) : new HashSet<>();
+
+        // 1. Truoc tien, neu co invoiceDocNos -> truy nguoc ra PO, GR tu ref_usage, va INV tu scm-inv-service
+        if (!invoiceDocNos.isEmpty()) {
+            List<Object[]> sourceRefs = refUsageRepo.findSourceRefsByInvoiceDocNos(cid, invoiceDocNos);
+            for (Object[] row : sourceRefs) {
+                String docNo = (String) row[0];
+                String sourceType = (String) row[1];
+                String sourceCode = (String) row[2];
+                if (StringUtils.hasText(docNo) && StringUtils.hasText(sourceCode)) {
+                    if ("PO".equalsIgnoreCase(sourceType)) {
+                        response.getInvoiceToPoCodes().computeIfAbsent(docNo, k -> new ArrayList<>()).add(sourceCode);
+                        poCodes.add(sourceCode);
+                    } else if ("GR".equalsIgnoreCase(sourceType)) {
+                        response.getInvoiceToGrCodes().computeIfAbsent(docNo, k -> new ArrayList<>()).add(sourceCode);
+                        grCodes.add(sourceCode);
+                    }
+                }
+            }
+
+            // Lay INV cho invoices qua scm-inv-service
+            Map<String, List<String>> invMap = invRefClient.findInvCodesByInvoices(cid, invoiceDocNos);
+            if (invMap != null && !invMap.isEmpty()) {
+                for (Map.Entry<String, List<String>> entry : invMap.entrySet()) {
+                    if (entry.getValue() != null && !entry.getValue().isEmpty()) {
+                        response.getInvoiceToInvCodes().put(entry.getKey(), new ArrayList<>(entry.getValue()));
+                        invCodes.addAll(entry.getValue());
+                    }
+                }
+            }
+        }
+
+        // 2. Tra cuu PO -> GR
+        Map<String, Set<String>> poToGrMap = new HashMap<>();
+        if (!poCodes.isEmpty()) {
+            Set<String> grDirect = refUsageRepo.findGrCodesByPoCodes(cid, poCodes);
+            if (grDirect != null) grCodes.addAll(grDirect);
+            Set<String> txGrs = grTransactionRepo.findGrCodesByRefHeaderCodes(cid, poCodes);
+            if (txGrs != null) grCodes.addAll(txGrs);
+        }
+
+        // 3. Tra cuu GR -> PO va GR -> INV
+        Map<String, Set<String>> grToPoMap = new HashMap<>();
+        Map<String, Set<String>> grToInvMap = new HashMap<>();
+        if (!grCodes.isEmpty()) {
+            List<Object[]> grAndPoRef = refUsageRepo.findGrAndPoCodesByGrCodes(cid, grCodes);
+            for (Object[] row : grAndPoRef) {
+                String g = (String) row[0];
+                String p = (String) row[1];
+                if (StringUtils.hasText(g) && StringUtils.hasText(p)) {
+                    grToPoMap.computeIfAbsent(g, k -> new LinkedHashSet<>()).add(p);
+                    poToGrMap.computeIfAbsent(p, k -> new LinkedHashSet<>()).add(g);
+                }
+            }
+            List<Object[]> grAndPoTx = refUsageRepo.findGrAndPoCodesFromTransactions(cid, grCodes);
+            for (Object[] row : grAndPoTx) {
+                String g = (String) row[0];
+                String p = (String) row[1];
+                if (StringUtils.hasText(g) && StringUtils.hasText(p)) {
+                    grToPoMap.computeIfAbsent(g, k -> new LinkedHashSet<>()).add(p);
+                    poToGrMap.computeIfAbsent(p, k -> new LinkedHashSet<>()).add(g);
+                }
+            }
+
+            // Lay INV cho GR
+            List<Object[]> grRefs = refUsageRepo.findRefCodesByGrCodes(cid, grCodes);
+            for (Object[] row : grRefs) {
+                String g = (String) row[0];
+                String targetType = (String) row[1];
+                String targetCode = (String) row[2];
+                if ("INV-GR".equalsIgnoreCase(targetType) && StringUtils.hasText(targetCode)) {
+                    grToInvMap.computeIfAbsent(g, k -> new LinkedHashSet<>()).add(targetCode);
+                    invCodes.add(targetCode);
+                }
+            }
+        }
+
+        // Gan ket qua poToGrCodes va poToInvCodes
+        for (Map.Entry<String, Set<String>> entry : poToGrMap.entrySet()) {
+            String p = entry.getKey();
+            Set<String> grs = entry.getValue();
+            response.getPoToGrCodes().put(p, new ArrayList<>(grs));
+
+            // PO -> INV (thong qua tat ca cac GR cua PO)
+            Set<String> invsForPo = new LinkedHashSet<>();
+            for (String g : grs) {
+                Set<String> invs = grToInvMap.get(g);
+                if (invs != null) invsForPo.addAll(invs);
+            }
+            if (!invsForPo.isEmpty()) {
+                response.getPoToInvCodes().put(p, new ArrayList<>(invsForPo));
+            }
+        }
+
+        // Gan ket qua grToPoCodes va grToInvCodes
+        for (Map.Entry<String, Set<String>> entry : grToPoMap.entrySet()) {
+            response.getGrToPoCodes().put(entry.getKey(), new ArrayList<>(entry.getValue()));
+        }
+        for (Map.Entry<String, Set<String>> entry : grToInvMap.entrySet()) {
+            response.getGrToInvCodes().put(entry.getKey(), new ArrayList<>(entry.getValue()));
+        }
+
+        // 4. Tra cuu INV -> GR va INV -> PO
+        Map<String, Set<String>> invToGrMap = new HashMap<>();
+        if (!invCodes.isEmpty()) {
+            List<Object[]> invGrRefs = refUsageRepo.findGrCodesByInvCodes(cid, invCodes);
+            for (Object[] row : invGrRefs) {
+                String g = (String) row[0];
+                String inv = (String) row[1];
+                if (StringUtils.hasText(g) && StringUtils.hasText(inv)) {
+                    invToGrMap.computeIfAbsent(inv, k -> new LinkedHashSet<>()).add(g);
+                    response.getInvToGrCodes().computeIfAbsent(inv, k -> new ArrayList<>()).add(g);
+                    // INV -> PO qua GR
+                    Set<String> pos = grToPoMap.get(g);
+                    if (pos != null && !pos.isEmpty()) {
+                        List<String> invPos = response.getInvToPoCodes().computeIfAbsent(inv, k -> new ArrayList<>());
+                        for (String p : pos) {
+                            if (!invPos.contains(p)) invPos.add(p);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. TRA CUU HOA DON TRUC TIEP CHO PO, GR, INV
+        // 5.1 Direct PO -> Invoice
+        Map<String, Set<String>> directPoToInvoices = new HashMap<>();
+        if (!poCodes.isEmpty()) {
+            List<Object[]> poInvList = refUsageRepo.findInvoicesByPoCodes(cid, poCodes);
+            for (Object[] row : poInvList) {
+                String p = (String) row[0];
+                String doc = (String) row[1];
+                if (StringUtils.hasText(p) && StringUtils.hasText(doc)) {
+                    directPoToInvoices.computeIfAbsent(p, k -> new LinkedHashSet<>()).add(doc);
+                }
+            }
+        }
+
+        // 5.2 Direct GR -> Invoice
+        Map<String, Set<String>> directGrToInvoices = new HashMap<>();
+        if (!grCodes.isEmpty()) {
+            List<Object[]> grInvList = refUsageRepo.findInvoicesByGrCodes(cid, grCodes);
+            for (Object[] row : grInvList) {
+                String g = (String) row[0];
+                String doc = (String) row[1];
+                if (StringUtils.hasText(g) && StringUtils.hasText(doc)) {
+                    directGrToInvoices.computeIfAbsent(g, k -> new LinkedHashSet<>()).add(doc);
+                }
+            }
+        }
+
+        // 5.3 Direct INV -> Invoice (qua scm-inv-service)
+        Map<String, List<String>> directInvToInvoices = new HashMap<>();
+        if (!invCodes.isEmpty()) {
+            directInvToInvoices = invRefClient.findInvoicesByInvCodes(cid, invCodes);
+        }
+
+        // 6. TONG HOP HOAN CHINH poToInvoiceDocNos, grToInvoiceDocNos, invToInvoiceDocNos (DA CHIEU)
+        // 6.1 PO -> Invoices: direct PO + Invoices cua cac GR thuoc PO + Invoices cua cac INV thuoc PO
+        for (String p : poCodes) {
+            Set<String> allDocsForPo = new LinkedHashSet<>();
+            Set<String> direct = directPoToInvoices.get(p);
+            if (direct != null) allDocsForPo.addAll(direct);
+
+            List<String> grs = response.getPoToGrCodes().get(p);
+            if (grs != null) {
+                for (String g : grs) {
+                    Set<String> grDocs = directGrToInvoices.get(g);
+                    if (grDocs != null) allDocsForPo.addAll(grDocs);
+                }
+            }
+
+            List<String> invs = response.getPoToInvCodes().get(p);
+            if (invs != null) {
+                for (String i : invs) {
+                    List<String> invDocs = directInvToInvoices.get(i);
+                    if (invDocs != null) allDocsForPo.addAll(invDocs);
+                }
+            }
+            if (!allDocsForPo.isEmpty()) {
+                response.getPoToInvoiceDocNos().put(p, new ArrayList<>(allDocsForPo));
+            }
+        }
+
+        // 6.2 GR -> Invoices: direct GR + Invoices cua parent PO + Invoices cua cac INV thuoc GR
+        for (String g : grCodes) {
+            Set<String> allDocsForGr = new LinkedHashSet<>();
+            Set<String> direct = directGrToInvoices.get(g);
+            if (direct != null) allDocsForGr.addAll(direct);
+
+            List<String> pos = response.getGrToPoCodes().get(g);
+            if (pos != null) {
+                for (String p : pos) {
+                    Set<String> poDocs = directPoToInvoices.get(p);
+                    if (poDocs != null) allDocsForGr.addAll(poDocs);
+                }
+            }
+
+            List<String> invs = response.getGrToInvCodes().get(g);
+            if (invs != null) {
+                for (String i : invs) {
+                    List<String> invDocs = directInvToInvoices.get(i);
+                    if (invDocs != null) allDocsForGr.addAll(invDocs);
+                }
+            }
+            if (!allDocsForGr.isEmpty()) {
+                response.getGrToInvoiceDocNos().put(g, new ArrayList<>(allDocsForGr));
+            }
+        }
+
+        // 6.3 INV -> Invoices: direct INV + Invoices cua GR sinh ra no + Invoices cua parent PO
+        for (String i : invCodes) {
+            Set<String> allDocsForInv = new LinkedHashSet<>();
+            List<String> direct = directInvToInvoices.get(i);
+            if (direct != null) allDocsForInv.addAll(direct);
+
+            List<String> grs = response.getInvToGrCodes().get(i);
+            if (grs != null) {
+                for (String g : grs) {
+                    Set<String> grDocs = directGrToInvoices.get(g);
+                    if (grDocs != null) allDocsForInv.addAll(grDocs);
+                }
+            }
+
+            List<String> pos = response.getInvToPoCodes().get(i);
+            if (pos != null) {
+                for (String p : pos) {
+                    Set<String> poDocs = directPoToInvoices.get(p);
+                    if (poDocs != null) allDocsForInv.addAll(poDocs);
+                }
+            }
+            if (!allDocsForInv.isEmpty()) {
+                response.getInvToInvoiceDocNos().put(i, new ArrayList<>(allDocsForInv));
+            }
+        }
+
+        // 7. Dong bo nguoc lai cho invoiceDocNos neu hoa don co PO, GR, hoac INV
+        for (String docNo : invoiceDocNos) {
+            List<String> pos = response.getInvoiceToPoCodes().get(docNo);
+            List<String> grs = response.getInvoiceToGrCodes().get(docNo);
+            List<String> invs = response.getInvoiceToInvCodes().get(docNo);
+
+            Set<String> allPos = new LinkedHashSet<>(pos != null ? pos : Collections.emptyList());
+            Set<String> allGrs = new LinkedHashSet<>(grs != null ? grs : Collections.emptyList());
+            Set<String> allInvs = new LinkedHashSet<>(invs != null ? invs : Collections.emptyList());
+
+            // Tu PO tim them GR va INV
+            for (String p : allPos) {
+                List<String> gList = response.getPoToGrCodes().get(p);
+                if (gList != null) allGrs.addAll(gList);
+                List<String> iList = response.getPoToInvCodes().get(p);
+                if (iList != null) allInvs.addAll(iList);
+            }
+            // Tu GR tim them PO va INV
+            for (String g : allGrs) {
+                List<String> pList = response.getGrToPoCodes().get(g);
+                if (pList != null) allPos.addAll(pList);
+                List<String> iList = response.getGrToInvCodes().get(g);
+                if (iList != null) allInvs.addAll(iList);
+            }
+            // Tu INV tim them GR va PO
+            for (String i : allInvs) {
+                List<String> gList = response.getInvToGrCodes().get(i);
+                if (gList != null) allGrs.addAll(gList);
+                List<String> pList = response.getInvToPoCodes().get(i);
+                if (pList != null) allPos.addAll(pList);
+            }
+
+            if (!allPos.isEmpty()) response.getInvoiceToPoCodes().put(docNo, new ArrayList<>(allPos));
+            if (!allGrs.isEmpty()) response.getInvoiceToGrCodes().put(docNo, new ArrayList<>(allGrs));
+            if (!allInvs.isEmpty()) response.getInvoiceToInvCodes().put(docNo, new ArrayList<>(allInvs));
+        }
+
+        return response;
+    }
+
     public List<PoGrInvUsageDTO> getPoGrInvUsages(
             RequestContext context,
             Set<String> grHeaderCodes

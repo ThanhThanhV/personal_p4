@@ -5,6 +5,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.request.RefUsageRequest;
 import com.xdp.po.service.RefUsagePoService;
+import com.xdp.po.dto.TraceRefRequest;
+import com.xdp.po.dto.TraceRefResponse;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.policy.utils.Permission;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
@@ -184,6 +186,22 @@ public class RefUsageController {
         try {
             otherService.processCancelRollback(RequestContext.of(cid, uid), DTOs);
             return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+
+    @PostMapping("/trace-refs")
+    @Operation(summary = "Truy xuat da chieu lien ket PO, GR, INV va Hoa don cho 19 cases")
+    @ActionMapping(action = Permission.VIEW)
+    ResponseEntity<?> traceRefs(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestBody TraceRefRequest request
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(otherService.traceRefs(RequestContext.of(cid, uid), request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

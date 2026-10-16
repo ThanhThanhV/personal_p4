@@ -877,10 +877,70 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
               AND (:keyword = '#' OR LOWER(ru.sourceCode) LIKE CONCAT('%', LOWER(:keyword), '%'))
             ORDER BY ru.sourceCode ASC
             """)
+
+
+
     List<String> suggestPoCodesForGr(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
             Pageable pageable
+    );
+
+
+    @Query("""
+            SELECT DISTINCT ru.targetCode, ru.sourceType, ru.sourceCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.targetType = 'INVOICE_AP'
+              AND ru.targetCode IN :docNos
+            """)
+    List<Object[]> findSourceRefsByInvoiceDocNos(
+            @Param("companyId") Long companyId,
+            @Param("docNos") java.util.Collection<String> docNos
+    );
+
+    @Query("""
+            SELECT DISTINCT ru.sourceCode, ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'GR'
+              AND ru.targetType = 'INVOICE_AP'
+              AND ru.sourceCode IN :grCodes
+            """)
+    List<Object[]> findInvoicesByGrCodes(
+            @Param("companyId") Long companyId,
+            @Param("grCodes") java.util.Collection<String> grCodes
+    );
+
+    @Query("""
+            SELECT DISTINCT ru.sourceCode, ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'GR'
+              AND ru.targetType = 'INV-GR'
+              AND ru.targetCode IN :invCodes
+            """)
+    List<Object[]> findGrCodesByInvCodes(
+            @Param("companyId") Long companyId,
+            @Param("invCodes") java.util.Collection<String> invCodes
+    );
+
+
+    @Query("""
+            SELECT DISTINCT ru.sourceCode, ru.targetCode
+            FROM RefUsage ru
+            WHERE ru.companyId = :companyId
+              AND ru.status = 1
+              AND ru.sourceType = 'PO'
+              AND ru.targetType = 'INVOICE_AP'
+              AND ru.sourceCode IN :poCodes
+            """)
+    List<Object[]> findInvoicesByPoCodes(
+            @Param("companyId") Long companyId,
+            @Param("poCodes") java.util.Collection<String> poCodes
     );
 
 }
