@@ -1,5 +1,6 @@
 package com.xdp.po.service;
 
+import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
@@ -38,14 +39,15 @@ class GrHeaderSyncModeServiceTest {
     private final GrHeaderRepo headers = mock(GrHeaderRepo.class);
     private final GrTransactionRepo transactions = mock(GrTransactionRepo.class);
     private final GrInvSyncConfigService configs = mock(GrInvSyncConfigService.class);
+    private final GrReceiptExpiryService expiry = mock(GrReceiptExpiryService.class);
     private final TransactionTypeSharedService types = mock(TransactionTypeSharedService.class);
     private final InventoryProcess inventory = mock(InventoryProcess.class);
     private final GrTransactionService lines = mock(GrTransactionService.class);
     private final GrHeaderService service = spy(new GrHeaderService(
             mock(PoHeaderRepo.class), headers, transactions, mock(PoTransactionRepo.class),
             mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class),
-            mock(SupportService.class), mock(WorkflowService.class), types, inventory, configs,
-            mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class)));
+            mock(SupportService.class), mock(WorkflowService.class), types, inventory, configs, expiry,
+            mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class), mock(InvRefClient.class)));
 
     @BeforeEach
     void setup() {
@@ -134,10 +136,36 @@ class GrHeaderSyncModeServiceTest {
         assertThat(existing.getSyncAuto()).isFalse();
         verify(configs).effective(context, null);
         verify(headers).saveAndFlush(existing);
-        InOrder order = inOrder(configs, fm, headers);
+        InOrder order = inOrder(configs, expiry, fm, headers);
         order.verify(configs).effective(context, null);
+        order.verify(expiry).validateEntities(eq(context), same(existing), anyList(), eq(true));
         order.verify(fm).createData(context, "GR", 10L, 2);
         order.verify(headers).saveAndFlush(existing);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void invalidExpiryBlocksBothSubmissionPathsBeforeRemoteSideEffects(boolean workflow) {
+        GrHeader existing = editable(true);
+        when(headers.findByCompanyIdAndId(137L, 10L)).thenReturn(Optional.of(existing));
+        when(transactions.findByCompanyIdAndHeaderId(137L, 10L)).thenAnswer(ignored ->
+                Stream.of(GrTransaction.builder().id(101L).headerId(10L).build()));
+        when(configs.effective(context, null)).thenReturn(new GrInvSyncModeDTO(true, context.getRequestTime(), null));
+        doThrow(new BusinessException("invalid expiry")).when(expiry)
+                .validateEntities(eq(context), same(existing), anyList(), eq(true));
+        FmHandlerRegistry fm = mock(FmHandlerRegistry.class);
+        doReturn(fm).when(service).getFmHandlerRegistry();
+        assertThatThrownBy(() -> {
+            if (workflow) {
+                service.startRequest(context, 10L);
+            } else {
+                service.sendRequestWithoutWorkflow(context, 10L);
+            }
+        }).isInstanceOf(BusinessException.class);
+        assertThat(existing.getStatus()).isEqualTo(5);
+        verifyNoInteractions(fm, inventory);
+        verify(headers, never()).saveAndFlush(any());
+        verify(service, never()).handleRefUsage(any(), anyString(), anyString(), anyLong(), any(), anyBoolean());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.xdp.po.service;
 
+import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
@@ -104,7 +105,7 @@ class WorkflowLastExecutionTest {
                 eq(CONTEXT), eq(HEADER_ID), anyString(), eq("PO"), eq("PO 10"), anyMap());
 
         PoHeaderService service = spy(new PoHeaderService(
-                prHeaderRepo, headerRepo, transactionRepo, mock(GrTransactionRepo.class),
+                prHeaderRepo, headerRepo, mock(InvRefClient.class), transactionRepo, mock(GrTransactionRepo.class),
                 mock(PrTransactionRepo.class), mock(PriceListHeaderRepo.class), mock(RefUsageRepo.class),
                 mock(RefUsagePoService.class), mock(WorkflowTxService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 mock(ItemPriceBankService.class), mock(UserService.class), workflowService,
@@ -161,9 +162,9 @@ class WorkflowLastExecutionTest {
                 mock(PoHeaderRepo.class), headerRepo, transactionRepo, mock(PoTransactionRepo.class),
                 mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 workflowService, mock(TransactionTypeSharedService.class), mock(InventoryProcess.class),
-                configs,
+                configs, mock(GrReceiptExpiryService.class),
                 mock(EntityReferenceResolver.class),
-                mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class)
+                mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class), mock(InvRefClient.class)
         ) {
             @Override
             protected FmHandlerRegistry getFmHandlerRegistry() {

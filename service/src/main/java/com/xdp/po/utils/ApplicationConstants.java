@@ -817,6 +817,7 @@ public class ApplicationConstants extends Constants {
         gr_transaction_not_change_gr_header_id("8300", "gr_transaction.validate.not_change.gr_header_id", "gr_transaction.validate.not_change.gr_header_id"),
         gr_transaction_not_change_po_header_id("8301", "gr_transaction.validate.not_change.po_header_id", "gr_transaction.validate.not_change.po_header_id"),
         gr_transaction_not_change_po_transaction_id("8302", "gr_transaction.validate.not_change.po_transaction_id", "gr_transaction.validate.not_change.po_transaction_id"),
+        gr_transaction_concurrent_update("8303", "gr_transaction.validate.concurrent_update", "gr_transaction.validate.concurrent_update"),
         gr_transaction_gi_return_ref_not_belong("8400", "gr_transaction.validate.gi_return.ref_not_belong", "gr_transaction.validate.gi_return.ref_not_belong"),
         gr_transaction_gi_return_exceed_quantity("8401", "gr_transaction.validate.gi_return.exceed_quantity", "gr_transaction.validate.gi_return.exceed_quantity"),
         gr_transaction_gi_return_ref_not_found("8402", "gr_transaction.validate.gi_return.ref_not_found", "gr_transaction.validate.gi_return.ref_not_found"),

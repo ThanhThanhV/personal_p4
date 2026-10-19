@@ -1,5 +1,6 @@
 package com.xdp.po.service;
 
+import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.PoTransactionDTO;
@@ -68,7 +69,7 @@ class RefUsagePoServiceTest {
     void applyPoReqGrRemainingComparesDifferentUnitsThroughBaseAndRepairsLegacyUsage() {
         RefUsageRepo refUsageRepo = mock(RefUsageRepo.class);
         SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
-        RefUsagePoService service = new RefUsagePoService(
+        RefUsagePoService service = new RefUsagePoService(mock(InvRefClient.class),
                 refUsageRepo,
                 mock(PrTransactionRepo.class),
                 mock(PoTransactionRepo.class),
@@ -132,7 +133,7 @@ class RefUsagePoServiceTest {
     void applyPoReqGrRemainingReportsTheMissingItemId() {
         RefUsageRepo refUsageRepo = mock(RefUsageRepo.class);
         SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
-        RefUsagePoService service = new RefUsagePoService(
+        RefUsagePoService service = new RefUsagePoService(mock(InvRefClient.class),
                 refUsageRepo,
                 mock(PrTransactionRepo.class),
                 mock(PoTransactionRepo.class),
@@ -157,7 +158,7 @@ class RefUsagePoServiceTest {
         RefUsageRepo refUsageRepo = mock(RefUsageRepo.class);
         PoTransactionRepo poTransactionRepo = mock(PoTransactionRepo.class);
         SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
-        RefUsagePoService service = new RefUsagePoService(
+        RefUsagePoService service = new RefUsagePoService(mock(InvRefClient.class),
                 refUsageRepo,
                 mock(PrTransactionRepo.class),
                 poTransactionRepo,

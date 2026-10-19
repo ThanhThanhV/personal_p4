@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.lib.utils.MapperUtils;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.PoHeaderDTO;
@@ -70,6 +71,8 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
     final RefUsagePoService refUsagePoService;
+    final GrReceiptExpiryService grReceiptExpiryService;
+    final GrInvSyncConfigService grInvSyncConfigService;
 
     @Transactional(readOnly = true)
     public Page<GrTransactionDTO> search(RequestContext context, GrTransactionSearch search, Pageable pageable) {
@@ -127,6 +130,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     public GrTransactionDTO create(RequestContext context, Long grHeaderId, GrTransactionDTO dto) {
         validate(context, null, dto);
         GrHeader grHeader = grHeaderService.findById(context, grHeaderId);
+        validateExpiry(context, grHeader, dto, null);
         dto.setCode(generateCode(context, grHeader));
         GrTransaction entity = GrTransaction.create(context, grHeader, dto);
         grTransactionRepo.save(entity);
@@ -137,9 +141,23 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     public GrTransactionDTO update(RequestContext context, Long id, GrTransactionDTO dto) {
         GrTransaction entity = findEntityById(context, id);
         validate(context, entity, dto);
+        validateExpiry(context, grHeaderService.findById(context, entity.getHeaderId()), dto,
+                MapperUtils.copy(entity, new GrTransactionDTO()));
         entity.update(context, dto);
         grTransactionRepo.save(entity);
         return getById(context, id);
+    }
+
+    private void validateExpiry(RequestContext context, GrHeader header, GrTransactionDTO dto, GrTransactionDTO stored) {
+        if (!Objects.equals(header.getStatus(), STATUS_NEW)) {
+            throw new BusinessException(ValidationCode.not_support_state);
+        }
+        // Resolve tham chiếu và lấy syncAuto server trước khi kiểm tra ngày với bản DB.
+        entityReferenceResolver.resolveGrTransactionsForSave(context, List.of(dto));
+        GrHeaderDTO headerDTO = MapperUtils.copy(header, new GrHeaderDTO());
+        headerDTO.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
+        grReceiptExpiryService.validateLine(context, headerDTO, dto, stored);
+        header.setSyncAuto(headerDTO.getSyncAuto());
     }
 
     @Transactional

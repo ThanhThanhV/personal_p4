@@ -7,14 +7,22 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Map;
 
+/**
+ * Contract dòng GR mua hàng khi trao đổi giữa PO và các service khác.
+ *
+ * <p>NSX/HSD là dữ liệu thực tế; data.expiryPolicy là snapshot cấu hình do PO chụp
+ * từ Inventory khi lưu/gửi duyệt. Không chứa thao tác chọn hoặc tạo danh mục lô.
+ * Kho tự gán lô thủ công cho syncAuto=true; syncAuto=false nhận nháp để bổ sung tại kho.</p>
+ */
 @Setter
 @Getter
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
 @Schema(description = "Chi tiết giao dịch phiếu nhập kho")
 public class GrTransactionDTO {
 
@@ -101,6 +109,22 @@ public class GrTransactionDTO {
     @Schema(description = "ID location")
     String location;
 
+    @Schema(description = "Ngày sản xuất thực tế. Bắt buộc với MANUFACTURE_DATE khi syncAuto=true; "
+            + "syncAuto=false được thiếu để bổ sung tại kho. Ngày đã nhập không được nằm trong tương lai.",
+            type = "string", format = "date-time", example = "2026-09-30T17:00:00Z", nullable = true)
+    Instant manufacturedAt;
+
+    @Schema(description = "Mốc hết hạn loại trừ, là 00:00 ngày sau HSD theo Asia/Ho_Chi_Minh. "
+            + "MANUAL nhập trực tiếp expiredAt; công thức do server tính và kiểm tra, không tự cộng thêm ngày. "
+            + "Có thể trống khi không quản lý HSD hoặc syncAuto=false chưa bổ sung ngày.",
+            type = "string", format = "date-time", example = "2026-10-31T17:00:00Z", nullable = true)
+    Instant expiredAt;
+
+    @Schema(description = "Gửi true khi chủ động nhận cấu hình HSD Item mới nhất cho dòng nháp. "
+            + "Không gửi/false thì chặn snapshot lệch phiên bản; không dùng để đổi phiếu đã gửi duyệt.",
+            defaultValue = "false", example = "false")
+    Boolean refreshExpiryPolicy;
+
     // So luong
     @Schema(description = "Số lượng quantity")
     BigDecimal quantity;
@@ -115,6 +139,10 @@ public class GrTransactionDTO {
 
     @Schema(description = "Ngày hoặc thời điểm description")
     String description;
+
+    @Schema(description = "Dữ liệu mở rộng giữ nguyên các khóa cũ. expiryPolicy do server chụp khi lưu, "
+            + "đóng băng lúc gửi duyệt; dùng lại khi sync để giữ đúng cấu hình đã chốt.")
+    Map<String, Object> data;
 
     @Schema(description = "Thông tin key")
     String key;

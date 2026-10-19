@@ -1494,6 +1494,14 @@ public class RefUsagePoService {
 
         Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, normalizedUnit, safeQuantity);
         BigDecimal converted = exchange != null ? exchange.get(normalizedBaseUnit) : null;
+        if (converted == null && normalizedUnit.equalsIgnoreCase(item.getUnit())) {
+            // Từ lượng cơ sở về đơn vị dòng: dùng tỷ lệ dòng -> cơ sở đã khai báo,
+            // tương thích SDK chỉ quy đổi một chiều; giữ HALF_UP/scale của tham chiếu PO.
+            BigDecimal rate = UnitConverter.convertAll(item, normalizedBaseUnit, BigDecimal.ONE).get(normalizedUnit);
+            if (rate != null && rate.signum() > 0) {
+                converted = safeQuantity.divide(rate, REFERENCE_QUANTITY_SCALE, RoundingMode.HALF_UP);
+            }
+        }
         if (converted == null) {
             throw missingItemExchange(item, normalizedUnit, normalizedBaseUnit);
         }

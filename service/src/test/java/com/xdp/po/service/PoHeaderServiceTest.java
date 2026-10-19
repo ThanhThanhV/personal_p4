@@ -1,5 +1,6 @@
 package com.xdp.po.service;
 
+import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
@@ -161,6 +162,7 @@ class PoHeaderServiceTest {
         return new PoHeaderService(
                 mock(PrHeaderRepo.class),
                 poHeaderRepo,
+                mock(InvRefClient.class),
                 poTransactionRepo,
                 mock(GrTransactionRepo.class),
                 mock(PrTransactionRepo.class),

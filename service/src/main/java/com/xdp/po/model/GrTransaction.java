@@ -8,6 +8,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.AmountTransactionDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.MapUtils;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -18,6 +19,13 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Dòng GR lưu tại PO; cấu hình HSD của Item vẫn thuộc Inventory.
+ *
+ * <p>Chỉ lưu NSX/HSD thực tế ở hai cột ngày, snapshot trong data.expiryPolicy.
+ * Ngày nullable để hỗ trợ hàng không quản lý HSD và GR đồng bộ thủ công chưa đủ ngày;
+ * điều kiện bắt buộc được kiểm tra theo syncAuto và cấu hình ở GrReceiptExpiryService.</p>
+ */
 @Entity
 @Setter
 @Getter
@@ -40,7 +48,6 @@ import java.util.Optional;
 @EqualsAndHashCode(callSuper = false)
 @JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrTransaction extends PersistableEntity<Long> {
 
     @Id
@@ -87,6 +94,14 @@ public class GrTransaction extends PersistableEntity<Long> {
     // Don vi tinh
     @Column(nullable = false, length = 15)
     String unit;
+
+    // Ngày sản xuất thực tế, đồng bộ nguyên giá trị sang Inventory sau validation.
+    @Column(name = "manufactured_at")
+    Instant manufacturedAt;
+
+    // Mốc hết hạn loại trừ: 00:00 ngày kế tiếp sau HSD theo Asia/Ho_Chi_Minh.
+    @Column(name = "expired_at")
+    Instant expiredAt;
 
     // So luong
     @Column(nullable = false, precision = 38, scale = 6)
@@ -142,6 +157,7 @@ public class GrTransaction extends PersistableEntity<Long> {
     @Column(columnDefinition = "text")
     String description;
 
+    // Metadata gồm expiryPolicy; cập nhật phải gộp để giữ các khóa của chức năng khác.
     @Column(columnDefinition = "text")
     @Convert(converter = HashMapConverter.class)
     Map<String, Object> data;
@@ -176,6 +192,10 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .location(dto.getLocation())
+                // Ngày/snapshot đã được service kiểm tra theo syncAuto và cấu hình Item.
+                .manufacturedAt(dto.getManufacturedAt())
+                .expiredAt(dto.getExpiredAt())
+                .data(dto.getData())
                 .quantity(dto.getQuantity())
                 .unitCost(dto.getUnitCost())
                 .discountPercent(amountTransactionDTO.getDiscountPercent())
@@ -216,6 +236,10 @@ public class GrTransaction extends PersistableEntity<Long> {
         this.setOrgId(dto.getOrgId());
         this.setUnit(dto.getUnit());
         this.setLocation(dto.getLocation());
+        this.setManufacturedAt(dto.getManufacturedAt());
+        this.setExpiredAt(dto.getExpiredAt());
+        // Gộp metadata để cập nhật HSD không xóa dữ liệu của các chức năng khác.
+        this.setData(MapUtils.mergeData(this.data, dto.getData()));
         this.setQuantity(dto.getQuantity());
         this.setUnitCost(dto.getUnitCost());
         this.setDiscountPercent(amountTransactionDTO.getDiscountPercent());

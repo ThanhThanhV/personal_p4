@@ -100,7 +100,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
@@ -130,7 +131,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             INNER JOIN GrHeader grh ON grh.id = grt.headerId
@@ -175,7 +177,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             INNER JOIN GrHeader grh ON grh.id = grt.headerId
@@ -273,7 +276,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                     CAST(COALESCE(p.totalQuantity, 0) AS BigDecimal),
                     CAST(COALESCE(d.draftQuantity, 0) AS BigDecimal),
                     CAST(COALESCE(u.usedQuantity, 0) AS BigDecimal)
-                )
+                ),
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             JOIN GrHeader grh ON grh.id = grt.headerId
@@ -437,6 +441,9 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         grt.total_amount AS totalAmount,
                     
                         grt.description AS description,
+                        grt.manufactured_at AS manufacturedAt,
+                        grt.expired_at AS expiredAt,
+                        grt.data AS data,
                     
                         grt.company_id AS companyId,
                         grt.create_date AS createDate,
@@ -491,7 +498,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             WHERE grt.companyId = :cid
@@ -511,7 +519,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
@@ -533,7 +542,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             JOIN GrHeader grh ON grh.id = grt.headerId
@@ -556,7 +566,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             JOIN GrHeader grh ON grh.id = grt.headerId
@@ -578,7 +589,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             JOIN GrHeader grh ON grh.id = grt.headerId
@@ -602,7 +614,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             JOIN GrHeader grh ON grh.id = grt.headerId
@@ -627,7 +640,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             JOIN GrHeader grh ON grh.id = grt.headerId
@@ -655,7 +669,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             JOIN GrHeader grh ON grh.id = grt.headerId
@@ -678,7 +693,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             JOIN GrHeader grh ON grh.id = grt.headerId
@@ -703,7 +719,8 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
-                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax
+                grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
+                grt.manufacturedAt, grt.expiredAt, grt.data
             )
             FROM GrTransaction grt
             JOIN GrHeader grh ON grh.id = grt.headerId

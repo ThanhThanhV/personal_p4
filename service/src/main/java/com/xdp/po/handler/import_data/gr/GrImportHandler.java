@@ -1,13 +1,16 @@
 package com.xdp.po.handler.import_data.gr;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.tenant.TenantNotFoundException;
 import com.xdp.po.dto.AmountTransactionDTO;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.import_data.AbstractImportHandler;
 import com.xdp.po.handler.import_data.dto.ImportErrors;
+import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
@@ -16,6 +19,10 @@ import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.IdCollector;
+import com.xdp.po.service.GrReceiptExpiryService;
+import com.xdp.po.service.GrInvSyncConfigService;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import lombok.RequiredArgsConstructor;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
@@ -26,6 +33,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
@@ -34,9 +42,27 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/**
+ * Import GR: nạp tham chiếu theo batch, kiểm tra toàn bộ file rồi mới ghi.
+ *
+ * <p>Chế độ syncAuto lấy từ cấu hình server. Item đã được nạp trong response,
+ * mỗi dòng chỉ gọi quy tắc HSD trong bộ nhớ; lỗi được gắn vào dòng import.
+ * Auto yêu cầu đủ ngày, manual được thiếu ngày nhưng không nhận ngày nhập sai.
+ * Không chọn/tạo danh mục lô thủ công ở PO.</p>
+ *
+ * <p>Header, dòng và tổng tiền dùng cùng transaction Spring của importData;
+ * batch JDBC không được commit riêng để lỗi ở batch sau rollback toàn bộ file.</p>
+ */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransactionDTO> {
+
+    private final GrInvSyncConfigService grInvSyncConfigService;
+
+    private final DataSource springDataSource;
+
+    private final TenantManager tenantManager;
 
     @Autowired
     private GrHeaderRepo grHeaderRepo;
@@ -49,6 +75,24 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
 
     @Autowired
     private PoTransactionRepo poTransactionRepo;
+
+    @Override
+    @Transactional
+    public ImportResult importData(RequestContext context, List<GrHeaderDTO> headers, boolean autoCode) {
+        // Cả file cùng transaction; lỗi một batch phải rollback cả header và dòng đã ghi.
+        return super.importData(context, headers, autoCode);
+    }
+
+    @Override
+    public DataSource getDataSource(RequestContext context) {
+        try {
+            tenantManager.setCurrentTenant(context.getCompanyId().toString());
+            // Dùng đúng DataSource Spring để JDBC tham gia transaction import hiện hữu.
+            return springDataSource;
+        } catch (TenantNotFoundException error) {
+            throw new IllegalStateException("Không xác định được datasource của công ty", error);
+        }
+    }
 
     @Override
     public ApplicationConstants.BusinessType getType() {
@@ -134,7 +178,8 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
         Long checkId = transaction.getCheckId();
 
         ItemDTO itemDTO = response.getItemDTOMap().getOrDefault(itemCode, new ItemDTO());
-        if (ObjectUtils.isEmpty(itemDTO.getId())) {
+        if (ObjectUtils.isEmpty(itemDTO.getId())
+                || !Objects.equals(itemDTO.getStatus(), ApplicationConstants.ENTITY_ACTIVE)) {
             errors.addTransaction(checkId, "item", ValidationCode.gr_transaction_not_found_item);
             return;
         }
@@ -146,6 +191,15 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
         }
         if (ObjectUtils.isNotEmpty(itemDTO.getUnit())) {
             transaction.setUnitBase(itemDTO.getUnit());
+        }
+
+        try {
+            // Item đã nạp theo batch; chỉ tính HSD trong RAM, lỗi gắn vào dòng import.
+            GrReceiptExpiryService.capture(header, transaction, null, itemDTO, header.getCreateDate(), false);
+        } catch (BusinessException error) {
+            errors.getTransactions().computeIfAbsent(checkId, key -> new ArrayList<>())
+                    .add(InfoMessageDTO.builder().field("expiredAt").message(error.getMessage()).build());
+            return;
         }
 
         // Don vi tinh
@@ -240,26 +294,27 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
         try {
             dataSource = getDataSource(context);
             connection = DataSourceUtils.getConnection(dataSource);
-            connection.setAutoCommit(false);
 
+            // Toàn file đã qua validation; ghi dòng/header trên cùng connection, không commit riêng.
             // Luu du lieu Giao dich
             grTransactionCustomRepo.processSaveAll(connection, context, transactionDTOs);
 
             // Luu du lieu Phieu
             grHeaderCustomRepo.processSaveAll(connection, context, headers);
 
-            connection.commit();
+            if (ObjectUtils.isNotEmpty(response.getHeaderIds())) {
+                grHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
+            }
         } catch (Exception e) {
             log.error("---> {}.calculate() ---> Catch: {}", GrImportHandler.class.getSimpleName(), e.getMessage(), e);
-            throw new BusinessException("1997", e.getMessage());
+            if (e instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            throw new BusinessException("1997", e.getMessage(), e);
         } finally {
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
 
-        // Cap nhat tong tien GrHeader
-        if (ObjectUtils.isNotEmpty(response.getHeaderIds())) {
-            grHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
-        }
     }
 
     @Override
@@ -282,6 +337,8 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
 
     @Override
     protected void enrichReferences(RequestContext context, List<GrHeaderDTO> headers, IdCollector idCollector, RefTransactionResponse<GrTransactionDTO> response) {
+        boolean syncAuto = grInvSyncConfigService.effective(context, null).syncAuto();
+        headers.forEach(header -> header.setSyncAuto(syncAuto));
         Set<String> refHeaderCodes = idCollector.getRefCodes();
         if (ObjectUtils.isEmpty(refHeaderCodes)) {
             return;

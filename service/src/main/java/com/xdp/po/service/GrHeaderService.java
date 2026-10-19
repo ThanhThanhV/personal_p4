@@ -87,6 +87,7 @@ public class GrHeaderService
     final TransactionTypeSharedService transactionTypeSharedService;
     final InventoryProcess inventoryProcess;
     final GrInvSyncConfigService grInvSyncConfigService;
+    final GrReceiptExpiryService grReceiptExpiryService;
 
     final EntityReferenceResolver entityReferenceResolver;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
@@ -146,6 +147,7 @@ public class GrHeaderService
             });
         }
 
+        grReceiptExpiryService.validateForSync(context, header, transactions);
         inventoryProcess.syncInventory(context, header, transactions);
     }
 
@@ -438,6 +440,9 @@ public class GrHeaderService
 
         // Kiem tra chan ky
         supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getTransDate());
+        try (Stream<GrTransaction> stream = grTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id)) {
+            grReceiptExpiryService.validateEntities(context, entity, stream.toList(), false);
+        }
 
         return grHeaderRepo.save(entity);
     }
@@ -457,6 +462,7 @@ public class GrHeaderService
         dto.init(context);
         dto.setCode(generateCode(context, dto));
         dto.processTransaction();
+        dto.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
 
         Map<Long, List<InfoMessageDTO>> infoMessages = getTransactionProcessor().process(
                 context,
@@ -493,6 +499,7 @@ public class GrHeaderService
         validateAndBindTransactionType(context, dto);
 
         exists.update(context, dto);
+        exists.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
 
         if (changedGiReturnRefCode) {
             bindDeleteIdsWhenGiReturnRefCodeChanged(context, exists.getId(), request);
@@ -880,6 +887,8 @@ public class GrHeaderService
         // Chot lai che do tai lan gui duyet, ap dung ca gui co/khong workflow.
         // Sau moc nay phe duyet/sync lai/huy dung mode da luu, khong doc cau hinh moi.
         entity.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
+        // Chụp và đóng băng trước mọi side effect FM/RefUsage/workflow.
+        grReceiptExpiryService.validateEntities(context, entity, grTransactions, true);
 
         // 4. Kiem tra cau hinh quy trinh
         String entityName = StringUtils.toEntityName(GrHeader.class);
