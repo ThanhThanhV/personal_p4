@@ -10,12 +10,14 @@ import com.xdp.scm_inv.sdk.utils.ExpiryDates;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.*;
@@ -140,7 +142,7 @@ class GrReceiptExpiryServiceTest {
         ItemDTO item = ItemDTO.builder().id(10L).code("A").expiryManaged(false).build();
         GrReceiptExpiryService.capture(header(true), line, null, item, date, true);
         assertThat(line.getExpiredAt()).isNull();
-        assertThat(((Map<?, ?>) line.getData().get("expiryPolicy")).get("policyVersion")).isEqualTo(1L);
+        assertThat(((Map<?, ?>) line.getData().get("expiryPolicy")).get("expiryPolicyVersion")).isEqualTo(1L);
         item.setExpiryManaged(null);
         assertThatThrownBy(() -> GrReceiptExpiryService.capture(header(false), line(), null, item, date, false))
                 .isInstanceOf(BusinessException.class);
@@ -181,6 +183,128 @@ class GrReceiptExpiryServiceTest {
         service.validateForSync(context, header(false), List.of(line));
         verifyNoInteractions(items);
         assertThat(line.getExpiredAt()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void savesAndSubmissionRecheckPolicyButSyncKeepsTheLastFrozenVersion(boolean auto) {
+        GrHeaderDTO header = header(auto);
+        GrTransactionDTO line = line();
+        line.setData(Map.of("custom", "keep", "serialPolicy", Map.of("tracked", true)));
+        ItemDTO current = item("TRANSACTION_DATE");
+        GrReceiptExpiryService.capture(header, line, null, current, date, false);
+        assertThat(policy(line).get("frozen")).isEqualTo(false);
+        assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(1L);
+
+        current.setExpiryDays(60);
+        current.setExpiryPolicyVersion(2L);
+        assertThatThrownBy(() -> GrReceiptExpiryService.capture(header, line, line, current, date, false))
+                .isInstanceOf(BusinessException.class);
+        assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(1L);
+        assertThat(line.getExpiredAt()).isEqualTo(ExpiryDates.calculate(date, 30));
+
+        // Chỉ nhận cấu hình mới sau khi người dùng refresh rõ ràng trên nháp.
+        line.setRefreshExpiryPolicy(true);
+        GrReceiptExpiryService.capture(header, line, line, current, date, false);
+        assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(2L);
+        assertThat(policy(line).get("frozen")).isEqualTo(false);
+        assertThat(line.getExpiredAt()).isEqualTo(ExpiryDates.calculate(date, 60));
+        line.setRefreshExpiryPolicy(false);
+
+        current.setExpiryDays(90);
+        current.setExpiryPolicyVersion(3L);
+        when(items.findMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, current));
+        assertThatThrownBy(() -> service.validateLines(context, header, List.of(line), true))
+                .isInstanceOf(BusinessException.class);
+        assertThat(policy(line).get("frozen")).isEqualTo(false);
+        assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(2L);
+        line.setRefreshExpiryPolicy(true);
+        service.validateLines(context, header, List.of(line), true);
+        assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(3L);
+        assertThat(policy(line).get("expiryDays")).isEqualTo(90);
+        assertThat(policy(line).get("frozen")).isEqualTo(true);
+        assertThat(line.getExpiredAt()).isEqualTo(ExpiryDates.calculate(date, 90));
+        assertThat(line.getData()).containsEntry("custom", "keep")
+                .containsEntry("serialPolicy", Map.of("tracked", true));
+
+        // Sau gửi duyệt, Item đổi tiếp không làm sync chụp hoặc tính lại HSD.
+        current.setExpiryDays(120);
+        current.setExpiryPolicyVersion(4L);
+        clearInvocations(items);
+        service.validateForSync(context, header, List.of(line));
+        verifyNoInteractions(items);
+        assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(3L);
+        assertThat(line.getExpiredAt()).isEqualTo(ExpiryDates.calculate(date, 90));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void captureUsesServerPolicyInsteadOfClientSuppliedSnapshot(boolean auto) {
+        GrTransactionDTO line = line();
+        line.setData(Map.of("custom", "keep", "expiryPolicy",
+                Map.of("policyVersion", 99, "managed", false, "frozen", true)));
+
+        GrReceiptExpiryService.capture(header(auto), line, null, item("TRANSACTION_DATE"), date, false);
+
+        assertThat(policy(line).get("schemaVersion")).isEqualTo(3);
+        assertThat(policy(line).get("kind")).isEqualTo("ITEM_POLICY");
+        assertThat(policy(line).get("itemId")).isEqualTo(10L);
+        assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(1L);
+        assertThat(policy(line).get("expiryManaged")).isEqualTo(true);
+        assertThat(policy(line).get("expiryCalculationMethod")).isEqualTo("TRANSACTION_DATE");
+        assertThat(policy(line).get("expiryDays")).isEqualTo(30);
+        assertThat(policy(line).get("timezone")).isEqualTo("Asia/Ho_Chi_Minh");
+        assertThat(policy(line).get("transactionDate")).isEqualTo(date.toString());
+        assertThat(policy(line).get("frozen")).isEqualTo(false);
+        assertThat(line.getData()).containsEntry("custom", "keep");
+    }
+
+    @Test
+    void frozenSyncStillRejectsGoodsThatExpiredAfterSubmission() {
+        GrTransactionDTO line = line();
+        line.setExpiredAt(ExpiryDates.calculate(date, 1));
+        GrReceiptExpiryService.capture(header(true), line, null, item("MANUAL"), date, true);
+        RequestContext later = RequestContext.builder().companyId(137L).requester("tester")
+                .requestTime(line.getExpiredAt()).build();
+
+        assertThatThrownBy(() -> service.validateForSync(later, header(true), List.of(line)))
+                .isInstanceOf(BusinessException.class);
+
+        assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(1L);
+        assertThat(policy(line).get("frozen")).isEqualTo(true);
+        verifyNoInteractions(items);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,true", "1,false", "2,true", "2,false"})
+    void syncAcceptsLegacyFrozenNamesWithoutReadingCurrentItemOrRewritingData(int schema, boolean auto) {
+        GrTransactionDTO line = line();
+        line.setData(Map.of("custom", "keep", "serialPolicy", Map.of("tracked", true)));
+        GrReceiptExpiryService.capture(header(auto), line, null, item("TRANSACTION_DATE"), date, true);
+        Map<String, Object> legacy = new HashMap<>();
+        policy(line).forEach((key, value) -> legacy.put(key.toString(), value));
+        legacy.put("schemaVersion", schema);
+        legacy.put("managed", legacy.remove("expiryManaged"));
+        legacy.put("method", legacy.remove("expiryCalculationMethod"));
+        legacy.put("days", legacy.remove("expiryDays"));
+        legacy.put("policyVersion", legacy.remove("expiryPolicyVersion"));
+        if (schema == 1) {
+            legacy.remove("kind");
+        }
+        line.getData().put("expiryPolicy", legacy);
+        Map<String, Object> original = new HashMap<>(legacy);
+
+        service.validateForSync(context, header(auto), List.of(line));
+
+        verifyNoInteractions(items);
+        assertThat(policy(line)).isEqualTo(original);
+        assertThat(line.getData()).containsEntry("custom", "keep")
+                .containsEntry("serialPolicy", Map.of("tracked", true));
+        assertThat(line.getExpiredAt()).isEqualTo(ExpiryDates.calculate(date, 30));
+    }
+
+    private static Map<?, ?> policy(GrTransactionDTO line) {
+        return (Map<?, ?>) line.getData().get("expiryPolicy");
     }
 
     private GrHeaderDTO header(boolean auto) {

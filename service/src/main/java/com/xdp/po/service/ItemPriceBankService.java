@@ -1,23 +1,24 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.po.dto.ItemPriceBankDTO;
 import com.xdp.po.model.ItemPriceBank;
 import com.xdp.po.repository.ItemPriceBankRepo;
+import com.xdp.po.service.external.ExecuteCrmMdService;
+import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.MapUtils;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
-
-import com.xdp.md.sdk.dto.scm.VendorDTO;
-import com.xdp.po.service.external.ExecuteCrmMdService;
-import com.xdp.po.service.support.EntityReferenceResolver;
 import java.util.stream.Collectors;
 
 @Service
@@ -31,6 +32,19 @@ public class ItemPriceBankService {
     @Transactional
     public void create(RequestContext context, Long poId, Map<String, Map<String, ItemPriceBankDTO>> req) {
         if (req == null || req.isEmpty()) return;
+        // Caller truyền itemId đã resolve từ dòng PO; phần ghi giá không gọi lại Inventory.
+        List<ItemPriceBankDTO> prices = req.values().stream()
+                .filter(itemPrices -> !ObjectUtils.isEmpty(itemPrices))
+                .flatMap(itemPrices -> itemPrices.values().stream())
+                .filter(price -> price.getUnitCost() != null)
+                .toList();
+        if (prices.isEmpty()) return;
+        for (ItemPriceBankDTO price : prices) {
+            if (price.getItemId() == null || price.getItemId() <= 0) {
+                throw new BusinessException(ValidationCode.po_transaction_not_found_item);
+            }
+        }
+
         Set<String> suppliers = req.keySet();
         List<ItemPriceBank> exists = repo.findByCompanyIdAndSupplierIn(context.getCompanyId(), suppliers);
 
@@ -39,26 +53,26 @@ public class ItemPriceBankService {
             existMap.computeIfAbsent(e.getSupplier(), k -> new HashMap<>()).put(e.getItemId(), e);
         }
 
-        List<ItemPriceBank> saves = new ArrayList<>();
+        Map<Long, ItemPriceBank> saves = new LinkedHashMap<>();
 
-        for (var entry : req.entrySet()) {
+        for (Map.Entry<String, Map<String, ItemPriceBankDTO>> entry : req.entrySet()) {
             String supplier = entry.getKey();
             Map<String, ItemPriceBankDTO> itemPriceBankMap = entry.getValue();
             if (ObjectUtils.isEmpty(itemPriceBankMap)) continue;
+            Map<Long, ItemPriceBank> supplierPrices = existMap.computeIfAbsent(supplier, key -> new HashMap<>());
 
-            for (var itemPriceBank : itemPriceBankMap.entrySet()) {
-                String itemCode = itemPriceBank.getKey();
+            for (Map.Entry<String, ItemPriceBankDTO> itemPriceBank : itemPriceBankMap.entrySet()) {
                 BigDecimal cost = itemPriceBank.getValue().getUnitCost();
                 String unit = itemPriceBank.getValue().getUnit();
 
                 if (cost == null) continue;
 
-                Long itemId = entityReferenceResolver.resolveItemId(context, itemCode);
-                ItemPriceBank item =
-                        existMap.getOrDefault(supplier, Map.of()).get(itemId);
+                Long itemId = itemPriceBank.getValue().getItemId();
+                ItemPriceBank item = supplierPrices.get(itemId);
 
                 if (item == null) {
                     item = ItemPriceBank.of(context, poId, cost, cost, cost, supplier, itemId, unit);
+                    supplierPrices.put(itemId, item);
                 } else {
                     if (item.getMinCost() == null || cost.compareTo(item.getMinCost()) < 0)
                         item.setMinCost(cost);
@@ -68,12 +82,13 @@ public class ItemPriceBankService {
                     item.setLastCost(cost);
                 }
 
-                saves.add(item);
+                // Nhiều code cùng tham chiếu một Item chỉ ghi một dòng giá của nhà cung cấp.
+                saves.put(item.getId(), item);
             }
         }
 
         if (!saves.isEmpty()) {
-            repo.saveAll(saves);
+            repo.saveAll(saves.values());
         }
     }
 

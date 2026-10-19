@@ -64,7 +64,11 @@ public class PoTransactionController {
     @PostMapping("/search-ref-for-gr")
     @Operation(
             summary = "Tìm kiếm dòng PO tham chiếu cho nhập kho",
-            description = "Trả về danh sách dòng đơn mua còn có số dư để làm căn cứ cho phiếu nhập kho (GR)."
+            description = "Trả về danh sách dòng đơn mua tham chiếu cho GR theo bộ lọc số dư. "
+                    + "Mỗi dòng có object itemOrigin (ItemDTO) chứa thông tin và cấu hình hiện hành từ Inventory: "
+                    + "itemOrigin.lotManaged, itemOrigin.useManualLot, itemOrigin.expiryManaged, itemOrigin.expiryCalculationMethod, "
+                    + "itemOrigin.expiryDays, itemOrigin.expiryPolicyVersion. Object itemOrigin chỉ đọc; "
+                    + "GR vẫn kiểm tra Item tại server khi lưu/gửi duyệt."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Tìm kiếm thành công"),

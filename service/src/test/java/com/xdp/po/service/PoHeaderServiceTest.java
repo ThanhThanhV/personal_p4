@@ -3,6 +3,7 @@ package com.xdp.po.service;
 import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.PoHeaderDTO;
+import com.xdp.po.dto.ItemPriceBankDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.search.PoHeaderSearch;
 import com.xdp.po.factory.PoHeaderExtensionFactory;
@@ -24,6 +25,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -152,6 +154,32 @@ class PoHeaderServiceTest {
 
         assertThat(result).isEmpty();
         verifyNoInteractions(poTransactionRepo, refUsagePoService);
+    }
+
+    @Test
+    void priceBankReceivesResolvedItemIdsInOneCallAfterCollectingPoLines() {
+        PoHeaderService service = newService(mock(PoHeaderRepo.class), mock(PoTransactionRepo.class),
+                mock(RefUsagePoService.class));
+        ItemPriceBankService priceBankService = mock(ItemPriceBankService.class);
+        ReflectionTestUtils.setField(service, "itemPriceBankService", priceBankService);
+        RequestContext context = RequestContext.of(137L, "price-test");
+        PoHeader header = PoHeader.builder().id(100L).supplier("SUP-1").build();
+        List<PoTransactionDTO> lines = List.of(
+                PoTransactionDTO.builder().itemId(10L).itemCode("ITEM-1").unitCost(BigDecimal.TEN).unit("EA").build(),
+                PoTransactionDTO.builder().itemId(20L).itemCode("ITEM-2").unitCost(BigDecimal.ONE).unit("KG").build());
+
+        ReflectionTestUtils.invokeMethod(service, "processItemPriceBank", context, header, lines);
+
+        verify(priceBankService).create(eq(context), eq(100L), argThat(request -> {
+            Map<String, ItemPriceBankDTO> prices = request.get("SUP-1");
+            assertThat(prices).hasSize(2);
+            assertThat(prices.get("ITEM-1").getItemId()).isEqualTo(10L);
+            assertThat(prices.get("ITEM-2").getItemId()).isEqualTo(20L);
+            assertThat(prices.get("ITEM-1").getUnitCost()).isEqualByComparingTo("10");
+            assertThat(prices.get("ITEM-2").getUnit()).isEqualTo("KG");
+            return true;
+        }));
+        verifyNoMoreInteractions(priceBankService);
     }
 
     private PoHeaderService newService(

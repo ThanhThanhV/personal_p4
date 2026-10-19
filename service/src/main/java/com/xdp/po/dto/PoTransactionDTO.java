@@ -1,6 +1,7 @@
 package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.config.ToleranceConfigDTO;
@@ -10,6 +11,7 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
@@ -98,6 +100,13 @@ public class PoTransactionDTO extends BaseTransactionDTO {
 
     @Schema(description = "Mã goods group code")
     String goodsGroupCode;
+
+    @Schema(description = "Thông tin Item hiện hành từ Inventory, gồm cấu hình lô và HSD; "
+            + "null nếu không tìm thấy Item. Đây là dữ liệu hiện hành để hiển thị, không phải snapshot của GR. "
+            + "Phiên bản HSD null của Item cũ được đọc là 1.",
+            accessMode = Schema.AccessMode.READ_ONLY)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    ItemDTO itemOrigin;
 
     @Schema(description = "ID kho/nhà máy (Site)", example = "1001")
     Long siteId;

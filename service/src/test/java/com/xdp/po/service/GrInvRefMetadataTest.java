@@ -9,9 +9,6 @@ import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.client.SiteClient;
-import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
@@ -43,7 +40,6 @@ class GrInvRefMetadataTest {
         SharedSiteAPI sites = mock(SharedSiteAPI.class);
         SharedWarehouseAPI warehouses = mock(SharedWarehouseAPI.class);
         EntityReferenceResolver resolver = new EntityReferenceResolver(
-                mock(ItemClient.class), mock(SiteClient.class), mock(WarehouseClient.class),
                 items, sites, warehouses);
         GrInvRefService service = new GrInvRefService(repo, items, resolver);
         GrInvRefSearch request = new GrInvRefSearch();

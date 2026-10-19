@@ -1,20 +1,25 @@
 package com.xdp.po.handler.transaction.gr;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
-import com.xdp.po.handler.import_data.gr.GrImportHandler;
-import com.xdp.po.dto.response.RefTransactionResponse;
-import java.lang.reflect.InvocationTargetException;
+import com.xdp.lib.utils.MapperUtils;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrInvSyncModeDTO;
 import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.ItemPriceBankDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
+import com.xdp.po.handler.import_data.gr.GrImportHandler;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
+import com.xdp.po.model.Identity;
+import com.xdp.po.model.ItemPriceBank;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.RefUsage;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
+import com.xdp.po.repository.ItemPriceBankRepo;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.custom.GrHeaderCustomRepo;
@@ -22,25 +27,33 @@ import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.po.service.GrReceiptExpiryService;
+import com.xdp.po.service.ItemPriceBankService;
 import com.xdp.po.service.RefUsageService;
+import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import jakarta.persistence.Tuple;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
+import org.hibernate.Transaction;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.query.Query;
+import org.hibernate.resource.jdbc.spi.StatementInspector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import com.xdp.lib.exceptions.BusinessException;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -50,12 +63,15 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Stream;
 import java.util.stream.LongStream;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -83,7 +99,7 @@ class GrExpiryPostgresIntegrationTest {
         try {
             MetadataSources metadata = new MetadataSources(registry);
             for (Class<?> type : List.of(GrHeader.class, GrTransaction.class, PoHeader.class,
-                    PoTransaction.class, RefUsage.class)) {
+                    PoTransaction.class, RefUsage.class, ItemPriceBank.class)) {
                 metadata.addAnnotatedClass(type);
             }
             try (SessionFactory factory = metadata.buildMetadata().buildSessionFactory()) {
@@ -115,6 +131,9 @@ class GrExpiryPostgresIntegrationTest {
                 }
                 verifyBatchBoundaryAndConflict(source, jdbc, schema, writer, line);
                 verifyQueries(factory, schema);
+                verifyPoReferenceQuery(factory, schema);
+                verifyPriceBankPersistence(factory, jdbc, schema);
+                verifyReceiptSnapshotLifecycle(factory, jdbc, schema, writer);
                 verifyOuterRollback(source, jdbc, schema, writer, line);
                 verifyImportRollback(source, jdbc, schema, writer, line);
                 verifyMigration(jdbc, schema);
@@ -123,6 +142,133 @@ class GrExpiryPostgresIntegrationTest {
             StandardServiceRegistryBuilder.destroy(registry);
             jdbc.execute("DROP SCHEMA " + schema + " CASCADE");
         }
+    }
+
+    private void verifyReceiptSnapshotLifecycle(SessionFactory factory, JdbcTemplate jdbc, String schema,
+                                                GrTransactionCustomRepo writer) {
+        RequestContext operation = RequestContext.builder().companyId(137L).requester("snapshot-test")
+                .requestTime(date).build();
+        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        GrReceiptExpiryService service = new GrReceiptExpiryService(sharedItemAPI);
+        ItemDTO item = ItemDTO.builder().id(10L).code("ITEM").status(1).expiryManaged(true)
+                .expiryCalculationMethod("TRANSACTION_DATE").expiryDays(30).expiryPolicyVersion(1L).build();
+        when(sharedItemAPI.findMapByIds(operation, Set.of(10L))).thenReturn(Map.of(10L, item));
+        GrHeaderDTO draftHeader = GrHeaderDTO.builder().id(1000L).transType("GR-PO")
+                .transDate(date).syncAuto(true).build();
+        GrHeader header = GrHeader.builder().id(1000L).companyId(137L).transType("GR-PO")
+                .transDate(date).syncAuto(true).build();
+        GrTransactionDTO draft = line();
+        draft.setId(8100L);
+        draft.setCode("GR-SNAPSHOT");
+        draft.setStatus(5);
+        draft.setExpiredAt(null);
+        draft.setData(Map.of("custom", "keep", "serialPolicy", Map.of("tracked", true)));
+        service.validateLines(operation, draftHeader, List.of(draft), false);
+
+        try (Session session = factory.openSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                // Writer JDBC và entity JPA dùng chung transaction; đọc lại để kiểm tra JSON đã lưu.
+                session.doWork(connection -> writer.processSaveAll(connection, operation, List.of(draft)));
+                GrTransaction savedDraft = session.find(GrTransaction.class, new Identity(8100L, 137L));
+                assertThat(savedDraft.getData()).containsEntry("custom", "keep")
+                        .containsEntry("serialPolicy", Map.of("tracked", true));
+                assertThat(((Map<?, ?>) savedDraft.getData().get("expiryPolicy")).get("frozen")).isEqualTo(false);
+
+                // Gửi duyệt ghi frozen=true qua dirty checking của entity, không save theo dòng.
+                service.validateEntities(operation, header, List.of(savedDraft), true);
+                savedDraft.setStatus(2);
+                session.flush();
+                session.clear();
+                GrTransaction pending = session.find(GrTransaction.class, new Identity(8100L, 137L));
+                Map<?, ?> policy = (Map<?, ?>) pending.getData().get("expiryPolicy");
+                assertThat(policy.get("frozen")).isEqualTo(true);
+                assertThat(((Number) policy.get("expiryPolicyVersion")).longValue()).isEqualTo(1L);
+                assertThat(((Number) policy.get("expiryDays")).intValue()).isEqualTo(30);
+                assertThat(pending.getStatus()).isEqualTo(2);
+                assertThat(pending.getVersion()).isEqualTo(1L);
+                assertThat(pending.getData()).containsEntry("custom", "keep")
+                        .containsEntry("serialPolicy", Map.of("tracked", true));
+
+                // Item đổi khi đang chờ duyệt; sync vẫn đọc bản DB frozen, không gọi API Item lại.
+                item.setExpiryDays(60);
+                item.setExpiryPolicyVersion(2L);
+                clearInvocations(sharedItemAPI);
+                GrTransactionDTO sourceLine = MapperUtils.copy(pending, new GrTransactionDTO());
+                service.validateForSync(operation, draftHeader, List.of(sourceLine));
+                verifyNoInteractions(sharedItemAPI);
+                assertThat(sourceLine.getExpiredAt()).isEqualTo(draft.getExpiredAt());
+                assertThat(sourceLine.getData()).isEqualTo(pending.getData());
+            } finally {
+                if (transaction.isActive()) {
+                    transaction.rollback();
+                }
+            }
+        }
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM " + schema + ".gr_transaction WHERE id=8100", Long.class))
+                .as("Rollback hoàn nguyên cả INSERT nháp và UPDATE snapshot gửi duyệt").isZero();
+    }
+
+    private void verifyPriceBankPersistence(SessionFactory factory, JdbcTemplate jdbc, String schema) {
+        jdbc.execute("INSERT INTO " + schema + ".item_price_bank "
+                + "(id, company_id, item_id, supplier, unit, min_cost, max_cost, last_cost, version) VALUES "
+                + "(900001, 137, 10, 'PRICE-SUP', 'EA', 7, 12, 10, 0), "
+                + "(900002, 138, 10, 'PRICE-SUP', 'EA', 100, 100, 100, 0)");
+        List<String> statements = new ArrayList<>();
+        EntityReferenceResolver resolver = mock(EntityReferenceResolver.class);
+        ExecuteCrmMdService masterData = mock(ExecuteCrmMdService.class);
+
+        // Dùng repository thật để phát hiện cả SELECT phát sinh ngầm trong saveAll/merge.
+        StatementInspector inspector = sql -> {
+            statements.add(sql);
+            return sql;
+        };
+        try (Session session = factory.withOptions().statementInspector(inspector).openSession()) {
+            session.setJdbcBatchSize(50);
+            ItemPriceBankRepo repo = new JpaRepositoryFactory(session).getRepository(ItemPriceBankRepo.class);
+            ItemPriceBankService service = new ItemPriceBankService(repo, resolver, masterData);
+            Map<String, ItemPriceBankDTO> prices = new LinkedHashMap<>();
+            prices.put("OLD-ITEM", ItemPriceBankDTO.builder().itemId(10L).unit("EA")
+                    .unitCost(new BigDecimal("5")).build());
+            LongStream.rangeClosed(100, 1099).forEach(id -> prices.put("ITEM-" + id,
+                    ItemPriceBankDTO.builder().itemId(id).unit("EA").unitCost(BigDecimal.TEN).build()));
+            prices.put("ITEM-ALIAS", ItemPriceBankDTO.builder().itemId(100L).unit("EA")
+                    .unitCost(new BigDecimal("15")).build());
+            Transaction transaction = session.beginTransaction();
+            try {
+                statements.clear();
+                service.create(context, 2000L, Map.of("PRICE-SUP", prices));
+                session.flush();
+
+                assertThat(statements).filteredOn(sql -> sql.stripLeading().toLowerCase(Locale.ROOT).startsWith("select"))
+                        .as("1002 dòng đầu vào chỉ SELECT giá cũ một lần; persist/merge không SELECT theo dòng")
+                        .hasSize(1);
+                List<ItemPriceBank> saved = session.createQuery(
+                                "FROM ItemPriceBank p WHERE p.companyId = 137 AND p.supplier = 'PRICE-SUP'", ItemPriceBank.class)
+                        .getResultList();
+                assertThat(saved).hasSize(1001);
+                assertThat(saved).allSatisfy(row -> assertThat(row.getItemId()).isPositive());
+                assertThat(saved).filteredOn(row -> row.getItemId().equals(10L)).singleElement().satisfies(row -> {
+                    assertThat(row.getMinCost()).isEqualByComparingTo("5");
+                    assertThat(row.getMaxCost()).isEqualByComparingTo("12");
+                    assertThat(row.getVersion()).isEqualTo(1L);
+                });
+                assertThat(saved).filteredOn(row -> row.getItemId().equals(100L)).singleElement().satisfies(row -> {
+                    assertThat(row.getMinCost()).isEqualByComparingTo("10");
+                    assertThat(row.getMaxCost()).isEqualByComparingTo("15");
+                });
+                assertThat(session.find(ItemPriceBank.class, 900002L).getLastCost()).isEqualByComparingTo("100");
+                verifyNoInteractions(resolver, masterData);
+            } finally {
+                if (transaction.isActive()) {
+                    transaction.rollback();
+                }
+            }
+        }
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM " + schema + ".item_price_bank", Long.class))
+                .as("Transaction ngoài rollback cả 1000 dòng mới và cập nhật giá cũ").isEqualTo(2L);
+        assertThat(jdbc.queryForObject("SELECT last_cost FROM " + schema + ".item_price_bank WHERE id = 900001",
+                BigDecimal.class)).isEqualByComparingTo("10");
     }
 
     private void verifyBatchBoundaryAndConflict(DriverManagerDataSource source, JdbcTemplate jdbc, String schema,
@@ -186,6 +332,69 @@ class GrExpiryPostgresIntegrationTest {
         }
         assertThat(paths).isGreaterThanOrEqualTo(14);
         assertThat(mapped).isGreaterThanOrEqualTo(12);
+    }
+
+    private void verifyPoReferenceQuery(SessionFactory factory, String schema) throws Exception {
+        Method method = PoTransactionRepo.class.getDeclaredMethod("searchRefForGR", Long.class, Long.class,
+                Set.class, Long.class, Long.class, boolean.class, Integer.class, Pageable.class);
+        org.springframework.data.jpa.repository.Query annotation = method.getAnnotation(
+                org.springframework.data.jpa.repository.Query.class);
+        Map<String, Object> parameters = Map.of("cid", 137L, "headerId", 2000L, "itemIds", Set.of(-1L),
+                "siteId", -1L, "warehouseId", -1L, "remainingStock", false, "status", -1);
+        try (Session session = factory.openSession()) {
+            session.beginTransaction();
+            try {
+                // Dữ liệu chỉ tồn tại trong transaction test; rollback trước các kiểm tra GR tiếp theo.
+                session.createNativeMutationQuery("UPDATE " + schema + ".po_transaction SET data="
+                        + "'{\"custom\":\"keep\",\"serialPolicy\":{\"tracked\":true}}' WHERE id=200")
+                        .executeUpdate();
+                session.createNativeMutationQuery("INSERT INTO " + schema + ".po_transaction"
+                        + "(id,company_id,code,header_id,item_id,unit,quantity,version) VALUES"
+                        + "(201,137,'POT-2',2000,20,'BOX',10,0),(202,138,'OTHER',2000,10,'EA',10,0)")
+                        .executeUpdate();
+                Query<Tuple> query = session.createNativeQuery(
+                        annotation.value().replace("{h-schema}", schema + "."), Tuple.class);
+                parameters.forEach(query::setParameter);
+                List<Tuple> firstPage = query.setMaxResults(1).getResultList();
+                assertThat(firstPage).hasSize(1);
+                Tuple first = firstPage.getFirst();
+                // Alias phải duy nhất để Spring Data map đúng projection, đặc biệt cột taxRate.
+                assertThat(first.getElements()).extracting(element -> element.getAlias()).doesNotHaveDuplicates();
+                assertThat(((Number) first.get("id")).longValue()).isEqualTo(200L);
+                assertThat(first.get("data").toString()).contains("custom", "keep", "serialPolicy");
+
+                Query<Long> count = session.createNativeQuery(
+                        annotation.countQuery().replace("{h-schema}", schema + "."), Long.class);
+                parameters.forEach(count::setParameter);
+                assertThat(count.getSingleResult()).isEqualTo(2L);
+                assertThat(query.setFirstResult(1).getResultList()).singleElement()
+                        .satisfies(row -> assertThat(((Number) row.get("id")).longValue()).isEqualTo(201L));
+                assertThat(query.setFirstResult(2).getResultList()).isEmpty();
+
+                query.setFirstResult(0).setParameter("itemIds", Set.of(20L));
+                count.setParameter("itemIds", Set.of(20L));
+                assertThat(query.getResultList()).hasSize(1);
+                assertThat(count.getSingleResult()).isEqualTo(1L);
+                query.setParameter("cid", 138L);
+                count.setParameter("cid", 138L);
+                assertThat(query.getResultList()).isEmpty();
+                assertThat(count.getSingleResult()).isZero();
+
+                session.createNativeMutationQuery("INSERT INTO " + schema + ".ref_usage"
+                        + "(id,company_id,version,status,source_type,source_code,source_trans_id,"
+                        + "target_type,target_code,target_trans_id,quantity,unit,base_quantity,base_unit)"
+                        + " VALUES(9000,137,0,1,'PO','PO',201,'GR','GR-USED',9001,10,'BOX',10,'BOX')").executeUpdate();
+                query.setParameter("cid", 137L).setParameter("itemIds", Set.of(-1L))
+                        .setParameter("remainingStock", true);
+                count.setParameter("cid", 137L).setParameter("itemIds", Set.of(-1L))
+                        .setParameter("remainingStock", true);
+                assertThat(query.getResultList()).singleElement()
+                        .satisfies(row -> assertThat(((Number) row.get("id")).longValue()).isEqualTo(200L));
+                assertThat(count.getSingleResult()).isEqualTo(1L);
+            } finally {
+                session.getTransaction().rollback();
+            }
+        }
     }
 
     private Object value(String name) {

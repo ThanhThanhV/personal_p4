@@ -176,7 +176,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     String description;
 
     @Schema(description = "Dữ liệu mở rộng. Server ghi cấu hình HSD vào expiryPolicy khi lưu nháp/gửi duyệt, "
-            + "giữ các khóa khác. Không tự gửi snapshot để thay cấu hình Item.")
+            + "gồm schemaVersion=3, kind=ITEM_POLICY, itemId, expiryPolicyVersion, expiryManaged, "
+            + "expiryCalculationMethod, expiryDays, timezone, transactionDate và frozen. "
+            + "Nháp frozen=false, gửi duyệt frozen=true; phê duyệt/sync giữ bản đã chốt. "
+            + "Giữ các khóa khác; không nhận snapshot từ client để thay cấu hình Item.")
     Map<String, Object> data;
 
     @Schema(description = "Key định danh dòng giao dịch", example = "GRT-KEY-001")
