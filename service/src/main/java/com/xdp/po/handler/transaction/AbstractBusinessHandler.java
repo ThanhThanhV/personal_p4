@@ -1,7 +1,6 @@
 package com.xdp.po.handler.transaction;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
@@ -45,13 +44,9 @@ public abstract class AbstractBusinessHandler<H, Z extends BaseTransactionDTO> i
         log.info("Thread={} processing batch of size={}", Thread.currentThread().getName(), records.size());
 
         for (Z record : records) {
-            try {
-                validateCommon(record, showError, type, refResponse, infoMessages);
-                processRecord(context, header, record, refResponse, showError, infoMessages);
-            } catch (BusinessException e) {
-                throw new BusinessException(e.getMessage());
-                // handleInfoMessages(showError, infoMessages, record.getId(), "exception", ApplicationConstants.ValidationCode.data_save_error);
-            }
+            // Giữ nguyên mã lỗi và args để response dịch đúng nội dung theo locale.
+            validateCommon(record, showError, type, refResponse, infoMessages);
+            processRecord(context, header, record, refResponse, showError, infoMessages);
         }
     }
 

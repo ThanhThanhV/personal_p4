@@ -2,6 +2,7 @@ package com.xdp.po.handler.transaction.gr;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
@@ -100,7 +101,8 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
                 throw error;
             }
             infoMessages.computeIfAbsent(record.getCheckId(), key -> new ArrayList<>())
-                    .add(InfoMessageDTO.builder().field("expiredAt").message(error.getMessage()).build());
+                    .add(InfoMessageDTO.builder().field("expiredAt")
+                            .message(MessageContext.getMessage(error.getMessage(), error.getArgs())).build());
             return;
         }
         if (ObjectUtils.isEmpty(transaction)) {

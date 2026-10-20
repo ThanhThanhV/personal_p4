@@ -3,6 +3,7 @@ package com.xdp.po.handler.import_data.gr;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.tenant.TenantNotFoundException;
 import com.xdp.po.dto.AmountTransactionDTO;
 import com.xdp.po.dto.GrHeaderDTO;
@@ -198,7 +199,8 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
             GrReceiptExpiryService.capture(header, transaction, null, itemDTO, header.getCreateDate(), false);
         } catch (BusinessException error) {
             errors.getTransactions().computeIfAbsent(checkId, key -> new ArrayList<>())
-                    .add(InfoMessageDTO.builder().field("expiredAt").message(error.getMessage()).build());
+                    .add(InfoMessageDTO.builder().field("expiredAt")
+                            .message(MessageContext.getMessage(error.getMessage(), error.getArgs())).build());
             return;
         }
 
