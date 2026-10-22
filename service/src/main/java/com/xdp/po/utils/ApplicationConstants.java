@@ -15,7 +15,39 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static com.xdp.scm_inv.sdk.utils.ApplicationConstants.TransactionType.ADJ_IN;
+import static com.xdp.scm_inv.sdk.utils.ApplicationConstants.TransactionType.ADJ_OUT;
+import static com.xdp.scm_inv.sdk.utils.ApplicationConstants.TransactionType.GR;
+import static com.xdp.scm_inv.sdk.utils.ApplicationConstants.TransactionType.TRANSFER;
+
 public class ApplicationConstants extends Constants {
+
+    /** Cấu hình dùng chung và phạm vi nghiệp vụ của các báo cáo PO. */
+    public static final class Report {
+
+        public static final int MAX_PAGE_SIZE = 100;
+        public static final String ALL_CODES = "#";
+
+        // Mã giao dịch thuộc Kho: tái sử dụng SDK, không tạo một bộ mã GR/ADJ/TRANSFER riêng tại PO.
+        public static final List<String> PURCHASE_TRANSACTION_TYPES = List.of(
+                GR.getValue(),
+                ADJ_IN.getValue(),
+                ADJ_OUT.getValue(),
+                TRANSFER.getValue()
+        );
+
+        public static final Map<String, String> PURCHASE_TRANSACTION_MESSAGES = Map.of(
+                GR.getValue(), "report.purchase_transaction.type.receipt",
+                ADJ_IN.getValue(), "report.purchase_transaction.type.increase",
+                ADJ_OUT.getValue(), "report.purchase_transaction.type.decrease"
+        );
+
+        public static final String TRANSFER_OUT_MESSAGE = "report.purchase_transaction.type.transfer_out";
+        public static final String TRANSFER_IN_MESSAGE = "report.purchase_transaction.type.transfer_in";
+
+        private Report() {
+        }
+    }
 
     // Status Workflow
     public static final Integer STATUS_APPROVED = 1;
@@ -588,6 +620,12 @@ public class ApplicationConstants extends Constants {
 
     @Getter
     public enum ValidationCode implements BusinessState {
+        // Báo cáo mua hàng: dùng chung cơ chế BusinessException/ValidationCode của PO.
+        report_purchase_transaction_invalid_request("REPORT_PO_001", "report.purchase_transaction.invalid_request", "report.purchase_transaction.invalid_request"),
+        report_purchase_transaction_source_unavailable("REPORT_PO_002", "report.purchase_transaction.source_unavailable", "report.purchase_transaction.source_unavailable"),
+        report_purchase_transaction_ambiguous_source("REPORT_PO_003", "report.purchase_transaction.ambiguous_source", "report.purchase_transaction.ambiguous_source"),
+        report_purchase_transaction_invalid_source("REPORT_PO_004", "report.purchase_transaction.invalid_source", "report.purchase_transaction.invalid_source"),
+
         // Common Data
         data_not_found("0001", "common.data.not_found", "common.data.not_found"),
         data_call_not_found("0002", "common.data.call.not_found", "common.data.call.not_found"),

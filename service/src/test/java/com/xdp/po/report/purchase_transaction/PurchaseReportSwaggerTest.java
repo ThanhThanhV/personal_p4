@@ -1,0 +1,52 @@
+package com.xdp.po.report.purchase_transaction;
+
+import com.xdp.po.report.purchase_transaction.controller.PurchaseTransactionReportController;
+import com.xdp.po.report.purchase_transaction.dto.*;
+import com.xdp.po.utils.ApplicationConstants.Report;
+import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import org.junit.jupiter.api.Test;
+import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import static org.assertj.core.api.Assertions.*;
+
+class PurchaseReportSwaggerTest {
+    @Test
+    void swaggerResolvesEnvelopeNestedGroupsRowsAndRequiredDateFilters() {
+        Map<String, Schema> models = new LinkedHashMap<>(
+                ModelConverters.getInstance().readAll(PurchaseReportApiResponse.Search.class));
+        assertThat(models).containsKeys("PurchaseTransactionSearchEnvelope", "PurchaseTransactionReportResponse",
+                "PurchaseTransactionReportGroup", "PurchaseTransactionReportRow");
+        assertThat(models.get("PurchaseTransactionReportRow").getRequired()).contains("poCode");
+        assertThat(models.get("PurchaseTransactionReportRow").getProperties()).containsKeys(
+                "rowNumber", "documentDate", "referenceDocument", "poCode", "itemCode", "itemName", "lotCode",
+                "serialNumbers", "unit", "transactionType", "quantity", "unitPrice", "amount", "currency",
+                "glDocumentCode", "movementDirection", "warehouseCode", "warehouseName", "relatedWarehouseCode", "relatedWarehouseName");
+        Schema groups = (Schema) models.get("PurchaseTransactionReportResponse").getProperties().get("groups");
+        assertThat(groups.getItems().get$ref()).isEqualTo("#/components/schemas/PurchaseTransactionReportGroup");
+        Schema rows = (Schema) models.get("PurchaseTransactionReportGroup").getProperties().get("rows");
+        assertThat(rows.getItems().get$ref()).isEqualTo("#/components/schemas/PurchaseTransactionReportRow");
+        Map<String, Schema> filters = ModelConverters.getInstance().readAll(PurchaseTransactionReportRequest.class);
+        assertThat(filters.get("PurchaseTransactionReportRequest").getRequired()).contains("fromDate", "toDate");
+        models.putAll(filters);
+        OpenAPI api = new OpenAPI().components(new Components().schemas(models));
+        new PurchaseTransactionReportOpenApiCustomizer().customise(api);
+        Schema types = (Schema) filters.get("PurchaseTransactionReportRequest").getProperties().get("transactions");
+        assertThat(types.getItems().getEnum()).containsExactlyElementsOf(Report.PURCHASE_TRANSACTION_TYPES);
+        Schema rowType = (Schema) models.get("PurchaseTransactionReportRow").getProperties().get("transaction");
+        assertThat(rowType.getEnum()).containsExactlyElementsOf(Report.PURCHASE_TRANSACTION_TYPES);
+    }
+
+    @Test
+    void eachEndpointDeclaresSuccessAndErrorResponses() {
+        for (Method method : PurchaseTransactionReportController.class.getDeclaredMethods()) {
+            ApiResponses responses = method.getAnnotation(ApiResponses.class);
+            assertThat(responses).isNotNull();
+            assertThat(responses.value()).extracting(response -> response.responseCode()).contains("200", "400", "403", "500");
+        }
+    }
+}
