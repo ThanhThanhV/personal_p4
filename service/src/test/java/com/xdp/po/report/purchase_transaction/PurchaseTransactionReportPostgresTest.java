@@ -103,6 +103,9 @@ class PurchaseTransactionReportPostgresTest {
                 assertThat(rows.stream().filter(row -> row.transactionId() == 502L).findFirst().orElseThrow().poCode()).isNull();
                 assertThat(rows.stream().filter(row -> row.transactionId() == 503L).findFirst().orElseThrow().poCode()).isNull();
                 assertThat(repository.findSources(137L, Set.of(501L), Set.of("NOT-FOUND"))).isEmpty();
+                // ID hàng dùng lọc báo cáo lấy từ đúng GR đã ghép PO, không suy ngược từ mã danh mục.
+                assertThat(rows.stream().filter(row -> row.transactionId() == 501L).findFirst().orElseThrow().itemId())
+                        .isEqualTo(1L);
                 // Hơn 65.535 phần tử tổng cộng vẫn chỉ dùng hai JDBC ARRAY, không bung thành từng bind.
                 Set<Long> batchIds = java.util.stream.LongStream.rangeClosed(1, 40_000).boxed().collect(java.util.stream.Collectors.toSet());
                 Set<String> batchCodes = java.util.stream.IntStream.range(0, 40_000).mapToObj(index -> "MISS-" + index)

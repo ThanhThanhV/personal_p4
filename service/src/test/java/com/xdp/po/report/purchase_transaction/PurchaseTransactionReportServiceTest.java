@@ -188,6 +188,121 @@ class PurchaseTransactionReportServiceTest {
     }
 
     @Test
+    void vendorCodesApplyAsAnExactOrListAndCombineWithPoCodesBeforePaging() {
+        given(List.of(
+                        movement(1L, "GR-A", "GR", "10", "500000"),
+                        movement(2L, "GR-B", "ADJ-OUT", "0", "15000"),
+                        movement(3L, "GR-C", "GR", "1", "100"),
+                        movement(4L, "GR-D", "GR", "1", "100")
+                ),
+                List.of(source(1L, "GR-A", "A", "PO-1"), source(2L, "GR-B", "B", "PO-2"),
+                        source(3L, "GR-C", "B10", "PO-2"), source(4L, "GR-D", "B", "PO-3")));
+        PurchaseTransactionReportRequest filter = request();
+        filter.setVendorCodes(java.util.Arrays.asList(" B ", "A", "B", "#", null, " "));
+        filter.setPoCodes(List.of("PO-2"));
+
+        PurchaseTransactionReportResponse result = service.search(context, filter, 0, 1);
+
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getTotalRows()).isEqualTo(1);
+        assertThat(result.getGroups()).singleElement().satisfies(group -> {
+            assertThat(group.getVendorCode()).isEqualTo("B");
+            assertThat(group.getRows()).singleElement().satisfies(row -> {
+                assertThat(row.getPoCode()).isEqualTo("PO-2");
+                assertThat(row.getAmount()).isEqualByComparingTo("-15000");
+            });
+        });
+        assertThat(filter.getVendorCodes()).containsExactly(" B ", "A", "B", "#", null, " ");
+        verify(client).vendors(context, Set.of("B"));
+        assertThat(service.export(context, filter)).hasSize(1);
+    }
+
+    @Test
+    void vendorFilterExcludesUnspecifiedSuppliersAndKeepsOnlyTheSelectedLotAllocation() {
+        PurchaseTransactionMovement first = movement(1L, "GR-A", "ADJ-IN", "4", "100");
+        PurchaseTransactionMovement second = new PurchaseTransactionMovement(
+                first.transactionId(), 2L, first.documentDate(), first.documentCode(), first.referenceDocument(),
+                first.transaction(), false, "GR-B", 2L, 1, first.itemCode(), first.itemName(), "LOT-B", null,
+                first.unit(), new BigDecimal("6"), first.unitCost(), first.transactionAmount(), first.currency()
+        );
+        given(List.of(first, second, movement(3L, "GR-C", "GR", "1", "1")),
+                List.of(source(1L, "GR-A", "A", "PO-1"), source(2L, "GR-B", "B", "PO-2"),
+                        source(3L, "GR-C", null, "PO-3")));
+        PurchaseTransactionReportRequest filter = request();
+        filter.setVendorCodes(List.of("A"));
+
+        List<PurchaseTransactionReportGroup> result = service.export(context, filter);
+        assertThat(result).hasSize(1);
+        assertThat(result.getFirst().getRows()).singleElement().satisfies(row -> {
+            assertThat(row.getQuantity()).isEqualByComparingTo("4");
+            assertThat(row.getAmount()).isEqualByComparingTo("40");
+        });
+    }
+
+    @Test
+    void itemIdsUseStoredGrIdentityAndAreNormalizedWithoutChangingTheCaller() {
+        given(List.of(movement(1L, "GR-A", "GR", "1", "100"), movement(2L, "GR-B", "GR", "2", "200")),
+                List.of(new PurchaseSource(1L, "GR-A", "A", "PO-1", 10L),
+                        new PurchaseSource(2L, "GR-B", "B", "PO-2", 20L)));
+        PurchaseTransactionReportRequest filter = request();
+        filter.setItemIds(java.util.Arrays.asList(20L, null, 20L));
+        filter.setItemCodes(List.of(" SPN001 "));
+
+        PurchaseTransactionReportResponse result = service.search(context, filter, 0, 20);
+
+        assertThat(result.getTotalRows()).isEqualTo(1);
+        assertThat(result.getGroups()).singleElement().satisfies(group -> assertThat(group.getVendorCode()).isEqualTo("B"));
+        ArgumentCaptor<PurchaseTransactionReportRequest> captured = ArgumentCaptor.forClass(PurchaseTransactionReportRequest.class);
+        verify(client).movements(eq(context), captured.capture());
+        assertThat(captured.getValue().getItemIds()).containsExactly(20L);
+        assertThat(captured.getValue().getItemCodes()).containsExactly("SPN001");
+        assertThat(filter.getItemIds()).containsExactly(20L, null, 20L);
+    }
+
+    @Test
+    void vendorIdsAreResolvedByMdAfterPoScopeAndBeforePagingAndExport() {
+        given(List.of(movement(1L, "GR-A", "GR", "1", "100"), movement(2L, "GR-B", "GR", "2", "200")),
+                List.of(source(1L, "GR-A", "A", "PO-1"), source(2L, "GR-B", "B", "PO-2")));
+        com.xdp.md.sdk.dto.scm.VendorDTO first = new com.xdp.md.sdk.dto.scm.VendorDTO();
+        first.setId(100L);
+        com.xdp.md.sdk.dto.scm.VendorDTO second = new com.xdp.md.sdk.dto.scm.VendorDTO();
+        second.setId(200L);
+        when(client.vendors(context, Set.of("A", "B"))).thenReturn(Map.of("A", first, "B", second));
+        PurchaseTransactionReportRequest filter = request();
+        filter.setVendorIds(List.of(200L, 200L));
+        filter.setVendorCodes(List.of("A", "B"));
+
+        PurchaseTransactionReportResponse result = service.search(context, filter, 0, 1);
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getTotalRows()).isEqualTo(1);
+        assertThat(result.getGroups()).singleElement().satisfies(group -> assertThat(group.getVendorCode()).isEqualTo("B"));
+        assertThat(service.export(context, filter)).singleElement()
+                .satisfies(group -> assertThat(group.getVendorCode()).isEqualTo("B"));
+        assertThat(filter.getVendorIds()).containsExactly(200L, 200L);
+    }
+
+    @Test
+    void unmatchedVendorIdsDoNotBroadenTheReportOrLoadUnits() {
+        given(List.of(movement(1L, "GR-A", "GR", "1", "100")), List.of(source(1L, "GR-A", "A", "PO-1")));
+        PurchaseTransactionReportRequest filter = request();
+        filter.setVendorIds(List.of(999L));
+
+        assertThat(service.export(context, filter)).isEmpty();
+        verify(client, never()).unitNames(any());
+    }
+
+    @Test
+    void invalidReportItemOrVendorIdsAreRejectedBeforeIo() {
+        PurchaseTransactionReportRequest filter = request();
+        filter.setItemIds(List.of(0L));
+        assertThatThrownBy(() -> service.export(context, filter)).isInstanceOf(BusinessException.class);
+        filter.setItemIds(List.of());
+        filter.setVendorIds(List.of(-1L));
+        assertThatThrownBy(() -> service.export(context, filter)).isInstanceOf(BusinessException.class);
+        verifyNoInteractions(repository, client);
+    }
+
+    @Test
     void poCodeOptionsNormalizeKeywordsAndOnlyReadTheLocalRepository() {
         PageResponse<String> page = new PageResponse<>();
         page.setContent(List.of("PO-1", "PO-2"));

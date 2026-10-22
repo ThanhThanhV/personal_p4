@@ -31,7 +31,7 @@ public class PurchaseSourceReportRepository {
     private static final String SQL = """
             SELECT gr.id gr_transaction_id, header.code gr_code,
                    COALESCE(NULLIF(TRIM(header.vendor_code), ''), NULLIF(TRIM(po_header.supplier), '')) vendor_code,
-                   po_header.code po_code
+                   po_header.code po_code, gr.item_id
             FROM {schema}.gr_transaction gr
             JOIN {schema}.gr_header header
                 ON header.company_id = :companyId AND header.id = gr.header_id
@@ -100,7 +100,8 @@ public class PurchaseSourceReportRepository {
                         rs.getLong("gr_transaction_id"),
                         rs.getString("gr_code"),
                         rs.getString("vendor_code"),
-                        rs.getString("po_code")
+                        rs.getString("po_code"),
+                        rs.getObject("item_id", Long.class)
                 )
         );
     }
@@ -151,7 +152,11 @@ public class PurchaseSourceReportRepository {
     /**
      * poCode rỗng nghĩa là chưa ghép được PO hợp lệ, không đủ điều kiện xuất hiện trong báo cáo.
      */
-    public record PurchaseSource(Long transactionId, String grCode, String vendorCode, String poCode) {
+    public record PurchaseSource(Long transactionId, String grCode, String vendorCode, String poCode, Long itemId) {
+        public PurchaseSource(Long transactionId, String grCode, String vendorCode, String poCode) {
+            this(transactionId, grCode, vendorCode, poCode, null);
+        }
+
         public SourceKey key() {
             return new SourceKey(grCode, transactionId);
         }

@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
  * Lập báo cáo các giao dịch truy được về PO và gom chi tiết theo nhà cung cấp.
  *
  * <p>Đọc nguồn Kho theo batch, tính tiền tại PO, ghép GR–PO trong một query rồi mới
- * loại nguồn không có PO, lọc mã PO, gom nhóm và phân trang.
+ * loại nguồn không có PO, lọc mã PO/nhà cung cấp, gom nhóm và phân trang.
  * Không giữ transaction DB trong lúc gọi HTTP.</p>
  */
 @Service
@@ -54,17 +54,19 @@ public class PurchaseTransactionReportService {
      * Không giới hạn ngày PO để UI chọn được PO cũ có điều chỉnh/điều chuyển phát sinh trong kỳ.
      */
     public PageResponse<String> poCodes(RequestContext context, String keyword, int page, int size) {
+        validateLookup(context, page, size);
+
+        return repository.findPoCodes(context.getCompanyId(), ReportFilters.keyword(keyword), page, size);
+    }
+
+    /**
+     * Bộ chọn không bắt buộc kỳ; dùng validate chung thay vì lỗi thiếu ngày của báo cáo.
+     */
+    private void validateLookup(RequestContext context, int page, int size) {
         ReportPaging.validate(page, size, ValidationCode.request_invalid);
         if (context == null || context.getCompanyId() == null || context.getCompanyId() <= 0) {
             throw new BusinessException(ValidationCode.request_invalid);
         }
-
-        String normalized = keyword == null ? "" : keyword.trim();
-        if (Report.ALL_CODES.equals(normalized)) {
-            normalized = "";
-        }
-
-        return repository.findPoCodes(context.getCompanyId(), normalized, page, size);
     }
 
     /**
@@ -107,7 +109,7 @@ public class PurchaseTransactionReportService {
             return List.of();
         }
 
-        // 3. Query GR–PO một batch; chỉ giữ nguồn có PO hợp lệ rồi lọc mã PO/gom supplier.
+        // 3. Query GR–PO một batch; giữ PO hợp lệ, lọc ID hàng/mã PO/mã vendor rồi gom nhóm.
         Map<SourceKey, PurchaseSource> sources = loadPurchaseSources(context, movements);
         Map<String, List<ValuedMovement>> byVendor = groupByVendor(movements, sources, filter);
         if (byVendor.isEmpty()) {
@@ -119,6 +121,19 @@ public class PurchaseTransactionReportService {
                 .filter(code -> !code.isBlank())
                 .collect(Collectors.toSet());
         Map<String, VendorDTO> vendors = client.vendors(context, vendorCodes);
+        // PO lưu mã vendor, không lưu ID MD: chỉ lọc ID sau khi ghép danh mục theo batch.
+        // Định giá đã hoàn tất trước bước này; paging/totals chỉ nhìn các nhóm còn thỏa bộ lọc.
+        Set<Long> selectedVendorIds = new HashSet<>(filter.getVendorIds());
+        if (!selectedVendorIds.isEmpty()) {
+            byVendor.entrySet().removeIf(entry -> {
+                VendorDTO vendor = vendors.get(entry.getKey());
+                return vendor == null || !selectedVendorIds.contains(vendor.getId());
+            });
+        }
+        if (byVendor.isEmpty()) {
+            return List.of();
+        }
+
         Map<String, String> units = client.unitNames(context);
 
         // 5. Dựng groups/rows bằng các DTO kế thừa base; search phân trang, export giữ toàn bộ.
@@ -144,7 +159,7 @@ public class PurchaseTransactionReportService {
     }
 
     /**
-     * Chỉ giữ movement có GR nguồn ghép đúng về PO, sau đó áp bộ lọc mã PO và gom supplier.
+     * Chỉ giữ movement có GR nguồn ghép đúng về PO, lọc ID hàng/mã PO/mã vendor rồi gom nhóm.
      * Có supplier không thay thế được quan hệ PO; thiếu supplier không làm mất dòng đã có PO.
      */
     private Map<String, List<ValuedMovement>> groupByVendor(
@@ -153,6 +168,8 @@ public class PurchaseTransactionReportService {
             PurchaseTransactionReportRequest filter
     ) {
         Set<String> poCodes = new HashSet<>(filter.getPoCodes());
+        Set<String> vendorCodes = new HashSet<>(filter.getVendorCodes());
+        Set<Long> itemIds = new HashSet<>(filter.getItemIds());
         Map<String, List<ValuedMovement>> byVendor = new TreeMap<>();
 
         for (ValuedMovement valued : movements) {
@@ -174,10 +191,19 @@ public class PurchaseTransactionReportService {
                 continue;
             }
 
+            // ID hàng lấy trực tiếp từ dòng GR đã xác thực trong DB PO, không suy ngược từ mã Kho.
+            if (!itemIds.isEmpty() && !itemIds.contains(source.itemId())) {
+                continue;
+            }
+
             // Đã xác định được PO nhưng thiếu supplier: giữ nhóm "Chưa xác định nhà cung cấp".
             String vendorCode = source.vendorCode() == null || source.vendorCode().isBlank()
                     ? ""
                     : source.vendorCode();
+            if (!vendorCodes.isEmpty() && !vendorCodes.contains(vendorCode)) {
+                continue;
+            }
+
             byVendor.computeIfAbsent(vendorCode, ignored -> new ArrayList<>()).add(valued);
         }
 
@@ -316,6 +342,8 @@ public class PurchaseTransactionReportService {
         ReportFilters.copyItemFilters(request, result);
         result.setTransactions(transactions.isEmpty() ? supported : transactions);
         result.setPoCodes(ReportFilters.codes(request.getPoCodes()));
+        result.setVendorCodes(ReportFilters.codes(request.getVendorCodes()));
+        result.setVendorIds(ReportFilters.ids(request.getVendorIds()));
 
         return result;
     }

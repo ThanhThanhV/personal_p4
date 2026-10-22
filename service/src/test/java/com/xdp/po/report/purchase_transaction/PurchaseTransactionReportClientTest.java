@@ -65,6 +65,8 @@ class PurchaseTransactionReportClientTest {
                 .andExpect(method(HttpMethod.POST)).andExpect(header("cid", "137"))
                 .andExpect(header("uid", "report-test")).andExpect(header("key", "test-key"))
                 .andExpect(jsonPath("$.transactions[0]").value("GR"))
+                .andExpect(jsonPath("$.itemIds").doesNotExist())
+                .andExpect(jsonPath("$.vendorIds").doesNotExist())
                 .andRespond(withSuccess("{\"code\":\"" + BaseState.ResponseCode.SUCCESS.getCode() + "\",\"data\":[]}", MediaType.APPLICATION_JSON));
         assertThat(client.movements(RequestContext.of(137L, "report-test"), request())).isEmpty();
         server.verify();
@@ -168,6 +170,8 @@ class PurchaseTransactionReportClientTest {
         request.setToDate(Instant.parse("2026-10-31T16:59:59Z"));
         request.setTransactions(List.of("GR"));
         request.setItemCodes(List.of("SPN001"));
+        request.setItemIds(List.of(10L));
+        request.setVendorIds(List.of(20L));
         request.setItemKeyword("");
         return request;
     }

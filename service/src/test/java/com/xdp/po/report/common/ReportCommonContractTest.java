@@ -80,13 +80,16 @@ class ReportCommonContractTest {
     void dateConstraintsAndItemFiltersAreInheritedAndNormalizeWithoutMutatingTheCaller() throws Exception {
         PurchaseTransactionReportRequest original = mapper.readValue("""
                 {"fromDate":"2026-10-01T00:00:00+07:00","toDate":"2026-10-31T23:59:59+07:00",
-                 "itemCodes":[" ITEM-1 ","ITEM-1","#"],"itemKeyword":" Hạt nhựa ","poCodes":["PO-1"]}
+                 "itemIds":[10,null,10,20],"itemCodes":[" ITEM-1 ","ITEM-1","#"],"itemKeyword":" Hạt nhựa ","poCodes":["PO-1"]}
                 """, PurchaseTransactionReportRequest.class);
         PurchaseTransactionReportRequest normalized = new PurchaseTransactionReportRequest();
         ReportFilters.copyItemFilters(original, normalized);
 
         assertThat(normalized.getFromDate()).isEqualTo(original.getFromDate());
         assertThat(normalized.getItemCodes()).containsExactly("ITEM-1");
+        assertThat(normalized.getItemIds()).containsExactly(10L, 20L);
+        assertThat(original.getItemIds()).containsExactly(10L, null, 10L, 20L);
+        assertThatThrownBy(() -> ReportFilters.ids(List.of(0L))).isInstanceOf(BusinessException.class);
         assertThat(normalized.getItemKeyword()).isEqualTo("Hạt nhựa");
         assertThat(original.getItemCodes()).containsExactly(" ITEM-1 ", "ITEM-1", "#");
         assertThat(ReportFilters.uppercaseCodes(Arrays.asList(null, " gr ", "GR", "adj-in")))

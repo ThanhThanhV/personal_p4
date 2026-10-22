@@ -6,6 +6,7 @@ import com.xdp.lib.utils.BusinessState;
 import com.xdp.po.report.common.dto.BaseDateReportRequest;
 import com.xdp.po.report.common.dto.BaseItemReportRequest;
 import com.xdp.po.utils.ApplicationConstants.Report;
+import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +18,14 @@ import java.util.Objects;
 public final class ReportFilters {
 
     private ReportFilters() {
+    }
+
+    /**
+     * Từ khóa bộ chọn: trim; null/rỗng/# đều biểu diễn không giới hạn tìm kiếm.
+     */
+    public static String keyword(String value) {
+        String normalized = value == null ? "" : value.trim();
+        return Report.ALL_CODES.equals(normalized) ? "" : normalized;
     }
 
     /**
@@ -44,6 +53,7 @@ public final class ReportFilters {
     public static void copyItemFilters(BaseItemReportRequest source, BaseItemReportRequest target) {
         target.setFromDate(source.getFromDate());
         target.setToDate(source.getToDate());
+        target.setItemIds(ids(source.getItemIds()));
         target.setItemCodes(codes(source.getItemCodes()));
         target.setItemKeyword(source.getItemKeyword() == null ? "" : source.getItemKeyword().trim());
     }
@@ -62,6 +72,22 @@ public final class ReportFilters {
                 .filter(value -> !value.isEmpty() && !Report.ALL_CODES.equals(value))
                 .distinct()
                 .toList();
+    }
+
+    /**
+     * ID danh mục phải dương; bỏ null và trùng, không bỏ ID sai vì sẽ làm rộng bộ lọc ngoài ý muốn.
+     */
+    public static List<Long> ids(List<Long> values) {
+        if (values == null) {
+            return List.of();
+        }
+
+        List<Long> result = values.stream().filter(Objects::nonNull).distinct().toList();
+        if (result.stream().anyMatch(id -> id <= 0)) {
+            throw new BusinessException(ValidationCode.request_invalid);
+        }
+
+        return result;
     }
 
     /**

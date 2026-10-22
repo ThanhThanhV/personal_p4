@@ -66,4 +66,34 @@ class PurchaseReportSwaggerTest {
         Schema poCodes = (Schema) request.getProperties().get("poCodes");
         assertThat(poCodes.getItems().getType()).isEqualTo("string");
     }
+
+    @Test
+    void reportAcceptsItemAndVendorIdsAndCodesProvidedByTheFrontend() {
+        Schema request = ModelConverters.getInstance().readAll(PurchaseTransactionReportRequest.class)
+                .get("PurchaseTransactionReportRequest");
+        assertThat(((Schema) request.getProperties().get("itemCodes")).getItems().getType()).isEqualTo("string");
+        assertThat(((Schema) request.getProperties().get("vendorCodes")).getItems().getType()).isEqualTo("string");
+        assertThat(((Schema) request.getProperties().get("itemIds")).getItems().getType()).isEqualTo("integer");
+        assertThat(((Schema) request.getProperties().get("vendorIds")).getItems().getType()).isEqualTo("integer");
+    }
+
+    @Test
+    void reportOnlyExposesSearchExportAndPoCodeOptions() {
+        Map<String, String> endpoints = new LinkedHashMap<>();
+        for (Method method : PurchaseTransactionReportController.class.getDeclaredMethods()) {
+            org.springframework.web.bind.annotation.GetMapping get = method.getAnnotation(
+                    org.springframework.web.bind.annotation.GetMapping.class);
+            org.springframework.web.bind.annotation.PostMapping post = method.getAnnotation(
+                    org.springframework.web.bind.annotation.PostMapping.class);
+            if (get != null) {
+                endpoints.put(method.getName(), "GET " + get.value()[0]);
+            } else if (post != null) {
+                endpoints.put(method.getName(), "POST " + (post.value().length == 0 ? "" : post.value()[0]));
+            }
+        }
+
+        assertThat(endpoints).containsOnly(
+                entry("search", "POST "), entry("export", "POST /export"), entry("poCodes", "GET /po-codes")
+        );
+    }
 }

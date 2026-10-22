@@ -95,7 +95,7 @@ public class PurchaseTransactionReportController {
     @Operation(summary = "Báo cáo giao dịch mua hàng, nhóm theo nhà cung cấp",
             description = "Page/size áp dụng theo nhà cung cấp, giữ đủ dòng của từng nhóm. Ngày chứng từ bắt buộc. "
                     + "Chỉ lấy GR thuộc PO và các điều chỉnh/điều chuyển truy được về PO đó; có nhà cung cấp nhưng không có PO vẫn bị loại. "
-                    + "PO tính dấu, phân bổ tiền lô, join GR/PO bằng một query và lọc PO trước khi group/page. "
+                    + "PO tính dấu, phân bổ tiền lô rồi lọc itemIds (DB GR), poCodes/vendorCodes; vendorIds ghép MD theo batch trước paging. "
                     + "Theo lô qua nhiều bước điều chuyển/tách/gộp đến GR nguồn. Điều chuyển trả riêng vế xuất/nhập và kho đối ứng; mã GL chỉ là tham chiếu. "
                     + "Điều chỉnh chỉ tiền giữ lượng 0, đơn giá null. Tối đa 50.000 dòng nguồn; vượt giới hạn phải thu hẹp bộ lọc. "
                     + "REPORT_PO_001: bộ lọc sai; REPORT_PO_003: nguồn lô mơ hồ; REPORT_PO_004: tham chiếu không khớp. "
@@ -135,7 +135,7 @@ public class PurchaseTransactionReportController {
                     content = @Content(schema = @Schema(implementation = PurchaseTransactionReportRequest.class), examples = @ExampleObject(value = """
                             {"fromDate":"2026-10-01T00:00:00+07:00","toDate":"2026-10-31T23:59:59.999999+07:00",
                              "transactions":["GR","ADJ-IN","ADJ-OUT","TRANSFER"],"itemCodes":["SPN001"],"itemKeyword":"Hạt nhựa",
-                             "poCodes":["ERP-PO_20261015_00004"]}
+                             "poCodes":["ERP-PO_20261015_00004"],"vendorCodes":["NCC001"],"itemIds":[1001],"vendorIds":[]}
                             """)))
             @Valid
             @RequestBody

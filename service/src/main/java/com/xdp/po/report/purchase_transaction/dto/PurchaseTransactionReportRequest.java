@@ -30,4 +30,13 @@ public class PurchaseTransactionReportRequest extends BaseItemReportRequest {
             example = "[\"PO-2026-10-16-000692\",\"PO-2026-10-16-000693\"]"
     )
     private List<String> poCodes;
+
+    @Schema(
+            description = "Danh sách mã nhà cung cấp do FE chọn từ nghiệp vụ danh mục và truyền vào; OR trong mảng và AND với poCodes/hàng/ngày/loại giao dịch. Trim/khử trùng/bỏ null, rỗng, #; trống lấy tất cả. Lọc theo nhà cung cấp của GR nguồn, ưu tiên snapshot GR rồi fallback supplier PO; áp dụng cả điều chỉnh/điều chuyển",
+            example = "[\"NCC001\",\"NCC002\"]"
+    )
+    private List<String> vendorCodes;
+
+    @Schema(description = "Danh sách ID nhà cung cấp, OR trong mảng và AND với vendorCodes/các bộ lọc khác. PO/GR chỉ lưu mã nên ID được ghép qua MD theo batch sau khi xác định nguồn PO. ID phải dương; bỏ null/khử trùng, rỗng không giới hạn", example = "[2001,2002]")
+    private List<Long> vendorIds;
 }
