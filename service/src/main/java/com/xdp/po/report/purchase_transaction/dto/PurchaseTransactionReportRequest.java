@@ -25,6 +25,9 @@ public class PurchaseTransactionReportRequest extends BaseItemReportRequest {
     )
     private List<String> transactions;
 
-    @Schema(description = "Danh sách số PO chính xác; để trống lấy tất cả PO. Luôn loại GR không có PO và các phát sinh theo lô của GR đó; điều chỉnh/điều chuyển lọc theo PO của GR nguồn")
+    @Schema(
+            description = "Danh sách nhiều mã PO chính xác, kết hợp OR trong mảng; UI lấy lựa chọn từ GET /report-v2/purchase-transactions/po-codes. Trim/khử trùng, không tìm chứa; để trống lấy tất cả PO. Các bộ lọc khác kết hợp AND. Luôn loại nguồn không có PO; điều chỉnh/điều chuyển lọc theo PO của GR nguồn",
+            example = "[\"PO-2026-10-16-000692\",\"PO-2026-10-16-000693\"]"
+    )
     private List<String> poCodes;
 }

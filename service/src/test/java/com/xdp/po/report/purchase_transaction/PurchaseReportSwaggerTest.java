@@ -49,4 +49,21 @@ class PurchaseReportSwaggerTest {
             assertThat(responses.value()).extracting(response -> response.responseCode()).contains("200", "400", "403", "500");
         }
     }
+
+    @Test
+    void poCodeOptionsDocumentAStringPageAndTheReportAcceptsAnArrayOfPoCodes() {
+        Map<String, Schema> models = ModelConverters.getInstance().readAll(PurchaseReportApiResponse.PoCodes.class);
+        Schema envelope = models.get("PurchaseTransactionPoCodesEnvelope");
+        assertThat(envelope).isNotNull();
+        Schema pageRef = (Schema) envelope.getProperties().get("data");
+        Schema page = models.get(pageRef.get$ref().substring("#/components/schemas/".length()));
+        assertThat(page.getProperties()).containsKeys("content", "page", "pageSize", "total");
+        Schema content = (Schema) page.getProperties().get("content");
+        assertThat(content.getItems().getType()).isEqualTo("string");
+
+        Schema request = ModelConverters.getInstance().readAll(PurchaseTransactionReportRequest.class)
+                .get("PurchaseTransactionReportRequest");
+        Schema poCodes = (Schema) request.getProperties().get("poCodes");
+        assertThat(poCodes.getItems().getType()).isEqualTo("string");
+    }
 }

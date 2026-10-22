@@ -1,7 +1,9 @@
 package com.xdp.po.report.purchase_transaction;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.dto.PageResponse;
 import com.xdp.po.utils.ApplicationConstants.Report;
+import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.report.purchase_transaction.client.PurchaseTransactionReportClient;
 import com.xdp.po.report.purchase_transaction.dto.*;
@@ -144,7 +146,7 @@ class PurchaseTransactionReportServiceTest {
         verify(client).movements(eq(context), any());
         verify(repository).findSources(137L, Set.of(1L, 2L, 3L), Set.of("GR-A", "GR-B"));
         verify(client).vendors(context, Set.of("A", "B"));
-        verify(client).unitNames(137L);
+        verify(client).unitNames(context);
     }
 
     @Test
@@ -160,6 +162,62 @@ class PurchaseTransactionReportServiceTest {
         assertThat(result.getGroups().getFirst().getVendorCode()).isEqualTo("B");
         assertThat(result.getGroups().getFirst().getRows().getFirst().getAmount()).isEqualByComparingTo("-15000");
         verify(client).vendors(context, Set.of("B"));
+    }
+
+    @Test
+    void multiplePoCodesMatchExactlyAsAnOrListAndKeepTheCallerRequest() {
+        given(List.of(
+                        movement(1L, "GR-A", "GR", "10", "500000"),
+                        movement(2L, "GR-B", "ADJ-OUT", "0", "15000"),
+                        movement(3L, "GR-C", "GR", "1", "100")
+                ),
+                List.of(source(1L, "GR-A", "A", "PO-1"), source(2L, "GR-B", "B", "PO-2"),
+                        source(3L, "GR-C", "C", "PO-10")));
+        PurchaseTransactionReportRequest filter = request();
+        filter.setPoCodes(List.of(" PO-1 ", "PO-2", "PO-1", "#", " "));
+
+        PurchaseTransactionReportResponse result = service.search(context, filter, 0, 20);
+
+        assertThat(result.getTotalElements()).isEqualTo(2);
+        assertThat(result.getTotalRows()).isEqualTo(2);
+        assertThat(result.getGroups().stream().flatMap(group -> group.getRows().stream()))
+                .extracting(PurchaseTransactionReportRow::getPoCode)
+                .containsExactlyInAnyOrder("PO-1", "PO-2");
+        assertThat(filter.getPoCodes()).containsExactly(" PO-1 ", "PO-2", "PO-1", "#", " ");
+        verify(client).vendors(context, Set.of("A", "B"));
+    }
+
+    @Test
+    void poCodeOptionsNormalizeKeywordsAndOnlyReadTheLocalRepository() {
+        PageResponse<String> page = new PageResponse<>();
+        page.setContent(List.of("PO-1", "PO-2"));
+        page.setPage(1);
+        page.setPageSize(2);
+        page.setTotal(4L);
+        when(repository.findPoCodes(137L, "po-", 1, 2)).thenReturn(page);
+
+        assertThat(service.poCodes(context, " po- ", 1, 2)).isSameAs(page);
+        service.poCodes(context, " # ", 0, 20);
+        service.poCodes(context, null, 0, 20);
+
+        verify(repository).findPoCodes(137L, "po-", 1, 2);
+        verify(repository, times(2)).findPoCodes(137L, "", 0, 20);
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void poCodeOptionsRejectInvalidCompanyAndPagingBeforeIo() {
+        assertThatThrownBy(() -> service.poCodes(null, "", 0, 20))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        failure -> assertThat(failure.getCode()).isEqualTo(ValidationCode.request_invalid.getCode()));
+        assertThatThrownBy(() -> service.poCodes(RequestContext.of(0L, "test"), "", 0, 20))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.poCodes(context, "", -1, 20))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        failure -> assertThat(failure.getCode()).isEqualTo(ValidationCode.request_invalid.getCode()));
+        assertThatThrownBy(() -> service.poCodes(context, "", 0, 0)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.poCodes(context, "", 0, 101)).isInstanceOf(BusinessException.class);
+        verifyNoInteractions(repository, client);
     }
 
     @Test
@@ -275,7 +333,7 @@ class PurchaseTransactionReportServiceTest {
         when(client.movements(eq(context), any())).thenReturn(movements);
         when(repository.findSources(eq(137L), any(), any())).thenReturn(sources);
         when(client.vendors(eq(context), any())).thenReturn(Map.of());
-        when(client.unitNames(137L)).thenReturn(Map.of("KG", "Kilogram"));
+        when(client.unitNames(context)).thenReturn(Map.of("KG", "Kilogram"));
     }
 
     private PurchaseSource source(Long id, String gr, String vendor, String po) {

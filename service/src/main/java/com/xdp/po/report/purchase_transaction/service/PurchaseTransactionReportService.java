@@ -1,6 +1,7 @@
 package com.xdp.po.report.purchase_transaction.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.dto.PageResponse;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.po.report.common.ReportFilters;
@@ -47,6 +48,24 @@ public class PurchaseTransactionReportService {
     private final PurchaseSourceReportRepository repository;
     private final PurchaseTransactionReportClient client;
     private final MessageSource messages;
+
+    /**
+     * Bộ chọn mã PO của UI: tìm chứa mã, phân trang DB, không lấy movement hoặc danh mục Kho/MD.
+     * Không giới hạn ngày PO để UI chọn được PO cũ có điều chỉnh/điều chuyển phát sinh trong kỳ.
+     */
+    public PageResponse<String> poCodes(RequestContext context, String keyword, int page, int size) {
+        ReportPaging.validate(page, size, ValidationCode.request_invalid);
+        if (context == null || context.getCompanyId() == null || context.getCompanyId() <= 0) {
+            throw new BusinessException(ValidationCode.request_invalid);
+        }
+
+        String normalized = keyword == null ? "" : keyword.trim();
+        if (Report.ALL_CODES.equals(normalized)) {
+            normalized = "";
+        }
+
+        return repository.findPoCodes(context.getCompanyId(), normalized, page, size);
+    }
 
     /**
      * Phân trang theo nhà cung cấp, giữ nguyên toàn bộ chi tiết của từng nhóm.
@@ -100,7 +119,7 @@ public class PurchaseTransactionReportService {
                 .filter(code -> !code.isBlank())
                 .collect(Collectors.toSet());
         Map<String, VendorDTO> vendors = client.vendors(context, vendorCodes);
-        Map<String, String> units = client.unitNames(context.getCompanyId());
+        Map<String, String> units = client.unitNames(context);
 
         // 5. Dựng groups/rows bằng các DTO kế thừa base; search phân trang, export giữ toàn bộ.
         return createGroups(byVendor, sources, vendors, units);

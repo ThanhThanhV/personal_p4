@@ -1,39 +1,31 @@
 package com.xdp.po.report.purchase_transaction.client;
 
-import com.xdp.lib.dto.BaseResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.utils.BaseState;
-import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.md.sdk.dto.UnitInfo;
-import com.xdp.md.sdk.shared.UnitSharedService;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.po.report.purchase_transaction.dto.PurchaseTransactionMovement;
 import com.xdp.po.report.purchase_transaction.dto.PurchaseTransactionReportRequest;
-import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import lombok.RequiredArgsConstructor;
+import com.xdp.po.service.external.AbstractExternalApiClient;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.context.MessageSource;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.util.UriComponentsBuilder;
 
-import java.util.function.Function;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Đọc nguồn Kho và danh mục MD theo batch; lỗi nguồn phải báo rõ, không đổi thành báo cáo rỗng.
+ * Adapter nguồn của báo cáo mua hàng: xác định endpoint, bộ lọc và mapping danh mục theo batch.
+ * Phần HTTP/envelope/lỗi nguồn kế thừa base liên service dùng chung của PO.
  */
 @Component
-@RequiredArgsConstructor
-public class PurchaseTransactionReportClient {
-
-    private final RestClient restClient;
-    private final UnitSharedService units;
+public class PurchaseTransactionReportClient extends AbstractExternalApiClient {
 
     @Value("${nspace.service.scm-inv.URL:nothing}")
     private String inventoryUrl;
@@ -46,6 +38,10 @@ public class PurchaseTransactionReportClient {
 
     @Value("${nspace.service.md.key:nothing}")
     private String masterDataKey;
+
+    public PurchaseTransactionReportClient(RestClient restClient, ObjectMapper objectMapper, MessageSource messages) {
+        super(restClient, objectMapper, messages);
+    }
 
     /**
      * Chỉ gửi bộ lọc nguồn; số PO và nhà cung cấp được resolve trong service PO.
@@ -64,12 +60,13 @@ public class PurchaseTransactionReportClient {
 
         return fetch(
                 context,
+                "scm-inv-service",
                 inventoryUrl,
                 inventoryKey,
                 "/report-support/purchase-transaction-movements",
                 HttpMethod.POST,
                 filter,
-                new ParameterizedTypeReference<BaseResponse<List<PurchaseTransactionMovement>>>() {
+                new ParameterizedTypeReference<List<PurchaseTransactionMovement>>() {
                 }
         );
     }
@@ -84,6 +81,7 @@ public class PurchaseTransactionReportClient {
 
         List<VendorDTO> result = fetch(
                 context,
+                "MD-Service",
                 masterDataUrl,
                 masterDataKey,
                 "/scm/vendor/list",
@@ -101,61 +99,23 @@ public class PurchaseTransactionReportClient {
     /**
      * Nạp tên đơn vị một lần theo company trước khi dựng các dòng UI.
      */
-    public Map<String, String> unitNames(Long companyId) {
-        try {
-            List<UnitInfo> result = units.getAllUnitInfoByCompany(companyId, null, 1);
-            if (result == null) {
-                throw new BusinessException(ValidationCode.report_purchase_transaction_source_unavailable);
-            }
+    public Map<String, String> unitNames(RequestContext context) {
+        // Cùng endpoint/bộ lọc với SDK MD, nhưng đọc envelope trực tiếp để giữ lỗi gốc.
+        // SDK UnitSharedService hiện chỉ giữ code rồi bọc lỗi "Error get org", làm mất message MD.
+        List<UnitInfo> result = fetch(
+                context,
+                "MD-Service",
+                masterDataUrl,
+                masterDataKey,
+                "/unit/list?type=all&status=1",
+                HttpMethod.GET,
+                null,
+                new ParameterizedTypeReference<>() {
+                }
+        );
 
-            return result.stream()
-                    .filter(unit -> unit.getCode() != null && unit.getName() != null)
-                    .collect(Collectors.toMap(UnitInfo::getCode, UnitInfo::getName, (first, second) -> first));
-        } catch (RuntimeException exception) {
-            throw unavailable(exception);
-        }
-    }
-
-    private <T> T fetch(
-            RequestContext context,
-            String baseUrl,
-            String key,
-            String path,
-            HttpMethod method,
-            Object body,
-            ParameterizedTypeReference<BaseResponse<T>> responseType
-    ) {
-        try {
-            RestClient.RequestBodySpec call = restClient.method(method)
-                    .uri(UriComponentsBuilder.fromUriString(baseUrl).path(path).build().toUriString())
-                    .header("cid", context.getCompanyId().toString())
-                    .header("uid", context.getRequester() == null ? "system" : context.getRequester())
-                    .header("Accept-Language", LocaleContextHolder.getLocale().toLanguageTag())
-                    .header("key", key);
-
-            if (body != null) {
-                call.body(body);
-            }
-
-            BaseResponse<T> response = call.retrieve().body(responseType);
-            if (response == null
-                    || !BaseState.ResponseCode.SUCCESS.getCode().equals(response.getCode())
-                    || response.getData() == null) {
-                throw new BusinessException(ValidationCode.report_purchase_transaction_source_unavailable);
-            }
-
-            return response.getData();
-        } catch (BusinessException exception) {
-            throw exception;
-        } catch (RuntimeException exception) {
-            throw unavailable(exception);
-        }
-    }
-
-    private BusinessException unavailable(RuntimeException cause) {
-        BusinessException failure = new BusinessException(ValidationCode.report_purchase_transaction_source_unavailable);
-        failure.initCause(cause);
-
-        return failure;
+        return result.stream()
+                .filter(unit -> unit.getCode() != null && unit.getName() != null)
+                .collect(Collectors.toMap(UnitInfo::getCode, UnitInfo::getName, (first, second) -> first));
     }
 }

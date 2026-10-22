@@ -16,7 +16,7 @@ class PurchaseReportMessagesTest {
         Set<String> expected = messages("").stringPropertyNames().stream()
                 .filter(key -> key.startsWith("report.purchase_transaction.") || key.startsWith("report.common."))
                 .collect(Collectors.toSet());
-        assertThat(expected).hasSize(12);
+        assertThat(expected).hasSize(11);
         for (String locale : List.of("_vi", "_lo")) {
             Properties translated = messages(locale);
             assertThat(translated.stringPropertyNames()).containsAll(expected);

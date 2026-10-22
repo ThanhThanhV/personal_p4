@@ -19,6 +19,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +37,59 @@ public class PurchaseTransactionReportController {
 
     private final PurchaseTransactionReportService service;
 
+    @GetMapping("/po-codes")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "Tìm kiếm mã PO có phân trang cho bộ lọc báo cáo",
+            description = "UI tìm/chọn nhiều mã từ data.content rồi truyền nguyên danh sách vào poCodes của search/export. "
+                    + "Keyword tìm chứa mã, không phân biệt hoa thường; trống hoặc # lấy tất cả mã đủ điều kiện. "
+                    + "Chỉ lấy PO có GR tham chiếu đúng dòng/item/header/company, không lặp mã khi có nhiều GR. "
+                    + "Không lọc ngày hoặc trạng thái hiện tại của PO để giữ lựa chọn cho lịch sử/điều chỉnh. "
+                    + "Danh sách chưa áp kỳ/loại giao dịch Kho; báo cáo có thể rỗng nếu PO không có phát sinh theo bộ lọc đó. "
+                    + "Sắp mã tăng dần; phân trang tại DB, size 1–100. Trang vượt cuối giữ total và content rỗng. "
+                    + "Chỉ đọc PO, không gọi Kho/MD."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Envelope data là PageResponse mã PO: content/page/pageSize/total",
+                    content = @Content(schema = @Schema(implementation = PurchaseReportApiResponse.PoCodes.class))),
+            @ApiResponse(responseCode = "400", description = "CID hoặc phân trang không hợp lệ",
+                    content = @Content(schema = @Schema(implementation = PurchaseReportApiResponse.Error.class))),
+            @ApiResponse(responseCode = "403", description = "Không có quyền xem"),
+            @ApiResponse(responseCode = "500", description = "Lỗi truy vấn mã PO",
+                    content = @Content(schema = @Schema(implementation = PurchaseReportApiResponse.Error.class)))
+    })
+    public ResponseEntity<?> poCodes(
+            @Parameter(description = "ID công ty/tenant", required = true, example = "137")
+            @RequestHeader("cid")
+            Long cid,
+
+            @Parameter(description = "Người thực hiện", example = "system")
+            @RequestHeader(value = "uid", defaultValue = "system")
+            String uid,
+
+            @Parameter(description = "Ngôn ngữ thông báo", schema = @Schema(allowableValues = {"en", "vi", "lo"}))
+            @RequestHeader(value = "Accept-Language", defaultValue = "vi")
+            String locale,
+
+            @Parameter(description = "Tìm chứa mã PO; không có giá trị hoặc # thì không giới hạn từ khóa", example = "PO-2026-10")
+            @RequestParam(defaultValue = "")
+            String keyword,
+
+            @Parameter(description = "Trang danh sách mã PO, bắt đầu từ 0", example = "0")
+            @RequestParam(defaultValue = "0")
+            int page,
+
+            @Parameter(description = "Số mã PO mỗi trang, từ 1 đến 100", example = "20")
+            @RequestParam(defaultValue = "20")
+            int size
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.poCodes(RequestContext.of(cid, uid, locale), keyword, page, size));
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
     @PostMapping
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Báo cáo giao dịch mua hàng, nhóm theo nhà cung cấp",
@@ -44,7 +98,10 @@ public class PurchaseTransactionReportController {
                     + "PO tính dấu, phân bổ tiền lô, join GR/PO bằng một query và lọc PO trước khi group/page. "
                     + "Theo lô qua nhiều bước điều chuyển/tách/gộp đến GR nguồn. Điều chuyển trả riêng vế xuất/nhập và kho đối ứng; mã GL chỉ là tham chiếu. "
                     + "Điều chỉnh chỉ tiền giữ lượng 0, đơn giá null. Tối đa 50.000 dòng nguồn; vượt giới hạn phải thu hẹp bộ lọc. "
-                    + "REPORT_PO_001: bộ lọc sai; 002: không lấy được nguồn; 003: nguồn lô mơ hồ; 004: tham chiếu không khớp.")
+                    + "REPORT_PO_001: bộ lọc sai; REPORT_PO_003: nguồn lô mơ hồ; REPORT_PO_004: tham chiếu không khớp. "
+                    + "0004: lỗi gọi service dùng chung khi kết nối/envelope không hợp lệ. "
+                    + "Lỗi nghiệp vụ từ Kho/MD giữ mã và thông báo gốc, kèm [scm-inv-service]/[MD-Service] và API phát sinh; "
+                    + "ResponseUtils thêm prefix mã PO theo cấu hình chung.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Trang nhà cung cấp, envelope data chứa groups và tổng trước phân trang",
                     content = @Content(schema = @Schema(implementation = PurchaseReportApiResponse.Search.class))),
@@ -93,7 +150,7 @@ public class PurchaseTransactionReportController {
 
     @PostMapping("/export")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "Lấy toàn bộ nhóm của báo cáo theo cùng bộ lọc", description = "Chỉ lấy các giao dịch truy được về PO như API phân trang. Trả JSON để xuất/in; tối đa 50.000 dòng nguồn.")
+    @Operation(summary = "Lấy toàn bộ nhóm của báo cáo theo cùng bộ lọc", description = "Chỉ lấy các giao dịch truy được về PO như API phân trang. Trả JSON để xuất/in; tối đa 50.000 dòng nguồn. Lỗi nguồn giữ mã/thông báo Kho hoặc MD, kèm tên dịch vụ và API; mã response áp prefix PO theo cấu hình chung.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Envelope data là danh sách toàn bộ nhóm, không phân trang",
                     content = @Content(schema = @Schema(implementation = PurchaseReportApiResponse.Export.class))),
