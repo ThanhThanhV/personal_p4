@@ -60,10 +60,46 @@ class GrReceiptExpiryServiceTest {
     }
 
     @Test
-    void transactionDateUsesDocumentDateInsteadOfKafkaOrProcessingTime() {
+    void transactionDateMethodUsesDocumentDateInsteadOfTransactionOrProcessingTime() {
         GrTransactionDTO line = line();
-        GrReceiptExpiryService.capture(header(true), line, null, item("TRANSACTION_DATE"), date.plusSeconds(86400), true);
-        assertThat(line.getExpiredAt()).isEqualTo(ExpiryDates.calculate(date, 30));
+        GrHeaderDTO header = header(true);
+        header.setDocumentDate(date.minusSeconds(19 * 86400));
+        GrReceiptExpiryService.capture(header, line, null, item("TRANSACTION_DATE"), date.plusSeconds(86400), true);
+        assertThat(line.getExpiredAt()).isEqualTo(ExpiryDates.calculate(header.getDocumentDate(), 30));
+        assertThat(policy(line).get("documentDate")).isEqualTo(header.getDocumentDate().toString());
+        service.validateForSync(context, header, List.of(line));
+    }
+
+    @Test
+    void missingDocumentDateDoesNotFallBackToTransactionDate() {
+        GrHeaderDTO header = header(true);
+        header.setDocumentDate(null);
+        assertThatThrownBy(() -> GrReceiptExpiryService.capture(header, line(), null,
+                item("TRANSACTION_DATE"), date, false))
+                .isInstanceOfSatisfying(BusinessException.class, error -> {
+                    assertThat(error.getCode()).isEqualTo("7604");
+                    assertThat(error.getMessage()).isEqualTo("lot_master.validate.expiry.dates.document.required");
+                });
+    }
+
+    @Test
+    void changingOnlyDocumentDateRecalculatesUneditedExpiryButTransactionDateDoesNot() {
+        ItemDTO item = item("TRANSACTION_DATE");
+        GrHeaderDTO header = header(true);
+        GrTransactionDTO stored = line();
+        GrReceiptExpiryService.capture(header, stored, null, item, date, false);
+        GrTransactionDTO incoming = line();
+        incoming.setExpiredAt(stored.getExpiredAt());
+        incoming.setData(stored.getData());
+
+        header.setDocumentDate(date.minusSeconds(86400));
+        GrReceiptExpiryService.capture(header, incoming, stored, item, date, false);
+        assertThat(incoming.getExpiredAt()).isEqualTo(ExpiryDates.calculate(header.getDocumentDate(), 30));
+        Instant expiry = incoming.getExpiredAt();
+        header.setTransDate(date.plusSeconds(86400));
+        GrReceiptExpiryService.capture(header, incoming, incoming, item, date, true);
+        assertThat(incoming.getExpiredAt()).isEqualTo(expiry);
+        service.validateForSync(context, header, List.of(incoming));
     }
 
     @ParameterizedTest
@@ -246,7 +282,7 @@ class GrReceiptExpiryServiceTest {
 
         GrReceiptExpiryService.capture(header(auto), line, null, item("TRANSACTION_DATE"), date, false);
 
-        assertThat(policy(line).get("schemaVersion")).isEqualTo(3);
+        assertThat(policy(line).get("schemaVersion")).isEqualTo(4);
         assertThat(policy(line).get("kind")).isEqualTo("ITEM_POLICY");
         assertThat(policy(line).get("itemId")).isEqualTo(10L);
         assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(1L);
@@ -272,6 +308,24 @@ class GrReceiptExpiryServiceTest {
 
         assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(1L);
         assertThat(policy(line).get("frozen")).isEqualTo(true);
+        verifyNoInteractions(items);
+    }
+
+    @Test
+    void frozenSyncRetainsTheSavedItemNameInExpiryDiagnostics() {
+        GrTransactionDTO line = line();
+        line.setItemName("Vật tư đã lưu");
+        line.setExpiredAt(ExpiryDates.calculate(date, 1));
+        GrReceiptExpiryService.capture(header(true), line, null, item("MANUAL"), date, true);
+        RequestContext later = RequestContext.builder().companyId(137L).requester("tester")
+                .requestTime(line.getExpiredAt()).build();
+
+        assertThatThrownBy(() -> service.validateForSync(later, header(true), List.of(line)))
+                .isInstanceOfSatisfying(BusinessException.class, error -> {
+                    assertThat(error.getCode()).isEqualTo("7605");
+                    assertThat(error.getMessage()).isEqualTo("lot_master.validate.expiry.receipt.expired");
+                    assertThat(error.getArgs()[0]).isEqualTo("A - Vật tư đã lưu");
+                });
         verifyNoInteractions(items);
     }
 
@@ -308,7 +362,8 @@ class GrReceiptExpiryServiceTest {
     }
 
     private GrHeaderDTO header(boolean auto) {
-        return GrHeaderDTO.builder().id(1000L).transType("GR-PO").syncAuto(auto).transDate(date).build();
+        return GrHeaderDTO.builder().id(1000L).transType("GR-PO").syncAuto(auto)
+                .transDate(date).documentDate(date).build();
     }
 
     private static GrTransactionDTO line() {

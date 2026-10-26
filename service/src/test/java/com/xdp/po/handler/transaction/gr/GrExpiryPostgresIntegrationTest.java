@@ -154,9 +154,9 @@ class GrExpiryPostgresIntegrationTest {
                 .expiryCalculationMethod("TRANSACTION_DATE").expiryDays(30).expiryPolicyVersion(1L).build();
         when(sharedItemAPI.findMapByIds(operation, Set.of(10L))).thenReturn(Map.of(10L, item));
         GrHeaderDTO draftHeader = GrHeaderDTO.builder().id(1000L).transType("GR-PO")
-                .transDate(date).syncAuto(true).build();
+                .transDate(date).documentDate(date).syncAuto(true).build();
         GrHeader header = GrHeader.builder().id(1000L).companyId(137L).transType("GR-PO")
-                .transDate(date).syncAuto(true).build();
+                .transDate(date).documentDate(date).syncAuto(true).build();
         GrTransactionDTO draft = line();
         draft.setId(8100L);
         draft.setCode("GR-SNAPSHOT");

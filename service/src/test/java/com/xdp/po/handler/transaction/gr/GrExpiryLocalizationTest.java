@@ -40,6 +40,8 @@ class GrExpiryLocalizationTest {
 
     private static final Instant NOW = Instant.parse("2026-10-10T05:00:00Z");
     private static final String ITEM_CODE = "ITEM-EXPIRY";
+    private static final String ITEM_NAME = "Vật tư kiểm thử";
+    private static final String ITEM_LABEL = ITEM_CODE + " - " + ITEM_NAME;
     private final GrTransactionBusiness business = new GrTransactionBusiness(null);
     private final RequestContext context = RequestContext.builder().companyId(137L)
             .requester("tester").requestTime(NOW).build();
@@ -62,7 +64,7 @@ class GrExpiryLocalizationTest {
         assertThat(messages.get(100L)).singleElement().satisfies(message -> {
             assertThat(message.getField()).isEqualTo("expiredAt");
             assertThat(message.getMessage()).isEqualTo(expected(failure, locale))
-                    .contains(ITEM_CODE).doesNotContain(failure.code.getMsg(), "{0}");
+                    .contains(ITEM_CODE, ITEM_NAME).doesNotContain(failure.code.getMsg(), "{0}");
         });
     }
 
@@ -76,8 +78,8 @@ class GrExpiryLocalizationTest {
                 request(fixture.line(), false), fixture.refs(), new HashMap<>()))
                 .isInstanceOfSatisfying(BusinessException.class, error -> {
                     assertThat(error.getCode()).isEqualTo(failure.code.getCode());
-                    assertThat(error.getMessage()).isEqualTo(failure.code.getMsg());
-                    assertThat(error.getArgs()).containsExactly(ITEM_CODE);
+                    assertThat(error.getMessage()).isEqualTo(messageKey(failure));
+                    assertThat(error.getArgs()).containsExactly(expectedArguments(failure));
                 });
     }
 
@@ -97,7 +99,7 @@ class GrExpiryLocalizationTest {
         assertThat(errors.getTransactions().get(100L)).singleElement().satisfies(message -> {
             assertThat(message.getField()).isEqualTo("expiredAt");
             assertThat(message.getMessage()).isEqualTo(expected(failure, locale))
-                    .contains(ITEM_CODE).doesNotContain(failure.code.getMsg(), "{0}");
+                    .contains(ITEM_CODE, ITEM_NAME).doesNotContain(failure.code.getMsg(), "{0}");
         });
     }
 
@@ -114,8 +116,26 @@ class GrExpiryLocalizationTest {
     }
 
     private static String expected(Failure failure, Locale locale) {
-        String template = ResourceBundle.getBundle("language/message", locale).getString(failure.code.getMsg());
-        return new MessageFormat(template, locale).format(new Object[]{ITEM_CODE});
+        String template = ResourceBundle.getBundle("language/message", locale).getString(messageKey(failure));
+        return new MessageFormat(template, locale).format(expectedArguments(failure));
+    }
+
+    private static String messageKey(Failure failure) {
+        return switch (failure) {
+            case DATES_INVALID -> "lot_master.validate.expiry.dates.manufacture.formula";
+            case EXPIRED -> "lot_master.validate.expiry.receipt.expired";
+            default -> failure.code.getMsg();
+        };
+    }
+
+    private static Object[] expectedArguments(Failure failure) {
+        return switch (failure) {
+            case DATES_INVALID -> new Object[]{ITEM_LABEL, "10/10/2026", "30",
+                    "2026-11-09T23:59:59.999+07:00", "2026-11-10T00:00:00+07:00", "09/11/2026"};
+            case EXPIRED -> new Object[]{ITEM_LABEL, "2026-10-10T11:59:59+07:00",
+                    "2026-10-10T12:00:00+07:00", "2026-10-10T12:00:00+07:00", "-"};
+            default -> new Object[]{ITEM_LABEL};
+        };
     }
 
     private static TransactionRequest<GrTransactionDTO> request(GrTransactionDTO line, boolean showError) {
@@ -128,10 +148,10 @@ class GrExpiryLocalizationTest {
 
     private static Fixture fixture(Failure failure) {
         GrHeaderDTO header = GrHeaderDTO.builder().transType("GR-PO").transDate(NOW)
-                .createDate(NOW).syncAuto(true).build();
+                .documentDate(NOW).createDate(NOW).syncAuto(true).build();
         GrTransactionDTO line = GrTransactionDTO.builder().id(100L).checkId(100L).itemId(10L)
                 .itemCode(ITEM_CODE).unit("EA").quantity(BigDecimal.ONE).manufacturedAt(NOW).build();
-        ItemDTO item = ItemDTO.builder().id(10L).code(ITEM_CODE).status(1).unit("EA")
+        ItemDTO item = ItemDTO.builder().id(10L).code(ITEM_CODE).name(ITEM_NAME).status(1).unit("EA")
                 .expiryManaged(true).expiryCalculationMethod("MANUFACTURE_DATE")
                 .expiryDays(30).expiryPolicyVersion(1L).build();
         RefTransactionResponse<GrTransactionDTO> refs = new RefTransactionResponse<>();

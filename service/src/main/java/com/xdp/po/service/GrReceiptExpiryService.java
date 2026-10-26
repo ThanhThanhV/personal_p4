@@ -51,13 +51,13 @@ public class GrReceiptExpiryService {
         receipt.setItemCode(item.getCode());
         // Manual được thiếu ngày để kho nhận nháp; ngày đã nhập sai vẫn bị chặn.
         ReceiptExpiryRules.capture(receipt, stored == null ? null : receipt(stored), item,
-                header.getTransDate(), !Boolean.TRUE.equals(header.getSyncAuto()));
+                header.getTransDate(), header.getDocumentDate(), !Boolean.TRUE.equals(header.getSyncAuto()));
         ReceiptExpiryRules.validateDates(receipt, header.getTransDate(), now);
         // Gửi duyệt chốt snapshot trước FM/RefUsage/workflow; sync lại giữ cấu hình đã chốt.
         if (freeze) {
             ReceiptExpiryRules.freeze(receipt);
             if (Boolean.TRUE.equals(header.getSyncAuto())) {
-                ReceiptExpiryRules.validateStored(receipt, header.getTransDate());
+                ReceiptExpiryRules.validateStored(receipt, header.getTransDate(), header.getDocumentDate());
             }
         }
         // GR nhận cùng timestamp NSX/HSD với kho; MANUAL giữ nguyên mốc expiredAt sau kiểm tra.
@@ -130,7 +130,7 @@ public class GrReceiptExpiryService {
         for (GrTransactionDTO line : lines) {
             InvTransactionDTO receipt = receipt(line);
             ReceiptExpiryRules.validateStored(receipt, header.getTransDate(),
-                    !Boolean.TRUE.equals(header.getSyncAuto()));
+                    header.getDocumentDate(), !Boolean.TRUE.equals(header.getSyncAuto()));
             ReceiptExpiryRules.validateDates(receipt, header.getTransDate(), context.getRequestTime());
         }
     }
@@ -150,7 +150,7 @@ public class GrReceiptExpiryService {
     private static InvTransactionDTO receipt(GrTransactionDTO line) {
         // Copy Map để bộ quy tắc chung không sửa trực tiếp metadata của DTO nguồn.
         return InvTransactionDTO.builder()
-                .itemId(line.getItemId()).itemCode(line.getItemCode())
+                .itemId(line.getItemId()).itemCode(line.getItemCode()).itemName(line.getItemName())
                 .manufacturedAt(line.getManufacturedAt()).expiredAt(line.getExpiredAt())
                 .refreshExpiryPolicy(line.getRefreshExpiryPolicy())
                 .data(line.getData() == null ? null : new HashMap<>(line.getData())).build();
