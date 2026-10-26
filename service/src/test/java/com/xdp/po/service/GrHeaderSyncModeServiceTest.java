@@ -7,6 +7,10 @@ import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrInvSyncModeDTO;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.request.GrRequest;
+import com.xdp.po.dto.response.GrResponse;
+import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.integration.InventoryProcess;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
@@ -17,6 +21,8 @@ import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -57,6 +64,47 @@ class GrHeaderSyncModeServiceTest {
         when(headers.save(any())).thenAnswer(call -> call.getArgument(0));
         doReturn("GR-001").when(service).generateCode(eq(context), any());
         doReturn(lines).when(service).getGrTransactionService();
+    }
+
+    @Test
+    void createWithLineErrorsReturnsDiagnosticsWithoutReloadingAnUnsavedHeader() {
+        when(configs.effective(context, null)).thenReturn(new GrInvSyncModeDTO(true, context.getRequestTime(), null));
+        TransactionProcessor processor = mock(TransactionProcessor.class);
+        doReturn(processor).when(service).getTransactionProcessor();
+        GrRequest request = GrRequest.builder().header(payload())
+                .item(TransactionRequest.<GrTransactionDTO>builder().transactions(List.of()).showError(true).build())
+                .build();
+        Map<Long, List<InfoMessageDTO>> errors = Map.of(-158964L, List.of(InfoMessageDTO.builder()
+                .field("expiredAt").message("Vui lòng kiểm tra lại ngày sản xuất của vật tư.").build()));
+        when(processor.process(eq(context), eq("GR-PO"), same(request.getHeader()), same(request.getItem())))
+                .thenReturn(errors);
+
+        GrResponse response = service.createV2(context, request);
+
+        assertThat(response.getItem().isError()).isTrue();
+        assertThat(response.getItem().getInfoMessages()).isEqualTo(errors);
+        assertThat(response.getHeader()).isNull();
+        verify(service, never()).getById(any(), any());
+        verifyNoInteractions(headers);
+    }
+
+    @Test
+    void successfulCreateReloadsThePersistedHeader() {
+        when(configs.effective(context, null)).thenReturn(new GrInvSyncModeDTO(true, context.getRequestTime(), null));
+        TransactionProcessor processor = mock(TransactionProcessor.class);
+        doReturn(processor).when(service).getTransactionProcessor();
+        GrRequest request = GrRequest.builder().header(payload())
+                .item(TransactionRequest.<GrTransactionDTO>builder().transactions(List.of()).build()).build();
+        GrHeaderDTO persisted = GrHeaderDTO.builder().id(10L).code("GR-001").build();
+        when(processor.process(eq(context), eq("GR-PO"), same(request.getHeader()), same(request.getItem())))
+                .thenReturn(Map.of());
+        doReturn(persisted).when(service).getById(eq(context), anyLong());
+
+        GrResponse response = service.createV2(context, request);
+
+        assertThat(response.getItem().isError()).isFalse();
+        assertThat(response.getHeader()).isSameAs(persisted);
+        verify(service).getById(context, request.getHeader().getId());
     }
 
     @Test

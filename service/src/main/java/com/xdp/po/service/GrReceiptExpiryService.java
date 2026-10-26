@@ -45,19 +45,19 @@ public class GrReceiptExpiryService {
         if (!applies(header)) {
             return;
         }
-        // Dùng cùng quy tắc với kho; Item đã nạp từ server, stored là bản đối chiếu DB.
+        // Ngày chứng từ PO sẽ thành transDate khi sync sang Kho, nên tính và kiểm tra cùng mốc này.
         InvTransactionDTO receipt = receipt(line);
         receipt.setItemId(item.getId());
         receipt.setItemCode(item.getCode());
         // Manual được thiếu ngày để kho nhận nháp; ngày đã nhập sai vẫn bị chặn.
         ReceiptExpiryRules.capture(receipt, stored == null ? null : receipt(stored), item,
-                header.getTransDate(), header.getDocumentDate(), !Boolean.TRUE.equals(header.getSyncAuto()));
-        ReceiptExpiryRules.validateDates(receipt, header.getTransDate(), now);
+                header.getDocumentDate(), !Boolean.TRUE.equals(header.getSyncAuto()));
+        ReceiptExpiryRules.validateDates(receipt, header.getDocumentDate(), now);
         // Gửi duyệt chốt snapshot trước FM/RefUsage/workflow; sync lại giữ cấu hình đã chốt.
         if (freeze) {
             ReceiptExpiryRules.freeze(receipt);
             if (Boolean.TRUE.equals(header.getSyncAuto())) {
-                ReceiptExpiryRules.validateStored(receipt, header.getTransDate(), header.getDocumentDate());
+                ReceiptExpiryRules.validateStored(receipt, header.getDocumentDate());
             }
         }
         // GR nhận cùng timestamp NSX/HSD với kho; MANUAL giữ nguyên mốc expiredAt sau kiểm tra.
@@ -129,9 +129,9 @@ public class GrReceiptExpiryService {
         // Sync dùng snapshot frozen; manual chỉ nới thiếu ngày, không bỏ kiểm tra ngày đã nhập.
         for (GrTransactionDTO line : lines) {
             InvTransactionDTO receipt = receipt(line);
-            ReceiptExpiryRules.validateStored(receipt, header.getTransDate(),
-                    header.getDocumentDate(), !Boolean.TRUE.equals(header.getSyncAuto()));
-            ReceiptExpiryRules.validateDates(receipt, header.getTransDate(), context.getRequestTime());
+            ReceiptExpiryRules.validateStored(receipt, header.getDocumentDate(),
+                    !Boolean.TRUE.equals(header.getSyncAuto()));
+            ReceiptExpiryRules.validateDates(receipt, header.getDocumentDate(), context.getRequestTime());
         }
     }
 

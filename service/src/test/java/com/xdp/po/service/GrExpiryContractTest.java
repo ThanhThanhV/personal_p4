@@ -37,9 +37,11 @@ class GrExpiryContractTest {
 
         assertThat(receivedHeader.getDocumentDate()).isEqualTo(documentDate);
         assertThat(receivedHeader.getTransDate()).isEqualTo(transDate);
-        ReceiptExpiryRules.validateStored(receivedLine, receivedHeader.getTransDate(), receivedHeader.getDocumentDate());
+        // GrSyncHandler gán documentDate nguồn thành transDate Kho trước khi xác minh snapshot.
+        receivedHeader.setTransDate(receivedHeader.getDocumentDate());
+        ReceiptExpiryRules.validateStored(receivedLine, receivedHeader.getTransDate());
         assertThat(receivedLine.getExpiredAt()).isEqualTo(Instant.parse("2027-01-15T17:00:00Z"));
-        assertThat(ReceiptExpiryRules.snapshot(receivedLine).get("schemaVersion")).isEqualTo(4);
+        assertThat(ReceiptExpiryRules.snapshot(receivedLine).get("schemaVersion")).isEqualTo(3);
     }
 
     @Test

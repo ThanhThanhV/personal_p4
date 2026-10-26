@@ -75,15 +75,36 @@ class GrExpiryUpdateContractTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"null", "\"2027-01-15T17:00:00Z\""})
-    void originalPayloadOrOmittedExpiryUsesDocumentDateAndKeepsTheOtherTwoLines(String expiry) throws Exception {
+    void validManufactureAndOriginalOrOmittedExpiryUseDocumentDate(String expiry) throws Exception {
         try (MockedStatic<MessageContext> messages = localizedMessages("vi")) {
             mvc().perform(put("/gr-header/update/{id}", HEADER_ID)
                             .header("cid", "137").header("uid", "expiry-test")
-                            .contentType(MediaType.APPLICATION_JSON).content(payload(expiry)))
+                            .contentType(MediaType.APPLICATION_JSON).content(payload(expiry)
+                                    .replace("2026-10-25T17:00:00Z", "2026-10-05T17:00:00Z")
+                                    .replace("2026-11-25T17:00:00Z", "2026-11-05T17:00:00Z")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.success").value(true))
                     .andExpect(jsonPath("$.data.item.error").value(false))
                     .andExpect(jsonPath("$.data.header.id").value(HEADER_ID));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"vi", "en", "lo"})
+    void originalManufactureAfterDocumentDateReturnsTheItemAndBothDates(String language) throws Exception {
+        try (MockedStatic<MessageContext> messages = localizedMessages(language)) {
+            mvc().perform(put("/gr-header/update/{id}", HEADER_ID)
+                            .header("cid", "137").header("uid", "expiry-test")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload("\"2027-01-15T17:00:00Z\"")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.item.error").value(true))
+                    .andExpect(jsonPath("$.data.item.infoMessages['-951207'][0].message")
+                            .value(containsString("TPS-000393 - Sữa mè đen")))
+                    .andExpect(jsonPath("$.data.item.infoMessages['-951207'][0].message")
+                            .value(containsString("26/10/2026")))
+                    .andExpect(jsonPath("$.data.item.infoMessages['-951207'][0].message")
+                            .value(containsString("07/10/2026")));
         }
     }
 
@@ -109,7 +130,7 @@ class GrExpiryUpdateContractTest {
                     if (errors.isEmpty()) {
                         List<GrTransactionDTO> lines = request.getItem().getTransactions();
                         assertThat(lines.get(0).getExpiredAt()).isEqualTo(EXPECTED);
-                        assertThat(lines.get(1).getExpiredAt()).isEqualTo(Instant.parse("2026-11-25T17:00:00Z"));
+                        assertThat(lines.get(1).getExpiredAt()).isEqualTo(Instant.parse("2026-11-05T17:00:00Z"));
                         assertThat(lines.get(2).getExpiredAt()).isEqualTo(Instant.parse("2026-10-30T17:00:00Z"));
                         assertThat(lines.get(0).getData()).containsKey("expiryPolicy");
                     }

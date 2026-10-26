@@ -66,7 +66,7 @@ class GrReceiptExpiryServiceTest {
         header.setDocumentDate(date.minusSeconds(19 * 86400));
         GrReceiptExpiryService.capture(header, line, null, item("TRANSACTION_DATE"), date.plusSeconds(86400), true);
         assertThat(line.getExpiredAt()).isEqualTo(ExpiryDates.calculate(header.getDocumentDate(), 30));
-        assertThat(policy(line).get("documentDate")).isEqualTo(header.getDocumentDate().toString());
+        assertThat(policy(line).get("transactionDate")).isEqualTo(header.getDocumentDate().toString());
         service.validateForSync(context, header, List.of(line));
     }
 
@@ -78,7 +78,7 @@ class GrReceiptExpiryServiceTest {
                 item("TRANSACTION_DATE"), date, false))
                 .isInstanceOfSatisfying(BusinessException.class, error -> {
                     assertThat(error.getCode()).isEqualTo("7604");
-                    assertThat(error.getMessage()).isEqualTo("lot_master.validate.expiry.dates.document.required");
+                    assertThat(error.getMessage()).isEqualTo("lot_master.validate.expiry.dates.transaction.required");
                 });
     }
 
@@ -282,7 +282,7 @@ class GrReceiptExpiryServiceTest {
 
         GrReceiptExpiryService.capture(header(auto), line, null, item("TRANSACTION_DATE"), date, false);
 
-        assertThat(policy(line).get("schemaVersion")).isEqualTo(4);
+        assertThat(policy(line).get("schemaVersion")).isEqualTo(3);
         assertThat(policy(line).get("kind")).isEqualTo("ITEM_POLICY");
         assertThat(policy(line).get("itemId")).isEqualTo(10L);
         assertThat(policy(line).get("expiryPolicyVersion")).isEqualTo(1L);

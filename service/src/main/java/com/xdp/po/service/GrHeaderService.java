@@ -471,6 +471,11 @@ public class GrHeaderService
                 request.getItem()
         );
 
+        // Có lỗi theo dòng thì processor chưa lưu phiếu; trả lỗi gốc trước khi đọc lại ID vừa sinh.
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            return new GrResponse().buildInfoResponse(dto, infoMessages);
+        }
+
         GrHeaderDTO reloaded = getById(context, dto.getId());
         if (reloaded != null) {
             dto = reloaded;
