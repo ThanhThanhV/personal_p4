@@ -10,6 +10,11 @@ public interface XDPBaseSqlProvider {
 
     StringBuilder getDeleteOtherSql();
 
+    // Chỉ bật khi UPDATE có điều kiện version và mỗi dòng bắt buộc cập nhật đúng một bản ghi.
+    default boolean requiresOptimisticUpdate() {
+        return false;
+    }
+
     default int getBatchSize() {
         return 3500; // Mac dinh
     }

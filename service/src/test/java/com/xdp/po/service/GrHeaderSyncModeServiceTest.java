@@ -1,11 +1,16 @@
 package com.xdp.po.service;
 
+import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrInvSyncModeDTO;
+import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.request.GrRequest;
+import com.xdp.po.dto.response.GrResponse;
+import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.integration.InventoryProcess;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
@@ -16,6 +21,8 @@ import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -38,14 +46,15 @@ class GrHeaderSyncModeServiceTest {
     private final GrHeaderRepo headers = mock(GrHeaderRepo.class);
     private final GrTransactionRepo transactions = mock(GrTransactionRepo.class);
     private final GrInvSyncConfigService configs = mock(GrInvSyncConfigService.class);
+    private final GrReceiptExpiryService expiry = mock(GrReceiptExpiryService.class);
     private final TransactionTypeSharedService types = mock(TransactionTypeSharedService.class);
     private final InventoryProcess inventory = mock(InventoryProcess.class);
     private final GrTransactionService lines = mock(GrTransactionService.class);
     private final GrHeaderService service = spy(new GrHeaderService(
             mock(PoHeaderRepo.class), headers, transactions, mock(PoTransactionRepo.class),
             mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class),
-            mock(SupportService.class), mock(WorkflowService.class), types, inventory, configs,
-            mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class)));
+            mock(SupportService.class), mock(WorkflowService.class), types, inventory, configs, expiry,
+            mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class), mock(InvRefClient.class)));
 
     @BeforeEach
     void setup() {
@@ -55,6 +64,47 @@ class GrHeaderSyncModeServiceTest {
         when(headers.save(any())).thenAnswer(call -> call.getArgument(0));
         doReturn("GR-001").when(service).generateCode(eq(context), any());
         doReturn(lines).when(service).getGrTransactionService();
+    }
+
+    @Test
+    void createWithLineErrorsReturnsDiagnosticsWithoutReloadingAnUnsavedHeader() {
+        when(configs.effective(context, null)).thenReturn(new GrInvSyncModeDTO(true, context.getRequestTime(), null));
+        TransactionProcessor processor = mock(TransactionProcessor.class);
+        doReturn(processor).when(service).getTransactionProcessor();
+        GrRequest request = GrRequest.builder().header(payload())
+                .item(TransactionRequest.<GrTransactionDTO>builder().transactions(List.of()).showError(true).build())
+                .build();
+        Map<Long, List<InfoMessageDTO>> errors = Map.of(-158964L, List.of(InfoMessageDTO.builder()
+                .field("expiredAt").message("Vui lòng kiểm tra lại ngày sản xuất của vật tư.").build()));
+        when(processor.process(eq(context), eq("GR-PO"), same(request.getHeader()), same(request.getItem())))
+                .thenReturn(errors);
+
+        GrResponse response = service.createV2(context, request);
+
+        assertThat(response.getItem().isError()).isTrue();
+        assertThat(response.getItem().getInfoMessages()).isEqualTo(errors);
+        assertThat(response.getHeader()).isNull();
+        verify(service, never()).getById(any(), any());
+        verifyNoInteractions(headers);
+    }
+
+    @Test
+    void successfulCreateReloadsThePersistedHeader() {
+        when(configs.effective(context, null)).thenReturn(new GrInvSyncModeDTO(true, context.getRequestTime(), null));
+        TransactionProcessor processor = mock(TransactionProcessor.class);
+        doReturn(processor).when(service).getTransactionProcessor();
+        GrRequest request = GrRequest.builder().header(payload())
+                .item(TransactionRequest.<GrTransactionDTO>builder().transactions(List.of()).build()).build();
+        GrHeaderDTO persisted = GrHeaderDTO.builder().id(10L).code("GR-001").build();
+        when(processor.process(eq(context), eq("GR-PO"), same(request.getHeader()), same(request.getItem())))
+                .thenReturn(Map.of());
+        doReturn(persisted).when(service).getById(eq(context), anyLong());
+
+        GrResponse response = service.createV2(context, request);
+
+        assertThat(response.getItem().isError()).isFalse();
+        assertThat(response.getHeader()).isSameAs(persisted);
+        verify(service).getById(context, request.getHeader().getId());
     }
 
     @Test
@@ -134,10 +184,36 @@ class GrHeaderSyncModeServiceTest {
         assertThat(existing.getSyncAuto()).isFalse();
         verify(configs).effective(context, null);
         verify(headers).saveAndFlush(existing);
-        InOrder order = inOrder(configs, fm, headers);
+        InOrder order = inOrder(configs, expiry, fm, headers);
         order.verify(configs).effective(context, null);
+        order.verify(expiry).validateEntities(eq(context), same(existing), anyList(), eq(true));
         order.verify(fm).createData(context, "GR", 10L, 2);
         order.verify(headers).saveAndFlush(existing);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void invalidExpiryBlocksBothSubmissionPathsBeforeRemoteSideEffects(boolean workflow) {
+        GrHeader existing = editable(true);
+        when(headers.findByCompanyIdAndId(137L, 10L)).thenReturn(Optional.of(existing));
+        when(transactions.findByCompanyIdAndHeaderId(137L, 10L)).thenAnswer(ignored ->
+                Stream.of(GrTransaction.builder().id(101L).headerId(10L).build()));
+        when(configs.effective(context, null)).thenReturn(new GrInvSyncModeDTO(true, context.getRequestTime(), null));
+        doThrow(new BusinessException("invalid expiry")).when(expiry)
+                .validateEntities(eq(context), same(existing), anyList(), eq(true));
+        FmHandlerRegistry fm = mock(FmHandlerRegistry.class);
+        doReturn(fm).when(service).getFmHandlerRegistry();
+        assertThatThrownBy(() -> {
+            if (workflow) {
+                service.startRequest(context, 10L);
+            } else {
+                service.sendRequestWithoutWorkflow(context, 10L);
+            }
+        }).isInstanceOf(BusinessException.class);
+        assertThat(existing.getStatus()).isEqualTo(5);
+        verifyNoInteractions(fm, inventory);
+        verify(headers, never()).saveAndFlush(any());
+        verify(service, never()).handleRefUsage(any(), anyString(), anyString(), anyLong(), any(), anyBoolean());
     }
 
     @Test

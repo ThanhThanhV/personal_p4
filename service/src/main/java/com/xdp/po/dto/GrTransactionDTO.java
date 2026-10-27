@@ -1,6 +1,7 @@
 package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.projection.GrTransactionProjection;
@@ -20,6 +21,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Dữ liệu nhập/xuất API của dòng GR mua hàng, gồm NSX/HSD thực tế và metadata.
+ *
+ * <p>manufacturedAt/expiredAt dùng cùng contract timestamp với Inventory;
+ * refreshExpiryPolicy cho phép chủ động cập nhật cấu hình nháp. Server chụp
+ * data.expiryPolicy và giữ các khóa data khác. Projection trả data dạng JSON text,
+ * còn DTO/API dùng Map. Cấu hình Item thuộc Inventory, không nhận cấu hình từ payload.</p>
+ */
 @Setter
 @Getter
 @SuperBuilder
@@ -28,7 +37,6 @@ import java.util.Optional;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Schema(description = "Dòng giao dịch phiếu nhập kho (GR Transaction) - chi tiết từng mặt hàng trong phiếu nhập")
-// Giao dich trong Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrTransactionDTO extends BaseTransactionDTO {
 
     @Schema(description = "Một object INV đã dùng riêng dòng GR: quantity theo đơn vị dòng, baseQuantity theo đơn vị cơ sở; chưa dùng trả 0, không gồm nháp kho", accessMode = Schema.AccessMode.READ_ONLY)
@@ -106,6 +114,22 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Nhà cung cấp", example = "VENDOR-001")
     String supplier;
 
+    @Schema(description = "Ngày sản xuất thực tế. Bắt buộc với MANUFACTURE_DATE khi syncAuto=true; "
+            + "syncAuto=false được thiếu để bổ sung tại kho. Ngày đã nhập không được nằm trong tương lai.",
+            type = "string", format = "date-time", example = "2026-09-30T17:00:00Z", nullable = true)
+    Instant manufacturedAt;
+
+    @Schema(description = "Mốc hết hạn loại trừ, là 00:00 ngày sau HSD theo Asia/Ho_Chi_Minh. "
+            + "MANUAL nhập trực tiếp expiredAt; công thức do server tính và kiểm tra, không tự cộng thêm ngày. "
+            + "Có thể trống khi không quản lý HSD hoặc syncAuto=false chưa bổ sung ngày.",
+            type = "string", format = "date-time", example = "2026-10-31T17:00:00Z", nullable = true)
+    Instant expiredAt;
+
+    @Schema(description = "Gửi true khi chủ động nhận cấu hình HSD Item mới nhất cho dòng nháp. "
+            + "Không gửi/false thì chặn snapshot lệch phiên bản; không dùng để đổi phiếu đã gửi duyệt.",
+            defaultValue = "false", example = "false")
+    Boolean refreshExpiryPolicy;
+
     @Schema(description = "Số lượng nhập kho", example = "100.0")
     BigDecimal quantity;
 
@@ -151,7 +175,11 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Diễn giải / ghi chú dòng giao dịch", example = "Nhập kho theo PO #PO-2026-001")
     String description;
 
-    @Schema(description = "Dữ liệu mở rộng (key-value)")
+    @Schema(description = "Dữ liệu mở rộng. Server ghi cấu hình HSD vào expiryPolicy khi lưu nháp/gửi duyệt, "
+            + "gồm schemaVersion=3, kind=ITEM_POLICY, itemId, expiryPolicyVersion, expiryManaged, "
+            + "expiryCalculationMethod, expiryDays, timezone, transactionDate và frozen. "
+            + "Nháp frozen=false, gửi duyệt frozen=true; phê duyệt/sync giữ bản đã chốt. "
+            + "Giữ các khóa khác; không nhận snapshot từ client để thay cấu hình Item.")
     Map<String, Object> data;
 
     @Schema(description = "Key định danh dòng giao dịch", example = "GRT-KEY-001")
@@ -239,6 +267,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .orgId(z.getOrgId())
                 .unit(z.getUnit())
                 .location(z.getLocation())
+                .manufacturedAt(z.getManufacturedAt())
+                .expiredAt(z.getExpiredAt())
+                // Chuyển toàn bộ JSON sang Map để giữ expiryPolicy và các metadata khác.
+                .data(new HashMapConverter().convertToEntityAttribute(z.getData()))
                 .quantity(z.getQuantity())
                 .usedQtyAtTime(z.getUsedQtyAtTime())
                 .remainQtyAtTime(z.getRemainQtyAtTime())
@@ -428,6 +460,89 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
+    public GrTransactionDTO(
+            Long id, String code, Long headerId, String headerCode,
+            Long refId, String refCode, String refHeaderCode,
+            Long itemId, String itemName, Long siteId, Long warehouseId, Long orgId,
+            String unit, String location, BigDecimal quantity, BigDecimal unitCost,
+            BigDecimal totalAmount, String description,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+            String updateBy, Long version, Integer status,
+            String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+            RemainingInfoDTO remainingInfo,
+            Instant manufacturedAt, Instant expiredAt, Map<String, Object> data
+    ) {
+        this(id, code, headerId, headerCode, refId, refCode, refHeaderCode, itemId, itemName, siteId,
+                warehouseId, orgId, unit, location, quantity, unitCost, totalAmount, description, companyId,
+                createDate, createBy, modifiedDate, updateBy, version, status, taxType, taxRate, taxAmount,
+                totalAmountAfterTax, remainingInfo);
+        this.manufacturedAt = manufacturedAt;
+        this.expiredAt = expiredAt;
+        this.data = data;
+    }
+
+    public GrTransactionDTO(
+            Long id, String code, Long headerId, String headerCode,
+            Long refId, String refCode, String refHeaderCode,
+            Long itemId, String itemName, Long siteId, Long warehouseId, Long orgId,
+            String unit, String location, BigDecimal quantity, BigDecimal unitCost,
+            BigDecimal totalAmount, String description,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+            String updateBy, Long version, Integer status,
+            String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+            Instant manufacturedAt, Instant expiredAt, Map<String, Object> data
+    ) {
+        this(id, code, headerId, headerCode, refId, refCode, refHeaderCode, itemId, itemName, siteId,
+                warehouseId, orgId, unit, location, quantity, unitCost, totalAmount, description, companyId,
+                createDate, createBy, modifiedDate, updateBy, version, status, taxType, taxRate, taxAmount,
+                totalAmountAfterTax);
+        this.manufacturedAt = manufacturedAt;
+        this.expiredAt = expiredAt;
+        this.data = data;
+    }
+
+    public GrTransactionDTO(
+            Long id, String code, Long headerId, String headerCode, String prHeaderCode,
+            Long refId, String refCode, String refHeaderCode,
+            Long itemId, String itemName, Long siteId, Long warehouseId, Long orgId,
+            String unit, String location, BigDecimal quantity, BigDecimal unitCost,
+            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
+            BigDecimal totalAmount, String description,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+            String updateBy, Long version, Integer status,
+            String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+            Instant manufacturedAt, Instant expiredAt, Map<String, Object> data
+    ) {
+        this(id, code, headerId, headerCode, prHeaderCode, refId, refCode, refHeaderCode, itemId, itemName,
+                siteId, warehouseId, orgId, unit, location, quantity, unitCost, discountPercent, discount,
+                finalUnitCost, totalAmount, description, companyId, createDate, createBy, modifiedDate,
+                updateBy, version, status, taxType, taxRate, taxAmount, totalAmountAfterTax);
+        this.manufacturedAt = manufacturedAt;
+        this.expiredAt = expiredAt;
+        this.data = data;
+    }
+
+    public GrTransactionDTO(
+            Long id, String code, Long headerId, String headerCode, String prHeaderCode,
+            Long refId, String refCode, String refHeaderCode, String supplier,
+            Long itemId, String itemName, Long siteId, Long warehouseId, Long orgId,
+            String unit, String poUnit, String poTaxType, Long poOrgId, String location,
+            BigDecimal quantity, BigDecimal invoiceUsedQuantity, BigDecimal unitCost,
+            BigDecimal totalAmount, String description,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+            String updateBy, Long version, Integer status,
+            String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+            Instant manufacturedAt, Instant expiredAt, Map<String, Object> data
+    ) {
+        this(id, code, headerId, headerCode, prHeaderCode, refId, refCode, refHeaderCode, supplier, itemId,
+                itemName, siteId, warehouseId, orgId, unit, poUnit, poTaxType, poOrgId, location, quantity,
+                invoiceUsedQuantity, unitCost, totalAmount, description, companyId, createDate, createBy,
+                modifiedDate, updateBy, version, status, taxType, taxRate, taxAmount, totalAmountAfterTax);
+        this.manufacturedAt = manufacturedAt;
+        this.expiredAt = expiredAt;
+        this.data = data;
+    }
+
     public static GrTransactionDTO create(RequestContext context, GrHeaderDTO headerDTO, GrTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._GRT_.name() + id;
@@ -462,6 +577,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .orgId(dto.getOrgId())
                 .unit(dto.getUnit())
                 .location(dto.getLocation())
+                .manufacturedAt(dto.getManufacturedAt())
+                .expiredAt(dto.getExpiredAt())
                 .quantity(dto.getQuantity())
                 .usedQtyAtTime(dto.getUsedQtyAtTime())
                 .remainQtyAtTime(dto.getRemainQtyAtTime())
@@ -511,6 +628,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setOrgId(dto.getOrgId());
         this.setUnit(dto.getUnit());
         this.setLocation(dto.getLocation());
+        this.setManufacturedAt(dto.getManufacturedAt());
+        this.setExpiredAt(dto.getExpiredAt());
         this.setQuantity(dto.getQuantity());
         this.setUsedQtyAtTime(dto.getUsedQtyAtTime());
         this.setRemainQtyAtTime(dto.getRemainQtyAtTime());

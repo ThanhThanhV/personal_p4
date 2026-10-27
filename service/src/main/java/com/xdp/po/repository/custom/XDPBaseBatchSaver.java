@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.sql.Connection;
+import java.sql.Statement;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -78,9 +79,10 @@ public class XDPBaseBatchSaver {
 
                 if (insertCount % batchSize == 0) {
                     psInsert.executeBatch();
+                    psInsert.clearBatch();
                 }
             }
-            if (insertCount > 0) {
+            if (insertCount % batchSize != 0) {
                 psInsert.executeBatch();
             }
 
@@ -92,11 +94,12 @@ public class XDPBaseBatchSaver {
                 updateCount++;
 
                 if (updateCount % batchSize == 0) {
-                    psUpdate.executeBatch();
+                    checkUpdateCounts(sqlProvider, psUpdate.executeBatch());
+                    psUpdate.clearBatch();
                 }
             }
-            if (updateCount > 0) {
-                psUpdate.executeBatch();
+            if (updateCount % batchSize != 0) {
+                checkUpdateCounts(sqlProvider, psUpdate.executeBatch());
             }
 
             log.info(
@@ -119,6 +122,17 @@ public class XDPBaseBatchSaver {
                     com.xdp.scm_inv.sdk.utils.ApplicationConstants.ValidationCode.data_save_error_when_save.getMsg(),
                     message
             );
+        }
+    }
+
+    private static void checkUpdateCounts(XDPBaseSqlProvider provider, int[] counts) {
+        if (!provider.requiresOptimisticUpdate()) {
+            return;
+        }
+        for (int count : counts) {
+            if (count != 1 && count != Statement.SUCCESS_NO_INFO) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.gr_transaction_concurrent_update);
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.xdp.po.repository;
 
+import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrInvSyncConfigDTO;
@@ -347,7 +348,7 @@ class GrInventoryRepositoryTest {
         RequestContext context = RequestContext.of(137L, "test");
         org.mockito.Mockito.when(itemApi.findMapByIds(org.mockito.ArgumentMatchers.eq(context), org.mockito.ArgumentMatchers.anySet()))
                 .thenReturn(Map.of(20L, com.xdp.scm_inv.sdk.dto.ItemDTO.builder().id(20L).unit("EA").build()));
-        RefUsagePoService service = new RefUsagePoService(usages, org.mockito.Mockito.mock(PrTransactionRepo.class),
+        RefUsagePoService service = new RefUsagePoService(org.mockito.Mockito.mock(InvRefClient.class), usages, org.mockito.Mockito.mock(PrTransactionRepo.class),
                 org.mockito.Mockito.mock(PoTransactionRepo.class), transactions, itemApi,
                 org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
         ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
@@ -548,7 +549,7 @@ class GrInventoryRepositoryTest {
         em.persist(quantityUsage(805L, 138L, "GR", "GR-1", 10L, "INV-GR", "INV-OTHER-TENANT", 103L, "7", 1));
         em.persist(quantityUsage(806L, 137L, "GR", "GR-1", 11L, "INV-GR", "INV-OTHER-LINE", 104L, "8", 1));
         em.flush();
-        RefUsagePoService service = new RefUsagePoService(usages,
+        RefUsagePoService service = new RefUsagePoService(org.mockito.Mockito.mock(InvRefClient.class), usages,
                 org.mockito.Mockito.mock(PrTransactionRepo.class), org.mockito.Mockito.mock(PoTransactionRepo.class),
                 transactions, org.mockito.Mockito.mock(SharedItemAPI.class),
                 org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
@@ -585,7 +586,7 @@ class GrInventoryRepositoryTest {
             }
         }
         em.flush();
-        RefUsagePoService service = new RefUsagePoService(usages,
+        RefUsagePoService service = new RefUsagePoService(org.mockito.Mockito.mock(InvRefClient.class), usages,
                 org.mockito.Mockito.mock(PrTransactionRepo.class), org.mockito.Mockito.mock(PoTransactionRepo.class),
                 transactions, org.mockito.Mockito.mock(SharedItemAPI.class),
                 org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
@@ -640,7 +641,7 @@ class GrInventoryRepositoryTest {
         em.persist(invUsage);
         em.flush();
 
-        RefUsagePoService service = new RefUsagePoService(usages,
+        RefUsagePoService service = new RefUsagePoService(org.mockito.Mockito.mock(InvRefClient.class), usages,
                 org.mockito.Mockito.mock(PrTransactionRepo.class), org.mockito.Mockito.mock(PoTransactionRepo.class),
                 transactions, org.mockito.Mockito.mock(SharedItemAPI.class),
                 org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));

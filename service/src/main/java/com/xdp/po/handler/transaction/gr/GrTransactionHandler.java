@@ -2,6 +2,7 @@ package com.xdp.po.handler.transaction.gr;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.tenant.TenantNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
@@ -18,6 +19,8 @@ import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.custom.GrHeaderCustomRepo;
 import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.service.GrHeaderService;
+import com.xdp.po.service.GrReceiptExpiryService;
+import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
@@ -38,6 +41,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Điều phối thêm/sửa/xóa các dòng GR cùng đầu phiếu theo cơ chế batch hiện hữu.
+ *
+ * <p>Nạp bản DB và Item trước vòng xử lý. Từng dòng capture HSD bằng bản đối chiếu
+ * tin cậy; trước persist kiểm tra lại toàn bộ dòng còn lại, kể cả khi chỉ đổi ngày
+ * đầu phiếu hoặc xóa dòng. syncAuto lấy từ cấu hình server.</p>
+ *
+ * <p>Caller giữ transaction. Ghi JDBC qua DataSource Spring, không commit tại handler;
+ * xung đột version phải rollback cả phiếu, không lưu một phần ngày/snapshot hoặc lượng/giá.</p>
+ */
 @Slf4j
 @Component
 @FieldDefaults(level = AccessLevel.PROTECTED)
@@ -54,6 +67,12 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
     final EntityReferenceResolver entityReferenceResolver;
     final GrHeaderRepo grHeaderRepo;
 
+    final GrReceiptExpiryService grReceiptExpiryService;
+
+    final GrInvSyncConfigService grInvSyncConfigService;
+
+    final DataSource springDataSource;
+
     protected GrTransactionBusiness getBusiness() {
         return StaticContextAccessor.getBean(GrTransactionBusiness.class);
     }
@@ -67,7 +86,10 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             GrTransactionRepo grTransactionRepo,
             GrTransactionCustomRepo grTransactionCustomRepo,
             EntityReferenceResolver entityReferenceResolver,
-            GrHeaderRepo grHeaderRepo
+            GrHeaderRepo grHeaderRepo,
+            GrReceiptExpiryService grReceiptExpiryService,
+            GrInvSyncConfigService grInvSyncConfigService,
+            DataSource springDataSource
     ) {
         this.refUsageService = refUsageService;
         this.grHeaderService = grHeaderService;
@@ -78,6 +100,20 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
         this.grTransactionCustomRepo = grTransactionCustomRepo;
         this.entityReferenceResolver = entityReferenceResolver;
         this.grHeaderRepo = grHeaderRepo;
+        this.grReceiptExpiryService = grReceiptExpiryService;
+        this.grInvSyncConfigService = grInvSyncConfigService;
+        this.springDataSource = springDataSource;
+    }
+
+    @Override
+    public DataSource getDataSource(RequestContext context) {
+        try {
+            tenantManager.setCurrentTenant(context.getCompanyId().toString());
+            // Dùng đúng DataSource Spring đã bind transaction, tránh lấy connection ngoài transaction.
+            return springDataSource;
+        } catch (TenantNotFoundException error) {
+            throw new IllegalStateException("Không xác định được datasource của công ty", error);
+        }
     }
 
     @Override
@@ -103,6 +139,12 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             List<GrTransactionDTO> records,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
+        headerDTO.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
+        // Có thể chỉ xóa dòng và đổi ngày đầu phiếu; vẫn nạp các dòng còn lại để tính lại HSD.
+        try (Stream<GrTransactionDTO> stream = grTransactionRepo.getGrTransactionDTOsBy(
+                context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())) {
+            refResponse.setTransactionDTOMap(stream.collect(Collectors.toMap(GrTransactionDTO::getId, line -> line)));
+        }
         if (ObjectUtils.isEmpty(records)) {
             return;
         }
@@ -126,14 +168,6 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
                     refIds.add(record.getRefId());
                 }
             });
-
-            long t2 = System.currentTimeMillis();
-            Map<Long, GrTransactionDTO> grTransactionByMap;
-            try (Stream<GrTransactionDTO> stream = grTransactionRepo.getGrTransactionDTOsBy(context.getCompanyId(), headerDTO.getId(), refResponse.getDeleteIds())) {
-                grTransactionByMap = stream.collect(Collectors.toMap(GrTransactionDTO::getId, transaction -> transaction));
-            }
-            refResponse.setTransactionDTOMap(grTransactionByMap);
-            log.info("[GrTransactionHandler.enrichReferences] getGrTransactionDTOsBy completed in {}ms", System.currentTimeMillis() - t2);
 
             long t3 = System.currentTimeMillis();
             Map<String, PoHeaderDTO> poHeaderDTOByMap;
@@ -178,13 +212,14 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
     protected void persistAll(RequestContext context, GrHeaderDTO grHeaderDTO, RefTransactionResponse<GrTransactionDTO> response, Set<Long> deleteIds) {
         // List<GrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
         List<GrTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
+        // Bao gồm dòng không sửa khi ngày phiếu đổi; chỉ đọc Item theo batch trước bước ghi.
+        grReceiptExpiryService.validateLines(context, grHeaderDTO, transactionDTOs, false);
 
         DataSource dataSource = null;
         Connection connection = null;
         try {
             dataSource = getDataSource(context);
             connection = DataSourceUtils.getConnection(dataSource);
-            connection.setAutoCommit(false);
 
             if (ObjectUtils.isNotEmpty(deleteIds)) {
                 grTransactionCustomRepo.deleteByIds(connection, context, deleteIds);
@@ -204,35 +239,45 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             // Xu ly subclass thuc hien them custom save logic
             postPersist(context, connection, response);
 
-            connection.commit();
+            grHeaderRepo.updateTotalAmount(context.getCompanyId(), Set.of(grHeaderDTO.getId()));
         } catch (Exception e) {
             log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
-            throw new BusinessException("1997", e.getMessage());
+            if (e instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            throw new BusinessException("1997", e.getMessage(), e);
         } finally {
-            // Luu InvHeader
-            grHeaderRepo.updateTotalAmount(context.getCompanyId(), Set.of(grHeaderDTO.getId()));
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
     }
 
-    // Cap nhap Header
     protected void updateHeader(RequestContext context, GrHeaderDTO headerDTO) {
+        headerDTO.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
+        List<GrTransactionDTO> lines;
+        try (Stream<GrTransactionDTO> stream = grTransactionRepo.findByHeaderIds(
+                context.getCompanyId(), Set.of(headerDTO.getId()))) {
+            lines = stream.toList();
+        }
+        grReceiptExpiryService.validateLines(context, headerDTO, lines, false);
         DataSource dataSource = null;
         Connection connection = null;
         try {
             dataSource = getDataSource(context);
             connection = DataSourceUtils.getConnection(dataSource);
-            connection.setAutoCommit(false);
 
-            // Luu GrHeader
+            // Ghi ngày/snapshot cùng đầu phiếu sau khi đã kiểm tra toàn bộ dòng.
+            // Chỉ ghi ngày/data/audit/version, tránh ghi đè lượng/giá bằng DTO đọc trước đó.
+            grTransactionCustomRepo.updateExpiryFields(connection, context, lines);
             grHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
 
-            connection.commit();
+            grHeaderRepo.updateTotalAmount(context.getCompanyId(), Set.of(headerDTO.getId()));
         } catch (Exception e) {
             log.error("---> {}.updateHeader() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
-            throw new BusinessException("1997", e.getMessage());
+            if (e instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            throw new BusinessException("1997", e.getMessage(), e);
         } finally {
-            grHeaderRepo.updateTotalAmount(context.getCompanyId(), Set.of(headerDTO.getId()));
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
     }

@@ -272,7 +272,6 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pl.tax_rate                 AS taxRate,
                         pl.tolerance_type           AS toleranceType,
                         pl.tolerance_rate           AS toleranceRate,
-                        pl.tax_rate                 AS taxRate,
                         pl.total_quantity           AS totalQuantity,
                         pl.draft_quantity           AS draftQuantity,
                         pl.used_quantity            AS usedQuantity,

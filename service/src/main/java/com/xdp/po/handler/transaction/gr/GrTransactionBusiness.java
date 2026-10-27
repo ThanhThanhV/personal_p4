@@ -1,6 +1,8 @@
 package com.xdp.po.handler.transaction.gr;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
@@ -9,6 +11,7 @@ import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.transaction.AbstractBusinessHandler;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.service.GrReceiptExpiryService;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +19,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,6 +37,11 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
         this.handler = handler;
     }
 
+    /**
+     * Xử lý một dòng bằng tham chiếu đã nạp: so snapshot với bản DB trước khi sửa DTO cũ.
+     * Chỉ capture/tính trong bộ nhớ, gom lỗi theo dòng và đưa kết quả vào map chung;
+     * GrTransactionHandler ghi batch sau khi toàn phiếu đã qua kiểm tra.
+     */
     @Override
     protected void processRecord(
             RequestContext context,
@@ -78,11 +87,24 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
         if (ObjectUtils.isEmpty(itemDTO.getId())) {
             handleInfoMessages(showError, infoMessages, record.getCheckId(), "item",
                     ApplicationConstants.ValidationCode.po_transaction_not_found_item);
+            return;
         }
         record.setItemCode(itemDTO.getCode());
         record.setItemName(itemDTO.getName());
 
         GrTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
+        try {
+            // So snapshot với bản DB trước khi sửa DTO cũ; chỉ tính trong RAM, handler lưu batch cuối.
+            GrReceiptExpiryService.capture(headerDTO, record, transaction, itemDTO, context.getRequestTime(), false);
+        } catch (BusinessException error) {
+            if (!showError) {
+                throw error;
+            }
+            infoMessages.computeIfAbsent(record.getCheckId(), key -> new ArrayList<>())
+                    .add(InfoMessageDTO.builder().field("expiredAt")
+                            .message(MessageContext.getMessage(error.getMessage(), error.getArgs())).build());
+            return;
+        }
         if (ObjectUtils.isEmpty(transaction)) {
             transaction = GrTransactionDTO.create(context, headerDTO, record);
         } else {

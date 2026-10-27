@@ -1616,6 +1616,7 @@ public class PoHeaderService
         for (PoTransactionDTO transaction : transactionDTOs) {
             if (transaction.getItemCode() != null && transaction.getUnitCost() != null) {
                 ItemPriceBankDTO itemPriceBankDTO = new ItemPriceBankDTO();
+                itemPriceBankDTO.setItemId(transaction.getItemId());
                 itemPriceBankDTO.setItemCode(transaction.getItemCode());
                 itemPriceBankDTO.setUnitCost(transaction.getUnitCost());
                 itemPriceBankDTO.setUnit(transaction.getUnit());

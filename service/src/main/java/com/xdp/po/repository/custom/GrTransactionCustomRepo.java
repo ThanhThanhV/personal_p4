@@ -1,6 +1,7 @@
 package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.utils.DbSanitizer;
@@ -35,32 +36,37 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
 
     @Override
     public StringBuilder getInsertSql() {
-        StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(35, "?") + ")";
-        sql.append("INSERT INTO {db_schema}.gr_transaction( \n");
-        sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
-        sql.append("item_id, item_name, site_id, warehouse_id, org_id, unit, \n");
-        sql.append("quantity, used_qty_at_time, remain_qty_at_time, location, \n");
-        sql.append("unit_cost, discount_percent, discount, final_unit_cost, tax_type, tax_rate, tax_amount, \n");
-        sql.append("total_amount_after_tax, total_amount, description, data) \n");
-        sql.append("VALUES ").append(textSymbol).append(" \n");
-
-        return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
+        String sql = """
+                INSERT INTO %s.gr_transaction (
+                    company_id, create_by, create_date, modified_date, status, update_by, version,
+                    id, code, header_id, header_code, ref_id, ref_code, ref_header_code,
+                    item_id, item_name, site_id, warehouse_id, org_id, unit,
+                    quantity, used_qty_at_time, remain_qty_at_time, location,
+                    unit_cost, discount_percent, discount, final_unit_cost, tax_type, tax_rate, tax_amount,
+                    total_amount_after_tax, total_amount, description, data, manufactured_at, expired_at
+                ) VALUES (%s)
+                """.formatted(getDBSchema(), StringUtils.generateSymbolByQuantity(37, "?"));
+        return new StringBuilder(sql);
     }
 
     @Override
     public StringBuilder getUpdateSql() {
         String sql = """
-                UPDATE {db_schema}.gr_transaction SET \s
-                update_by = ?, modified_date = ?, version = ?, status = ?, \s
-                item_id = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, \s
-                unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, location = ?, \s
-                unit_cost = ?, discount_percent = ?, discount = ?, final_unit_cost = ?, tax_type = ?, tax_rate = ?, tax_amount = ?, total_amount_after_tax = ?, total_amount = ?, description = ?, data = ? \s
-                WHERE company_id = ? AND id = ? \s
-                """;
+                UPDATE %s.gr_transaction
+                SET update_by = ?, modified_date = ?, version = ?, status = ?,
+                    item_id = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?,
+                    unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, location = ?,
+                    unit_cost = ?, discount_percent = ?, discount = ?, final_unit_cost = ?,
+                    tax_type = ?, tax_rate = ?, tax_amount = ?, total_amount_after_tax = ?,
+                    total_amount = ?, description = ?, data = ?, manufactured_at = ?, expired_at = ?
+                WHERE company_id = ? AND id = ? AND version = ?
+                """.formatted(getDBSchema());
+        return new StringBuilder(sql);
+    }
 
-        return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
+    @Override
+    public boolean requiresOptimisticUpdate() {
+        return true;
     }
 
     @Override
@@ -107,6 +113,54 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         }
     }
 
+    public void updateExpiryFields(Connection connection, RequestContext context, List<GrTransactionDTO> lines)
+            throws SQLException {
+        if (lines.isEmpty()) {
+            return;
+        }
+        // Sửa riêng ngày/snapshot khi đổi đầu phiếu; version chặn ghi đè dòng vừa được người khác sửa.
+        String sql = """
+                UPDATE %s.gr_transaction
+                SET manufactured_at = ?, expired_at = ?, data = ?, update_by = ?,
+                    modified_date = ?, version = version + 1
+                WHERE company_id = ? AND id = ? AND header_id = ? AND version = ?
+                """.formatted(getDBSchema());
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            int count = 0;
+            for (GrTransactionDTO line : lines) {
+                statement.setTimestamp(1, timestamp(line.getManufacturedAt()));
+                statement.setTimestamp(2, timestamp(line.getExpiredAt()));
+                statement.setString(3, DbSanitizer.toSafeJson(line.getData()));
+                statement.setString(4, context.getRequester());
+                statement.setTimestamp(5, timestamp(context.getRequestTime()));
+                statement.setObject(6, context.getCompanyId());
+                statement.setObject(7, line.getId());
+                statement.setObject(8, line.getHeaderId());
+                statement.setObject(9, line.getVersion());
+                statement.addBatch();
+                if (++count % getBatchSize() == 0) {
+                    checkExpiryUpdates(statement.executeBatch());
+                    statement.clearBatch();
+                }
+            }
+            if (count % getBatchSize() != 0) {
+                checkExpiryUpdates(statement.executeBatch());
+            }
+        }
+    }
+
+    private static void checkExpiryUpdates(int[] counts) {
+        for (int count : counts) {
+            if (count != 1 && count != Statement.SUCCESS_NO_INFO) {
+                throw new BusinessException(ApplicationConstants.ValidationCode.gr_transaction_concurrent_update);
+            }
+        }
+    }
+
+    private static Timestamp timestamp(Instant value) {
+        return value == null ? null : Timestamp.from(value);
+    }
+
     private void insertPrePared(PreparedStatement ps, RequestContext context, GrTransactionDTO dto) throws SQLException {
         Timestamp createdAt = new Timestamp(System.currentTimeMillis());
         Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
@@ -146,6 +200,8 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(33, dto.getTotalAmount());
         ps.setObject(34, DbSanitizer.clean(dto.getDescription()));
         ps.setString(35, DbSanitizer.toSafeJson(dto.getData()));
+        ps.setTimestamp(36, timestamp(dto.getManufacturedAt()));
+        ps.setTimestamp(37, timestamp(dto.getExpiredAt()));
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, GrTransactionDTO dto) throws SQLException {
@@ -176,8 +232,11 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(23, dto.getTotalAmount());
         ps.setObject(24, DbSanitizer.clean(dto.getDescription()));
         ps.setString(25, DbSanitizer.toSafeJson(dto.getData()));
-        ps.setObject(26, context.getCompanyId());
-        ps.setObject(27, dto.getId());
+        ps.setTimestamp(26, timestamp(dto.getManufacturedAt()));
+        ps.setTimestamp(27, timestamp(dto.getExpiredAt()));
+        ps.setObject(28, context.getCompanyId());
+        ps.setObject(29, dto.getId());
+        ps.setObject(30, dto.getVersion());
     }
 
 }

@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Connection;
 import java.time.Instant;
 import java.util.*;
@@ -430,6 +431,14 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     item.getUnit(), sourceUnit
             );
             throw new QuantityConversionException(item, fromUnit, item.getUnit());
+        }
+        if (sourceQuantity == null) {
+            // SDK chỉ đi theo chiều cấu hình. Lượng tham chiếu hiển thị theo đơn vị nguồn
+            // được chia từ cơ sở, không đòi hoặc tự tạo cạnh quy đổi ngược trên Item.
+            BigDecimal sourceRate = UnitConverter.convertAll(item, sourceUnit, BigDecimal.ONE).get(item.getUnit());
+            if (sourceRate != null && sourceRate.signum() > 0) {
+                sourceQuantity = baseQuantity.divide(sourceRate, 6, RoundingMode.HALF_UP);
+            }
         }
         if (sourceQuantity == null) {
             log.warn(

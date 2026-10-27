@@ -6,9 +6,6 @@ import com.xdp.po.dto.search.BasicSearch;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
 import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.client.SiteClient;
-import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
@@ -16,6 +13,7 @@ import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -43,9 +41,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class EntityReferenceResolver {
 
-    private final ItemClient itemClient;
-    private final SiteClient siteClient;
-    private final WarehouseClient warehouseClient;
     private final SharedItemAPI sharedItemAPI;
     private final SharedSiteAPI sharedSiteAPI;
     private final SharedWarehouseAPI sharedWarehouseAPI;
@@ -82,20 +77,20 @@ public class EntityReferenceResolver {
 
     public Long resolveSiteId(RequestContext context, String siteCode) {
         if (StringUtils.isBlank(siteCode) || "#".equals(siteCode)) return -1L;
-        List<SiteDTO> sites = siteClient.getByCode(context, siteCode);
-        return sites.isEmpty() ? -1L : sites.getFirst().getId();
+        List<SiteDTO> sites = sharedSiteAPI.findByCodes(context, Set.of(siteCode));
+        return CollectionUtils.isEmpty(sites) ? -1L : sites.getFirst().getId();
     }
 
     public Long resolveItemId(RequestContext context, String itemCode) {
         if (StringUtils.isBlank(itemCode) || "#".equals(itemCode)) return -1L;
-        List<ItemDTO> items = itemClient.getByCode(context, itemCode);
-        return items.isEmpty() ? -1L : items.getFirst().getId();
+        List<ItemDTO> items = sharedItemAPI.findByCodes(context, Set.of(itemCode));
+        return CollectionUtils.isEmpty(items) ? -1L : items.getFirst().getId();
     }
 
     public Long resolveWarehouseId(RequestContext context, String warehouseCode) {
         if (StringUtils.isBlank(warehouseCode) || "#".equals(warehouseCode)) return -1L;
-        List<WarehouseDTO> warehouses = warehouseClient.getByCode(context, warehouseCode);
-        return warehouses.isEmpty() ? -1L : warehouses.getFirst().getId();
+        List<WarehouseDTO> warehouses = sharedWarehouseAPI.findByCodes(context, Set.of(warehouseCode));
+        return CollectionUtils.isEmpty(warehouses) ? -1L : warehouses.getFirst().getId();
     }
 
     public void resolvePoTransactions(RequestContext context, Collection<PoTransactionDTO> dtos) {
@@ -128,6 +123,8 @@ public class EntityReferenceResolver {
         Map<String, WarehouseDTO> warehouseByCodeMap = warehouseCodes.isEmpty() ? Map.of() : safeMap(sharedWarehouseAPI.getMapByCodes(context, warehouseCodes));
         Map<Long, WarehouseDTO> warehouseByIdMap = warehouseIds.isEmpty() ? Map.of() : safeMap(sharedWarehouseAPI.getMapByIds(context, warehouseIds));
 
+        // Mỗi Item chỉ tạo một bản response, giữ nguyên dữ liệu gốc khi chuẩn hóa phiên bản HSD.
+        Map<Long, ItemDTO> itemResponseMap = new HashMap<>();
         for (PoTransactionDTO dto : dtos) {
             // Resolve Item
             ItemDTO item = null;
@@ -141,6 +138,19 @@ public class EntityReferenceResolver {
                 dto.setItemCode(item.getCode());
                 dto.setItemId(item.getId());
                 dto.setItemName(item.getName());
+                dto.setItemType(item.getItemType());
+                dto.setGoodsGroupCode(item.getGoodsGroupCode());
+                if (StringUtils.isBlank(dto.getUnitBase())) {
+                    dto.setUnitBase(item.getUnit());
+                }
+                ItemDTO itemResponse = itemResponseMap.get(item.getId());
+                if (itemResponse == null) {
+                    itemResponse = new ItemDTO();
+                    BeanUtils.copyProperties(item, itemResponse);
+                    itemResponse.setExpiryPolicyVersion(item.getExpiryPolicyVersion() == null ? 1L : item.getExpiryPolicyVersion());
+                    itemResponseMap.put(item.getId(), itemResponse);
+                }
+                dto.setItemOrigin(itemResponse);
             }
 
             // Resolve Site

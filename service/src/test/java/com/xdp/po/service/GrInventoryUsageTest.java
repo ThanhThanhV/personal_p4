@@ -1,5 +1,6 @@
 package com.xdp.po.service;
 
+import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.PoHeaderDTO;
@@ -27,7 +28,7 @@ class GrInventoryUsageTest {
     final RefUsageRepo usageRepo = mock(RefUsageRepo.class);
     final GrTransactionRepo grRepo = mock(GrTransactionRepo.class);
     final SharedItemAPI itemApi = mock(SharedItemAPI.class);
-    final RefUsagePoService service = new RefUsagePoService(usageRepo, mock(PrTransactionRepo.class),
+    final RefUsagePoService service = new RefUsagePoService(mock(InvRefClient.class), usageRepo, mock(PrTransactionRepo.class),
             mock(PoTransactionRepo.class), grRepo, itemApi, mock(EntityReferenceResolver.class));
     final GrTransaction source = GrTransaction.builder().id(10L).headerCode("GR-1").itemId(20L)
             .quantity(new BigDecimal("10")).unit("EA").status(1).build();

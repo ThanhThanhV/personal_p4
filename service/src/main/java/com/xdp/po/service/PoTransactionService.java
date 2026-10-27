@@ -131,8 +131,8 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 .map(PoTransactionDTO::buildRef)
                 .toList();
 
+        // Resolver gắn object item chứa cấu hình lô/HSD từ cùng batch đã nạp.
         entityReferenceResolver.resolvePoTransactions(context, list);
-        bindItemData(context, list);
 
         return new PageImpl<>(list, pageable, projectionPage.getTotalElements());
     }
@@ -507,49 +507,6 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                     ValidationCode.po_transaction_not_blank_quantity
             );
         }
-    }
-
-    private void bindItemData(
-            RequestContext context,
-            List<PoTransactionDTO> list
-    ) {
-        if (ObjectUtils.isEmpty(list)) {
-            return;
-        }
-
-        Set<String> itemCodes = list.stream()
-                .map(PoTransactionDTO::getItemCode)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        if (ObjectUtils.isEmpty(itemCodes)) {
-            return;
-        }
-
-        Map<String, ItemDTO> itemDTOMap = ObjectUtils.isNotEmpty(itemCodes)
-                ? sharedItemAPI.findMapByCodes(context, itemCodes)
-                : null;
-
-        if (ObjectUtils.isEmpty(itemDTOMap)) {
-            return;
-        }
-
-        list.forEach(dto -> {
-            ItemDTO itemDTO = itemDTOMap.get(dto.getItemCode());
-
-            if (ObjectUtils.isEmpty(itemDTO)) {
-                return;
-            }
-
-            dto.setItemCode(itemDTO.getCode());
-            dto.setItemName(itemDTO.getName());
-            dto.setItemType(itemDTO.getItemType());
-            dto.setGoodsGroupCode(itemDTO.getGoodsGroupCode());
-
-            if (ObjectUtils.isEmpty(dto.getUnitBase())) {
-                dto.setUnitBase(itemDTO.getUnit());
-            }
-        });
     }
 
     private Set<String> resolveSearchItemCodes(

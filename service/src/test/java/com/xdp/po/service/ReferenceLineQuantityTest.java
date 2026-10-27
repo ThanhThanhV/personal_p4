@@ -2,6 +2,7 @@ package com.xdp.po.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.GrTransactionDTO;
@@ -38,7 +39,7 @@ class ReferenceLineQuantityTest {
     private final RefUsageRepo usages = mock(RefUsageRepo.class);
     private final SharedItemAPI itemApi = mock(SharedItemAPI.class);
     private final EntityReferenceResolver resolver = mock(EntityReferenceResolver.class);
-    private final RefUsagePoService service = new RefUsagePoService(usages,
+    private final RefUsagePoService service = new RefUsagePoService(mock(InvRefClient.class), usages,
             mock(PrTransactionRepo.class), mock(PoTransactionRepo.class),
             mock(GrTransactionRepo.class), itemApi, resolver);
 
