@@ -45,6 +45,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -71,6 +73,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     final WorkflowTxService workflowTxService;
     final WorkflowApi workflowApi;
     final UserService userService;
+    final NoticeFailureLogService noticeFailureLogService;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -88,7 +91,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         return StaticContextAccessor.getBean(ImportHandlerFactory.class);
     }
 
-    private NoticeFactory getNoticeFactory() {
+    protected NoticeFactory getNoticeFactory() {
         return StaticContextAccessor.getBean(NoticeFactory.class);
     }
 
@@ -917,11 +920,34 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                 log.error("---> PrHeaderService.finishRequest() ---> FM changeStatusData() ---> Error: {}", e.getMessage());
             }
 
-            // 5. Gui thong bao den nguoi tao
-            notifyForPrWithCreateBy(context, entity);
+            // 5. Chi gui thong bao sau commit; loi thong bao khong rollback phe duyet.
+            notifyForPrAfterCommit(context, entity);
         } catch (Exception e) {
             log.error("---> PrHeaderService.finishRequest() ---> Error: {}", e.getMessage(), e);
             throw new BusinessException(e);
+        }
+    }
+
+    private void notifyForPrAfterCommit(RequestContext context, PrHeader entity) {
+        Runnable notify = () -> {
+            try {
+                notifyForPrWithCreateBy(context, entity);
+            } catch (Exception error) {
+                noticeFailureLogService.logFailure(context, entity.getCode(),
+                        ApplicationConstants.WorkflowRootType.PR.name(),
+                        "PrHeaderService.finishRequest.notifyForPrWithCreateBy(rootId=" + entity.getId() + ")",
+                        error);
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    notify.run();
+                }
+            });
+        } else {
+            notify.run();
         }
     }
 
@@ -1032,7 +1058,9 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
                         userIdsToFetch.toArray(new String[0])
                 );
             } catch (Exception e) {
-                // Handle / log exception nếu cần
+                noticeFailureLogService.logFailure(context, entity.getCode(),
+                        ApplicationConstants.WorkflowRootType.PR.name(),
+                        "PrHeaderService.notifyForPrWithCreateBy.getUserInfo", e);
             }
         }
 

@@ -63,7 +63,8 @@ class WorkflowLastExecutionTest {
 
         PrHeaderService service = new PrHeaderService(
                 headerRepo, transactionRepo, mock(PoTransactionRepo.class), supportService,
-                mock(EntityReferenceResolver.class), workflowService, mock(WorkflowTxService.class), mock(WorkflowApi.class), mock(UserService.class)
+                mock(EntityReferenceResolver.class), workflowService, mock(WorkflowTxService.class), mock(WorkflowApi.class), mock(UserService.class),
+                mock(NoticeFailureLogService.class)
         ) {
             @Override
             protected FmHandlerRegistry getFmHandlerRegistry() {
