@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Setter
 @Getter
@@ -107,7 +108,7 @@ public class BasicSearch {
     String type = DEFAULT_STRING;
 
     @Builder.Default
-    @Schema(description = "ID types")
+    @Schema(description = "Danh sách loại chứng từ; tự loại bỏ khoảng trắng đầu/cuối từng mã")
     Set<String> types = DEFAULT_STRING_SET;
 
     @Builder.Default
@@ -242,7 +243,9 @@ public class BasicSearch {
     }
 
     public void setTypes(Set<String> types) {
-        this.types = ObjectUtils.isEmpty(types) ? DEFAULT_STRING_SET : types;
+        this.types = ObjectUtils.isEmpty(types) ? DEFAULT_STRING_SET : types.stream()
+                .map(type -> type == null ? null : type.trim())
+                .collect(Collectors.toSet());
     }
 
     public void setTransCodes(Set<String> transCodes) {

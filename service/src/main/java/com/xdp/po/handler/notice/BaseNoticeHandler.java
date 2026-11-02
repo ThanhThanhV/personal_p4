@@ -34,9 +34,8 @@ public class BaseNoticeHandler {
     protected Map<String, Map<String, Object>> getLocaleUsers(RequestContext context, Set<String> userIds) {
         try {
             return getUserService().getLocaleUsers(context.getCompanyId(), context.getRequester(), userIds);
-        } catch (Exception e) {
-            log.error("---> Load locale users error: ", e);
-            return Map.of();
+        } catch (Exception error) {
+            throw new IllegalStateException("Cannot load notice recipients: " + error, error);
         }
     }
 

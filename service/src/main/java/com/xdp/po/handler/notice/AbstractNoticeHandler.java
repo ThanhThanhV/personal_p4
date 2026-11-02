@@ -24,11 +24,8 @@ public abstract class AbstractNoticeHandler
 
         if (ObjectUtils.isEmpty(config)) return;
 
-        try {
-            processData(context, request, config);
-        } catch (Exception e) {
-            log.error("---> Send notice error, entity={}, action={}", request.getEntity(), request.getAction(), e);
-        }
+        // De NoticeFactory ghi nhan loi theo phieu va tiep tuc cac kenh con lai.
+        processData(context, request, config);
     }
 
     protected void processData(RequestContext context,
@@ -94,20 +91,15 @@ public abstract class AbstractNoticeHandler
 
     protected JsonObject loadConfigNotice(RequestContext context,
                                           NoticeRequest request) {
-        try {
-            String action = request.getAction();
-            String entity = request.getEntity();
-            String type = request.getType();
-            String application = request.getApplication();
-            String code = entity + ApplicationConstants.Symbol.DOT.getValue() + type;
+        String action = request.getAction();
+        String entity = request.getEntity();
+        String type = request.getType();
+        String application = request.getApplication();
+        String code = entity + ApplicationConstants.Symbol.DOT.getValue() + type;
 
-            Map<String, Object> result =
-                    getConfigApi().getTemplate(code, context.getCompanyId(), action, application);
-            return ObjectUtils.isNotEmpty(result) ? JsonObject.mapFrom(result) : null;
-        } catch (Exception e) {
-            log.error("---> Load notice config error: ", e);
-            return null;
-        }
+        Map<String, Object> result =
+                getConfigApi().getTemplate(code, context.getCompanyId(), action, application);
+        return ObjectUtils.isNotEmpty(result) ? JsonObject.mapFrom(result) : null;
     }
 
     @SuppressWarnings("unchecked")

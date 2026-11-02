@@ -78,7 +78,7 @@ class PrHeaderSupportServiceTest {
                 mock(WorkflowService.class),
                 mock(WorkflowTxService.class),
                 mock(WorkflowApi.class),
-                mock(UserService.class)
+                mock(UserService.class), mock(NoticeFailureLogService.class)
         );
     }
 
@@ -98,7 +98,7 @@ class PrHeaderSupportServiceTest {
                 workflowService,
                 mock(WorkflowTxService.class),
                 mock(WorkflowApi.class),
-                mock(UserService.class)
+                mock(UserService.class), mock(NoticeFailureLogService.class)
         ));
         RequestContext context = RequestContext.of(137L, "support-user");
         PrHeader entity = PrHeader.builder()
@@ -154,7 +154,7 @@ class PrHeaderSupportServiceTest {
                 workflowService,
                 mock(WorkflowTxService.class),
                 mock(WorkflowApi.class),
-                mock(UserService.class)
+                mock(UserService.class), mock(NoticeFailureLogService.class)
         ));
         RequestContext context = RequestContext.of(137L, "support-user");
         PrHeader entity = PrHeader.builder()
