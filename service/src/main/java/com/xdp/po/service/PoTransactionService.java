@@ -579,7 +579,14 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
         String itemType = ObjectUtils.isNotEmpty(siteRequest.getItemType()) ? siteRequest.getItemType().toLowerCase() : siteRequest.getItemType();
 
-        Set<String> allowItemTypes = Set.of(ApplicationConstants.ItemType.item.getValue(), ApplicationConstants.ItemType.tools_equipment.getValue());
+        Set<String> allowItemTypes = Set.of(
+                ApplicationConstants.ItemType.item.getValue(),
+                ApplicationConstants.ItemType.asset.getValue(),
+                ApplicationConstants.ItemType.raw_material.getValue(),
+                ApplicationConstants.ItemType.semi_finished.getValue(),
+                ApplicationConstants.ItemType.finished_goods.getValue(),
+                ApplicationConstants.ItemType.tools_equipment.getValue()
+        );
         if (allowItemTypes.contains(itemType)) {
             Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
             List<ItemDTO> itemDTOs = sharedItemAPI.findByCodes(context, itemCodes);
