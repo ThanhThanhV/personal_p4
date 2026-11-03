@@ -236,6 +236,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             WHERE grt.company_id = :cid
                               AND grt.ref_id = pot.id
                               AND grh.status = 5
+                              AND COALESCE(grt.is_discount_item, FALSE) = FALSE
                     
                         ) g ON TRUE
                     
@@ -249,6 +250,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                               AND ru.source_type = 'PO'
                               AND ru.target_type = 'GR'
                               AND ru.status = 1
+                              AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                               AND ru.source_trans_id = pot.id
                     
                         ) r ON TRUE
@@ -382,6 +384,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             WHERE grt.company_id = :cid
                               AND grt.ref_id = pot.id
                               AND grh.status = 5
+                               AND COALESCE(grt.is_discount_item, FALSE) = FALSE
                         ) g ON TRUE
                     
                         LEFT JOIN LATERAL (
@@ -394,6 +397,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                               AND ru.source_type = 'PO'
                               AND ru.target_type = 'GR'
                               AND ru.status = 1
+                              AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                               AND ru.source_trans_id = pot.id
                     
                         ) r ON TRUE

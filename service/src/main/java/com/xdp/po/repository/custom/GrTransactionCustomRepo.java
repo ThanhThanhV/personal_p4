@@ -43,9 +43,9 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
                     item_id, item_name, site_id, warehouse_id, org_id, unit,
                     quantity, used_qty_at_time, remain_qty_at_time, location,
                     unit_cost, discount_percent, discount, final_unit_cost, tax_type, tax_rate, tax_amount,
-                    total_amount_after_tax, total_amount, description, data, manufactured_at, expired_at
+                    total_amount_after_tax, total_amount, description, data, manufactured_at, expired_at, is_discount_item
                 ) VALUES (%s)
-                """.formatted(getDBSchema(), StringUtils.generateSymbolByQuantity(37, "?"));
+                """.formatted(getDBSchema(), StringUtils.generateSymbolByQuantity(38, "?"));
         return new StringBuilder(sql);
     }
 
@@ -58,7 +58,7 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
                     unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, location = ?,
                     unit_cost = ?, discount_percent = ?, discount = ?, final_unit_cost = ?,
                     tax_type = ?, tax_rate = ?, tax_amount = ?, total_amount_after_tax = ?,
-                    total_amount = ?, description = ?, data = ?, manufactured_at = ?, expired_at = ?
+                    total_amount = ?, description = ?, data = ?, manufactured_at = ?, expired_at = ?, is_discount_item = ?
                 WHERE company_id = ? AND id = ? AND version = ?
                 """.formatted(getDBSchema());
         return new StringBuilder(sql);
@@ -202,6 +202,7 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setString(35, DbSanitizer.toSafeJson(dto.getData()));
         ps.setTimestamp(36, timestamp(dto.getManufacturedAt()));
         ps.setTimestamp(37, timestamp(dto.getExpiredAt()));
+        ps.setObject(38, dto.getIsDiscountItem());
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, GrTransactionDTO dto) throws SQLException {
@@ -237,6 +238,7 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(28, context.getCompanyId());
         ps.setObject(29, dto.getId());
         ps.setObject(30, dto.getVersion());
+        ps.setObject(31, dto.getIsDiscountItem());
     }
 
 }

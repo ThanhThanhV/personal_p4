@@ -73,6 +73,9 @@ public class GrTransaction extends PersistableEntity<Long> {
     // Ma tham chieu cua Phieu
     String refHeaderCode;
 
+    // flag hàng KM
+    Boolean isDiscountItem;
+
     // ID Hang hoa (Lay tu Hang hoa trong scm_inv_service.item)
     @Column(name = "item_id", nullable = false)
     Long itemId;
@@ -213,6 +216,7 @@ public class GrTransaction extends PersistableEntity<Long> {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.ENTITY_ACTIVE)
+                .isDiscountItem(dto.getIsDiscountItem() != null ? dto.getIsDiscountItem() : false)
                 .build();
     }
 
@@ -251,6 +255,7 @@ public class GrTransaction extends PersistableEntity<Long> {
         this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
         this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
+        this.setIsDiscountItem(dto.getIsDiscountItem() != null ? dto.getIsDiscountItem() : false);
 
         // Audit
         this.setModifiedDate(now);

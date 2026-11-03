@@ -42,7 +42,7 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
         sql.append("INSERT INTO {db_schema}.ref_usage( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, source_type, source_code, source_trans_id, target_type, target_code, target_trans_id, \n");
-        sql.append("quantity, unit, base_quantity, base_unit) \n");
+        sql.append("quantity, unit, base_quantity, base_unit, is_discount_item) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -54,7 +54,7 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
                 UPDATE {db_schema}.ref_usage SET \s
                 update_by = ?, modified_date = ?, version = ?, status = ?, \s
                 source_type = ?, source_code = ?, source_trans_id = ?, target_type = ?, target_code = ?, target_trans_id = ?, \s
-                quantity = ?, unit = ?, base_quantity = ?, base_unit = ? \s
+                quantity = ?, unit = ?, base_quantity = ?, base_unit = ?, is_discount_item = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -162,6 +162,7 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
         ps.setObject(16, DbSanitizer.clean(dto.getUnit()));
         ps.setObject(17, dto.getBaseQuantity());
         ps.setObject(18, DbSanitizer.clean(dto.getBaseUnit()));
+        ps.setObject(19, dto.getIsDiscountItem());
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, RefUsageDTO dto) throws SQLException {
@@ -183,6 +184,7 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
         ps.setObject(14, DbSanitizer.clean(dto.getBaseUnit()));
         ps.setObject(15, context.getCompanyId());
         ps.setObject(16, dto.getId());
+        ps.setObject(17, dto.getIsDiscountItem());
     }
 
     private RefUsageDTO mapRefUsageDTO(ResultSet rs) throws SQLException {

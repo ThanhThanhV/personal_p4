@@ -74,6 +74,9 @@ public class RefUsage extends PersistableEntity<Long> {
     @Column(name = "base_unit", length = 50, nullable = false)
     String baseUnit;
 
+    // flag Hàng KM
+    Boolean isDiscountItem;
+
     @PostPersist
     void markPersisted() {
         markNotNew();
@@ -106,6 +109,7 @@ public class RefUsage extends PersistableEntity<Long> {
                 .modifiedDate(now)
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .isNew(true)
+                .isDiscountItem(false)
                 .build();
     }
 

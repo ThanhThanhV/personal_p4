@@ -65,6 +65,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "ID phiếu nhập kho (GR Header)", example = "600001")
     Long headerId;
 
+    Boolean isDiscountItem;
+
     @Schema(description = "Mã phiếu nhập kho (GR Header)", example = "GR-2026-001")
     String headerCode;
 
@@ -204,6 +206,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
 
     @Schema(description = "Danh sách thông tin tỷ giá liên quan")
     List<InfoExchangeDTO> infoExchanges;
+
+    // flag hang KM
+    Boolean getIsDiscountItem;
 
     private static RemainingInfoDTO buildRemainingInfo(GrTransactionProjection z) {
         BigDecimal total = MapUtils.safe(z.getTotalQuantity());
@@ -522,7 +527,8 @@ public class GrTransactionDTO extends BaseTransactionDTO {
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
             String updateBy, Long version, Integer status,
             String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
-            Instant manufacturedAt, Instant expiredAt, Map<String, Object> data
+            Instant manufacturedAt, Instant expiredAt, Map<String, Object> data,
+            Boolean isDiscountItem
     ) {
         this(id, code, headerId, headerCode, prHeaderCode, refId, refCode, refHeaderCode, itemId, itemName,
                 siteId, warehouseId, orgId, unit, location, quantity, unitCost, discountPercent, discount,
@@ -531,6 +537,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.manufacturedAt = manufacturedAt;
         this.expiredAt = expiredAt;
         this.data = data;
+        this.isDiscountItem = isDiscountItem;
     }
 
     public GrTransactionDTO(
@@ -633,6 +640,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .status(ApplicationConstants.ENTITY_ACTIVE)
                 .version(0L)
                 .isNew(true)
+                .isDiscountItem(dto.getIsDiscountItem() != null ? dto.getIsDiscountItem() : false)
                 .build();
     }
 
@@ -675,6 +683,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
         this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
+        this.setIsDiscountItem(dto.getIsDiscountItem() != null ? dto.getIsDiscountItem() : false);
 
         // Cap nhap Data
         this.data = MapUtils.mergeData(this.data, dto.getData());

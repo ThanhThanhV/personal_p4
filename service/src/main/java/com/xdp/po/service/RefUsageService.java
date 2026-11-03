@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Connection;
@@ -211,6 +212,9 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                 refUsageDTO = create(context, request, source, target, baseUnit);
             }
 
+            // set flag hàng KM
+            refUsageDTO.setIsDiscountItem(getIsDiscountItem(target));
+
             if (ObjectUtils.isNotEmpty(refUsageDTO)) {
                 BigDecimal previousQuantity = MapUtils.safe(refUsageDTO.getQuantity());
                 BigDecimal factor = BigDecimal.valueOf(sign);
@@ -225,30 +229,33 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                                 .add(usedSourceUnit.multiply(factor))
                 );
 
-                BigDecimal usedQuantity = usedQuantityByMap
-                        .getOrDefault(sourceKey, BigDecimal.ZERO)
-                        .subtract(previousQuantity)
-                        .add(MapUtils.safe(refUsageDTO.getQuantity()));
-                usedQuantityByMap.put(sourceKey, usedQuantity);
+                // chỉ validate nếu transaction k phải hàng khuyến mãi
+                if (!Boolean.TRUE.equals(getIsDiscountItem(target))) {
+                    BigDecimal usedQuantity = usedQuantityByMap
+                            .getOrDefault(sourceKey, BigDecimal.ZERO)
+                            .subtract(previousQuantity)
+                            .add(MapUtils.safe(refUsageDTO.getQuantity()));
+                    usedQuantityByMap.put(sourceKey, usedQuantity);
 
-                if (isCheckOnly
-                        && usedQuantity.subtract(MapUtils.safe(source.getQuantity()))
-                        .compareTo(BigDecimal.ZERO) == 0) {
-                    continue;
-                }
+                    if (isCheckOnly
+                            && usedQuantity.subtract(MapUtils.safe(source.getQuantity()))
+                            .compareTo(BigDecimal.ZERO) == 0) {
+                        continue;
+                    }
 
-                ToleranceConfigDTO tolerance = Optional.ofNullable(request.getToleranceConfigByTransId())
-                        .map(configByTransId -> configByTransId.get(source.getId()))
-                        .orElse(null);
-                BigDecimal quantityAllowed = calculateQuantityAllowed(source, tolerance);
+                    ToleranceConfigDTO tolerance = Optional.ofNullable(request.getToleranceConfigByTransId())
+                            .map(configByTransId -> configByTransId.get(source.getId()))
+                            .orElse(null);
+                    BigDecimal quantityAllowed = calculateQuantityAllowed(source, tolerance);
 
-                if ((quantityAllowed != null
-                        && usedQuantity.compareTo(quantityAllowed.add(EPSILON)) > 0)
-                        || usedQuantity.compareTo(EPSILON.negate()) < 0) {
-                    handleInfoMessages(
-                            showError, infoMessages, checkId, "quantity",
-                            ValidationCode.ref_usage_validate_check_value_quantity
-                    );
+                    if ((quantityAllowed != null
+                            && usedQuantity.compareTo(quantityAllowed.add(EPSILON)) > 0)
+                            || usedQuantity.compareTo(EPSILON.negate()) < 0) {
+                        handleInfoMessages(
+                                showError, infoMessages, checkId, "quantity",
+                                ValidationCode.ref_usage_validate_check_value_quantity
+                        );
+                    }
                 }
 
                 if (MapUtils.safe(refUsageDTO.getBaseQuantity()).compareTo(EPSILON) <= 0
@@ -621,6 +628,21 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
             return refUsageRepo.suggestInvoiceDocNos(cid, kw, pageable);
         }
         return Collections.emptyList();
+    }
+
+    private Boolean getIsDiscountItem(Object target) {
+        if (target == null) {
+            //mặc định không phải hàng khuyến mãi.
+            return Boolean.FALSE;
+        }
+
+        try {
+            Field field = target.getClass().getDeclaredField("isDiscountItem");
+            field.setAccessible(true);
+            return (Boolean) field.get(target);
+        } catch (ReflectiveOperationException e) {
+            throw new BusinessException("Cannot read isDiscountItem", e);
+        }
     }
 
 }

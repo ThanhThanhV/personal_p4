@@ -80,6 +80,9 @@ public class RefUsageDTO extends XDPBaseDTO {
     @Schema(description = "Thông tin base unit")
     String baseUnit;
 
+    // Có phải hàng khuyến mãi không
+    Boolean isDiscountItem;
+
     public RefUsageDTO(
             String sourceType, String sourceCode, Long sourceTransId, String sourceItemCode,
             String targetType, String targetCode, Long targetTransId, String targetItemCode,
