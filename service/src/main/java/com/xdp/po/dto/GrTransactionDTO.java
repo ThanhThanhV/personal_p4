@@ -308,6 +308,7 @@ public class GrTransactionDTO extends BaseTransactionDTO {
                 .modifiedDate(z.getModifiedDate())
                 .version(z.getVersion())
                 .status(z.getStatus())
+                .isDiscountItem(z.getIsDiscountItem())
                 .build();
     }
 

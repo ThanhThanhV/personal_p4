@@ -454,6 +454,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         grt.update_by AS updateBy,
                         grt.version AS version,
                         grt.status AS status,
+                        grt.is_discount_item AS isDiscountItem,
                     
                         /* ---- Remaining Info ---- */                   
                         /* Tong quantity cua PO */

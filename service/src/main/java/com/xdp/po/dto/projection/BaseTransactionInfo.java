@@ -92,6 +92,8 @@ public interface BaseTransactionInfo {
     @Schema(description = "ID data")
     String getData();
 
+    Boolean getIsDiscountItem();
+
     default Map<String, Object> getDataMap() {
         return MapUtils.convertStringToMap(getData());
     }
