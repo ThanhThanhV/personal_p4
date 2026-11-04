@@ -710,4 +710,18 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
         }
     }
 
+    @PostMapping("/validate")
+    @Operation(summary = "Kiem tra PO")
+    @ActionMapping(action = {Permission.ADMIN, Permission.CREATE, Permission.UPDATE})
+    ResponseEntity<?> validate(@RequestHeader(name = "cid", defaultValue = "0") Long cid,
+                                    @RequestHeader(name = "uid", defaultValue = "system") String uid,
+                                    @RequestBody PoRequest request) {
+        try {
+            poHeaderService.validateFromEbidding(RequestContext.of(cid, uid), request);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }
