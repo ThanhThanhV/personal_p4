@@ -397,7 +397,12 @@ public class PoHeaderService
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         Map<Long, ItemDTO> itemDTOs = entityReferenceResolver.getItemsMapByIds(context, itemIds);
         Set<Long> filterItemIds = itemDTOs.values().stream()
-                .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType()))
+                .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType())
+                        ||ApplicationConstants.ItemType.semi_finished.getValue().equalsIgnoreCase(o.getItemType())
+                        ||ApplicationConstants.ItemType.raw_material.getValue().equalsIgnoreCase(o.getItemType())
+                        ||ApplicationConstants.ItemType.finished_goods.getValue().equalsIgnoreCase(o.getItemType())
+                        ||ApplicationConstants.ItemType.tools_equipment.getValue().equalsIgnoreCase(o.getItemType())
+                )
                 .map(ItemDTO::getId)
                 .collect(Collectors.toSet());
 
