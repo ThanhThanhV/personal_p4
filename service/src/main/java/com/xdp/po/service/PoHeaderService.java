@@ -1522,6 +1522,10 @@ public class PoHeaderService
         }
     }
 
+    public void validateFromEbidding(RequestContext context, PoRequest dto) {
+        validate(context, dto.getHeader());
+    }
+
     private void validate(RequestContext context, PoHeaderDTO dto) {
         validateRequired(dto);
         validatePriceList(context, dto);

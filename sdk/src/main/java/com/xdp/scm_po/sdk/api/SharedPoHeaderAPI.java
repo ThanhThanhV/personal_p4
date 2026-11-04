@@ -3,7 +3,9 @@ package com.xdp.scm_po.sdk.api;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
+import com.xdp.scm_po.sdk.dto.request.PoCreateRequest;
 import com.xdp.scm_po.sdk.dto.request.PrCreateRequest;
+import com.xdp.scm_po.sdk.dto.response.PoCreateResponse;
 import com.xdp.scm_po.sdk.dto.response.PrCreateResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -77,6 +79,23 @@ public class SharedPoHeaderAPI extends XDPAbstractApiClient {
         return exchange(URI, HttpMethod.POST, request, createHeader(context), new ParameterizedTypeReference<>() {
                 }, true
         );
+    }
+
+    // Tao moi PO, dong bo tu ebidding service
+    public PoCreateResponse createPo(RequestContext context, PoCreateRequest request) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmPoServiceURL)
+                .path("/po-header/create")
+                .toUriString();
+        return exchange(URI, HttpMethod.POST, request, createHeader(context), new ParameterizedTypeReference<>() {
+                }, true
+        );
+    }
+
+    public void validatePo(RequestContext context, PoCreateRequest request) {
+        String uri = UriComponentsBuilder.fromUriString(scmPoServiceURL)
+                .path("/po-header/validate").toUriString();
+        exchange(uri, HttpMethod.POST, request, createHeader(context));
     }
 
 }
