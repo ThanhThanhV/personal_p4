@@ -39,6 +39,9 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Thông tin supplier")
     String supplier;
 
+    @Schema(description = "Mã nhà cung cấp (Vendor)")
+    String vendorCode;
+
     // So hop dong
     @Schema(description = "Thông tin contract no")
     String contractNo;
