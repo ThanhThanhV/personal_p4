@@ -110,6 +110,9 @@ public class GrHeaderDTO extends XDPBaseDTO {
     @Schema(description = "Mã nhà cung cấp (Vendor)", example = "VENDOR-001")
     String vendorCode;
 
+    @Schema(description = "Tên nhà cung cấp (Vendor)", example = "Công ty TNHH ABC")
+    String vendorName;
+
     @Schema(description = "Người nhận hàng", example = "100001")
     String receiver;
 
@@ -244,6 +247,7 @@ public class GrHeaderDTO extends XDPBaseDTO {
         this.expiredDate = dto.getExpiredDate();
         this.description = dto.getDescription();
         this.vendorCode = dto.getVendorCode();
+        this.vendorName = dto.getVendorName();
         this.receiver = dto.getReceiver();
 
         // Audit

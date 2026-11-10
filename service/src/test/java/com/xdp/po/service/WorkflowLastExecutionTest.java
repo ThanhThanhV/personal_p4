@@ -165,7 +165,8 @@ class WorkflowLastExecutionTest {
                 workflowService, mock(TransactionTypeSharedService.class), mock(InventoryProcess.class),
                 configs, mock(GrReceiptExpiryService.class),
                 mock(EntityReferenceResolver.class),
-                mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class), mock(InvRefClient.class)
+                mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class), mock(InvRefClient.class),
+                mock(com.xdp.po.service.external.ExecuteCrmMdService.class)
         ) {
             @Override
             protected FmHandlerRegistry getFmHandlerRegistry() {

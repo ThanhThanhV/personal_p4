@@ -54,7 +54,8 @@ class GrHeaderSyncModeServiceTest {
             mock(PoHeaderRepo.class), headers, transactions, mock(PoTransactionRepo.class),
             mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class),
             mock(SupportService.class), mock(WorkflowService.class), types, inventory, configs, expiry,
-            mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class), mock(InvRefClient.class)));
+            mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class), mock(InvRefClient.class),
+            mock(com.xdp.po.service.external.ExecuteCrmMdService.class)));
 
     @BeforeEach
     void setup() {
