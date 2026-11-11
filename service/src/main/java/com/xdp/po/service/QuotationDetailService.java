@@ -2,17 +2,17 @@ package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.dto.QuotationDTO;
 import com.xdp.po.dto.QuotationDetailDTO;
 import com.xdp.po.handler.transaction.TransactionProcessor;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.QuotationDetail;
 import com.xdp.po.repository.QuotationDetailRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
@@ -43,7 +43,7 @@ public class QuotationDetailService {
 
     final TransactionProcessor transactionProcessor;
 
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdCatalog;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
 
@@ -134,7 +134,7 @@ public class QuotationDetailService {
         });
 
         Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemCodes)
-                ? sharedItemAPI.findMapByCodes(context, itemCodes)
+                ? mdCatalog.itemsByCodes(context, itemCodes)
                 : new HashMap<>();
 
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);
@@ -147,7 +147,7 @@ public class QuotationDetailService {
             if (ObjectUtils.isNotEmpty(itemDTO)) {
                 dto.setItemCode(itemDTO.getCode());
                 dto.setItemName(itemDTO.getName());
-                dto.setItemType(itemDTO.getItemType());
+                dto.setItemType(itemDTO.getGoodsTypeCode());
                 if (ObjectUtils.isEmpty(dto.getUnitBase())) {
                     dto.setUnitBase(itemDTO.getUnit());
                 }

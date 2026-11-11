@@ -7,7 +7,7 @@ import com.xdp.po.dto.response.ItemUsageResponse.Details;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

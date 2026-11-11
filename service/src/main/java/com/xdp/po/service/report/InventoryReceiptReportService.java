@@ -11,17 +11,17 @@ import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
-import com.xdp.scm_inv.sdk.utils.UnitConverter;
+import com.xdp.po.service.support.ItemExchangeConversionEngine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -78,9 +78,8 @@ public class InventoryReceiptReportService {
     final ExecuteCrmMdService executeCrmMdService;
     final MasterDataService masterDataService;
     final PurchaseRequisitionReportService purchaseRequisitionReportService;
-    final com.xdp.scm_inv.sdk.client.ItemClient itemClient;
     final EntityReferenceResolver entityReferenceResolver;
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdCatalog;
 
     public List<InventoryReceiptReportResponse> report(RequestContext context, ReportSearch request) {
         Long companyId = context.getCompanyId();
@@ -127,9 +126,9 @@ public class InventoryReceiptReportService {
         if (!itemCodes.isEmpty()) {
             try {
                 scmItemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                        sharedItemAPI.getMapByCodes(context, itemCodes));
+                        mdCatalog.itemsWithExchangesByCodes(context, itemCodes));
             } catch (Exception e) {
-                log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
+                log.error("Không thể lấy thông tin Item từ MD SDK", e);
             }
         }
 
@@ -261,9 +260,9 @@ public class InventoryReceiptReportService {
         if (!itemCodes.isEmpty()) {
             try {
                 scmItemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                        sharedItemAPI.getMapByCodes(context, itemCodes));
+                        mdCatalog.itemsWithExchangesByCodes(context, itemCodes));
             } catch (Exception e) {
-                log.error("Không thể lấy thông tin Item từ scm-inv SDK", e);
+                log.error("Không thể lấy thông tin Item từ MD SDK", e);
             }
         }
 
@@ -431,7 +430,7 @@ public class InventoryReceiptReportService {
                 standardUnitOfMeasure = unitNameMap.getOrDefault(baseUnitCode, baseUnitCode);
                 if (quantity != null) {
                     try {
-                        Map<String, BigDecimal> exchange = UnitConverter.convertAll(scmItem, unit, quantity);
+                        Map<String, BigDecimal> exchange = ItemExchangeConversionEngine.convertToAll(scmItem, unit, quantity);
                         BigDecimal baseQty = exchange.get(baseUnitCode);
                         if (baseQty != null) {
                             convertedPurchaseQuantity = baseQty;

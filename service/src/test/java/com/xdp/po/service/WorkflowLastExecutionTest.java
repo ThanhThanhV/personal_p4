@@ -16,7 +16,7 @@ import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.user.share.UserService;
@@ -112,7 +112,7 @@ class WorkflowLastExecutionTest {
                 mock(ItemPriceBankService.class), mock(UserService.class), workflowService,
                 mock(SapPoProcess.class), mock(WorkflowApi.class),
                 mock(PoHeaderExtensionFactory.class), mock(EntityReferenceResolver.class),
-                mock(PoPrAmountUsageService.class), mock(SharedItemAPI.class)
+                mock(PoPrAmountUsageService.class), mock(MdPoCatalog.class)
         ) {
             @Override
             protected FmHandlerRegistry getFmHandlerRegistry() {
@@ -165,7 +165,7 @@ class WorkflowLastExecutionTest {
                 workflowService, mock(TransactionTypeSharedService.class), mock(InventoryProcess.class),
                 configs, mock(GrReceiptExpiryService.class),
                 mock(EntityReferenceResolver.class),
-                mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class), mock(InvRefClient.class)
+                mock(SharedItemWarehouseAPI.class), mock(MdPoCatalog.class), mock(InvRefClient.class)
         ) {
             @Override
             protected FmHandlerRegistry getFmHandlerRegistry() {

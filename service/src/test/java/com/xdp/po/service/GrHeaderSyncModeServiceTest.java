@@ -19,7 +19,7 @@ import com.xdp.po.model.GrTransaction;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
@@ -54,7 +54,7 @@ class GrHeaderSyncModeServiceTest {
             mock(PoHeaderRepo.class), headers, transactions, mock(PoTransactionRepo.class),
             mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class),
             mock(SupportService.class), mock(WorkflowService.class), types, inventory, configs, expiry,
-            mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class), mock(InvRefClient.class)));
+            mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(MdPoCatalog.class), mock(InvRefClient.class)));
 
     @BeforeEach
     void setup() {

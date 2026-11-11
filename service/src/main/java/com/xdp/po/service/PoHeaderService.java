@@ -27,6 +27,8 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
@@ -34,9 +36,7 @@ import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
 import com.xdp.user.share.UserService;
@@ -140,7 +140,7 @@ public class PoHeaderService
     final PoHeaderExtensionFactory poHeaderExtFactory;
     final EntityReferenceResolver entityReferenceResolver;
     final PoPrAmountUsageService poPrAmountUsageService;
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdCatalog;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -397,11 +397,11 @@ public class PoHeaderService
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         Map<Long, ItemDTO> itemDTOs = entityReferenceResolver.getItemsMapByIds(context, itemIds);
         Set<Long> filterItemIds = itemDTOs.values().stream()
-                .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType())
-                        ||ApplicationConstants.ItemType.semi_finished.getValue().equalsIgnoreCase(o.getItemType())
-                        ||ApplicationConstants.ItemType.raw_material.getValue().equalsIgnoreCase(o.getItemType())
-                        ||ApplicationConstants.ItemType.finished_goods.getValue().equalsIgnoreCase(o.getItemType())
-                        ||ApplicationConstants.ItemType.tools_equipment.getValue().equalsIgnoreCase(o.getItemType())
+                .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getGoodsTypeCode())
+                        ||ApplicationConstants.ItemType.semi_finished.getValue().equalsIgnoreCase(o.getGoodsTypeCode())
+                        ||ApplicationConstants.ItemType.raw_material.getValue().equalsIgnoreCase(o.getGoodsTypeCode())
+                        ||ApplicationConstants.ItemType.finished_goods.getValue().equalsIgnoreCase(o.getGoodsTypeCode())
+                        ||ApplicationConstants.ItemType.tools_equipment.getValue().equalsIgnoreCase(o.getGoodsTypeCode())
                 )
                 .map(ItemDTO::getId)
                 .collect(Collectors.toSet());
@@ -522,11 +522,11 @@ public class PoHeaderService
             return Collections.emptyList();
         }
         Map<Long, ItemDTO> itemDTOByMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.getMapByIds(context, itemIds));
+                mdCatalog.itemsByIds(context, itemIds));
         List<PoTransactionDTO> filteredList = list.stream()
                 .filter(o -> {
                     ItemDTO item = itemDTOByMap.get(o.getItemId());
-                    return ObjectUtils.isNotEmpty(item) && ItemType.isAssetOrService(item.getItemType());
+                    return ObjectUtils.isNotEmpty(item) && ItemType.isAssetOrService(item.getGoodsTypeCode());
                 })
                 .toList();
 

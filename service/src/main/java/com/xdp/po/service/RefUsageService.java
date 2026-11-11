@@ -3,20 +3,20 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.dto.RefUsageDTO;
 import com.xdp.po.dto.config.ToleranceConfigDTO;
 import com.xdp.po.dto.request.RefUsageRequest;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.repository.RefUsageRepo;
 import com.xdp.po.repository.custom.RefUsageCustomRepo;
+import com.xdp.po.service.support.ItemExchangeConversionEngine;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.MapUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
-import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +49,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
     final RefUsageRepo refUsageRepo;
     final RefUsageCustomRepo refUsageCustomRepo;
 
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdCatalog;
 
     final DataSource dataSource;
 
@@ -99,7 +99,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         Map<Long, ItemDTO> itemDTOByMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
                 : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                        sharedItemAPI.findMapByIds(context, itemIds));
+                        mdCatalog.itemsWithExchangesByIds(context, itemIds));
 
         // Load RefUsage tu DB
         Set<Long> refIds = request.getTargetTransactions().stream()
@@ -420,7 +420,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         }
 
         BigDecimal safeQuantity = MapUtils.safe(quantity);
-        Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, fromUnit, safeQuantity);
+        Map<String, BigDecimal> exchange = ItemExchangeConversionEngine.convertToAll(item, fromUnit, safeQuantity);
         BigDecimal baseQuantity = exchange.get(item.getUnit());
         BigDecimal sourceQuantity = exchange.get(sourceUnit);
         if (baseQuantity == null) {
@@ -435,7 +435,7 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
         if (sourceQuantity == null) {
             // SDK chỉ đi theo chiều cấu hình. Lượng tham chiếu hiển thị theo đơn vị nguồn
             // được chia từ cơ sở, không đòi hoặc tự tạo cạnh quy đổi ngược trên Item.
-            BigDecimal sourceRate = UnitConverter.convertAll(item, sourceUnit, BigDecimal.ONE).get(item.getUnit());
+            BigDecimal sourceRate = ItemExchangeConversionEngine.convertToAll(item, sourceUnit, BigDecimal.ONE).get(item.getUnit());
             if (sourceRate != null && sourceRate.signum() > 0) {
                 sourceQuantity = baseQuantity.divide(sourceRate, 6, RoundingMode.HALF_UP);
             }

@@ -18,7 +18,9 @@ import com.xdp.po.repository.custom.GrInvRefRepo.UnitKey;
 import com.xdp.po.repository.custom.GrInvRefRepo;
 import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.po.service.RefUsagePoService;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_po.sdk.dto.GrInvRefSearch;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
 import jakarta.persistence.EntityManager;
@@ -344,10 +346,10 @@ class GrInventoryRepositoryTest {
     void haiPhieuCungGuiSauChiMotPhieuDuocLaySauTrenGRMuoi() throws Exception {
         TransactionTemplate template = new TransactionTemplate(transactionManager);
         template.executeWithoutResult(status -> persist(501L, 137L, "GR-RACE", 1, false, false));
-        SharedItemAPI itemApi = org.mockito.Mockito.mock(SharedItemAPI.class);
+        MdPoCatalog itemApi = org.mockito.Mockito.mock(MdPoCatalog.class);
         RequestContext context = RequestContext.of(137L, "test");
-        org.mockito.Mockito.when(itemApi.findMapByIds(org.mockito.ArgumentMatchers.eq(context), org.mockito.ArgumentMatchers.anySet()))
-                .thenReturn(Map.of(20L, com.xdp.scm_inv.sdk.dto.ItemDTO.builder().id(20L).unit("EA").build()));
+        org.mockito.Mockito.when(itemApi.itemsByIds(org.mockito.ArgumentMatchers.eq(context), org.mockito.ArgumentMatchers.anySet()))
+                .thenReturn(Map.of(20L, ItemDTO.builder().id(20L).unit("EA").build()));
         RefUsagePoService service = new RefUsagePoService(org.mockito.Mockito.mock(InvRefClient.class), usages, org.mockito.Mockito.mock(PrTransactionRepo.class),
                 org.mockito.Mockito.mock(PoTransactionRepo.class), transactions, itemApi,
                 org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
@@ -551,7 +553,7 @@ class GrInventoryRepositoryTest {
         em.flush();
         RefUsagePoService service = new RefUsagePoService(org.mockito.Mockito.mock(InvRefClient.class), usages,
                 org.mockito.Mockito.mock(PrTransactionRepo.class), org.mockito.Mockito.mock(PoTransactionRepo.class),
-                transactions, org.mockito.Mockito.mock(SharedItemAPI.class),
+                transactions, org.mockito.Mockito.mock(MdPoCatalog.class),
                 org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
         RequestContext context = RequestContext.of(137L, "test");
         PoTransactionDTO po = PoTransactionDTO.builder().id(1L).headerCode("PO-1").unit("EA").build();
@@ -588,13 +590,13 @@ class GrInventoryRepositoryTest {
         em.flush();
         RefUsagePoService service = new RefUsagePoService(org.mockito.Mockito.mock(InvRefClient.class), usages,
                 org.mockito.Mockito.mock(PrTransactionRepo.class), org.mockito.Mockito.mock(PoTransactionRepo.class),
-                transactions, org.mockito.Mockito.mock(SharedItemAPI.class),
+                transactions, org.mockito.Mockito.mock(MdPoCatalog.class),
                 org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
-        com.xdp.scm_inv.sdk.dto.ItemDTO item = com.xdp.scm_inv.sdk.dto.ItemDTO.builder()
+        ItemDTO item = ItemDTO.builder()
                 .id(7L).code("ITEM-1").unit("EA").exchanges(List.of(
-                        com.xdp.scm_inv.sdk.dto.ItemExchangeDTO.builder()
+                        ItemExchangeDTO.builder()
                                 .fromUnit("BOX").toUnit("EA").rate(BigDecimal.TEN).build())).build();
-        Map<String, com.xdp.scm_inv.sdk.dto.ItemDTO> items = Map.of("ITEM-1", item);
+        Map<String, ItemDTO> items = Map.of("ITEM-1", item);
         RequestContext context = RequestContext.of(137L, "test");
         PoTransactionDTO po = PoTransactionDTO.builder().id(1L).headerCode("PO-MANY")
                 .itemId(7L).unit("BOX").quantity(BigDecimal.TEN).build();
@@ -643,13 +645,13 @@ class GrInventoryRepositoryTest {
 
         RefUsagePoService service = new RefUsagePoService(org.mockito.Mockito.mock(InvRefClient.class), usages,
                 org.mockito.Mockito.mock(PrTransactionRepo.class), org.mockito.Mockito.mock(PoTransactionRepo.class),
-                transactions, org.mockito.Mockito.mock(SharedItemAPI.class),
+                transactions, org.mockito.Mockito.mock(MdPoCatalog.class),
                 org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));
-        com.xdp.scm_inv.sdk.dto.ItemDTO item = com.xdp.scm_inv.sdk.dto.ItemDTO.builder()
+        ItemDTO item = ItemDTO.builder()
                 .id(7L).code("ITEM-KG").unit("KG").exchanges(List.of(
-                        com.xdp.scm_inv.sdk.dto.ItemExchangeDTO.builder().fromUnit("TAN").toUnit("KG")
+                        ItemExchangeDTO.builder().fromUnit("TAN").toUnit("KG")
                                 .rate(new BigDecimal("1000")).build())).build();
-        Map<String, com.xdp.scm_inv.sdk.dto.ItemDTO> items = Map.of("ITEM-KG", item);
+        Map<String, ItemDTO> items = Map.of("ITEM-KG", item);
         RequestContext context = RequestContext.of(137L, "test");
         PoTransactionDTO po = PoTransactionDTO.builder().id(1L).headerCode("PO-TAN")
                 .itemId(7L).unit("TAN").quantity(new BigDecimal("2")).build();

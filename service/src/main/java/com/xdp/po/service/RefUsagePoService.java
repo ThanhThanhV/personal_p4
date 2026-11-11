@@ -11,19 +11,19 @@ import com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrTransaction;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.RefUsage;
 import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.RefUsageRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.support.ItemExchangeConversionEngine;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.MapUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.scm_po.sdk.dto.PoGrInvUsageDTO;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
 import com.xdp.scm_po.sdk.dto.projection.PoGrInvUsageProjection;
@@ -61,7 +61,7 @@ public class RefUsagePoService {
     final PoTransactionRepo poTransactionRepo;
     final GrTransactionRepo grTransactionRepo;
 
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdCatalog;
     final EntityReferenceResolver entityReferenceResolver;
 
     private static final String INVENTORY_GR_TYPE = com.xdp.scm_inv.sdk.utils.ApplicationConstants.TransactionType.INV_GR.getValue();
@@ -605,7 +605,7 @@ public class RefUsagePoService {
                 .map(PoTransactionDTO::getId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<Long, ItemDTO> items = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(sharedItemAPI.findMapByIds(
+        Map<Long, ItemDTO> items = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(mdCatalog.itemsWithExchangesByIds(
                 context,
                 transactions.stream().map(PoTransactionDTO::getItemId)
                         .filter(Objects::nonNull).collect(Collectors.toSet())
@@ -1078,7 +1078,7 @@ public class RefUsagePoService {
 
             validateItemExchanges(item, dto.getUnit(), usage.getBaseUnit());
 
-            Map<String, Double> exchange = UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
+            Map<String, Double> exchange = ItemExchangeConversionEngine.convertToAll(item, dto.getUnit(), dto.getQuantity());
 
             double cancelBaseQuantity = exchange.getOrDefault(usage.getBaseUnit(), 0.0);
             double remain = usage.getBaseQuantity() - cancelBaseQuantity;
@@ -1169,7 +1169,7 @@ public class RefUsagePoService {
             validateItemExchanges(item, dto.getUnit(), usage.getBaseUnit());
 
             Map<String, Double> exchange =
-                    UnitConverter.convertAll(item, dto.getUnit(), dto.getQuantity());
+                    ItemExchangeConversionEngine.convertToAll(item, dto.getUnit(), dto.getQuantity());
 
             double rollbackBaseQuantity =
                     exchange.getOrDefault(usage.getBaseUnit(), 0.0);
@@ -1345,7 +1345,7 @@ public class RefUsagePoService {
 
         Set<Long> itemIds = prTransactions.stream().map(PrTransaction::getItemId).collect(Collectors.toSet());
         Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.findMapByIds(context, itemIds));
+                mdCatalog.itemsWithExchangesByIds(context, itemIds));
 
         for (PrTransaction pr : prTransactions) {
             ItemDTO item = itemMap.get(pr.getItemId());
@@ -1385,7 +1385,7 @@ public class RefUsagePoService {
 
         Set<Long> itemIds = poTransactions.stream().map(PoTransaction::getItemId).collect(Collectors.toSet());
         Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.findMapByIds(context, itemIds));
+                mdCatalog.itemsWithExchangesByIds(context, itemIds));
 
         for (PoTransaction po : poTransactions) {
             ItemDTO item = itemMap.get(po.getItemId());
@@ -1445,7 +1445,7 @@ public class RefUsagePoService {
 
         Set<Long> itemIds = grTransactions.stream().map(GrTransaction::getItemId).collect(Collectors.toSet());
         Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.findMapByIds(context, itemIds));
+                mdCatalog.itemsWithExchangesByIds(context, itemIds));
 
         for (GrTransaction gr : grTransactions) {
             ItemDTO item = itemMap.get(gr.getItemId());
@@ -1492,12 +1492,12 @@ public class RefUsagePoService {
 
         validateItemExchanges(item, normalizedUnit, normalizedBaseUnit);
 
-        Map<String, BigDecimal> exchange = UnitConverter.convertAll(item, normalizedUnit, safeQuantity);
+        Map<String, BigDecimal> exchange = ItemExchangeConversionEngine.convertToAll(item, normalizedUnit, safeQuantity);
         BigDecimal converted = exchange != null ? exchange.get(normalizedBaseUnit) : null;
         if (converted == null && normalizedUnit.equalsIgnoreCase(item.getUnit())) {
             // Từ lượng cơ sở về đơn vị dòng: dùng tỷ lệ dòng -> cơ sở đã khai báo,
             // tương thích SDK chỉ quy đổi một chiều; giữ HALF_UP/scale của tham chiếu PO.
-            BigDecimal rate = UnitConverter.convertAll(item, normalizedBaseUnit, BigDecimal.ONE).get(normalizedUnit);
+            BigDecimal rate = ItemExchangeConversionEngine.convertToAll(item, normalizedBaseUnit, BigDecimal.ONE).get(normalizedUnit);
             if (rate != null && rate.signum() > 0) {
                 converted = safeQuantity.divide(rate, REFERENCE_QUANTITY_SCALE, RoundingMode.HALF_UP);
             }
@@ -1651,11 +1651,11 @@ public class RefUsagePoService {
 
         Map<Long, ItemDTO> itemById = ObjectUtils.isEmpty(targetItemIds) ? Map.of()
                 : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                        sharedItemAPI.findMapByIds(context, targetItemIds));
+                        mdCatalog.itemsWithExchangesByIds(context, targetItemIds));
 
         Map<String, ItemDTO> itemByCode = ObjectUtils.isEmpty(targetItemCodes) ? Map.of()
                 : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                        sharedItemAPI.findMapByCodes(context, targetItemCodes));
+                        mdCatalog.itemsWithExchangesByCodes(context, targetItemCodes));
 
         return new ItemMaps(itemById, itemByCode);
     }

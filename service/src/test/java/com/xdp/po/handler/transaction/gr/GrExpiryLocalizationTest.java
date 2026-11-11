@@ -11,7 +11,7 @@ import com.xdp.po.handler.import_data.gr.GrImportHandler;
 import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.po.service.GrReceiptExpiryService;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.ApplicationConstants.ValidationCode;
 import com.xdp.scm_inv.sdk.utils.ExpiryDates;

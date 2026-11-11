@@ -8,9 +8,9 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.RefUsage;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
+import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
 import org.junit.jupiter.api.Test;
 
@@ -68,7 +68,7 @@ class RefUsagePoServiceTest {
     @Test
     void applyPoReqGrRemainingComparesDifferentUnitsThroughBaseAndRepairsLegacyUsage() {
         RefUsageRepo refUsageRepo = mock(RefUsageRepo.class);
-        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
         RefUsagePoService service = new RefUsagePoService(mock(InvRefClient.class),
                 refUsageRepo,
                 mock(PrTransactionRepo.class),
@@ -97,7 +97,7 @@ class RefUsagePoServiceTest {
                 .build();
         RequestContext context = RequestContext.of(1L, "tester");
 
-        when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(sharedItemAPI.itemsWithExchangesByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
         when(refUsageRepo.findActivePoReqGrUsages(1L, Set.of(100L))).thenReturn(List.of(legacyUsage));
 
         Set<Long> remaining = service.applyPoReqGrRemaining(context, List.of(poLine));
@@ -132,7 +132,7 @@ class RefUsagePoServiceTest {
     @Test
     void applyPoReqGrRemainingReportsTheMissingItemId() {
         RefUsageRepo refUsageRepo = mock(RefUsageRepo.class);
-        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
         RefUsagePoService service = new RefUsagePoService(mock(InvRefClient.class),
                 refUsageRepo,
                 mock(PrTransactionRepo.class),
@@ -145,7 +145,7 @@ class RefUsagePoServiceTest {
         PoTransactionDTO poLine = PoTransactionDTO.builder()
                 .id(100L).itemId(999L).unit("A").quantity(BigDecimal.TEN)
                 .build();
-        when(sharedItemAPI.findMapByIds(context, Set.of(999L))).thenReturn(Map.of());
+        when(sharedItemAPI.itemsWithExchangesByIds(context, Set.of(999L))).thenReturn(Map.of());
         when(refUsageRepo.findActivePoReqGrUsages(1L, Set.of(100L))).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.applyPoReqGrRemaining(context, List.of(poLine)))
@@ -157,7 +157,7 @@ class RefUsagePoServiceTest {
     void processCancelRepairsLegacyBaseBeforeSubtracting() {
         RefUsageRepo refUsageRepo = mock(RefUsageRepo.class);
         PoTransactionRepo poTransactionRepo = mock(PoTransactionRepo.class);
-        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
         RefUsagePoService service = new RefUsagePoService(mock(InvRefClient.class),
                 refUsageRepo,
                 mock(PrTransactionRepo.class),
@@ -193,7 +193,7 @@ class RefUsagePoServiceTest {
 
         when(poTransactionRepo.findByCompanyIdAndIdIn(1L, Set.of(100L)))
                 .thenReturn(java.util.stream.Stream.of(source));
-        when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(sharedItemAPI.itemsWithExchangesByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
         when(refUsageRepo.findByUsedSources(1L, Set.of(cancel.buildUsedSourceKey()), 1))
                 .thenReturn(java.util.stream.Stream.of(usage));
 

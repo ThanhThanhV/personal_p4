@@ -10,10 +10,10 @@ import com.xdp.po.dto.config.ToleranceConfigDTO;
 import com.xdp.po.dto.request.RefUsageRequest;
 import com.xdp.po.repository.RefUsageRepo;
 import com.xdp.po.repository.custom.RefUsageCustomRepo;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
@@ -41,7 +41,7 @@ class RefUsageServiceTest {
     @Test
     void processSaveRollsBackJdbcBatchWhenPersistenceFails() throws Exception {
         RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
-        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
         DataSource dataSource = mock(DataSource.class);
         Connection connection = mock(Connection.class);
         RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
@@ -158,7 +158,7 @@ class RefUsageServiceTest {
     @Test
     void processCheckUsesDetailedMessageWhenExchangeIsMissing() {
         RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
-        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
         RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
                 mock(RefUsageRepo.class), customRepo, sharedItemAPI, mock(DataSource.class)
         );
@@ -180,7 +180,7 @@ class RefUsageServiceTest {
                 .targetTransactions(List.of(target))
                 .build();
 
-        when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(sharedItemAPI.itemsWithExchangesByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
         when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR")).thenReturn(Stream.empty());
 
         Map<Long, List<InfoMessageDTO>> messages;
@@ -201,7 +201,7 @@ class RefUsageServiceTest {
     @Test
     void processCheckReportsUnitMismatchForAssetInsteadOfMissingExchange() {
         RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
-        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
         RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
                 mock(RefUsageRepo.class), customRepo, sharedItemAPI, mock(DataSource.class)
         );
@@ -220,7 +220,7 @@ class RefUsageServiceTest {
                 .targetTransactions(List.of(target))
                 .build();
 
-        when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of());
+        when(sharedItemAPI.itemsWithExchangesByIds(context, Set.of(10L))).thenReturn(Map.of());
         when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR")).thenReturn(Stream.empty());
 
         Map<Long, List<InfoMessageDTO>> messages;
@@ -241,7 +241,7 @@ class RefUsageServiceTest {
     @Test
     void processCheckReplacesExistingUsageInTotalInsteadOfCountingItTwice() {
         RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
-        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
         RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
                 mock(RefUsageRepo.class), customRepo, sharedItemAPI, mock(DataSource.class)
         );
@@ -270,7 +270,7 @@ class RefUsageServiceTest {
                 .targetTransactions(List.of(target))
                 .build();
 
-        when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(sharedItemAPI.itemsWithExchangesByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
         when(customRepo.getListBy(1L, "PO", Set.of(100L), "GR"))
                 .thenReturn(Stream.of(existing));
 
@@ -282,7 +282,7 @@ class RefUsageServiceTest {
     @Test
     void processCheckRejectsDifferentSourceAndTargetItems() {
         RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
-        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
         RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
                 mock(RefUsageRepo.class), customRepo, sharedItemAPI, mock(DataSource.class)
         );
@@ -301,7 +301,7 @@ class RefUsageServiceTest {
                 .targetTransactions(List.of(target))
                 .build();
 
-        when(sharedItemAPI.findMapByIds(context, Set.of(10L, 11L))).thenReturn(Map.of(
+        when(sharedItemAPI.itemsWithExchangesByIds(context, Set.of(10L, 11L))).thenReturn(Map.of(
                 10L, convertedItem(),
                 11L, ItemDTO.builder().id(11L).unit("X").build()
         ));
@@ -316,7 +316,7 @@ class RefUsageServiceTest {
     void processCheckTreatsNullMaximumAsUnboundedForUnlimitedTolerance() {
         RefUsageCustomRepo customRepo = mock(RefUsageCustomRepo.class);
         RefUsageService<PoTransactionDTO, GrTransactionDTO> service = new RefUsageService<>(
-                mock(RefUsageRepo.class), customRepo, mock(SharedItemAPI.class), mock(DataSource.class)
+                mock(RefUsageRepo.class), customRepo, mock(MdPoCatalog.class), mock(DataSource.class)
         );
         RequestContext context = RequestContext.of(1L, "tester");
         PoTransactionDTO source = PoTransactionDTO.builder()

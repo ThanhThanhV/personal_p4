@@ -16,7 +16,7 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -208,7 +208,7 @@ class PoHeaderServiceTest {
                 mock(PoHeaderExtensionFactory.class),
                 mock(EntityReferenceResolver.class),
                 mock(PoPrAmountUsageService.class),
-                mock(SharedItemAPI.class)
+                mock(MdPoCatalog.class)
         );
     }
 }

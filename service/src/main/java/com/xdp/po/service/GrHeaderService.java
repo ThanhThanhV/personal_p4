@@ -27,19 +27,19 @@ import com.xdp.po.model.*;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.support.ItemExchangeConversionEngine;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.ValidateUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
-import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
@@ -91,7 +91,7 @@ public class GrHeaderService
 
     final EntityReferenceResolver entityReferenceResolver;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdCatalog;
     final com.xdp.po.integration.InvRefClient invRefClient;
 
     protected TransactionProcessor getTransactionProcessor() {
@@ -1448,7 +1448,7 @@ public class GrHeaderService
 
         // Load Item
         Map<String, ItemDTO> itemDTOByMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.getMapByCodes(context, itemCodes));
+                mdCatalog.itemsWithExchangesByCodes(context, itemCodes));
 
         // Info Exchange
         List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeRequests);
@@ -1467,7 +1467,7 @@ public class GrHeaderService
         list.stream()
                 .filter(dto -> {
                     ItemDTO item = itemDTOByMap.get(dto.getItemCode());
-                    return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getItemType());
+                    return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getGoodsTypeCode());
                 })
                 .forEach(dto -> {
                     ItemDTO item = itemDTOByMap.get(dto.getItemCode());
@@ -1676,7 +1676,7 @@ public class GrHeaderService
         Map<Long, ItemDTO> itemMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
                 : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.findMapByIds(context, itemIds));
+                mdCatalog.itemsWithExchangesByIds(context, itemIds));
 
 
         Map<String, RefUsageDTO> restoreMap = new HashMap<>(cancelRefUsages.size());
@@ -1690,7 +1690,7 @@ public class GrHeaderService
             ref.setSourceItemCode(Optional.ofNullable(itemMap.get(ref.getSourceItemId())).map(ItemDTO::getCode).orElse(null));
             ref.setTargetItemCode(item.getCode());
 
-            Map<String, BigDecimal> exchangeMap = UnitConverter.convertAll(item, ref.getUnit(), ref.getQuantity());
+            Map<String, BigDecimal> exchangeMap = ItemExchangeConversionEngine.convertToAll(item, ref.getUnit(), ref.getQuantity());
             if (ObjectUtils.isEmpty(exchangeMap)) {
                 throw new BusinessException(ValidationCode.ref_usage_validate_not_found_item_exchange);
             }

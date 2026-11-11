@@ -1,12 +1,15 @@
 package com.xdp.po.service.report;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.UnitInfo;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.md.sdk.shared.UnitSharedService;
 import com.xdp.po.dto.HistoryOrderReportRowDTO;
 import com.xdp.po.dto.response.PurchaseOrderResponse;
 import com.xdp.po.dto.search.ReportSearch;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PurType;
@@ -15,9 +18,6 @@ import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PurTypeRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -72,7 +72,7 @@ public class HistoryPurchaseOrderService {
     // Các service/client cần thiết
     final ExecuteCrmMdService executeCrmMdService;
     final UnitSharedService unitSharedService;
-    final SharedWarehouseAPI warehouseClient;
+    final MdPoCatalog mdCatalog;
     final EntityReferenceResolver entityReferenceResolver;
 
     public List<PurchaseOrderResponse> getHistoryOrder(RequestContext context, ReportSearch search) {
@@ -294,8 +294,7 @@ public class HistoryPurchaseOrderService {
     private Map<String, WarehouseDTO> fetchWarehouses(RequestContext context, Set<String> codes) {
         if (codes.isEmpty()) return Collections.emptyMap();
         try {
-            List<WarehouseDTO> list = warehouseClient.getByCodes(context, codes);
-            return list.stream().collect(Collectors.toMap(WarehouseDTO::getCode, Function.identity()));
+            return mdCatalog.warehousesByCodes(context, codes);
         } catch (Exception e) {
             log.error("Không thể lấy thông tin kho", e);
             return Collections.emptyMap();

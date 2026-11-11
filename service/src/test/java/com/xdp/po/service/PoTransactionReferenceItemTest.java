@@ -3,20 +3,18 @@ package com.xdp.po.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.controller.PoTransactionController;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.projection.PoTransactionRefProjection;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.factory.PoTransactionExtensionFactory;
 import com.xdp.po.handler.transaction.TransactionProcessor;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
-import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
-import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -52,14 +50,11 @@ class PoTransactionReferenceItemTest {
 
     private final RequestContext context = RequestContext.of(137L, "reference-test");
     private final PoTransactionRepo poTransactionRepo = mock(PoTransactionRepo.class);
-    private final SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
-    private final SharedSiteAPI sharedSiteAPI = mock(SharedSiteAPI.class);
-    private final SharedWarehouseAPI sharedWarehouseAPI = mock(SharedWarehouseAPI.class);
-    private final EntityReferenceResolver entityReferenceResolver = new EntityReferenceResolver(
-            sharedItemAPI, sharedSiteAPI, sharedWarehouseAPI);
+    private final MdPoCatalog mdCatalog = mock(MdPoCatalog.class);
+    private final EntityReferenceResolver entityReferenceResolver = new EntityReferenceResolver(mdCatalog);
     private final PoTransactionService service = new PoTransactionService(
             poTransactionRepo, mock(SupportService.class), mock(PoHeaderService.class),
-            mock(TransactionProcessor.class), sharedItemAPI, mock(SharedItemWarehouseAPI.class),
+            mock(TransactionProcessor.class), mdCatalog, mock(SharedItemWarehouseAPI.class),
             entityReferenceResolver, mock(RefUsagePoService.class), mock(PoTransactionExtensionFactory.class));
     private final PageRequest pageable = PageRequest.of(0, 20);
 
@@ -100,8 +95,8 @@ class PoTransactionReferenceItemTest {
         if (days != null) {
             assertThat(response.at("/data/content/0/itemOrigin/expiryDays").intValue()).isEqualTo(days);
         }
-        verify(sharedItemAPI).findMapByIds(argThat(request -> request.getCompanyId().equals(137L)), eq(Set.of(10L)));
-        verifyNoMoreInteractions(sharedItemAPI);
+        verify(mdCatalog).itemsByIds(argThat(request -> request != null && Long.valueOf(137L).equals(request.getCompanyId())), eq(Set.of(10L)));
+        verifyNoMoreInteractions(mdCatalog);
     }
 
     @Test
@@ -129,8 +124,8 @@ class PoTransactionReferenceItemTest {
         ItemDTO firstItem = page.getContent().getFirst().getItemOrigin();
         assertThat(page.getContent()).filteredOn(line -> line.getItemId().equals(firstItem.getId()))
                 .allSatisfy(line -> assertThat(line.getItemOrigin()).isSameAs(firstItem));
-        verify(sharedItemAPI).findMapByIds(context, Set.of(10L, 20L));
-        verifyNoMoreInteractions(sharedItemAPI);
+        verify(mdCatalog).itemsByIds(context, Set.of(10L, 20L));
+        verifyNoMoreInteractions(mdCatalog);
         verify(poTransactionRepo).searchRefForGR(137L, 2000L, Set.of(-1L), -1L, -1L,
                 false, -1, largePage);
         verifyNoMoreInteractions(poTransactionRepo);
@@ -177,7 +172,7 @@ class PoTransactionReferenceItemTest {
     @Test
     void eachSearchUsesCurrentItemConfigurationAndKeepsExistingBaseUnit() {
         givenPage(List.of(reference(101L, 10L)), 1);
-        when(sharedItemAPI.findMapByIds(context, Set.of(10L)))
+        when(mdCatalog.itemsByIds(context, Set.of(10L)))
                 .thenReturn(Map.of(10L, managedItem("MANUFACTURE_DATE", 30, 1L)))
                 .thenReturn(Map.of(10L, managedItem("TRANSACTION_DATE", 60, 2L)));
 
@@ -236,13 +231,13 @@ class PoTransactionReferenceItemTest {
 
         assertThat(service.searchRefForGR(context, search(), pageable)).isEmpty();
 
-        verifyNoInteractions(sharedItemAPI, sharedSiteAPI, sharedWarehouseAPI);
+        verifyNoInteractions(mdCatalog);
     }
 
     @Test
     void inventoryFailureIsNotHiddenAsUnmanagedItem() {
         givenPage(List.of(reference(101L, 10L)), 1);
-        when(sharedItemAPI.findMapByIds(context, Set.of(10L))).thenThrow(new IllegalStateException("Inventory unavailable"));
+        when(mdCatalog.itemsByIds(context, Set.of(10L))).thenThrow(new IllegalStateException("Inventory unavailable"));
 
         assertThatThrownBy(() -> service.searchRefForGR(context, search(), pageable))
                 .isInstanceOf(IllegalStateException.class).hasMessage("Inventory unavailable");
@@ -258,13 +253,13 @@ class PoTransactionReferenceItemTest {
     }
 
     private void givenItems(Map<Long, ItemDTO> items) {
-        when(sharedItemAPI.findMapByIds(any(), anySet())).thenReturn(items);
+        when(mdCatalog.itemsByIds(any(), anySet())).thenReturn(items);
     }
 
     private ItemDTO managedItem(String method, Integer days, Long version) {
         return ItemDTO.builder().id(10L).code("FOOD-001").name("Thuc pham")
                 .sku("SKU-FOOD-001").serialRequired(true).serialSupplierRequired(true)
-                .itemType("item").goodsGroupCode("FOOD").unit("KG")
+                .goodsTypeCode("item").goodsGroupCode("FOOD").unit("KG")
                 .lotManaged(true).useManualLot(true).expiryManaged(true)
                 .expiryCalculationMethod(method).expiryDays(days).expiryPolicyVersion(version).build();
     }

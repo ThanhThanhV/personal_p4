@@ -5,6 +5,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.PoHeaderDTO;
@@ -12,6 +13,7 @@ import com.xdp.po.dto.RemainingInfoDTO;
 import com.xdp.po.dto.projection.GrTransactionProjection;
 import com.xdp.po.dto.search.GrTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.repository.GrHeaderRepo;
@@ -20,11 +22,9 @@ import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.service.base.BaseTransactionService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
@@ -67,7 +67,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
 
     final TransactionProcessor transactionProcessor;
 
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdCatalog;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
     final RefUsagePoService refUsagePoService;
@@ -404,7 +404,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         });
 
         Map<String, ItemDTO> itemDTOByMap = ObjectUtils.isNotEmpty(itemCodes)
-                ? sharedItemAPI.findMapByCodes(context, itemCodes)
+                ? mdCatalog.itemsWithExchangesByCodes(context, itemCodes)
                 : new HashMap<>();
 
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);
@@ -417,7 +417,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             dto.setItemCode(itemDTO.getCode());
             dto.setItemName(itemDTO.getName());
             dto.setItemAccountId(itemDTO.getAccountId());
-            dto.setItemType(itemDTO.getItemType());
+            dto.setItemType(itemDTO.getGoodsTypeCode());
             dto.setGoodsGroupCode(itemDTO.getGoodsGroupCode());
             if (ObjectUtils.isEmpty(dto.getUnitBase())) {
                 dto.setUnitBase(itemDTO.getUnit());

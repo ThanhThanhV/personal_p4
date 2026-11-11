@@ -3,6 +3,7 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.projection.PoTransactionProjection;
@@ -10,6 +11,7 @@ import com.xdp.po.dto.projection.PoTransactionRefProjection;
 import com.xdp.po.dto.search.PoTransactionSearch;
 import com.xdp.po.factory.PoTransactionExtensionFactory;
 import com.xdp.po.handler.transaction.TransactionProcessor;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.base.BaseTransactionService;
@@ -18,11 +20,9 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
@@ -59,7 +59,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
     final TransactionProcessor transactionProcessor;
 
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdCatalog;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
     final RefUsagePoService refUsagePoService;
@@ -446,7 +446,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         });
 
         Map<String, ItemDTO> itemDTOMap = ObjectUtils.isNotEmpty(itemCodes)
-                ? sharedItemAPI.findMapByCodes(context, itemCodes)
+                ? mdCatalog.itemsWithExchangesByCodes(context, itemCodes)
                 : new HashMap<>();
 
         List<InfoExchangeDTO> infoExchangeDTOs = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeDTOs);
@@ -459,7 +459,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             if (ObjectUtils.isNotEmpty(itemDTO)) {
                 dto.setItemCode(itemDTO.getCode());
                 dto.setItemName(itemDTO.getName());
-                dto.setItemType(itemDTO.getItemType());
+                dto.setItemType(itemDTO.getGoodsTypeCode());
                 dto.setGoodsGroupCode(itemDTO.getGoodsGroupCode());
                 if (ObjectUtils.isEmpty(dto.getUnitBase())) {
                     dto.setUnitBase(itemDTO.getUnit());
@@ -537,7 +537,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
         Set<String> filterItemCodes = itemDTOs.stream()
                 .filter(o -> ApplicationConstants.ItemType.item.getValue()
-                        .equalsIgnoreCase(o.getItemType()))
+                        .equalsIgnoreCase(o.getGoodsTypeCode()))
                 .map(ItemDTO::getCode)
                 .collect(Collectors.toSet());
 
@@ -589,10 +589,10 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
         );
         if (allowItemTypes.contains(itemType)) {
             Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
-            List<ItemDTO> itemDTOs = sharedItemAPI.findByCodes(context, itemCodes);
+            Collection<ItemDTO> itemDTOs = mdCatalog.itemsByCodes(context, itemCodes).values();
             Set<String> filterItemCodes = itemDTOs.stream()
-                    .filter(o -> ObjectUtils.isNotEmpty(o.getItemType())
-                            && allowItemTypes.contains(o.getItemType().toLowerCase()))
+                    .filter(o -> ObjectUtils.isNotEmpty(o.getGoodsTypeCode())
+                            && allowItemTypes.contains(o.getGoodsTypeCode().toLowerCase()))
                     .map(ItemDTO::getCode)
                     .collect(Collectors.toSet());
             list = list.stream().filter(o -> filterItemCodes.contains(o.getItemCode())).toList();
