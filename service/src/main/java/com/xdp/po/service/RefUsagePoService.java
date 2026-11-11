@@ -7,6 +7,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.PoTransaction;
@@ -89,6 +90,157 @@ public class RefUsagePoService {
                                       Map<String, ItemDTO> itemsByCode) {
         enrichTransactions(context, transactions, itemsByCode, BusinessType.GR.getValue(),
                 GrTransactionDTO::setReferenceQuantity);
+    }
+
+    public void enrichPrTransactions(RequestContext context, List<PrTransactionDTO> transactions,
+                                     Map<String, ItemDTO> itemsByCode) {
+        if (ObjectUtils.isEmpty(transactions)) {
+            return;
+        }
+
+        Set<Long> prTransIds = transactions.stream()
+                .map(PrTransactionDTO::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (prTransIds.isEmpty()) {
+            return;
+        }
+
+        List<PoTransaction> poList = poTransactionRepo.findActiveByPrTransactionIds(context.getCompanyId(), prTransIds);
+
+        // Gom nhanh dữ liệu PO trong 1 vòng lặp
+        Map<Long, List<PoTransaction>> poByPrId = new HashMap<>();
+        Set<Long> poTransIds = new HashSet<>();
+        Set<String> poCodes = new HashSet<>();
+        for (PoTransaction pot : poList) {
+            if (pot.getRefId() != null) {
+                poByPrId.computeIfAbsent(pot.getRefId(), k -> new ArrayList<>()).add(pot);
+            }
+            if (pot.getId() != null) {
+                poTransIds.add(pot.getId());
+            }
+            if (pot.getHeaderCode() != null) {
+                poCodes.add(pot.getHeaderCode());
+            }
+        }
+
+        Map<Long, List<RefUsage>> grUsageByPoTransId = fetchGrUsageByPoCodes(context, poCodes);
+        Map<Long, List<GrTransaction>> directGrByPoTransId = fetchDirectGrByPoTransIds(context, poTransIds);
+        Map<Long, ItemDTO> itemsById = mapItemsById(itemsByCode);
+
+        for (PrTransactionDTO transaction : transactions) {
+            enrichSinglePrTransaction(transaction, poByPrId.get(transaction.getId()), grUsageByPoTransId, directGrByPoTransId, itemsByCode, itemsById);
+        }
+    }
+
+    private Map<Long, List<RefUsage>> fetchGrUsageByPoCodes(RequestContext context, Set<String> poCodes) {
+        if (poCodes.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return refUsageRepo.findInventoryUsage(context.getCompanyId(), BusinessType.PO.getValue(), poCodes, ApplicationConstants.ENTITY_ACTIVE).stream()
+                .filter(u -> BusinessType.GR.getValue().equals(u.getTargetType()) && u.getSourceTransId() != null)
+                .collect(Collectors.groupingBy(RefUsage::getSourceTransId));
+    }
+
+    private Map<Long, List<GrTransaction>> fetchDirectGrByPoTransIds(RequestContext context, Set<Long> poTransIds) {
+        if (poTransIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return grTransactionRepo.findApprovedByPoTransactionIds(context.getCompanyId(), poTransIds).stream()
+                .filter(g -> g.getRefId() != null)
+                .collect(Collectors.groupingBy(GrTransaction::getRefId));
+    }
+
+    private void enrichSinglePrTransaction(
+            PrTransactionDTO transaction,
+            List<PoTransaction> prPoLines,
+            Map<Long, List<RefUsage>> grUsageByPoTransId,
+            Map<Long, List<GrTransaction>> directGrByPoTransId,
+            Map<String, ItemDTO> itemsByCode,
+            Map<Long, ItemDTO> itemsById) {
+
+        ItemDTO item = transaction.getItemId() != null ? itemsById.get(transaction.getItemId()) : null;
+        if (item == null && transaction.getItemCode() != null && itemsByCode != null) {
+            item = itemsByCode.get(transaction.getItemCode());
+        }
+
+        String unit = normalizeReferenceUnit(transaction.getUnit());
+        String baseUnit = normalizeReferenceUnit(transaction.getUnitBase());
+        if (baseUnit == null) {
+            baseUnit = (item != null && item.getUnit() != null) ? normalizeReferenceUnit(item.getUnit()) : unit;
+        }
+
+        BigDecimal poBaseQty = BigDecimal.ZERO;
+        Set<String> poCodes = new LinkedHashSet<>();
+        BigDecimal grBaseQty = BigDecimal.ZERO;
+        Set<String> grCodes = new LinkedHashSet<>();
+
+        if (prPoLines != null) {
+            for (PoTransaction pot : prPoLines) {
+                BigDecimal potQty = MapUtils.safe(pot.getQuantity());
+                BigDecimal poQtyInBase = convertReferenceQuantity(item, pot.getUnit(), potQty, baseUnit);
+                if (poQtyInBase.signum() > 0) {
+                    poBaseQty = poBaseQty.add(poQtyInBase);
+                }
+                if (pot.getHeaderCode() != null) {
+                    poCodes.add(pot.getHeaderCode());
+                }
+
+                List<RefUsage> grUsages = grUsageByPoTransId.get(pot.getId());
+                if (grUsages != null && !grUsages.isEmpty()) {
+                    for (RefUsage ru : grUsages) {
+                        BigDecimal qty = convertReferenceQuantity(item, ru.getBaseUnit(), MapUtils.safe(ru.getBaseQuantity()), baseUnit);
+                        if (qty.signum() > 0) {
+                            grBaseQty = grBaseQty.add(qty);
+                        }
+                        if (ru.getTargetCode() != null) {
+                            grCodes.add(ru.getTargetCode());
+                        }
+                    }
+                } else {
+                    List<GrTransaction> directGrs = directGrByPoTransId.get(pot.getId());
+                    if (directGrs != null) {
+                        for (GrTransaction grt : directGrs) {
+                            BigDecimal qty = convertReferenceQuantity(item, grt.getUnit(), MapUtils.safe(grt.getQuantity()), baseUnit);
+                            if (qty.signum() > 0) {
+                                grBaseQty = grBaseQty.add(qty);
+                            }
+                            if (grt.getHeaderCode() != null) {
+                                grCodes.add(grt.getHeaderCode());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        BigDecimal rate = calculateReferenceRate(item, unit, baseUnit);
+        BigDecimal poQty = toDisplayQuantity(poBaseQty, rate);
+        BigDecimal grQty = toDisplayQuantity(grBaseQty, rate);
+
+        transaction.setReferenceQuantity(ReferenceQuantityDTO.forPr(transaction.getId(), unit, baseUnit, poQty, poBaseQty, poCodes, grQty, grBaseQty, grCodes));
+    }
+
+    private BigDecimal calculateReferenceRate(ItemDTO item, String unit, String baseUnit) {
+        if (unit == null || baseUnit == null) {
+            return BigDecimal.ONE;
+        }
+        BigDecimal rate = convertReferenceQuantity(item, unit, BigDecimal.ONE, baseUnit);
+        return rate.signum() > 0 ? rate : BigDecimal.ONE;
+    }
+
+    private BigDecimal toDisplayQuantity(BigDecimal baseQty, BigDecimal rate) {
+        return (baseQty == null || baseQty.signum() == 0) ? BigDecimal.ZERO
+                : baseQty.divide(rate, REFERENCE_QUANTITY_SCALE, RoundingMode.HALF_UP);
+    }
+
+    private Map<Long, ItemDTO> mapItemsById(Map<String, ItemDTO> itemsByCode) {
+        if (itemsByCode == null || itemsByCode.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return itemsByCode.values().stream()
+                .filter(item -> item != null && item.getId() != null)
+                .collect(Collectors.toMap(ItemDTO::getId, Function.identity(), (first, second) -> first));
     }
 
     private <T extends BaseTransactionDTO> void enrichTransactions(

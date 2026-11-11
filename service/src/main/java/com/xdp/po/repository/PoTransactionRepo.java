@@ -1564,6 +1564,19 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
     Stream<PoTransaction> findByCompanyIdAndRefCodeIn(Long cid, Set<String> refCodes);
 
     @Query("""
+            SELECT pot FROM PoTransaction pot
+            JOIN PoHeader poh ON pot.headerId = poh.id
+            WHERE pot.companyId = :cid
+              AND pot.refId IN :prTransactionIds
+              AND pot.status = 1
+              AND poh.status <> 4
+            """)
+    List<PoTransaction> findActiveByPrTransactionIds(
+            @Param("cid") Long cid,
+            @Param("prTransactionIds") Collection<Long> prTransactionIds
+    );
+
+    @Query("""
             SELECT CASE WHEN COUNT(pot) > 0 THEN true ELSE false END
             FROM PoTransaction pot
             JOIN PoHeader poh ON poh.id = pot.headerId

@@ -9,6 +9,7 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
+import com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -135,6 +136,9 @@ public class PrTransactionDTO extends BaseTransactionDTO {
 
     @Schema(description = "Danh sách thông tin tỷ giá liên quan")
     List<InfoExchangeDTO> infoExchanges;
+
+    @Schema(description = "Một object PO/GR đã dùng của dòng PR: poQuantity/grQuantity theo đơn vị dòng, poBaseQuantity/grBaseQuantity theo đơn vị cơ sở", accessMode = Schema.AccessMode.READ_ONLY)
+    ReferenceQuantityDTO referenceQuantity;
 
     public BigDecimal getBaseAmount(BigDecimal rate) {
         if (baseAmount == null
