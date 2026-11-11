@@ -120,6 +120,29 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         return response;
     }
 
+    /** PR da tu choi / huy / het han: khong con la nguon cung (MRP). */
+    static final Set<Integer> PR_CLOSED_STATUSES = Set.of(
+            ApplicationConstants.STATUS_REJECTED, ApplicationConstants.STATUS_CANCELLED, ApplicationConstants.STATUS_EXPIRED);
+
+    /** Dong PR con mo theo danh sach ma hang (MRP) - xem PrTransactionRepo.findOpenRequisitionByItemIds. */
+    @Transactional(readOnly = true)
+    public List<com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO> getOpenRequisitionByItemCodes(RequestContext context, Set<String> itemCodes) {
+        if (ObjectUtils.isEmpty(itemCodes)) {
+            return List.of();
+        }
+        Set<Long> itemIds = entityReferenceResolver.resolveItemIdsByCodes(context, itemCodes);
+        if (itemIds.isEmpty()) {
+            return List.of();
+        }
+        List<com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO> list;
+        try (Stream<com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO> stream =
+                     prTransactionRepo.findOpenRequisitionByItemIds(context.getCompanyId(), itemIds, PR_CLOSED_STATUSES)) {
+            list = stream.toList();
+        }
+        entityReferenceResolver.resolvePrOpenRequisitions(context, list);
+        return list;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<PrHeaderDTO> getList(RequestContext context, PrHeaderSearch search) {

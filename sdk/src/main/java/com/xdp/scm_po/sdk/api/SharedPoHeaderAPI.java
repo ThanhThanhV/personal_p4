@@ -3,6 +3,7 @@ package com.xdp.scm_po.sdk.api;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.scm_po.sdk.dto.PoHeaderDTO;
 import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
+import com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO;
 import com.xdp.scm_po.sdk.dto.request.PoCreateRequest;
 import com.xdp.scm_po.sdk.dto.request.PrCreateRequest;
 import com.xdp.scm_po.sdk.dto.response.PoCreateResponse;
@@ -62,6 +63,17 @@ public class SharedPoHeaderAPI extends XDPAbstractApiClient {
         String URI = UriComponentsBuilder
                 .fromUriString(this.scmPoServiceURL)
                 .path("/po-header/open-supply/by-items")
+                .toUriString();
+        return exchangeList(URI, HttpMethod.POST, itemCodes, createHeader(context), new ParameterizedTypeReference<>() {
+                }, false
+        );
+    }
+
+    // Dong PR con mo theo ma hang (MRP) - PR chua tu choi/huy/het han, chua dong, con SL chua dat tren PO da duyet.
+    public List<PrOpenRequisitionDTO> findOpenRequisitionByItemCodes(RequestContext context, Set<String> itemCodes) {
+        String URI = UriComponentsBuilder
+                .fromUriString(this.scmPoServiceURL)
+                .path("/pr-header/shared/open-requisition/by-items")
                 .toUriString();
         return exchangeList(URI, HttpMethod.POST, itemCodes, createHeader(context), new ParameterizedTypeReference<>() {
                 }, false

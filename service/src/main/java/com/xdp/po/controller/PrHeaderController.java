@@ -40,6 +40,29 @@ public class PrHeaderController extends BaseHeaderController<PrHeaderDTO, PrHead
         this.prHeaderService = prHeaderService;
     }
 
+    @PostMapping("/shared/open-requisition/by-items")
+    @Operation(
+            summary = "Tìm PR còn mở theo danh sách item",
+            description = "Trả về các dòng PR chưa từ chối / hủy / hết hạn, chưa đóng và còn SL chưa đặt trên PO đã duyệt, theo danh sách mã hàng - dùng cho MRP gộp nguồn cung PR."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lấy dữ liệu thành công"),
+            @ApiResponse(responseCode = "403", description = "Không có quyền - yêu cầu quyền XEM"),
+            @ApiResponse(responseCode = "500", description = "Lỗi xử lý hệ thống")
+    })
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> getOpenRequisitionByItems(
+            @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Mã người dùng", example = "123e4567-e89b-12d3-a456-426614174000") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Danh sách mã hàng") @RequestBody Set<String> itemCodes
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(prHeaderService.getOpenRequisitionByItemCodes(RequestContext.of(cid, uid), itemCodes));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping
     @Operation(
             summary = "Tạo mới đề xuất mua (PR)",
