@@ -2,16 +2,22 @@ package com.xdp.po.integration;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.md.sdk.dto.CategoryContracts;
 import com.xdp.md.sdk.dto.CategoryDetailsDTO;
-import com.xdp.md.sdk.dto.ItemContracts;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.md.sdk.dto.SiteDTO;
-import com.xdp.md.sdk.dto.StorageContracts;
 import com.xdp.md.sdk.dto.WarehouseDTO;
+import com.xdp.md.sdk.dto.record.CategoryRecords;
+import com.xdp.md.sdk.dto.record.ItemRecords;
+import com.xdp.md.sdk.dto.request.CategoryRequests;
+import com.xdp.md.sdk.dto.request.ItemRequests;
+import com.xdp.md.sdk.dto.request.StorageRequests;
+import com.xdp.md.sdk.dto.scm.PurGroupDTO;
+import com.xdp.md.sdk.dto.scm.PurOrgDTO;
 import com.xdp.md.sdk.shared.CategorySharedService;
 import com.xdp.md.sdk.shared.ItemSharedService;
+import com.xdp.md.sdk.shared.PurGroupSharedService;
+import com.xdp.md.sdk.shared.PurOrgSharedService;
 import com.xdp.md.sdk.shared.SiteSharedService;
 import com.xdp.md.sdk.shared.WarehouseSharedService;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
@@ -40,20 +46,22 @@ public class MdPoCatalog {
     private final ItemSharedService itemSharedService;
     private final SiteSharedService siteSharedService;
     private final WarehouseSharedService warehouseSharedService;
+    private final PurOrgSharedService purOrgSharedService;
+    private final PurGroupSharedService purGroupSharedService;
 
     public List<SiteDTO> allSites(RequestContext context) {
-        return siteSharedService.list(context.getCompanyId(), context.getRequester(), StorageContracts.Search.all());
+        return siteSharedService.list(context.getCompanyId(), context.getRequester(), StorageRequests.SearchRequest.all());
     }
 
     public List<WarehouseDTO> allWarehouses(RequestContext context) {
-        return warehouseSharedService.list(context.getCompanyId(), context.getRequester(), StorageContracts.Search.all());
+        return warehouseSharedService.list(context.getCompanyId(), context.getRequester(), StorageRequests.SearchRequest.all());
     }
 
     public List<CategoryDetailsDTO> allCategories(RequestContext context) {
         List<CategoryDetailsDTO> result = new ArrayList<>();
         for (int page = 0; ; page++) {
-            CategoryContracts.Page rows = categorySharedService.search(context.getCompanyId(), context.getRequester(),
-                    new CategoryContracts.Search(null, null, -1, page, 1000, "scm-po-service"));
+            CategoryRecords.PageRecord rows = categorySharedService.search(context.getCompanyId(), context.getRequester(),
+                    new CategoryRequests.SearchRequest(null, null, -1, page, 1000, "scm-po-service"));
             result.addAll(rows.content());
             if (result.size() >= rows.total()) return result;
             if (rows.content().isEmpty()) throw new BusinessException(ValidationCode.request_invalid);
@@ -156,8 +164,8 @@ public class MdPoCatalog {
         }
         Set<Long> result = new HashSet<>();
         for (int page = 0; ; page++) {
-            ItemContracts.Page response = itemSharedService.searchV2(context.getCompanyId(), context.getRequester(),
-                    new ItemContracts.Search(providerKeyword, -1, null, null, null, page, 200));
+            ItemRecords.PageRecord response = itemSharedService.searchV2(context.getCompanyId(), context.getRequester(),
+                    new ItemRequests.SearchRequest(providerKeyword, -1, null, null, null, page, 200));
             for (ItemDTO item : response.content()) {
                 if ((unfilteredText(keyword) || sqlContains(item.getCode(), keyword) || sqlContains(item.getName(), keyword))
                         && (unfilteredText(code) || sqlContains(item.getCode(), code))) {
@@ -217,6 +225,92 @@ public class MdPoCatalog {
             if (fetched != null) result.putAll(fetched);
         }
         return result;
+    }
+
+    public Map<String, CategoryDetailsDTO> purTypesByCodes(RequestContext context, Set<String> codes) {
+        if (codes == null || codes.isEmpty()) return Map.of();
+        return categorySharedService.mapByCodes(context.getCompanyId(), context.getRequester(), "pur-type", codes);
+    }
+
+    public Map<Long, CategoryDetailsDTO> purTypesByIds(RequestContext context, Set<Long> ids) {
+        if (ids == null || ids.isEmpty()) return Map.of();
+        Map<Long, CategoryDetailsDTO> map = new HashMap<>(categoriesByIds(context, ids));
+        map.entrySet().removeIf(e -> e.getValue() == null || !"pur-type".equals(e.getValue().getType()));
+        return map;
+    }
+
+    public Map<String, CategoryDetailsDTO> purDeliveriesByCodes(RequestContext context, Set<String> codes) {
+        if (codes == null || codes.isEmpty()) return Map.of();
+        return categorySharedService.mapByCodes(context.getCompanyId(), context.getRequester(), "pur-delivery", codes);
+    }
+
+    public Map<Long, CategoryDetailsDTO> purDeliveriesByIds(RequestContext context, Set<Long> ids) {
+        if (ids == null || ids.isEmpty()) return Map.of();
+        Map<Long, CategoryDetailsDTO> map = new HashMap<>(categoriesByIds(context, ids));
+        map.entrySet().removeIf(e -> e.getValue() == null || !"pur-delivery".equals(e.getValue().getType()));
+        return map;
+    }
+
+    public List<CategoryDetailsDTO> allPurTypes(RequestContext context) {
+        CategoryRecords.PageRecord page = categorySharedService.search(
+                context.getCompanyId(),
+                context.getRequester(),
+                new CategoryRequests.SearchRequest(Set.of("pur-type"), null, -1, 0, 1000, "md-service")
+        );
+        return page != null && page.content() != null ? page.content() : Collections.emptyList();
+    }
+
+    public List<CategoryDetailsDTO> allPurDeliveries(RequestContext context) {
+        CategoryRecords.PageRecord page = categorySharedService.search(
+                context.getCompanyId(),
+                context.getRequester(),
+                new CategoryRequests.SearchRequest(Set.of("pur-delivery"), null, -1, 0, 1000, "md-service")
+        );
+        return page != null && page.content() != null ? page.content() : Collections.emptyList();
+    }
+
+    public PurOrgDTO purOrgById(RequestContext context, Long id) {
+        return purOrgSharedService.getById(context.getCompanyId(), context.getRequester(), id);
+    }
+
+    public Map<Long, PurOrgDTO> purOrgsByIds(RequestContext context, Set<Long> ids) {
+        return purOrgSharedService.findMapByIds(context.getCompanyId(), context.getRequester(), ids);
+    }
+
+    public Map<String, PurOrgDTO> purOrgsByCodes(RequestContext context, Set<String> codes) {
+        return purOrgSharedService.findMapByCodes(context.getCompanyId(), context.getRequester(), codes);
+    }
+
+    public List<PurOrgDTO> allPurOrgs(RequestContext context, String keyword, Integer status) {
+        return purOrgSharedService.list(context.getCompanyId(), context.getRequester(), keyword, status);
+    }
+
+    public List<PurOrgDTO> purOrgsByUser(RequestContext context) {
+        return purOrgSharedService.getListByUser(context.getCompanyId(), context.getRequester());
+    }
+
+    public PurGroupDTO purGroupById(RequestContext context, Long id) {
+        return purGroupSharedService.getById(context.getCompanyId(), context.getRequester(), id);
+    }
+
+    public Map<Long, PurGroupDTO> purGroupsByIds(RequestContext context, Set<Long> ids) {
+        return purGroupSharedService.findMapByIds(context.getCompanyId(), context.getRequester(), ids);
+    }
+
+    public Map<String, PurGroupDTO> purGroupsByCodes(RequestContext context, Set<String> codes) {
+        return purGroupSharedService.findMapByCodes(context.getCompanyId(), context.getRequester(), codes);
+    }
+
+    public List<PurGroupDTO> allPurGroups(RequestContext context, String keyword, Integer status) {
+        return purGroupSharedService.list(context.getCompanyId(), context.getRequester(), keyword, status);
+    }
+
+    public List<PurGroupDTO> purGroupsByUser(RequestContext context) {
+        return purGroupSharedService.getListByUser(context.getCompanyId(), context.getRequester());
+    }
+
+    public List<PurGroupDTO> purGroupsByOrgId(RequestContext context, Long orgId) {
+        return purGroupSharedService.getListGroupByPurOrg(context.getCompanyId(), context.getRequester(), orgId);
     }
 }
 

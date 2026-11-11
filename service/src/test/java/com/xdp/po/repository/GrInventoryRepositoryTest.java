@@ -350,6 +350,8 @@ class GrInventoryRepositoryTest {
         RequestContext context = RequestContext.of(137L, "test");
         org.mockito.Mockito.when(itemApi.itemsByIds(org.mockito.ArgumentMatchers.eq(context), org.mockito.ArgumentMatchers.anySet()))
                 .thenReturn(Map.of(20L, ItemDTO.builder().id(20L).unit("EA").build()));
+        org.mockito.Mockito.when(itemApi.itemsWithExchangesByIds(org.mockito.ArgumentMatchers.eq(context), org.mockito.ArgumentMatchers.anySet()))
+                .thenReturn(Map.of(20L, ItemDTO.builder().id(20L).unit("EA").build()));
         RefUsagePoService service = new RefUsagePoService(org.mockito.Mockito.mock(InvRefClient.class), usages, org.mockito.Mockito.mock(PrTransactionRepo.class),
                 org.mockito.Mockito.mock(PoTransactionRepo.class), transactions, itemApi,
                 org.mockito.Mockito.mock(com.xdp.po.service.support.EntityReferenceResolver.class));

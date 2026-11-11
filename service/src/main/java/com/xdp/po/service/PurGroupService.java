@@ -33,6 +33,7 @@ import java.util.stream.Stream;
 
 @Service
 @Slf4j
+@Deprecated(forRemoval = true)
 public class PurGroupService {
 
     @Autowired
@@ -46,6 +47,9 @@ public class PurGroupService {
 
     @Autowired
     private InvolveService involveService;
+
+    @Autowired(required = false)
+    private com.xdp.po.integration.MdPoCatalog mdPoCatalog;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, PurGroupRequest request) {
@@ -117,6 +121,23 @@ public class PurGroupService {
 
     @Transactional(readOnly = true)
     public PurGroup findById(RequestContext context, Long id) {
+        if (mdPoCatalog != null && id != null) {
+            com.xdp.md.sdk.dto.scm.PurGroupDTO mdDto = mdPoCatalog.purGroupById(context, id);
+            if (mdDto != null) {
+                PurGroup grp = new PurGroup();
+                grp.setId(mdDto.getId());
+                grp.setCompanyId(context.getCompanyId());
+                grp.setParentId(mdDto.getParentId());
+                grp.setCode(mdDto.getCode());
+                grp.setName(mdDto.getName());
+                grp.setDescription(mdDto.getDescription());
+                grp.setType(mdDto.getType());
+                grp.setStatus(mdDto.getStatus());
+                grp.setPurchaseTypes(mdDto.getPurchaseTypes());
+                grp.setPermission(mdDto.getPermission());
+                return grp;
+            }
+        }
         return repo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(ApplicationConstants.ValidationCode.entity_not_found));
     }
@@ -146,7 +167,25 @@ public class PurGroupService {
         if (ObjectUtils.isEmpty(ids)) {
             return Map.of();
         }
-
+        if (mdPoCatalog != null) {
+            Map<Long, com.xdp.md.sdk.dto.scm.PurGroupDTO> mdMap = mdPoCatalog.purGroupsByIds(context, ids);
+            if (mdMap != null && !mdMap.isEmpty()) {
+                Map<Long, PurGroupDTO> result = new HashMap<>();
+                mdMap.forEach((k, v) -> {
+                    if (v != null) {
+                        result.put(k, PurGroupDTO.builder()
+                                .id(v.getId())
+                                .code(v.getCode())
+                                .name(v.getName())
+                                .description(v.getDescription())
+                                .type(v.getType())
+                                .status(v.getStatus())
+                                .build());
+                    }
+                });
+                if (result.size() == ids.size()) return result;
+            }
+        }
         try (Stream<PurGroupDTO> stream = repo.getByIds(context.getCompanyId(), ids)) {
             return stream.collect(Collectors.toMap(
                     PurGroupDTO::getId,
@@ -161,6 +200,21 @@ public class PurGroupService {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();
         }
+        if (mdPoCatalog != null) {
+            Map<Long, com.xdp.md.sdk.dto.scm.PurGroupDTO> mdMap = mdPoCatalog.purGroupsByIds(context, ids);
+            if (mdMap != null && !mdMap.isEmpty()) {
+                return mdMap.values().stream()
+                        .filter(Objects::nonNull)
+                        .map(g -> BasePurGroup.builder()
+                                .id(g.getId())
+                                .code(g.getCode())
+                                .name(g.getName())
+                                .type(g.getType())
+                                .status(g.getStatus())
+                                .build())
+                        .collect(Collectors.toList());
+            }
+        }
         try (Stream<BasePurGroup> stream = repo.findByIds(context.getCompanyId(), ids)) {
             return stream.toList();
         }
@@ -171,6 +225,12 @@ public class PurGroupService {
         if (codes == null || codes.isEmpty()) {
             return Collections.emptyList();
         }
+        if (mdPoCatalog != null) {
+            Map<String, com.xdp.md.sdk.dto.scm.PurGroupDTO> mdMap = mdPoCatalog.purGroupsByCodes(context, codes);
+            if (mdMap != null && !mdMap.isEmpty()) {
+                return new ArrayList<>(mdMap.keySet());
+            }
+        }
         return repo.getCode(context.getCompanyId(), type, codes);
     }
 
@@ -178,6 +238,27 @@ public class PurGroupService {
     public List<PurGroup> getByCodes(RequestContext context, String type, Set<String> codes) {
         if (codes == null || codes.isEmpty()) {
             return Collections.emptyList();
+        }
+        if (mdPoCatalog != null) {
+            Map<String, com.xdp.md.sdk.dto.scm.PurGroupDTO> mdMap = mdPoCatalog.purGroupsByCodes(context, codes);
+            if (mdMap != null && !mdMap.isEmpty()) {
+                return mdMap.values().stream()
+                        .filter(Objects::nonNull)
+                        .map(g -> {
+                            PurGroup pg = new PurGroup();
+                            pg.setId(g.getId());
+                            pg.setCompanyId(context.getCompanyId());
+                            pg.setCode(g.getCode());
+                            pg.setName(g.getName());
+                            pg.setType(g.getType());
+                            pg.setDescription(g.getDescription());
+                            pg.setStatus(g.getStatus());
+                            pg.setPurchaseTypes(g.getPurchaseTypes());
+                            pg.setPermission(g.getPermission());
+                            return pg;
+                        })
+                        .collect(Collectors.toList());
+            }
         }
         try (Stream<PurGroup> stream = repo.getPurGroupByCodes(context.getCompanyId(), type, codes)) {
             return stream.toList();
@@ -358,6 +439,15 @@ public class PurGroupService {
         if (!Objects.equals(purGroup.getInvolves(), involves)) {
             purGroup.setInvolves(involves);
             changed = true;
+        }
+        if (data.containsKey("purchaseTypes") && data.get("purchaseTypes") != null) {
+            List<String> purchaseTypes = ((List<?>) data.get("purchaseTypes")).stream()
+                    .map(String::valueOf)
+                    .collect(Collectors.toList());
+            if (!Objects.equals(purGroup.getPurchaseTypes(), purchaseTypes)) {
+                purGroup.setPurchaseTypes(purchaseTypes);
+                changed = true;
+            }
         }
         if (status != null && !Objects.equals(purGroup.getStatus(), status)) {
             purGroup.setStatus(status);

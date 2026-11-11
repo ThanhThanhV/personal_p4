@@ -32,7 +32,8 @@ import java.util.Set;
 @RequestMapping("type")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "PurTypeController", description = "Quản lý loại mua: tạo, cập nhật, tìm kiếm và quản lý danh mục loại mua.")
+@Tag(name = "PurTypeController", description = "Quản lý loại mua: tạo, cập nhật, tìm kiếm và quản lý danh mục loại mua. (DEPRECATED - Sử dụng PurTypeV2Controller /v2/type)")
+@Deprecated(forRemoval = true)
 public class PurTypeController {
 
     @Autowired

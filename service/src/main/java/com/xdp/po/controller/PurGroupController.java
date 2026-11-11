@@ -29,7 +29,8 @@ import java.util.Set;
 @RestController
 @RequestMapping("group")
 @RequiredArgsConstructor
-@Tag(name = "PurGroupController", description = "Quản lý nhóm mua: tạo, cập nhật, tìm kiếm và bật/tắt nhóm mua.")
+@Tag(name = "PurGroupController", description = "Quản lý nhóm mua: tạo, cập nhật, tìm kiếm và bật/tắt nhóm mua. (DEPRECATED - Sử dụng PurGroupV2Controller /v2/group)")
+@Deprecated(forRemoval = true)
 public class PurGroupController {
 
     @Autowired

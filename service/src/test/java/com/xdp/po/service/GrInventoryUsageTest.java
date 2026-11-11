@@ -37,6 +37,7 @@ class GrInventoryUsageTest {
         when(grRepo.findByCompanyIdAndIdIn(eq(137L), anySet())).thenAnswer(i -> Stream.of(source));
         when(grRepo.inventoryLines(eq(137L), anySet(), eq(1))).thenReturn(List.of(source));
         when(itemApi.itemsByIds(eq(context), anySet())).thenReturn(Map.of(20L, ItemDTO.builder().id(20L).unit("EA").build()));
+        when(itemApi.itemsWithExchangesByIds(eq(context), anySet())).thenReturn(Map.of(20L, ItemDTO.builder().id(20L).unit("EA").build()));
         when(usageRepo.findExistingUsageKeys(eq(137L), anySet())).thenAnswer(i -> Stream.empty());
         when(usageRepo.findByUsedSources(eq(137L), anySet(), eq(1))).thenAnswer(i -> Stream.empty());
     }

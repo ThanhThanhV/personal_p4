@@ -304,6 +304,23 @@ public class HistoryPurchaseOrderService {
     private Map<String, PurType> fetchPurTypes(Long companyId, Set<String> codes) {
         if (codes.isEmpty()) return Collections.emptyMap();
         try {
+            Map<String, com.xdp.md.sdk.dto.CategoryDetailsDTO> mdMap = mdCatalog.purTypesByCodes(RequestContext.of(companyId, "system"), codes);
+            if (mdMap != null && !mdMap.isEmpty()) {
+                Map<String, PurType> result = new HashMap<>();
+                mdMap.forEach((k, v) -> {
+                    if (v != null) {
+                        PurType pt = new PurType();
+                        pt.setId(v.getId());
+                        pt.setCompanyId(companyId);
+                        pt.setCode(v.getCode());
+                        pt.setName(v.getName());
+                        pt.setDescription(v.getDescription());
+                        pt.setStatus(v.getStatus());
+                        result.put(k, pt);
+                    }
+                });
+                return result;
+            }
             List<PurType> list = purTypeRepository.findByCodeInAndCompanyId(new ArrayList<>(codes), companyId);
             return list.stream().collect(Collectors.toMap(PurType::getCode, Function.identity()));
         } catch (Exception e) {

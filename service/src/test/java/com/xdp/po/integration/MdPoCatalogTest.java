@@ -2,16 +2,20 @@ package com.xdp.po.integration;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.md.sdk.dto.CategoryContracts;
 import com.xdp.md.sdk.dto.CategoryDetailsDTO;
-import com.xdp.md.sdk.dto.ItemContracts;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.md.sdk.dto.SiteDTO;
-import com.xdp.md.sdk.dto.StorageContracts;
 import com.xdp.md.sdk.dto.WarehouseDTO;
+import com.xdp.md.sdk.dto.record.CategoryRecords;
+import com.xdp.md.sdk.dto.record.ItemRecords;
+import com.xdp.md.sdk.dto.request.CategoryRequests;
+import com.xdp.md.sdk.dto.request.ItemRequests;
+import com.xdp.md.sdk.dto.request.StorageRequests;
 import com.xdp.md.sdk.shared.CategorySharedService;
 import com.xdp.md.sdk.shared.ItemSharedService;
+import com.xdp.md.sdk.shared.PurGroupSharedService;
+import com.xdp.md.sdk.shared.PurOrgSharedService;
 import com.xdp.md.sdk.shared.SiteSharedService;
 import com.xdp.md.sdk.shared.WarehouseSharedService;
 import org.junit.jupiter.api.Test;
@@ -45,6 +49,12 @@ class MdPoCatalogTest {
     @Mock
     private WarehouseSharedService warehouseSharedService;
 
+    @Mock
+    private PurOrgSharedService purOrgSharedService;
+
+    @Mock
+    private PurGroupSharedService purGroupSharedService;
+
     @InjectMocks
     private MdPoCatalog catalog;
 
@@ -53,25 +63,25 @@ class MdPoCatalogTest {
     @Test
     void allSitesCallsStorageContractsAll() {
         SiteDTO site = SiteDTO.builder().id(10L).code("SITE-1").name("Site 1").build();
-        when(siteSharedService.list(eq(137L), eq("tester"), any(StorageContracts.Search.class)))
+        when(siteSharedService.list(eq(137L), eq("tester"), any(StorageRequests.SearchRequest.class)))
                 .thenReturn(List.of(site));
 
         List<SiteDTO> result = catalog.allSites(context);
 
         assertThat(result).containsExactly(site);
-        verify(siteSharedService).list(eq(137L), eq("tester"), any(StorageContracts.Search.class));
+        verify(siteSharedService).list(eq(137L), eq("tester"), any(StorageRequests.SearchRequest.class));
     }
 
     @Test
     void allWarehousesCallsStorageContractsAll() {
         WarehouseDTO wh = WarehouseDTO.builder().id(20L).code("WH-1").name("Warehouse 1").build();
-        when(warehouseSharedService.list(eq(137L), eq("tester"), any(StorageContracts.Search.class)))
+        when(warehouseSharedService.list(eq(137L), eq("tester"), any(StorageRequests.SearchRequest.class)))
                 .thenReturn(List.of(wh));
 
         List<WarehouseDTO> result = catalog.allWarehouses(context);
 
         assertThat(result).containsExactly(wh);
-        verify(warehouseSharedService).list(eq(137L), eq("tester"), any(StorageContracts.Search.class));
+        verify(warehouseSharedService).list(eq(137L), eq("tester"), any(StorageRequests.SearchRequest.class));
     }
 
     @Test
@@ -79,8 +89,8 @@ class MdPoCatalogTest {
         CategoryDetailsDTO cat1 = CategoryDetailsDTO.builder().id(1L).code("CAT-1").build();
         CategoryDetailsDTO cat2 = CategoryDetailsDTO.builder().id(2L).code("CAT-2").build();
 
-        CategoryContracts.Page page0 = new CategoryContracts.Page(List.of(cat1), 2, 0, 1);
-        CategoryContracts.Page page1 = new CategoryContracts.Page(List.of(cat2), 2, 1, 1);
+        CategoryRecords.PageRecord page0 = new CategoryRecords.PageRecord(List.of(cat1), 2, 0, 1);
+        CategoryRecords.PageRecord page1 = new CategoryRecords.PageRecord(List.of(cat2), 2, 1, 1);
 
         when(categorySharedService.search(eq(137L), eq("tester"), argThat(s -> s.page() == 0))).thenReturn(page0);
         when(categorySharedService.search(eq(137L), eq("tester"), argThat(s -> s.page() == 1))).thenReturn(page1);
@@ -187,8 +197,8 @@ class MdPoCatalogTest {
         ItemDTO match = ItemDTO.builder().id(100L).code("TPS-001").name("Bột mì").build();
         ItemDTO nonMatch = ItemDTO.builder().id(101L).code("XYZ-002").name("Đường").build();
 
-        ItemContracts.Page page = new ItemContracts.Page(List.of(match, nonMatch), 2, 0, 2);
-        when(itemSharedService.searchV2(eq(137L), eq("tester"), any(ItemContracts.Search.class)))
+        ItemRecords.PageRecord page = new ItemRecords.PageRecord(List.of(match, nonMatch), 2L, 0, 2);
+        when(itemSharedService.searchV2(eq(137L), eq("tester"), any(ItemRequests.SearchRequest.class)))
                 .thenReturn(page);
 
         Set<Long> ids = catalog.itemIdsForSqlLike(context, "bột", null);

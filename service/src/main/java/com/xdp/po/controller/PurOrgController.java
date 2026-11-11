@@ -27,7 +27,8 @@ import java.util.Set;
 @RestController
 @RequestMapping("org")
 @RequiredArgsConstructor
-@Tag(name = "PurOrgController", description = "Quản lý tổ chức mua: tạo, cập nhật, tìm kiếm và cấu hình tổ chức mua.")
+@Tag(name = "PurOrgController", description = "Quản lý tổ chức mua: tạo, cập nhật, tìm kiếm và cấu hình tổ chức mua. (DEPRECATED - Sử dụng PurOrgV2Controller /v2/org)")
+@Deprecated(forRemoval = true)
 public class PurOrgController {
 
     @Autowired

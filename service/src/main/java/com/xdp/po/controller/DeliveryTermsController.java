@@ -27,7 +27,8 @@ import java.util.Set;
 @RestController
 @RequestMapping("delivery")
 @RequiredArgsConstructor
-@Tag(name = "DeliveryTermsController", description = "Quản lý điều khoản giao hàng: tìm kiếm, tạo, cập nhật, bật/tắt và quản lý cache.")
+@Tag(name = "DeliveryTermsController", description = "Quản lý điều khoản giao hàng: tìm kiếm, tạo, cập nhật, bật/tắt và quản lý cache. (DEPRECATED - Sử dụng DeliveryTermsV2Controller /v2/delivery)")
+@Deprecated(forRemoval = true)
 public class DeliveryTermsController {
 
     @Autowired

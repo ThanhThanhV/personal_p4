@@ -330,6 +330,22 @@ public class PurchaseRequisitionReportService {
     public Map<String, PurTypeDTO> fetchPurTypes(Long companyId, Set<String> codes) {
         if (codes.isEmpty()) return Collections.emptyMap();
         try {
+            Map<String, com.xdp.md.sdk.dto.CategoryDetailsDTO> mdMap = mdCatalog.purTypesByCodes(RequestContext.of(companyId, "system"), codes);
+            if (mdMap != null && !mdMap.isEmpty()) {
+                Map<String, PurTypeDTO> result = new HashMap<>();
+                mdMap.forEach((k, v) -> {
+                    if (v != null) {
+                        result.put(k, PurTypeDTO.builder()
+                                .id(v.getId())
+                                .code(v.getCode())
+                                .name(v.getName())
+                                .description(v.getDescription())
+                                .status(v.getStatus())
+                                .build());
+                    }
+                });
+                return result;
+            }
             List<PurTypeDTO> list = purTypeRepository.getByCodes(companyId, codes).toList();
             return list.stream().collect(Collectors.toMap(PurTypeDTO::getCode, Function.identity()));
         } catch (Exception e) {

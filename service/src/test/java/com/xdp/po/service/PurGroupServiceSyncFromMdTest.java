@@ -252,4 +252,34 @@ class PurGroupServiceSyncFromMdTest {
         verify(repo, never()).save(any(PurGroup.class));
         verifyNoInteractions(cacheService);
     }
+
+    @Test
+    void syncFromMd_syncsPurchaseTypes_whenProvidedInMdPayload() {
+        PurGroupRepo repo = mock(PurGroupRepo.class);
+        PurGroupCacheService cacheService = mock(PurGroupCacheService.class);
+        PurGroupService service = newService(repo, cacheService);
+
+        PurGroup existing = new PurGroup();
+        existing.setId(500L);
+        existing.setCompanyId(1L);
+        existing.setCode("GRP-001");
+        existing.setType("MATERIAL");
+        existing.setName("Nhom mua");
+        existing.setPurchaseTypes(List.of("centralized"));
+
+        when(repo.findByCompanyIdAndId(1L, 500L)).thenReturn(Optional.of(existing));
+        when(repo.save(any(PurGroup.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Map<String, Object> data = mdData(500L, "GRP-001", "MATERIAL", "Nhom mua", null,
+                null, List.of(), Map.of());
+        data.put("purchaseTypes", List.of("centralized", "decentralized"));
+
+        service.syncFromMd(1L, data);
+
+        ArgumentCaptor<PurGroup> captor = ArgumentCaptor.forClass(PurGroup.class);
+        verify(repo).save(captor.capture());
+        PurGroup saved = captor.getValue();
+
+        assertThat(saved.getPurchaseTypes()).containsExactly("centralized", "decentralized");
+    }
 }

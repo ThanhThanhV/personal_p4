@@ -20,6 +20,8 @@ import java.util.stream.Stream;
 public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
     Optional<PurOrg> findByCompanyIdAndTypeAndCode(Long cid, String type, String code);
 
+    Optional<PurOrg> findByCompanyIdAndCode(Long cid, String code);
+
     @Query("select c.code from PurOrg c where c.companyId= :companyId and c.type= :type and c.code in :codes")
     List<String> getCode(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
 
