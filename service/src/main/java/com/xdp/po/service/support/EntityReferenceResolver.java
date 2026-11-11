@@ -73,19 +73,19 @@ public class EntityReferenceResolver {
 
     public Long resolveSiteId(RequestContext context, String siteCode) {
         if (StringUtils.isBlank(siteCode) || "#".equals(siteCode)) return -1L;
-        SiteDTO site = mdCatalog.sitesByCodes(context, Set.of(siteCode)).get(siteCode);
+        SiteDTO site = safeMap(mdCatalog.sitesByCodes(context, Set.of(siteCode))).get(siteCode);
         return site == null ? -1L : site.getId();
     }
 
     public Long resolveItemId(RequestContext context, String itemCode) {
         if (StringUtils.isBlank(itemCode) || "#".equals(itemCode)) return -1L;
-        ItemDTO item = mdCatalog.itemsByCodes(context, Set.of(itemCode)).get(itemCode);
+        ItemDTO item = safeMap(mdCatalog.itemsByCodes(context, Set.of(itemCode))).get(itemCode);
         return item == null ? -1L : item.getId();
     }
 
     public Long resolveWarehouseId(RequestContext context, String warehouseCode) {
         if (StringUtils.isBlank(warehouseCode) || "#".equals(warehouseCode)) return -1L;
-        WarehouseDTO warehouse = mdCatalog.warehousesByCodes(context, Set.of(warehouseCode)).get(warehouseCode);
+        WarehouseDTO warehouse = safeMap(mdCatalog.warehousesByCodes(context, Set.of(warehouseCode))).get(warehouseCode);
         return warehouse == null ? -1L : warehouse.getId();
     }
 
@@ -110,8 +110,8 @@ public class EntityReferenceResolver {
             if (dto.getWarehouseId() != null) warehouseIds.add(dto.getWarehouseId());
         }
 
-        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : safeMap(mdCatalog.itemsWithExchangesByCodes(context, itemCodes));
-        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : safeMap(mdCatalog.itemsWithExchangesByIds(context, itemIds));
+        Map<String, ItemDTO> itemByCodeMap = itemCodes.isEmpty() ? Map.of() : safeMap(mdCatalog.itemsByCodes(context, itemCodes));
+        Map<Long, ItemDTO> itemByIdMap = itemIds.isEmpty() ? Map.of() : safeMap(mdCatalog.itemsByIds(context, itemIds));
 
         Map<String, SiteDTO> siteByCodeMap = siteCodes.isEmpty() ? Map.of() : safeMap(mdCatalog.sitesByCodes(context, siteCodes));
         Map<Long, SiteDTO> siteByIdMap = siteIds.isEmpty() ? Map.of() : safeMap(mdCatalog.sitesByIds(context, siteIds));

@@ -6,16 +6,37 @@ import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.utils.ApplicationConstants;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
 /**
  * Xử lý quy đổi đơn vị tính thuần túy dựa trên cấu hình Item và quan hệ exchanges từ MD SDK.
- * Độc lập với cơ chế cache và không phụ thuộc UnitConverter cũ của Kho.
+ * Hỗ trợ đồ thị 2 chiều (tự động suy luận tỷ lệ đảo ngược), tìm đường đi ngắn nhất BFS
+ * và độc lập hoàn toàn với UnitConverter cũ của Kho.
  */
 public final class ItemExchangeConversionEngine {
 
+    private static final int INTERNAL_SCALE = 12;
+
     private ItemExchangeConversionEngine() {
+    }
+
+    public static BigDecimal convert(
+            String fromUnit,
+            String toUnit,
+            BigDecimal quantity,
+            ItemDTO item
+    ) {
+        return convert(item == null ? null : item.getCode(), fromUnit, toUnit, quantity, item);
+    }
+
+    public static BigDecimal findConversionFactor(
+            ItemDTO item,
+            String fromUnit,
+            String toUnit
+    ) {
+        return convert(item == null ? null : item.getCode(), fromUnit, toUnit, BigDecimal.ONE, item);
     }
 
     public static BigDecimal convert(
@@ -29,10 +50,6 @@ public final class ItemExchangeConversionEngine {
             throw new BusinessException(
                     ApplicationConstants.ValidationCode.transaction_validate_quantity_not_positive);
         }
-        if (item == null || item.getExchanges() == null) {
-            throw new BusinessException(
-                    ApplicationConstants.ValidationCode.transaction_validate_not_found_quantity_exchange);
-        }
 
         String source = normalizeUnit(fromUnit);
         String target = normalizeUnit(toUnit);
@@ -43,7 +60,12 @@ public final class ItemExchangeConversionEngine {
             return quantity;
         }
 
-        List<ItemExchangeDTO> exchanges = item.getExchanges().stream()
+        if (item == null) {
+            throw new BusinessException(
+                    ApplicationConstants.ValidationCode.transaction_validate_not_found_quantity_exchange);
+        }
+
+        List<ItemExchangeDTO> exchanges = item.getExchanges() == null ? List.of() : item.getExchanges().stream()
                 .filter(ItemExchangeConversionEngine::isUsable)
                 .sorted(Comparator.comparing((ItemExchangeDTO exchange) -> normalizeUnit(exchange.getFromUnit()))
                         .thenComparing(exchange -> normalizeUnit(exchange.getToUnit()))
@@ -58,12 +80,15 @@ public final class ItemExchangeConversionEngine {
         ConversionPath path = findShortestDirectedPath(
                 item.getCode() != null && !item.getCode().isBlank() ? item.getCode() : Objects.toString(itemReference, null),
                 source, target, exchanges);
+        ConversionEdge first = path.firstEdge();
+        boolean wholeOnly = first != null && first.originalExchange() != null
+                && Boolean.TRUE.equals(first.originalExchange().getWholeQuantityOnly());
         validateWholeQuantity(
                 quantity,
-                Boolean.TRUE.equals(path.firstEdge().getWholeQuantityOnly()),
+                wholeOnly,
                 Boolean.TRUE.equals(item.getSerialRequired()));
 
-        BigDecimal converted = quantity.multiply(path.factor());
+        BigDecimal converted = quantity.multiply(path.factor()).stripTrailingZeros();
         if (Boolean.TRUE.equals(item.getSerialRequired()) && hasFraction(converted)) {
             throw new BusinessException(
                     ApplicationConstants.ValidationCode.serial_validate_invalid_quantity_integer);
@@ -98,7 +123,7 @@ public final class ItemExchangeConversionEngine {
             BigDecimal quantity,
             String requestedSourceUnit
     ) {
-        if (item == null || item.getExchanges() == null) {
+        if (item == null) {
             return Map.of();
         }
         if (quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
@@ -111,15 +136,19 @@ public final class ItemExchangeConversionEngine {
             return Map.of();
         }
 
-        List<ItemExchangeDTO> exchanges = item.getExchanges().stream()
+        Map<String, BigDecimal> result = new LinkedHashMap<>();
+        result.put(sourceUnit, quantity);
+
+        List<ItemExchangeDTO> exchanges = item.getExchanges() == null ? List.of() : item.getExchanges().stream()
                 .filter(ItemExchangeConversionEngine::isUsable)
                 .sorted(Comparator.comparing((ItemExchangeDTO exchange) -> normalizeUnit(exchange.getFromUnit()))
                         .thenComparing(exchange -> normalizeUnit(exchange.getToUnit()))
                         .thenComparing(ItemExchangeDTO::getId, Comparator.nullsLast(Long::compareTo)))
                 .toList();
 
-        Map<String, BigDecimal> result = new LinkedHashMap<>();
-        result.put(sourceUnit, quantity);
+        if (exchanges.isEmpty()) {
+            return result;
+        }
 
         Set<String> targets = exchanges.stream()
                 .flatMap(exchange -> java.util.stream.Stream.of(
@@ -141,21 +170,9 @@ public final class ItemExchangeConversionEngine {
                         sourceUnit,
                         target,
                         exchanges);
-                result.put(target, quantity.multiply(path.factor()));
+                result.put(target, quantity.multiply(path.factor()).stripTrailingZeros());
             } catch (Exception ignored) {
-                // Thử đảo chiều nếu là quy đổi từ base unit hoặc quan hệ 1-1
-                try {
-                    ConversionPath reversePath = findShortestDirectedPath(
-                            item.getCode() != null && !item.getCode().isBlank() ? item.getCode() : Objects.toString(item.getId(), null),
-                            target,
-                            sourceUnit,
-                            exchanges);
-                    if (reversePath.factor().compareTo(BigDecimal.ZERO) > 0) {
-                        result.put(target, quantity.divide(reversePath.factor(), 6, java.math.RoundingMode.HALF_UP));
-                    }
-                } catch (Exception ignored2) {
-                    // Không có đường quy đổi
-                }
+                // Không có đường quy đổi tới target
             }
         }
         return result;
@@ -174,19 +191,11 @@ public final class ItemExchangeConversionEngine {
             String target,
             List<ItemExchangeDTO> exchanges
     ) {
-        Map<String, List<ItemExchangeDTO>> graph = exchanges.stream()
-                .collect(Collectors.groupingBy(
-                        exchange -> normalizeUnit(exchange.getFromUnit()),
-                        LinkedHashMap::new,
-                        Collectors.toList()));
-
         if (source.equals(target)) {
-            ItemExchangeDTO identity = graph.getOrDefault(source, List.of()).stream()
-                    .filter(exchange -> target.equals(normalizeUnit(exchange.getToUnit())))
-                    .findFirst()
-                    .orElse(null);
-            return new ConversionPath(BigDecimal.ONE, identity == null ? List.of() : List.of(identity));
+            return new ConversionPath(BigDecimal.ONE, List.of());
         }
+
+        Map<String, List<ConversionEdge>> graph = buildGraph(exchanges);
 
         Deque<PathState> queue = new ArrayDeque<>();
         queue.add(new PathState(source, BigDecimal.ONE, List.of(), Set.of(source)));
@@ -200,8 +209,8 @@ public final class ItemExchangeConversionEngine {
             if (state.edges().size() >= targetDepth) {
                 continue;
             }
-            for (ItemExchangeDTO edge : graph.getOrDefault(state.unit(), List.of())) {
-                String next = normalizeUnit(edge.getToUnit());
+            for (ConversionEdge edge : graph.getOrDefault(state.unit(), List.of())) {
+                String next = edge.to();
                 if (state.visited().contains(next)) {
                     continue;
                 }
@@ -209,8 +218,8 @@ public final class ItemExchangeConversionEngine {
                 if (nextDepth > bestDepth.getOrDefault(next, Integer.MAX_VALUE)) {
                     continue;
                 }
-                BigDecimal factor = state.factor().multiply(edge.getRate());
-                List<ItemExchangeDTO> pathEdges = new ArrayList<>(state.edges());
+                BigDecimal factor = state.factor().multiply(edge.rate());
+                List<ConversionEdge> pathEdges = new ArrayList<>(state.edges());
                 pathEdges.add(edge);
                 if (next.equals(target)) {
                     targetDepth = nextDepth;
@@ -228,6 +237,36 @@ public final class ItemExchangeConversionEngine {
             throw missingExchange();
         }
         return candidates.getFirst();
+    }
+
+    private static Map<String, List<ConversionEdge>> buildGraph(List<ItemExchangeDTO> exchanges) {
+        Map<String, List<ConversionEdge>> graph = new LinkedHashMap<>();
+        Set<String> explicitPairs = new HashSet<>();
+
+        // 1. Thêm các cạnh xuôi tường minh
+        for (ItemExchangeDTO exchange : exchanges) {
+            String from = normalizeUnit(exchange.getFromUnit());
+            String to = normalizeUnit(exchange.getToUnit());
+            if (from != null && to != null && exchange.getRate() != null && exchange.getRate().compareTo(BigDecimal.ZERO) > 0) {
+                graph.computeIfAbsent(from, k -> new ArrayList<>())
+                        .add(new ConversionEdge(from, to, exchange.getRate(), exchange));
+                explicitPairs.add(from + "->" + to);
+            }
+        }
+
+        // 2. Tự động suy luận các cạnh đảo ngược nếu chưa có cấu hình tường minh
+        for (ItemExchangeDTO exchange : exchanges) {
+            String from = normalizeUnit(exchange.getFromUnit());
+            String to = normalizeUnit(exchange.getToUnit());
+            if (from != null && to != null && exchange.getRate() != null && exchange.getRate().compareTo(BigDecimal.ZERO) > 0) {
+                if (!explicitPairs.contains(to + "->" + from)) {
+                    BigDecimal inverseRate = BigDecimal.ONE.divide(exchange.getRate(), INTERNAL_SCALE, RoundingMode.HALF_UP);
+                    graph.computeIfAbsent(to, k -> new ArrayList<>())
+                            .add(new ConversionEdge(to, from, inverseRate, exchange));
+                }
+            }
+        }
+        return graph;
     }
 
     private static boolean isUsable(ItemExchangeDTO exchange) {
@@ -271,16 +310,19 @@ public final class ItemExchangeConversionEngine {
                 ApplicationConstants.ValidationCode.transaction_validate_not_found_quantity_exchange);
     }
 
+    private record ConversionEdge(String from, String to, BigDecimal rate, ItemExchangeDTO originalExchange) {
+    }
+
     private record PathState(
             String unit,
             BigDecimal factor,
-            List<ItemExchangeDTO> edges,
+            List<ConversionEdge> edges,
             Set<String> visited
     ) {
     }
 
-    private record ConversionPath(BigDecimal factor, List<ItemExchangeDTO> edges) {
-        ItemExchangeDTO firstEdge() {
+    private record ConversionPath(BigDecimal factor, List<ConversionEdge> edges) {
+        ConversionEdge firstEdge() {
             return edges.isEmpty() ? null : edges.getFirst();
         }
     }

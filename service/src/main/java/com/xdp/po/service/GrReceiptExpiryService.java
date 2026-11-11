@@ -31,6 +31,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class GrReceiptExpiryService {
 
+    private static final int ITEM_BATCH_SIZE = 200;
+
     private final MdPoCatalog mdCatalog;
 
     public static boolean applies(GrHeaderDTO header) {
@@ -135,9 +137,17 @@ public class GrReceiptExpiryService {
     }
 
     private Map<Long, ItemDTO> loadItems(RequestContext context, List<GrTransactionDTO> lines) {
-        Set<Long> ids = lines.stream().map(GrTransactionDTO::getItemId).filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        return mdCatalog.itemsByIds(context, ids);
+        List<Long> ids = lines.stream().map(GrTransactionDTO::getItemId).filter(Objects::nonNull)
+                .distinct().sorted().toList();
+        Map<Long, ItemDTO> result = new HashMap<>();
+        for (int from = 0; from < ids.size(); from += ITEM_BATCH_SIZE) {
+            Set<Long> batch = Set.copyOf(ids.subList(from, Math.min(from + ITEM_BATCH_SIZE, ids.size())));
+            Map<Long, ItemDTO> chunk = mdCatalog.itemsByIds(context, batch);
+            if (chunk != null) {
+                result.putAll(chunk);
+            }
+        }
+        return result;
     }
 
     private static com.xdp.scm_inv.sdk.dto.ItemDTO toInvItem(ItemDTO item) {
