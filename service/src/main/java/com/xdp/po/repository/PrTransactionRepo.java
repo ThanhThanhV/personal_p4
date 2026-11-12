@@ -21,6 +21,38 @@ import java.util.stream.Stream;
 @Repository
 public interface PrTransactionRepo extends BaseRepo<PrTransaction, Long> {
 
+    /**
+     * Dong PR con mo theo item (MRP): PR khong o trang thai trong :closedStatuses, chua dong (requestStatus != close),
+     * con SL chua dat. SL da dat = tong SL dong PO DA DUYET (poh.status = 1) tham chieu dong PR (refId + refHeaderCode).
+     */
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO(
+                prt.id, prh.code, prt.itemId, null, prt.siteId, null, prt.warehouseId, null, prt.unit,
+                COALESCE(prt.promiseDate, prh.promiseDate, prh.dueDate, prh.requestDate),
+                prt.quantity, COALESCE(o.orderedQty, 0), (prt.quantity - COALESCE(o.orderedQty, 0))
+            )
+            FROM PrTransaction prt
+            JOIN PrHeader prh ON prt.headerId = prh.id AND prh.companyId = prt.companyId
+            LEFT JOIN (
+                SELECT pot.refId AS rid, pot.refHeaderCode AS rcode, SUM(pot.quantity) AS orderedQty
+                FROM PoTransaction pot
+                JOIN PoHeader poh ON pot.headerId = poh.id
+                WHERE pot.companyId = :cid AND poh.status = 1 AND pot.refId IS NOT NULL
+                GROUP BY pot.refId, pot.refHeaderCode
+            ) o ON o.rid = prt.id AND o.rcode = prh.code
+            WHERE prt.companyId = :cid
+              AND prt.itemId IN :itemIds
+              AND prh.status NOT IN :closedStatuses
+              AND (prh.requestStatus IS NULL OR prh.requestStatus <> 'close')
+              AND (prt.quantity - COALESCE(o.orderedQty, 0)) > 0
+            ORDER BY prt.itemId, prh.code
+            """)
+    Stream<com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO> findOpenRequisitionByItemIds(
+            @Param("cid") Long cid,
+            @Param("itemIds") Set<Long> itemIds,
+            @Param("closedStatuses") Set<Integer> closedStatuses
+    );
+
     Optional<PrTransaction> findByCompanyIdAndId(Long cid, Long id);
 
     Stream<PrTransaction> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);

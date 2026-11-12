@@ -479,6 +479,26 @@ public class EntityReferenceResolver {
         return safeMap(mdCatalog.warehousesByIds(context, new HashSet<>(ids)));
     }
 
+    public void resolvePrOpenRequisitions(RequestContext context, Collection<com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO> dtos) {
+        if (CollectionUtils.isEmpty(dtos)) return;
+        Set<Long> itemIds = dtos.stream().map(com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> siteIds = dtos.stream().map(com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO::getSiteId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> warehouseIds = dtos.stream().map(com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO::getWarehouseId).filter(Objects::nonNull).collect(Collectors.toSet());
+
+        Map<Long, ItemDTO> itemMap = getItemsMapByIds(context, itemIds);
+        Map<Long, SiteDTO> siteMap = getSitesMapByIds(context, siteIds);
+        Map<Long, WarehouseDTO> warehouseMap = getWarehousesMapByIds(context, warehouseIds);
+
+        for (com.xdp.scm_po.sdk.dto.PrOpenRequisitionDTO dto : dtos) {
+            ItemDTO item = dto.getItemId() == null ? null : itemMap.get(dto.getItemId());
+            if (item != null) dto.setItemCode(item.getCode());
+            SiteDTO site = dto.getSiteId() == null ? null : siteMap.get(dto.getSiteId());
+            if (site != null) dto.setSiteCode(site.getCode());
+            WarehouseDTO wh = dto.getWarehouseId() == null ? null : warehouseMap.get(dto.getWarehouseId());
+            if (wh != null) dto.setWarehouseCode(wh.getCode());
+        }
+    }
+
     public void resolvePoOpenSupplies(RequestContext context, Collection<PoOpenSupplyDTO> dtos) {
         if (CollectionUtils.isEmpty(dtos)) return;
         Set<Long> itemIds = dtos.stream().map(PoOpenSupplyDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
