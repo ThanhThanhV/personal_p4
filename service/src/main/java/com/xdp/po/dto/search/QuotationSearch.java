@@ -1,5 +1,7 @@
 package com.xdp.po.dto.search;
 
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import lombok.*;
@@ -41,5 +43,4 @@ public class QuotationSearch extends BasicSearch {
     public void setSuppliers(Set<String> suppliers) {
         this.suppliers = ObjectUtils.isEmpty(suppliers) ? DEFAULT_STRING_SET : suppliers;
     }
-
 }

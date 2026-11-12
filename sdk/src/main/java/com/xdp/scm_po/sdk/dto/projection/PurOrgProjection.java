@@ -1,4 +1,4 @@
-package com.xdp.po.dto.projection;
+package com.xdp.scm_po.sdk.dto.projection;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -36,5 +36,4 @@ public interface PurOrgProjection {
 
     @Schema(description = "Ngày hoặc thời điểm has permission")
     Boolean getHasPermission();
-
 }

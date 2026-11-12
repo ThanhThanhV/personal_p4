@@ -12,6 +12,7 @@ import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.*;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
+import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.WorkflowTxService;
@@ -39,7 +40,9 @@ import static org.mockito.Mockito.*;
 class WorkflowLastExecutionTest {
 
     private static final long COMPANY_ID = 1L;
+
     private static final long HEADER_ID = 10L;
+
     private static final RequestContext CONTEXT = RequestContext.of(COMPANY_ID, "tester");
 
     @Test
@@ -165,7 +168,8 @@ class WorkflowLastExecutionTest {
                 workflowService, mock(TransactionTypeSharedService.class), mock(InventoryProcess.class),
                 configs, mock(GrReceiptExpiryService.class),
                 mock(EntityReferenceResolver.class),
-                mock(SharedItemWarehouseAPI.class), mock(MdPoCatalog.class), mock(InvRefClient.class)
+                mock(SharedItemWarehouseAPI.class), mock(MdPoCatalog.class), mock(InvRefClient.class),
+                mock(ExecuteCrmMdService.class)
         ) {
             @Override
             protected FmHandlerRegistry getFmHandlerRegistry() {

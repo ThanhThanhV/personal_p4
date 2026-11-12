@@ -20,6 +20,7 @@ import com.xdp.md.sdk.shared.PurGroupSharedService;
 import com.xdp.md.sdk.shared.PurOrgSharedService;
 import com.xdp.md.sdk.shared.SiteSharedService;
 import com.xdp.md.sdk.shared.WarehouseSharedService;
+import com.xdp.md.sdk.utils.ApplicationConstants.CategoryMaster;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,13 +41,19 @@ import java.util.stream.Collectors;
 public class MdPoCatalog {
 
     private static final int ITEM_LIMIT = 500;
+
     private static final int STORAGE_LIMIT = 1000;
 
     private final CategorySharedService categorySharedService;
+
     private final ItemSharedService itemSharedService;
+
     private final SiteSharedService siteSharedService;
+
     private final WarehouseSharedService warehouseSharedService;
+
     private final PurOrgSharedService purOrgSharedService;
+
     private final PurGroupSharedService purGroupSharedService;
 
     public List<SiteDTO> allSites(RequestContext context) {
@@ -58,10 +65,14 @@ public class MdPoCatalog {
     }
 
     public List<CategoryDetailsDTO> allCategories(RequestContext context) {
+        return allCategories(context, null);
+    }
+
+    private List<CategoryDetailsDTO> allCategories(RequestContext context, Set<String> types) {
         List<CategoryDetailsDTO> result = new ArrayList<>();
         for (int page = 0; ; page++) {
             CategoryRecords.PageRecord rows = categorySharedService.search(context.getCompanyId(), context.getRequester(),
-                    new CategoryRequests.SearchRequest(null, null, -1, page, 1000, "scm-po-service"));
+                    new CategoryRequests.SearchRequest(types, null, -1, page, STORAGE_LIMIT, CategoryMaster.APPLICATION));
             result.addAll(rows.content());
             if (result.size() >= rows.total()) return result;
             if (rows.content().isEmpty()) throw new BusinessException(ValidationCode.request_invalid);
@@ -79,8 +90,9 @@ public class MdPoCatalog {
     }
 
     public Map<String, ItemDTO> itemsByCodes(RequestContext context, Set<String> codes, boolean ignoreCase) {
-        Map<String, ItemDTO> items = itemsByCodes(context, codes);
-        if (!ignoreCase) return items;
+        if (!ignoreCase) return itemsByCodes(context, codes);
+        Map<String, ItemDTO> items = batches(codes, ITEM_LIMIT, batch -> itemSharedService.findMapByCodes(
+                context.getCompanyId(), context.getRequester(), batch, true));
         Map<String, ItemDTO> result = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         result.putAll(items);
         return result;
@@ -229,7 +241,8 @@ public class MdPoCatalog {
 
     public Map<String, CategoryDetailsDTO> purTypesByCodes(RequestContext context, Set<String> codes) {
         if (codes == null || codes.isEmpty()) return Map.of();
-        return categorySharedService.mapByCodes(context.getCompanyId(), context.getRequester(), "pur-type", codes);
+        return batches(codes, STORAGE_LIMIT, batch -> categorySharedService.mapByCodes(
+                context.getCompanyId(), context.getRequester(), "pur-type", batch));
     }
 
     public Map<Long, CategoryDetailsDTO> purTypesByIds(RequestContext context, Set<Long> ids) {
@@ -241,7 +254,8 @@ public class MdPoCatalog {
 
     public Map<String, CategoryDetailsDTO> purDeliveriesByCodes(RequestContext context, Set<String> codes) {
         if (codes == null || codes.isEmpty()) return Map.of();
-        return categorySharedService.mapByCodes(context.getCompanyId(), context.getRequester(), "pur-delivery", codes);
+        return batches(codes, STORAGE_LIMIT, batch -> categorySharedService.mapByCodes(
+                context.getCompanyId(), context.getRequester(), "pur-delivery", batch));
     }
 
     public Map<Long, CategoryDetailsDTO> purDeliveriesByIds(RequestContext context, Set<Long> ids) {
@@ -252,21 +266,11 @@ public class MdPoCatalog {
     }
 
     public List<CategoryDetailsDTO> allPurTypes(RequestContext context) {
-        CategoryRecords.PageRecord page = categorySharedService.search(
-                context.getCompanyId(),
-                context.getRequester(),
-                new CategoryRequests.SearchRequest(Set.of("pur-type"), null, -1, 0, 1000, "md-service")
-        );
-        return page != null && page.content() != null ? page.content() : Collections.emptyList();
+        return allCategories(context, Set.of("pur-type"));
     }
 
     public List<CategoryDetailsDTO> allPurDeliveries(RequestContext context) {
-        CategoryRecords.PageRecord page = categorySharedService.search(
-                context.getCompanyId(),
-                context.getRequester(),
-                new CategoryRequests.SearchRequest(Set.of("pur-delivery"), null, -1, 0, 1000, "md-service")
-        );
-        return page != null && page.content() != null ? page.content() : Collections.emptyList();
+        return allCategories(context, Set.of("pur-delivery"));
     }
 
     public PurOrgDTO purOrgById(RequestContext context, Long id) {
@@ -274,11 +278,13 @@ public class MdPoCatalog {
     }
 
     public Map<Long, PurOrgDTO> purOrgsByIds(RequestContext context, Set<Long> ids) {
-        return purOrgSharedService.findMapByIds(context.getCompanyId(), context.getRequester(), ids);
+        return batches(ids, ITEM_LIMIT, batch -> purOrgSharedService.findMapByIds(
+                context.getCompanyId(), context.getRequester(), batch));
     }
 
     public Map<String, PurOrgDTO> purOrgsByCodes(RequestContext context, Set<String> codes) {
-        return purOrgSharedService.findMapByCodes(context.getCompanyId(), context.getRequester(), codes);
+        return batches(codes, ITEM_LIMIT, batch -> purOrgSharedService.findMapByCodes(
+                context.getCompanyId(), context.getRequester(), batch));
     }
 
     public List<PurOrgDTO> allPurOrgs(RequestContext context, String keyword, Integer status) {
@@ -294,11 +300,13 @@ public class MdPoCatalog {
     }
 
     public Map<Long, PurGroupDTO> purGroupsByIds(RequestContext context, Set<Long> ids) {
-        return purGroupSharedService.findMapByIds(context.getCompanyId(), context.getRequester(), ids);
+        return batches(ids, ITEM_LIMIT, batch -> purGroupSharedService.findMapByIds(
+                context.getCompanyId(), context.getRequester(), batch));
     }
 
     public Map<String, PurGroupDTO> purGroupsByCodes(RequestContext context, Set<String> codes) {
-        return purGroupSharedService.findMapByCodes(context.getCompanyId(), context.getRequester(), codes);
+        return batches(codes, ITEM_LIMIT, batch -> purGroupSharedService.findMapByCodes(
+                context.getCompanyId(), context.getRequester(), batch));
     }
 
     public List<PurGroupDTO> allPurGroups(RequestContext context, String keyword, Integer status) {

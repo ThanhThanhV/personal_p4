@@ -6,8 +6,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.BaseEntity;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.request.EntityMappingsRequest;
-import com.xdp.po.dto.request.PurGroupRequest;
-import com.xdp.po.dto.request.PurOrgRequest;
+import com.xdp.scm_po.sdk.dto.request.PurGroupRequest;
+import com.xdp.scm_po.sdk.dto.request.PurOrgRequest;
 import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -30,15 +30,24 @@ import java.util.List;
 @SuperBuilder
 @IdClass(Identity.class)
 public class EntityMapping extends BaseEntity<Long> {
+
     @Id
     private Long id;
+
     private Long companyId;
+
     private Long sourceId;
+
     private String sourceType;
+
     private Long targetId;
+
     private String targetType;
+
     private String relationType;
+
     private String role;
+
     /**
      * Tạo EntityMappings từ EntityMappingsRequest
      */

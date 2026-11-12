@@ -10,15 +10,13 @@ import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.md.sdk.shared.EmployeeSharedService;
 import com.xdp.md.sdk.shared.OrgSharedService;
 import com.xdp.md.sdk.shared.UnitSharedService;
-import com.xdp.po.dto.DeliveryTermsDTO;
-import com.xdp.po.dto.PurGroupDTO;
-import com.xdp.po.dto.PurOrgDTO;
-import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.DeliveryTermsDTO;
+import com.xdp.md.sdk.dto.scm.PurGroupDTO;
+import com.xdp.md.sdk.dto.scm.PurOrgDTO;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
 import com.xdp.po.integration.MdPoCatalog;
-import com.xdp.po.service.DeliveryTermsService;
-import com.xdp.po.service.PurGroupService;
-import com.xdp.po.service.PurOrgService;
-import com.xdp.po.service.PurTypeService;
+import com.xdp.po.integration.MdPurchasingCategoryFields;
+import com.xdp.po.integration.PurchasingIdentityResolver;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.utils.IdCollector;
@@ -53,22 +51,10 @@ public class ReferenceLoader {
     SharedItemWarehouseAPI sharedItemWarehouseAPI;
 
     @Autowired
-    PurTypeService purTypeService;
-
-    @Autowired
-    PurGroupService purGroupService;
-
-    @Autowired
-    PurOrgService purOrgService;
-
-    @Autowired
     ExecuteCrmMdService executeCrmMdService;
 
     @Autowired
     ExecuteErpMdService executeErpMdService;
-
-    @Autowired
-    DeliveryTermsService deliveryTermsService;
 
     @Autowired
     OrgSharedService orgSharedService;
@@ -84,6 +70,9 @@ public class ReferenceLoader {
 
     @Autowired
     MdPoCatalog mdCatalog;
+
+    @Autowired
+    PurchasingIdentityResolver purchasingIdentities;
 
     @Autowired
     @Qualifier("virtualIoPool")
@@ -135,7 +124,8 @@ public class ReferenceLoader {
     ) {
         if (idCollector.getPurTypeCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional(context, "PUR_TYPE", () ->
-                purTypeService.getMapByCodes(context, idCollector.getPurTypeCodes())
+                mdCatalog.purTypesByCodes(context, idCollector.getPurTypeCodes()).entrySet().stream()
+                        .collect(Collectors.toMap(Map.Entry::getKey, row -> MdPurchasingCategoryFields.purchaseType(row.getValue())))
         );
     }
 
@@ -145,7 +135,7 @@ public class ReferenceLoader {
     ) {
         if (idCollector.getPurGroupIds().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional(context, "PUR_GROUP", () ->
-                purGroupService.getMapByIds(context, idCollector.getPurGroupIds())
+                purchasingIdentities.groupsForDocuments(context, idCollector.getPurGroupIds())
         );
     }
 
@@ -155,7 +145,7 @@ public class ReferenceLoader {
     ) {
         if (idCollector.getPurOrgIds().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional(context, "PUR_ORG", () ->
-                purOrgService.getMapByIds(context, idCollector.getPurOrgIds())
+                purchasingIdentities.organizationsForDocuments(context, idCollector.getPurOrgIds())
         );
     }
 
@@ -195,10 +185,8 @@ public class ReferenceLoader {
     ) {
         if (idCollector.getDeliveryTermCodes().isEmpty()) return CompletableFuture.completedFuture(Map.of());
         return supplyOptional(context, "DELIVERY_TERM", () ->
-                deliveryTermsService.getMapByCodes(
-                        context,
-                        idCollector.getDeliveryTermCodes()
-                )
+                mdCatalog.purDeliveriesByCodes(context, idCollector.getDeliveryTermCodes()).entrySet().stream()
+                        .collect(Collectors.toMap(Map.Entry::getKey, row -> MdPurchasingCategoryFields.deliveryTerm(row.getValue())))
         );
     }
 
@@ -386,7 +374,7 @@ public class ReferenceLoader {
 
     @FunctionalInterface
     private interface SupplierWithException<T> {
+
         T get() throws Exception;
     }
-
 }

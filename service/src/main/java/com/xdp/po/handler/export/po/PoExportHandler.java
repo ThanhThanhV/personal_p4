@@ -1,6 +1,10 @@
 package com.xdp.po.handler.export.po;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.md.sdk.dto.scm.PurOrgDTO;
+import com.xdp.md.sdk.dto.scm.PurGroupDTO;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.DeliveryTermsDTO;
 import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.po.dto.*;
 import com.xdp.po.handler.export.AbstractExportHandler;
@@ -8,9 +12,6 @@ import com.xdp.po.handler.export.ExportResponse;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
-import com.xdp.po.service.DeliveryTermsService;
-import com.xdp.po.service.PurGroupService;
-import com.xdp.po.service.PurOrgService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
@@ -40,13 +41,12 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
     final PoHeaderRepo poHeaderRepo;
 
     final PoTransactionRepo poTransactionRepo;
+
     final EntityReferenceResolver entityReferenceResolver;
 
-    final PurGroupService purGroupService;
-    final PurOrgService purOrgService;
-    final DeliveryTermsService deliveryTermsService;
 
     final ExecuteCrmMdService executeCrmMdService;
+
     final ExecuteErpMdService executeErpMdService;
     // final OrgSharedService orgSharedService;
 
@@ -293,5 +293,4 @@ public class PoExportHandler extends AbstractExportHandler<PoHeaderDTO, PoTransa
         );
         CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new)).join();
     }
-
 }

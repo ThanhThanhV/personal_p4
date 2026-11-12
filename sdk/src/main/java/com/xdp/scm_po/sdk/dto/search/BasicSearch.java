@@ -1,4 +1,4 @@
-package com.xdp.po.dto.search;
+package com.xdp.scm_po.sdk.dto.search;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -23,22 +23,22 @@ public class BasicSearch {
 
     // ===== Default constants =====
     @Schema(description = "Thông tin default_string")
-    static final String DEFAULT_STRING = "#";
+    protected static final String DEFAULT_STRING = "#";
 
     @Schema(description = "Thông tin default_long")
-    static final Long DEFAULT_LONG = -1L;
+    protected static final Long DEFAULT_LONG = -1L;
 
     @Schema(description = "Thông tin default_int")
-    static final Integer DEFAULT_INT = -1;
+    protected static final Integer DEFAULT_INT = -1;
 
     @Schema(description = "Thông tin default_string_set")
-    static final Set<String> DEFAULT_STRING_SET = Set.of(DEFAULT_STRING);
+    protected static final Set<String> DEFAULT_STRING_SET = Set.of(DEFAULT_STRING);
 
     @Schema(description = "Thông tin default_long_set")
-    static final Set<Long> DEFAULT_LONG_SET = Set.of(DEFAULT_LONG);
+    protected static final Set<Long> DEFAULT_LONG_SET = Set.of(DEFAULT_LONG);
 
     @Schema(description = "ID default_int_set")
-    static final Set<Integer> DEFAULT_INT_SET = Set.of(DEFAULT_INT);
+    protected static final Set<Integer> DEFAULT_INT_SET = Set.of(DEFAULT_INT);
 
     @Builder.Default
     @Schema(description = "Mảng IDs (tự động loại bỏ giá trị sentinel -1L, null hoặc <= 0 nếu bị trộn lẫn)")
@@ -294,5 +294,4 @@ public class BasicSearch {
     private String normalizeCode(String value) {
         return value == null || value.isBlank() ? DEFAULT_STRING : value.trim();
     }
-
 }

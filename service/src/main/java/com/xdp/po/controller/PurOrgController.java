@@ -3,8 +3,8 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.dto.request.PurOrgRequest;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.request.PurOrgRequest;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.service.PurOrgService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,7 +27,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("org")
 @RequiredArgsConstructor
-@Tag(name = "PurOrgController", description = "Quản lý tổ chức mua: tạo, cập nhật, tìm kiếm và cấu hình tổ chức mua. (DEPRECATED - Sử dụng PurOrgV2Controller /v2/org)")
+@Tag(name = "PurOrgController", description = "Quản lý tổ chức mua: tạo, cập nhật, tìm kiếm và cấu hình tổ chức mua. (DEPRECATED - Chuyển sang MD /v2/pur-org)")
 @Deprecated(forRemoval = true)
 public class PurOrgController {
 

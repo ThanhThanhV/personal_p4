@@ -1,5 +1,7 @@
 package com.xdp.po.dto.search;
 
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import lombok.*;
@@ -85,5 +87,4 @@ public class PoHeaderSearch extends BasicSearch {
     public void setInvoiceDocNos(Set<String> invoiceDocNos) {
         this.invoiceDocNos = ObjectUtils.isEmpty(invoiceDocNos) ? DEFAULT_STRING_SET : invoiceDocNos;
     }
-
 }

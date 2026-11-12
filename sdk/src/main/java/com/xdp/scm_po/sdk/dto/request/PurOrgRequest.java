@@ -1,7 +1,7 @@
-package com.xdp.po.dto.request;
+package com.xdp.scm_po.sdk.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.PurchasingCatalogEntry;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -17,33 +17,32 @@ import java.util.Map;
 @Schema(description = "Dữ liệu tạo/cập nhật tổ chức mua hàng (PurOrg Request)")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PurOrgRequest {
-    
+
     @Schema(description = "ID tổ chức mua hàng (khi cập nhật)", example = "10")
     Long id;
-    
+
     @Schema(description = "ID tổ chức cha", example = "1")
     Long parentId;
-    
+
     @Schema(description = "Tên tổ chức mua hàng", example = "Phòng mua hàng")
     String name;
-    
+
     @Schema(description = "Mã tổ chức mua hàng", example = "ORG-001")
     String code;
-    
+
     @Schema(description = "Loại tổ chức", example = "DEPARTMENT")
     String type;
-    
+
     @Schema(description = "Dữ liệu đa ngôn ngữ (locale key-value)")
     Map<String, Object> locale;
-    
+
     @Schema(description = "Diễn giải / ghi chú", example = "Tổ chức mua hàng chính")
     String description;
-    
+
     @Builder.Default
     @Schema(description = "Trạng thái (0 = Khóa, 1 = Hoạt động)", example = "1")
-    Integer status = ApplicationConstants.ENTITY_ACTIVE;
+    Integer status = PurchasingCatalogEntry.ACTIVE;
 
     @Schema(description = "Danh sách ID tổ chức con")
     List<Long> orgs;
-    
 }

@@ -3,8 +3,8 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.dto.request.PurGroupRequest;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.request.PurGroupRequest;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.model.PurGroup;
 import com.xdp.po.service.PurGroupService;
 import com.xdp.po.utils.ApplicationPermission;
@@ -29,7 +29,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("group")
 @RequiredArgsConstructor
-@Tag(name = "PurGroupController", description = "Quản lý nhóm mua: tạo, cập nhật, tìm kiếm và bật/tắt nhóm mua. (DEPRECATED - Sử dụng PurGroupV2Controller /v2/group)")
+@Tag(name = "PurGroupController", description = "Quản lý nhóm mua: tạo, cập nhật, tìm kiếm và bật/tắt nhóm mua. (DEPRECATED - Chuyển sang MD /v2/pur-group)")
 @Deprecated(forRemoval = true)
 public class PurGroupController {
 

@@ -12,10 +12,9 @@ import com.xdp.po.dto.search.ReportSearch;
 import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.PoHeader;
 import com.xdp.po.model.PoTransaction;
-import com.xdp.po.model.PurType;
+import com.xdp.md.sdk.dto.CategoryDetailsDTO;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
-import com.xdp.po.repository.PurTypeRepo;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import lombok.RequiredArgsConstructor;
@@ -30,16 +29,19 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class HistoryPurchaseOrderService {
+
     private static final Set<String> DEFAULT_STRING_SET = Set.of("#");
+
     private static final Set<Long> DEFAULT_LONG_SET = Set.of(-1L);
+
     private static final Set<Integer> DEFAULT_INT_SET = Set.of(-1);
+
     private static final ZoneId ZONE_VN = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private static <T> Set<T> orDefault(Set<T> values, Set<T> defaultValues) {
@@ -66,13 +68,16 @@ public class HistoryPurchaseOrderService {
     }
 
     final PoHeaderRepo poHeaderRepository;
+
     final PoTransactionRepo poTransactionRepository;
-    final PurTypeRepo purTypeRepository;
 
     // Các service/client cần thiết
     final ExecuteCrmMdService executeCrmMdService;
+
     final UnitSharedService unitSharedService;
+
     final MdPoCatalog mdCatalog;
+
     final EntityReferenceResolver entityReferenceResolver;
 
     public List<PurchaseOrderResponse> getHistoryOrder(RequestContext context, ReportSearch search) {
@@ -131,14 +136,14 @@ public class HistoryPurchaseOrderService {
         Map<String, VendorDTO> vendorMap = executeCrmMdService.getVendorByMap(context, supplierCodes);
         Map<String, String> unitMap = fetchUnits(context.getCompanyId()); // Map<code, tên> cho tất cả unit (kể cả tiền tệ)
         Map<String, WarehouseDTO> warehouseMap = fetchWarehouses(context, warehouseCodes);
-        Map<String, PurType> purTypeMap = fetchPurTypes(context.getCompanyId(), typeCodes);
+        Map<String, CategoryDetailsDTO> purTypeMap = fetchPurTypes(context.getCompanyId(), typeCodes);
 
         // 6. Duyệt headers và transactions để tạo DTO
         List<PurchaseOrderResponse> result = new ArrayList<>();
         for (PoHeader header : headers) {
             // Lấy tên loại đơn
             String typeName = Optional.ofNullable(purTypeMap.get(header.getType()))
-                    .map(PurType::getName).orElse("");
+                    .map(CategoryDetailsDTO::getName).orElse("");
 
             // Lấy tên nhà cung cấp
             String supplierCode = header.getSupplier();
@@ -212,11 +217,11 @@ public class HistoryPurchaseOrderService {
         Map<String, VendorDTO> vendorMap = executeCrmMdService.getVendorByMap(context, supplierCodes);
         Map<String, String> unitMap = fetchUnits(companyId);
         Map<String, WarehouseDTO> warehouseMap = fetchWarehouses(context, warehouseCodes);
-        Map<String, PurType> purTypeMap = fetchPurTypes(companyId, typeCodes);
+        Map<String, CategoryDetailsDTO> purTypeMap = fetchPurTypes(companyId, typeCodes);
 
         return rows.map(row -> {
             String typeName = Optional.ofNullable(purTypeMap.get(row.getTypeCode()))
-                    .map(PurType::getName).orElse("");
+                    .map(CategoryDetailsDTO::getName).orElse("");
             String supplierCode = row.getSupplierCode();
             String supplierName = Optional.ofNullable(vendorMap.get(supplierCode))
                     .map(VendorDTO::getNameViPri).orElse("");
@@ -301,31 +306,13 @@ public class HistoryPurchaseOrderService {
         }
     }
 
-    private Map<String, PurType> fetchPurTypes(Long companyId, Set<String> codes) {
-        if (codes.isEmpty()) return Collections.emptyMap();
+    private Map<String, CategoryDetailsDTO> fetchPurTypes(Long companyId, Set<String> codes) {
+        if (codes.isEmpty()) return Map.of();
         try {
-            Map<String, com.xdp.md.sdk.dto.CategoryDetailsDTO> mdMap = mdCatalog.purTypesByCodes(RequestContext.of(companyId, "system"), codes);
-            if (mdMap != null && !mdMap.isEmpty()) {
-                Map<String, PurType> result = new HashMap<>();
-                mdMap.forEach((k, v) -> {
-                    if (v != null) {
-                        PurType pt = new PurType();
-                        pt.setId(v.getId());
-                        pt.setCompanyId(companyId);
-                        pt.setCode(v.getCode());
-                        pt.setName(v.getName());
-                        pt.setDescription(v.getDescription());
-                        pt.setStatus(v.getStatus());
-                        result.put(k, pt);
-                    }
-                });
-                return result;
-            }
-            List<PurType> list = purTypeRepository.findByCodeInAndCompanyId(new ArrayList<>(codes), companyId);
-            return list.stream().collect(Collectors.toMap(PurType::getCode, Function.identity()));
-        } catch (Exception e) {
-            log.error("Không thể lấy thông tin loại yêu cầu", e);
-            return Collections.emptyMap();
+            return mdCatalog.purTypesByCodes(RequestContext.of(companyId, "system"), codes);
+        } catch (Exception exception) {
+            log.error("Không thể lấy thông tin loại yêu cầu từ MD", exception);
+            return Map.of();
         }
     }
 

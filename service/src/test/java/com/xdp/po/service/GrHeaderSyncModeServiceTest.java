@@ -18,6 +18,7 @@ import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
@@ -42,19 +43,29 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class GrHeaderSyncModeServiceTest {
+
     private final RequestContext context = RequestContext.of(137L, "test");
+
     private final GrHeaderRepo headers = mock(GrHeaderRepo.class);
+
     private final GrTransactionRepo transactions = mock(GrTransactionRepo.class);
+
     private final GrInvSyncConfigService configs = mock(GrInvSyncConfigService.class);
+
     private final GrReceiptExpiryService expiry = mock(GrReceiptExpiryService.class);
+
     private final TransactionTypeSharedService types = mock(TransactionTypeSharedService.class);
+
     private final InventoryProcess inventory = mock(InventoryProcess.class);
+
     private final GrTransactionService lines = mock(GrTransactionService.class);
+
     private final GrHeaderService service = spy(new GrHeaderService(
             mock(PoHeaderRepo.class), headers, transactions, mock(PoTransactionRepo.class),
             mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class),
             mock(SupportService.class), mock(WorkflowService.class), types, inventory, configs, expiry,
-            mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(MdPoCatalog.class), mock(InvRefClient.class)));
+            mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(MdPoCatalog.class), mock(InvRefClient.class),
+            mock(ExecuteCrmMdService.class)));
 
     @BeforeEach
     void setup() {

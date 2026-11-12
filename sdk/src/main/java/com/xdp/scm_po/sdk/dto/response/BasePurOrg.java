@@ -1,8 +1,8 @@
-package com.xdp.po.dto.response;
+package com.xdp.scm_po.sdk.dto.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import com.xdp.po.model.PurGroup;
+import com.xdp.scm_po.sdk.dto.PurchasingCatalogEntry;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -14,8 +14,8 @@ import java.io.Serializable;
 @AllArgsConstructor
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Schema(description = "Thông tin nhóm mua hàng cơ sở")
-public class BasePurGroup implements Serializable {
+@Schema(description = "Thông tin tổ chức mua hàng cơ sở")
+public class BasePurOrg implements Serializable {
 
     @Schema(description = "ID id")
     Long id;
@@ -38,16 +38,15 @@ public class BasePurGroup implements Serializable {
     @Schema(description = "ID status")
     Integer status;
 
-    public static BasePurGroup of(PurGroup purGroup) {
-        return BasePurGroup.builder()
-                .id(purGroup.getId())
-                .parentId(purGroup.getParentId())
-                .code(purGroup.getCode())
-                .name(purGroup.getName())
-                .type(purGroup.getType())
-                .description(purGroup.getDescription())
-                .status(purGroup.getStatus())
+    public static BasePurOrg of(PurchasingCatalogEntry purOrg) {
+        return BasePurOrg.builder()
+                .id(purOrg.getId())
+                .parentId(purOrg.getParentId())
+                .code(purOrg.getCode())
+                .name(purOrg.getName())
+                .type(purOrg.getType())
+                .description(purOrg.getDescription())
+                .status(purOrg.getStatus())
                 .build();
     }
-
 }

@@ -1,7 +1,7 @@
 package com.xdp.po.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.po.dto.response.BaseDeliveryTerms;
+import com.xdp.scm_po.sdk.dto.response.BaseDeliveryTerms;
 import com.xdp.po.repository.DeliveryTermsRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,10 +20,13 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Deprecated(since = "4.0.21", forRemoval = true)
 public class DeliveryTermsCacheService {
 
     private final RedissonClient redissonClient;
+
     private final DeliveryTermsRepo deliveryTermsRepo;
+
     private final ObjectMapper objectMapper;
 
     // Cache prefixes
@@ -140,7 +143,6 @@ public class DeliveryTermsCacheService {
                     putMultipleToCache(companyId, fromDb);
                     log.debug("Cached {} delivery terms from DB for company: {}", fromDb.size(), companyId);
                 }
-
             } catch (Exception e) {
                 log.error("Failed to fetch delivery terms from DB for company: {}, IDs: {}", companyId, missingIds, e);
             }

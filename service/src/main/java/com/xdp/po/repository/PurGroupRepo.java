@@ -1,9 +1,9 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.dto.PurGroupDTO;
-import com.xdp.po.dto.projection.PurGroupProjection;
-import com.xdp.po.dto.response.BasePurGroup;
+import com.xdp.scm_po.sdk.dto.PurGroupDTO;
+import com.xdp.scm_po.sdk.dto.projection.PurGroupProjection;
+import com.xdp.scm_po.sdk.dto.response.BasePurGroup;
 import com.xdp.po.model.PurGroup;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -18,28 +19,39 @@ import java.util.stream.Stream;
 
 @Repository
 public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
+
+    List<PurGroup> findByCompanyIdAndCodeIn(Long companyId, Collection<String> codes);
+
     Optional<PurGroup> findByCompanyIdAndTypeAndCode(Long cid, String type, String code);
 
-    @Query("select c.code from PurGroup c where c.companyId= :companyId and c.type= :type and c.code in :codes")
+    @Query("""
+            select c.code from PurGroup c where c.companyId= :companyId and c.type= :type and c.code in :codes
+            """)
     List<String> getCode(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
 
-    @Query("select c from PurGroup c where c.companyId= :companyId and c.type= :type and c.code in :codes")
+    @Query("""
+            select c from PurGroup c where c.companyId= :companyId and c.type= :type and c.code in :codes
+            """)
     Stream<PurGroup> getPurGroupByCodes(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
 
     Optional<PurGroup> findByCompanyIdAndId(Long cid, Long id);
 
-    @Query("select new com.xdp.po.dto.response.BasePurGroup(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status) " +
-            " from PurGroup c where c.companyId = :cid and c.id in :ids ")
+    @Query("""
+            select new com.xdp.scm_po.sdk.dto.response.BasePurGroup(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status)
+            from PurGroup c where c.companyId = :cid and c.id in :ids
+            """)
     Stream<BasePurGroup> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
-    @Query("SELECT c FROM PurGroup c" +
-            "    WHERE c.companyId = :companyId " +
-            "       AND c.type = :type " +
-            "       AND (LOWER(CONCAT( " +
-            "               COALESCE(c.code, ''), " +
-            "               COALESCE(c.name, ''))) " +
-            "           LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status) " +
-            "    ORDER BY c.createDate DESC ")
+    @Query("""
+            SELECT c FROM PurGroup c
+            WHERE c.companyId = :companyId
+            AND c.type = :type
+            AND (LOWER(CONCAT(
+            COALESCE(c.code, ''),
+            COALESCE(c.name, '')))
+            LIKE CONCAT('%', LOWER(:keyword), '%') OR :keyword = '#')  AND (-1 = :status OR c.status = :status)
+            ORDER BY c.createDate DESC
+            """)
     Page<PurGroup> findByCompanyIdAndType(
             @Param("companyId") Long companyId,
             @Param("type") String type,
@@ -141,11 +153,13 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
             @Param("status") Integer status
     );
 
-    @Query("SELECT c FROM PurGroup c WHERE c.companyId = :companyId AND c.parentId = :parentId AND c.status = :status")
+    @Query("""
+            SELECT c FROM PurGroup c WHERE c.companyId = :companyId AND c.parentId = :parentId AND c.status = :status
+            """)
     List<PurGroup> findByCompanyIdAndParentIdAndStatus(@Param("companyId") Long companyId, @Param("parentId") Long parentId, @Param("status") Integer status);
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PurGroupDTO(
+            SELECT NEW com.xdp.scm_po.sdk.dto.PurGroupDTO(
                     pg.id, pg.code, pg.name, pg.type, pg.description,
                     pg.companyId, pg.createDate, pg.createBy, pg.modifiedDate,
                     pg.updateBy, pg.version, pg.status
@@ -160,5 +174,4 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
     );
 
     Stream<PurGroup> findByCompanyIdAndIdIn(Long cid, Set<Long> ids);
-
 }

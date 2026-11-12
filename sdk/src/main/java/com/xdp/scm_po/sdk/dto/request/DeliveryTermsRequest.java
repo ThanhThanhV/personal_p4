@@ -1,7 +1,7 @@
-package com.xdp.po.dto.request;
+package com.xdp.scm_po.sdk.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.scm_po.sdk.dto.PurchasingCatalogEntry;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -37,6 +37,5 @@ public class DeliveryTermsRequest {
 
     @Builder.Default
     @Schema(description = "Trạng thái (0 = Khóa, 1 = Hoạt động)", example = "1")
-    Integer status = ApplicationConstants.ENTITY_ACTIVE;
-
+    Integer status = PurchasingCatalogEntry.ACTIVE;
 }

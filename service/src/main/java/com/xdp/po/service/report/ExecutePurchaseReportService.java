@@ -3,7 +3,7 @@ package com.xdp.po.service.report;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.po.dto.ExecutePurchaseReportRowDTO;
-import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
 import com.xdp.po.dto.response.ExecutePurchaseReportResponse;
 import com.xdp.po.dto.search.ReportSearch;
 import com.xdp.po.model.GrTransaction;
@@ -36,14 +36,21 @@ import java.util.stream.Collectors;
 public class ExecutePurchaseReportService {
 
     final PoTransactionRepo poTransactionRepo;
+
     final ExecuteCrmMdService executeCrmMdService;
+
     final PoHeaderRepo poHeaderRepository;
+
     final GrTransactionRepo grTransactionRepository;
+
     final PurchaseRequisitionReportService purchaseRequisitionReportService;
+
     final EntityReferenceResolver entityReferenceResolver;
 
     private static final Set<String> DEFAULT_STRING_SET = Set.of("#");
+
     private static final Set<Integer> DEFAULT_INT_SET = Set.of(-1);
+
     private static final ZoneId ZONE_VN = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private static <T> Set<T> orDefault(Set<T> values, Set<T> defaultValues) {

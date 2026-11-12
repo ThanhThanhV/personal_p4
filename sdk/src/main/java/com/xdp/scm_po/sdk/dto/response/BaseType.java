@@ -1,8 +1,8 @@
-package com.xdp.po.dto.response;
+package com.xdp.scm_po.sdk.dto.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import com.xdp.po.model.DeliveryTerms;
+import com.xdp.scm_po.sdk.dto.PurchasingCatalogEntry;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -14,8 +14,8 @@ import java.io.Serializable;
 @AllArgsConstructor
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Schema(description = "Thông tin điều kiện giao hàng cơ sở")
-public class BaseDeliveryTerms implements Serializable {
+@Schema(description = "Thông tin loại cơ sở")
+public class BaseType implements Serializable {
 
     @Schema(description = "ID id")
     Long id;
@@ -35,15 +35,14 @@ public class BaseDeliveryTerms implements Serializable {
     @Schema(description = "Trạng thái status")
     Integer status;
 
-    public static BaseDeliveryTerms of(DeliveryTerms deliveryTerms) {
-        return BaseDeliveryTerms.builder()
-                .id(deliveryTerms.getId())
-                .code(deliveryTerms.getCode())
-                .name(deliveryTerms.getName())
-                .type(deliveryTerms.getType())
-                .description(deliveryTerms.getDescription())
-                .status(deliveryTerms.getStatus())
+    public static BaseType of(PurchasingCatalogEntry type) {
+        return BaseType.builder()
+                .id(type.getId())
+                .code(type.getCode())
+                .name(type.getName())
+                .type(type.getType())
+                .description(type.getDescription())
+                .status(type.getStatus())
                 .build();
     }
-
 }

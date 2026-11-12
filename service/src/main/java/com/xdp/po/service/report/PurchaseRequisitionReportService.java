@@ -7,7 +7,7 @@ import com.xdp.md.sdk.shared.EmployeeSharedService;
 import com.xdp.md.sdk.shared.ItemSharedService;
 import com.xdp.md.sdk.shared.OrgSharedService;
 import com.xdp.md.sdk.shared.UnitSharedService;
-import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
 import com.xdp.po.dto.response.PurchaseRequisitionReportDetail;
 import com.xdp.po.dto.response.PurchaseRequisitionReportGroupResponse;
 import com.xdp.po.dto.search.ReportSearch;
@@ -15,12 +15,12 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.po.integration.MdPurchasingCategoryFields;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
-import com.xdp.po.repository.PurTypeRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -41,9 +41,13 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PurchaseRequisitionReportService {
+
     private static final Set<String> DEFAULT_STRING_SET = Set.of("#");
+
     private static final Set<Long> DEFAULT_LONG_SET = Set.of(-1L);
+
     private static final Set<Integer> DEFAULT_INT_SET = Set.of(-1);
+
     private static final ZoneId ZONE_VN = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private static <T> Set<T> orDefault(Set<T> values, Set<T> defaultValues) {
@@ -74,12 +78,17 @@ public class PurchaseRequisitionReportService {
     }
 
     private final PrHeaderRepo prHeaderRepository;
+
     private final PrTransactionRepo prTransactionRepository;
+
     private final PoTransactionRepo poTransactionRepository;
-    private final PurTypeRepo purTypeRepository;
+
     private final EmployeeSharedService employeeClient;
+
     private final OrgSharedService orgClient;
+
     private final MdPoCatalog mdCatalog;
+
     private final UnitSharedService unitSharedService;
 
     public List<PurchaseRequisitionReportGroupResponse> getPRDetails(RequestContext context, ReportSearch search) {
@@ -328,29 +337,13 @@ public class PurchaseRequisitionReportService {
     }
 
     public Map<String, PurTypeDTO> fetchPurTypes(Long companyId, Set<String> codes) {
-        if (codes.isEmpty()) return Collections.emptyMap();
+        if (codes.isEmpty()) return Map.of();
         try {
-            Map<String, com.xdp.md.sdk.dto.CategoryDetailsDTO> mdMap = mdCatalog.purTypesByCodes(RequestContext.of(companyId, "system"), codes);
-            if (mdMap != null && !mdMap.isEmpty()) {
-                Map<String, PurTypeDTO> result = new HashMap<>();
-                mdMap.forEach((k, v) -> {
-                    if (v != null) {
-                        result.put(k, PurTypeDTO.builder()
-                                .id(v.getId())
-                                .code(v.getCode())
-                                .name(v.getName())
-                                .description(v.getDescription())
-                                .status(v.getStatus())
-                                .build());
-                    }
-                });
-                return result;
-            }
-            List<PurTypeDTO> list = purTypeRepository.getByCodes(companyId, codes).toList();
-            return list.stream().collect(Collectors.toMap(PurTypeDTO::getCode, Function.identity()));
-        } catch (Exception e) {
-            log.error("Không thể lấy thông tin loại yêu cầu", e);
-            return Collections.emptyMap();
+            return mdCatalog.purTypesByCodes(RequestContext.of(companyId, "system"), codes).entrySet().stream()
+                    .collect(Collectors.toMap(Map.Entry::getKey, row -> MdPurchasingCategoryFields.purchaseType(row.getValue())));
+        } catch (Exception exception) {
+            log.error("Không thể lấy thông tin loại yêu cầu từ MD", exception);
+            return Map.of();
         }
     }
 

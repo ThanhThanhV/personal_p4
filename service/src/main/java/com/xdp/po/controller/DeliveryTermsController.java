@@ -3,8 +3,8 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.po.dto.request.DeliveryTermsRequest;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.request.DeliveryTermsRequest;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.service.DeliveryTermsService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,7 +27,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("delivery")
 @RequiredArgsConstructor
-@Tag(name = "DeliveryTermsController", description = "Quản lý điều khoản giao hàng: tìm kiếm, tạo, cập nhật, bật/tắt và quản lý cache. (DEPRECATED - Sử dụng DeliveryTermsV2Controller /v2/delivery)")
+@Tag(name = "DeliveryTermsController", description = "Quản lý điều khoản giao hàng: tìm kiếm, tạo, cập nhật, bật/tắt và quản lý cache. (DEPRECATED - Chuyển sang MD /v2/delivery-terms)")
 @Deprecated(forRemoval = true)
 public class DeliveryTermsController {
 
@@ -174,6 +174,7 @@ public class DeliveryTermsController {
 
     // =============== Cache Management Endpoints ===============
 
+    @Deprecated(since = "4.0.21", forRemoval = true)
     @PostMapping("/cache/by-ids")
     @Operation(summary = "Lấy điều khoản giao hàng theo IDs (Redis Cache)")
     @ActionMapping(action = ApplicationPermission.VIEW)
@@ -190,6 +191,7 @@ public class DeliveryTermsController {
         }
     }
 
+    @Deprecated(since = "4.0.21", forRemoval = true)
     @GetMapping("/cache/{id}")
     @Operation(summary = "Lấy điều khoản giao hàng theo ID (Redis Cache)")
     @ActionMapping(action = ApplicationPermission.VIEW)
@@ -206,6 +208,7 @@ public class DeliveryTermsController {
         }
     }
 
+    @Deprecated(since = "4.0.21", forRemoval = true)
     @PostMapping("/cache/warm-up")
     @Operation(summary = "Làm ấm cache điều khoản giao hàng")
     @ActionMapping(action = ApplicationPermission.UPDATE)
@@ -221,6 +224,7 @@ public class DeliveryTermsController {
         }
     }
 
+    @Deprecated(since = "4.0.21", forRemoval = true)
     @DeleteMapping("/cache/clear")
     @Operation(summary = "Xóa cache điều khoản giao hàng theo công ty")
     @ActionMapping(action = ApplicationPermission.UPDATE)
@@ -235,6 +239,7 @@ public class DeliveryTermsController {
         }
     }
 
+    @Deprecated(since = "4.0.21", forRemoval = true)
     @GetMapping("/cache/stats")
     @Operation(summary = "Thống kê cache điều khoản giao hàng")
     @ActionMapping(action = ApplicationPermission.VIEW)

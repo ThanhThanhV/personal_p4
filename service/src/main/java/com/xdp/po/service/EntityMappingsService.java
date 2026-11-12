@@ -1,8 +1,8 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.po.dto.request.PurGroupRequest;
-import com.xdp.po.dto.request.PurOrgRequest;
+import com.xdp.scm_po.sdk.dto.request.PurGroupRequest;
+import com.xdp.scm_po.sdk.dto.request.PurOrgRequest;
 import com.xdp.po.model.EntityMapping;
 import com.xdp.po.repository.EntityMappingsRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -64,6 +64,5 @@ public class EntityMappingsService {
         repo.deleteBySource(context.getCompanyId(), sourceId, sourceType, targetType);
         log.info("Deleted entity mappings for source: {}:{}", sourceType, sourceId);
     }
-
 }
 

@@ -101,6 +101,23 @@ class MdPoCatalogTest {
     }
 
     @Test
+    void purchasingListsLoadEveryPageWithTheirCategoryType() {
+        CategoryDetailsDTO first = CategoryDetailsDTO.builder().id(1L).code("FIRST").build();
+        CategoryDetailsDTO second = CategoryDetailsDTO.builder().id(2L).code("SECOND").build();
+        when(categorySharedService.search(eq(137L), eq("tester"), any())).thenAnswer(invocation -> {
+            CategoryRequests.SearchRequest request = invocation.getArgument(2);
+            assertThat(request.application()).isEqualTo("md-service");
+            return new CategoryRecords.PageRecord(List.of(request.page() == 0 ? first : second), 2, request.page(), 1);
+        });
+
+        assertThat(catalog.allPurTypes(context)).containsExactly(first, second);
+        assertThat(catalog.allPurDeliveries(context)).containsExactly(first, second);
+
+        verify(categorySharedService, times(2)).search(eq(137L), eq("tester"), argThat(request -> request.types().equals(Set.of("pur-type"))));
+        verify(categorySharedService, times(2)).search(eq(137L), eq("tester"), argThat(request -> request.types().equals(Set.of("pur-delivery"))));
+    }
+
+    @Test
     void itemsByIdsUnderLimitCallsServiceOnce() {
         ItemDTO item = ItemDTO.builder().id(10L).code("ITEM-1").goodsTypeCode("goods").build();
         when(itemSharedService.findMapByIds(137L, "tester", Set.of(10L)))
@@ -130,7 +147,7 @@ class MdPoCatalogTest {
     @Test
     void itemsByCodesCaseInsensitiveReturnsTreeMap() {
         ItemDTO item = ItemDTO.builder().id(10L).code("item-abc").build();
-        when(itemSharedService.findMapByCodes(137L, "tester", Set.of("ITEM-ABC")))
+        when(itemSharedService.findMapByCodes(137L, "tester", Set.of("ITEM-ABC"), true))
                 .thenReturn(Map.of("item-abc", item));
 
         Map<String, ItemDTO> result = catalog.itemsByCodes(context, Set.of("ITEM-ABC"), true);

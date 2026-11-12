@@ -1,18 +1,17 @@
 package com.xdp.po.service;
 
-import com.xdp.kafka.dto.EventRequest;
-import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.utils.MapUtils;
-import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.cache.PurOrgCacheService;
-import com.xdp.po.dto.PurOrgDTO;
-import com.xdp.po.dto.projection.PurOrgProjection;
-import com.xdp.po.dto.request.PurOrgRequest;
-import com.xdp.po.dto.response.BasePurOrg;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.integration.PurchasingIdentityResolver;
+import com.xdp.po.integration.PurchasingCategoryPublisher;
+import com.xdp.scm_po.sdk.dto.PurOrgDTO;
+import com.xdp.scm_po.sdk.dto.projection.PurOrgProjection;
+import com.xdp.scm_po.sdk.dto.request.PurOrgRequest;
+import com.xdp.scm_po.sdk.dto.response.BasePurOrg;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.model.EntityMapping;
 import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurOrgRepo;
@@ -35,16 +34,21 @@ import java.util.stream.Stream;
 @Slf4j
 @Deprecated(forRemoval = true)
 public class PurOrgService {
+
     @Autowired
     private PurOrgRepo repo;
 
     @Autowired
     private PurOrgCacheService cacheService;
+
     @Autowired
     private EntityMappingsService entityMappingsService;
 
-    @Autowired(required = false)
-    private com.xdp.po.integration.MdPoCatalog mdPoCatalog;
+    @Autowired
+    private PurchasingIdentityResolver identityResolver;
+
+    @Autowired
+    private PurchasingCategoryPublisher categoryPublisher;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, PurOrgRequest request) {
@@ -75,7 +79,7 @@ public class PurOrgService {
 
     @Transactional
     public PurOrg update(RequestContext context, Long id, PurOrgRequest request) throws Exception {
-        PurOrg purOrg = findById(context, id);
+        PurOrg purOrg = findLocalById(context, id);
         valid(request);
         purOrg.update(context, request);
         PurOrg updatedPurOrg = repo.save(purOrg);
@@ -92,10 +96,11 @@ public class PurOrgService {
 
     @Transactional
     public PurOrg changeStatus(RequestContext context, Long id, Integer status) {
-        PurOrg purOrg = findById(context, id);
+        PurOrg purOrg = findLocalById(context, id);
         purOrg.changeStatus(context, status);
         PurOrg updatedPurOrg = repo.save(purOrg);
         cacheService.putToCache(context.getCompanyId(), BasePurOrg.of(updatedPurOrg));
+        sendMd(context, updatedPurOrg, ApplicationConstants.CMD_UPDATE);
         return updatedPurOrg;
     }
 
@@ -106,21 +111,11 @@ public class PurOrgService {
 
     @Transactional(readOnly = true)
     public PurOrg findById(RequestContext context, Long id) {
-        if (mdPoCatalog != null && id != null) {
-            com.xdp.md.sdk.dto.scm.PurOrgDTO mdDto = mdPoCatalog.purOrgById(context, id);
-            if (mdDto != null) {
-                PurOrg org = new PurOrg();
-                org.setId(mdDto.getId());
-                org.setCompanyId(context.getCompanyId());
-                org.setParentId(mdDto.getParentId());
-                org.setCode(mdDto.getCode());
-                org.setName(mdDto.getName());
-                org.setDescription(mdDto.getDescription());
-                org.setType(mdDto.getType());
-                org.setStatus(mdDto.getStatus());
-                return org;
-            }
-        }
+        return findLocalById(context, id);
+    }
+
+    // V1 đọc/ghi bản sao PO để giữ ID và quyền cũ; API V2 dùng MD.
+    private PurOrg findLocalById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(ApplicationConstants.ValidationCode.entity_not_found));
     }
@@ -152,103 +147,31 @@ public class PurOrgService {
 
     @Transactional(readOnly = true)
     public Map<Long, PurOrgDTO> getMapByIds(RequestContext context, Set<Long> ids) {
-        if (ObjectUtils.isEmpty(ids)) {
-            return Map.of();
-        }
-        if (mdPoCatalog != null) {
-            Map<Long, com.xdp.md.sdk.dto.scm.PurOrgDTO> mdMap = mdPoCatalog.purOrgsByIds(context, ids);
-            if (mdMap != null && !mdMap.isEmpty()) {
-                Map<Long, PurOrgDTO> result = new HashMap<>();
-                mdMap.forEach((k, v) -> {
-                    if (v != null) {
-                        result.put(k, PurOrgDTO.builder()
-                                .id(v.getId())
-                                .code(v.getCode())
-                                .name(v.getName())
-                                .description(v.getDescription())
-                                .type(v.getType())
-                                .status(v.getStatus())
-                                .build());
-                    }
-                });
-                if (result.size() == ids.size()) return result;
-            }
-        }
-        try (Stream<PurOrgDTO> stream = repo.getByIds(context.getCompanyId(), ids)) {
-            return stream
-                    .collect(Collectors.toMap(
-                            PurOrgDTO::getId,
-                            Function.identity(),
-                            (u1, u2) -> u1
-                    ));
+        if (ObjectUtils.isEmpty(ids)) return Map.of();
+        try (Stream<PurOrgDTO> rows = repo.getByIds(context.getCompanyId(), ids)) {
+            return rows.collect(Collectors.toMap(PurOrgDTO::getId, Function.identity(), (first, second) -> first));
         }
     }
 
     @Transactional(readOnly = true)
     public List<BasePurOrg> findByIds(RequestContext context, Set<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return Collections.emptyList();
-        }
-        if (mdPoCatalog != null) {
-            Map<Long, com.xdp.md.sdk.dto.scm.PurOrgDTO> mdMap = mdPoCatalog.purOrgsByIds(context, ids);
-            if (mdMap != null && !mdMap.isEmpty()) {
-                return mdMap.values().stream()
-                        .filter(Objects::nonNull)
-                        .map(o -> BasePurOrg.builder()
-                                .id(o.getId())
-                                .code(o.getCode())
-                                .name(o.getName())
-                                .type(o.getType())
-                                .status(o.getStatus())
-                                .build())
-                        .collect(Collectors.toList());
-            }
-        }
-        try (Stream<BasePurOrg> stream = repo.findByIds(context.getCompanyId(), ids)) {
-            return stream.toList();
+        if (ObjectUtils.isEmpty(ids)) return List.of();
+        try (Stream<BasePurOrg> rows = repo.findByIds(context.getCompanyId(), ids)) {
+            return rows.toList();
         }
     }
 
     @Transactional(readOnly = true)
     public List<String> getCodes(RequestContext context, String type, Set<String> codes) {
-        if (codes == null || codes.isEmpty()) {
-            return Collections.emptyList();
-        }
-        if (mdPoCatalog != null) {
-            Map<String, com.xdp.md.sdk.dto.scm.PurOrgDTO> mdMap = mdPoCatalog.purOrgsByCodes(context, codes);
-            if (mdMap != null && !mdMap.isEmpty()) {
-                return new ArrayList<>(mdMap.keySet());
-            }
-        }
+        if (ObjectUtils.isEmpty(codes)) return List.of();
         return repo.getCode(context.getCompanyId(), type, codes);
     }
 
     @Transactional(readOnly = true)
     public List<PurOrg> getByCodes(RequestContext context, String type, Set<String> codes) {
-        if (codes == null || codes.isEmpty()) {
-            return Collections.emptyList();
-        }
-        if (mdPoCatalog != null) {
-            Map<String, com.xdp.md.sdk.dto.scm.PurOrgDTO> mdMap = mdPoCatalog.purOrgsByCodes(context, codes);
-            if (mdMap != null && !mdMap.isEmpty()) {
-                return mdMap.values().stream()
-                        .filter(Objects::nonNull)
-                        .map(o -> {
-                            PurOrg po = new PurOrg();
-                            po.setId(o.getId());
-                            po.setCompanyId(context.getCompanyId());
-                            po.setCode(o.getCode());
-                            po.setName(o.getName());
-                            po.setType(o.getType());
-                            po.setDescription(o.getDescription());
-                            po.setStatus(o.getStatus());
-                            return po;
-                        })
-                        .collect(Collectors.toList());
-            }
-        }
-        try (Stream<PurOrg> stream = repo.getPurOrgByCodes(context.getCompanyId(), type, codes)) {
-            return stream.toList();
+        if (ObjectUtils.isEmpty(codes)) return List.of();
+        try (Stream<PurOrg> rows = repo.getPurOrgByCodes(context.getCompanyId(), type, codes)) {
+            return rows.toList();
         }
     }
 
@@ -258,29 +181,33 @@ public class PurOrgService {
         List<PurOrg> created = new ArrayList<>();
         List<PurOrg> updated = new ArrayList<>();
         List<String> errors = new ArrayList<>();
-
+        Set<String> codes = purOrgRequests.stream().filter(Objects::nonNull)
+                .map(PurOrgRequest::getCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<String, PurOrg> existingByCode = repo.findByCompanyIdAndCodeIn(requestContext.getCompanyId(), codes)
+                .stream().collect(Collectors.toMap(PurOrg::getCode, Function.identity()));
+        Set<String> seen = new HashSet<>();
+        // Đọc cả tập trước khi xử lý; vòng lặp chỉ validate và dựng dữ liệu, ghi theo lô sau cùng.
         for (PurOrgRequest request : purOrgRequests) {
             try {
+                if (request == null) throw new IllegalArgumentException("Import row is required");
                 request.setType(type);
-                if (forceUpdate) {
-                    // Try to find existing by code and type
-                    Optional<PurOrg> existing = repo.findByCompanyIdAndTypeAndCode(requestContext.getCompanyId(), type, request.getCode());
-                    if (existing.isPresent()) {
-                        PurOrg purOrg = existing.get();
-                        purOrg.update(requestContext, request);
-                        updated.add(repo.save(purOrg));
-                    } else {
-                        created.add(repo.save(PurOrg.of(requestContext, request)));
-                    }
+                valid(request);
+                if (!seen.add(request.getCode())) throw new IllegalArgumentException("Duplicate import code");
+                PurOrg existing = existingByCode.get(request.getCode());
+                if (existing != null) {
+                    if (!forceUpdate) throw new IllegalArgumentException("Code already exists");
+                    existing.update(requestContext, request);
+                    updated.add(existing);
                 } else {
-                    created.add(repo.save(PurOrg.of(requestContext, request)));
+                    created.add(PurOrg.of(requestContext, request));
                 }
-            } catch (Exception e) {
-                log.error("Error importing purOrg: {}", request.getCode(), e);
-                errors.add("Error importing " + request.getCode() + ": " + e.getMessage());
+            } catch (IllegalArgumentException | BusinessException exception) {
+                errors.add("Error importing " + (request == null ? "null" : request.getCode()) + ": " + exception.getMessage());
             }
         }
-
+        List<PurOrg> writes = new ArrayList<>(created);
+        writes.addAll(updated);
+        if (!writes.isEmpty()) repo.saveAll(writes);
         // Update cache
         if (!created.isEmpty()) {
             List<BasePurOrg> basePurOrgs = created.stream().map(BasePurOrg::of).collect(Collectors.toList());
@@ -305,11 +232,12 @@ public class PurOrgService {
 
     /**
      * Nhận PurOrg được md-service broadcast (topic {@code sync-to-app.scm-po-service}, xem
-     * {@code PurOrgMdSyncHandler}). Cố ý KHÔNG gọi {@link #create}/{@link #update} vì 2 hàm
+     * {@code PurchasingMdSyncHandler}). Cố ý KHÔNG gọi {@link #create}/{@link #update} vì 2 hàm
      * đó gọi {@link #sendMd} — nếu gọi qua sẽ tạo vòng lặp PO→MD→PO→MD...
      */
     @Transactional
     public void syncFromMd(Long companyId, Map<String, Object> data) {
+        repo.lockPurchasing("po-purchasing:" + companyId);
         String code = MapUtils.getString(data, "code");
         if (StringUtils.isEmpty(code)) {
             log.warn("pur_org syncFromMd skip: missing code, companyId={}, data={}", companyId, data);
@@ -329,9 +257,7 @@ public class PurOrgService {
         if (existing.isEmpty()) {
             Optional<PurOrg> codeConflict = repo.findByCompanyIdAndCode(companyId, code);
             if (codeConflict.isPresent()) {
-                log.warn("pur_org syncFromMd skip: ID LECH - md_id={} chua ton tai o PO nhung code={} da co voi po_id={} - can xu ly thu cong",
-                        mdId, code, codeConflict.get().getId());
-                return;
+                existing = codeConflict;
             }
         }
 
@@ -345,7 +271,11 @@ public class PurOrgService {
             purOrg.setStatus(ApplicationConstants.ENTITY_ACTIVE);
         }
 
-        boolean changed = applyMdFields(purOrg, data, isNew);
+        Map<String, Object> resolved = new HashMap<>(data);
+        Object parent = data.get("parentId");
+        if (parent != null)
+            resolved.put("parentId", identityResolver.organizationParent(context, Long.valueOf(parent.toString())));
+        boolean changed = applyMdFields(purOrg, resolved, isNew);
         if (!changed) {
             log.info("pur_org syncFromMd skip: no change, companyId={}, code={}", companyId, code);
             return;
@@ -370,7 +300,7 @@ public class PurOrgService {
         String code = MapUtils.getString(data, "code");
         Object parentIdRaw = data.get("parentId");
         Long parentId = parentIdRaw == null ? null : Long.valueOf(String.valueOf(parentIdRaw));
-        List<Long> orgs = ((List<?>) data.getOrDefault("orgs", List.of())).stream()
+        List<Long> orgs = (data.get("orgs") instanceof List<?> values ? values : List.of()).stream()
                 .map(o -> Long.valueOf(String.valueOf(o)))
                 .collect(Collectors.toList());
         Object statusRaw = data.get("status");
@@ -408,21 +338,6 @@ public class PurOrgService {
     }
 
     private void sendMd(RequestContext context, PurOrg purOrg, String action) {
-        try {
-            EventRequest<Map<String, Object>> eventRequest = new EventRequest<>();
-            Map<String, Object> payload = new HashMap<>();
-            Map<String, Object> itemInfo = MapUtils.toMap(purOrg);
-            payload.put("pur_org", itemInfo);
-            payload.put("action", action);
-            payload.put("entity", "pur_org");
-            payload.put("uid", purOrg.getCreateBy() != null ? purOrg.getCreateBy() : "system");
-            eventRequest.setPayload(payload);
-            eventRequest.setCompanyId(context.getCompanyId());
-            eventRequest.setEvent("sync-entity");
-            StaticContextAccessor.getBean(EventPublish.class).publish("md-service", context.getCompanyId(), eventRequest);
-            log.info("--------> eventRequest: {}", eventRequest);
-        } catch (Exception ignored) {
-            log.error("Error sending MD event for sale org: {}", purOrg.getId(), ignored);
-        }
+        categoryPublisher.publishEntity(context, "pur_org", purOrg, action);
     }
 }

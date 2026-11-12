@@ -5,11 +5,13 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.md.sdk.dto.CategoryDetailsDTO;
 import com.xdp.po.cache.PurTypeCacheService;
-import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
 import com.xdp.po.dto.projection.SelectInfo;
-import com.xdp.po.dto.response.BaseType;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.response.BaseType;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.po.integration.PurchasingCategoryPublisher;
+import com.xdp.po.integration.MdPurchasingCategoryFields;
 import com.xdp.po.model.PurType;
 import com.xdp.po.repository.PurTypeRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -37,6 +39,9 @@ public class PurTypeService {
 
     @Autowired
     private PurTypeCacheService cacheService;
+
+    @Autowired
+    private PurchasingCategoryPublisher categoryPublisher;
 
     @Autowired(required = false)
     private MdPoCatalog mdPoCatalog;
@@ -94,16 +99,18 @@ public class PurTypeService {
         checkExists(context, dto);
         PurType type = repo.save(PurType.of(context, dto));
         cacheService.putToCache(context.getCompanyId(), BaseType.of(type));
+        categoryPublisher.publish(context, type);
         return type;
     }
 
     @Transactional
     public PurType update(RequestContext context, Long id, PurTypeDTO dto) throws Exception {
-        PurType type = findById(context, id);
+        PurType type = findLocalById(context, id);
         validate(dto);
         type.update(context, dto);
         PurType updatedType = repo.save(type);
         cacheService.putToCache(context.getCompanyId(), BaseType.of(updatedType));
+        categoryPublisher.publish(context, updatedType);
         return updatedType;
     }
 
@@ -114,10 +121,11 @@ public class PurTypeService {
 
     @Transactional
     public PurType changeStatus(RequestContext context, Long id, Integer status) {
-        PurType type = findById(context, id);
+        PurType type = findLocalById(context, id);
         type.changeStatus(context, status);
         PurType updatedType = repo.save(type);
         cacheService.putToCache(context.getCompanyId(), BaseType.of(updatedType));
+        categoryPublisher.publish(context, updatedType);
         return updatedType;
     }
 
@@ -138,10 +146,19 @@ public class PurTypeService {
                 pt.setCode(cat.getCode());
                 pt.setName(cat.getName());
                 pt.setDescription(cat.getDescription());
+                pt.setType(MdPurchasingCategoryFields.text(cat, "type"));
+                pt.setDuration(MdPurchasingCategoryFields.duration(cat));
+                pt.setTransType(MdPurchasingCategoryFields.text(cat, "transType"));
+                pt.setItemType(MdPurchasingCategoryFields.text(cat, "itemType"));
                 pt.setStatus(cat.getStatus());
                 return pt;
             }
         }
+        return findLocalById(context, id);
+    }
+
+    // V1 writes its own managed row; a DTO mapped from MD is never saved to the old table.
+    private PurType findLocalById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(ApplicationConstants.ValidationCode.entity_not_found));
     }
@@ -158,6 +175,10 @@ public class PurTypeService {
                 pt.setCode(cat.getCode());
                 pt.setName(cat.getName());
                 pt.setDescription(cat.getDescription());
+                pt.setType(MdPurchasingCategoryFields.text(cat, "type"));
+                pt.setDuration(MdPurchasingCategoryFields.duration(cat));
+                pt.setTransType(MdPurchasingCategoryFields.text(cat, "transType"));
+                pt.setItemType(MdPurchasingCategoryFields.text(cat, "itemType"));
                 pt.setStatus(cat.getStatus());
                 return pt;
             }
@@ -225,6 +246,10 @@ public class PurTypeService {
                                 .code(v.getCode())
                                 .name(v.getName())
                                 .description(v.getDescription())
+                                .type(MdPurchasingCategoryFields.text(v, "type"))
+                                .duration(MdPurchasingCategoryFields.duration(v))
+                                .transType(MdPurchasingCategoryFields.text(v, "transType"))
+                                .itemType(MdPurchasingCategoryFields.text(v, "itemType"))
                                 .status(v.getStatus())
                                 .build());
                     }
@@ -257,6 +282,10 @@ public class PurTypeService {
                                 .code(v.getCode())
                                 .name(v.getName())
                                 .description(v.getDescription())
+                                .type(MdPurchasingCategoryFields.text(v, "type"))
+                                .duration(MdPurchasingCategoryFields.duration(v))
+                                .transType(MdPurchasingCategoryFields.text(v, "transType"))
+                                .itemType(MdPurchasingCategoryFields.text(v, "itemType"))
                                 .status(v.getStatus())
                                 .build());
                     }
@@ -328,6 +357,10 @@ public class PurTypeService {
                             pt.setCode(c.getCode());
                             pt.setName(c.getName());
                             pt.setDescription(c.getDescription());
+                            pt.setType(MdPurchasingCategoryFields.text(c, "type"));
+                            pt.setDuration(MdPurchasingCategoryFields.duration(c));
+                            pt.setTransType(MdPurchasingCategoryFields.text(c, "transType"));
+                            pt.setItemType(MdPurchasingCategoryFields.text(c, "itemType"));
                             pt.setStatus(c.getStatus());
                             return pt;
                         })
@@ -346,30 +379,37 @@ public class PurTypeService {
         List<PurType> created = new ArrayList<>();
         List<PurType> updated = new ArrayList<>();
         List<String> errors = new ArrayList<>();
-
-        for (PurTypeDTO dto : DTOs) {
+        Set<String> codes = DTOs.stream().filter(Objects::nonNull)
+                .map(PurTypeDTO::getCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<String, PurType> existingByCode;
+        try (Stream<PurType> existing = repo.getTypeByCodes(requestContext.getCompanyId(), codes)) {
+            existingByCode = existing.collect(Collectors.toMap(PurType::getCode, Function.identity()));
+        }
+        Set<String> seen = new HashSet<>();
+        // Đọc cả tập trước khi xử lý; vòng lặp chỉ validate và dựng dữ liệu, ghi theo lô sau cùng.
+        for (PurTypeDTO request : DTOs) {
             try {
-                if (forceUpdate) {
-                    // Try to find existing by code
-                    Optional<PurType> existing = repo.findByCompanyIdAndCode(requestContext.getCompanyId(),
-                            dto.getCode());
-                    if (existing.isPresent()) {
-                        PurType type = existing.get();
-                        type.update(requestContext, dto);
-                        updated.add(repo.save(type));
-                    } else {
-                        created.add(repo.save(PurType.of(requestContext, dto)));
-                    }
+                if (request == null) throw new IllegalArgumentException("Import row is required");
+                validate(request);
+                if (!seen.add(request.getCode())) throw new IllegalArgumentException("Duplicate import code");
+                PurType existing = existingByCode.get(request.getCode());
+                if (existing != null) {
+                    if (!forceUpdate) throw new IllegalArgumentException("Code already exists");
+                    existing.update(requestContext, request);
+                    updated.add(existing);
                 } else {
-                    created.add(repo.save(PurType.of(requestContext, dto)));
+                    created.add(PurType.of(requestContext, request));
                 }
-            } catch (Exception e) {
-                log.error("---> Error importing type: {}", dto.getCode(), e);
-                errors.add("---> Error importing " + dto.getCode() + ": " + e.getMessage());
+            } catch (IllegalArgumentException | BusinessException exception) {
+                errors.add("Error importing " + (request == null ? "null" : request.getCode()) + ": " + exception.getMessage());
             }
         }
-
+        List<PurType> writes = new ArrayList<>(created);
+        writes.addAll(updated);
+        if (!writes.isEmpty()) repo.saveAll(writes);
         // Update cache
+        created.forEach(row -> categoryPublisher.publish(requestContext, row));
+        updated.forEach(row -> categoryPublisher.publish(requestContext, row));
         if (!created.isEmpty()) {
             List<BaseType> baseTypes = created.stream().map(BaseType::of).collect(Collectors.toList());
             cacheService.putMultipleToCache(requestContext.getCompanyId(), baseTypes);
@@ -384,5 +424,4 @@ public class PurTypeService {
         result.put("errors", errors);
         return result;
     }
-
 }

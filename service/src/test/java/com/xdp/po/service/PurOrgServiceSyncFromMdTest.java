@@ -1,12 +1,14 @@
 package com.xdp.po.service;
 
 import com.xdp.po.cache.PurOrgCacheService;
-import com.xdp.po.dto.response.BasePurOrg;
+import com.xdp.po.integration.PurchasingIdentityResolver;
+import com.xdp.scm_po.sdk.dto.response.BasePurOrg;
 import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurOrgRepo;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +26,11 @@ class PurOrgServiceSyncFromMdTest {
 
     private PurOrgService newService(PurOrgRepo repo, PurOrgCacheService cacheService) {
         PurOrgService service = new PurOrgService();
+        PurchasingIdentityResolver identities = mock(PurchasingIdentityResolver.class);
+        when(identities.organizations(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+        when(identities.organizationParent(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+        when(identities.groupParent(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+        setField(service, "identityResolver", identities);
         setField(service, "repo", repo);
         setField(service, "cacheService", cacheService);
         return service;
@@ -31,7 +38,7 @@ class PurOrgServiceSyncFromMdTest {
 
     private void setField(Object target, String fieldName, Object value) {
         try {
-            var field = PurOrgService.class.getDeclaredField(fieldName);
+            Field field = PurOrgService.class.getDeclaredField(fieldName);
             field.setAccessible(true);
             field.set(target, value);
         } catch (ReflectiveOperationException e) {
@@ -139,7 +146,7 @@ class PurOrgServiceSyncFromMdTest {
     }
 
     @Test
-    void syncFromMd_skips_whenCodeConflictWithDifferentId() {
+    void syncFromMd_preservesLocalId_whenSameCodeHasDifferentMdId() {
         PurOrgRepo repo = mock(PurOrgRepo.class);
         PurOrgCacheService cache = mock(PurOrgCacheService.class);
         PurOrgService service = newService(repo, cache);
@@ -155,10 +162,11 @@ class PurOrgServiceSyncFromMdTest {
 
         Map<String, Object> data = mdData(1001L, "ORG01", "centralized", "Tên", "Mô tả", 0L, List.of());
 
+        when(repo.save(any(PurOrg.class))).thenAnswer(invocation -> invocation.getArgument(0));
         service.syncFromMd(137L, data);
 
-        verify(repo, never()).save(any());
-        verifyNoInteractions(cache);
+        verify(repo).save(conflicting);
+        assertThat(conflicting.getId()).isEqualTo(9999L);
     }
 }
 

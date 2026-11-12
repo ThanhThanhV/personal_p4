@@ -10,7 +10,7 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.cache.CategoryCacheService;
 import com.xdp.po.dto.request.CategoryRequest;
 import com.xdp.po.dto.response.BaseCategory;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.model.Category;
 import com.xdp.po.repository.CategoryRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -33,11 +33,13 @@ import java.util.stream.Stream;
 @Service
 @Slf4j
 public class CategoryService {
+
     @Autowired
     private CategoryRepo repo;
 
     @Autowired
     private CategoryCacheService cacheService;
+
     @Autowired
     private CategoryRepo categoryRepo;
 
@@ -246,6 +248,4 @@ public class CategoryService {
         }
         return null;
     }
-
-
 }

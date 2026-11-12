@@ -1,7 +1,7 @@
 package com.xdp.po.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.po.dto.response.BasePurGroup;
+import com.xdp.scm_po.sdk.dto.response.BasePurGroup;
 import com.xdp.po.repository.PurGroupRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,13 +16,17 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Deprecated(since = "4.0.21", forRemoval = true)
 public class PurGroupCacheService {
 
     private final RedissonClient redissonClient;
+
     private final PurGroupRepo purGroupRepo;
+
     private final ObjectMapper objectMapper;
 
     private static final String PURGROUP_CACHE_PREFIX = "purgroup:";
+
     private static final long CACHE_TTL_HOURS = 24;
 
     public String generateCacheKey(Long companyId, Long purGroupId) {
@@ -38,13 +42,13 @@ public class PurGroupCacheService {
             String cacheKey = generateCacheKey(companyId, purGroupId);
             RMap<String, String> cache = redissonClient.getMap(PURGROUP_CACHE_PREFIX);
             String cachedValue = cache.get(cacheKey);
-            
+
             if (cachedValue != null) {
                 BasePurGroup purGroup = objectMapper.readValue(cachedValue, BasePurGroup.class);
                 log.debug("Cache hit for purGroup: {}:{}", companyId, purGroupId);
                 return Optional.of(purGroup);
             }
-            
+
             log.debug("Cache miss for purGroup: {}:{}", companyId, purGroupId);
             return Optional.empty();
         } catch (Exception e) {
@@ -57,11 +61,11 @@ public class PurGroupCacheService {
         try {
             String cacheKey = generateCacheKey(companyId, purGroup.getId());
             String jsonValue = objectMapper.writeValueAsString(purGroup);
-            
+
             RMap<String, String> cache = redissonClient.getMap(PURGROUP_CACHE_PREFIX);
             cache.put(cacheKey, jsonValue);
             cache.expireAsync(CACHE_TTL_HOURS, TimeUnit.HOURS);
-            
+
             log.debug("Cached purGroup: {}:{}", companyId, purGroup.getId());
         } catch (Exception e) {
             log.warn("Failed to put purGroup to cache: {}:{}", companyId, purGroup.getId(), e);
@@ -72,16 +76,16 @@ public class PurGroupCacheService {
         try {
             RMap<String, String> cache = redissonClient.getMap(PURGROUP_CACHE_PREFIX);
             Map<String, String> cacheData = new HashMap<>();
-            
+
             for (BasePurGroup purGroup : purGroups) {
                 String cacheKey = generateCacheKey(companyId, purGroup.getId());
                 String jsonValue = objectMapper.writeValueAsString(purGroup);
                 cacheData.put(cacheKey, jsonValue);
             }
-            
+
             cache.putAll(cacheData);
             cache.expireAsync(CACHE_TTL_HOURS, TimeUnit.HOURS);
-            
+
             log.debug("Cached {} purGroups for company: {}", purGroups.size(), companyId);
         } catch (Exception e) {
             log.warn("Failed to put multiple purGroups to cache for company: {}", companyId, e);
@@ -93,7 +97,7 @@ public class PurGroupCacheService {
             String cacheKey = generateCacheKey(companyId, purGroupId);
             RMap<String, String> cache = redissonClient.getMap(PURGROUP_CACHE_PREFIX);
             cache.remove(cacheKey);
-            
+
             log.debug("Removed purGroup from cache: {}:{}", companyId, purGroupId);
         } catch (Exception e) {
             log.warn("Failed to remove purGroup from cache: {}:{}", companyId, purGroupId, e);
@@ -106,7 +110,7 @@ public class PurGroupCacheService {
             Set<String> keysToRemove = cache.keySet().stream()
                     .filter(key -> key.startsWith(PURGROUP_CACHE_PREFIX + companyId + ":"))
                     .collect(Collectors.toSet());
-            
+
             if (!keysToRemove.isEmpty()) {
                 for (String key : keysToRemove) {
                     cache.remove(key);
@@ -123,14 +127,14 @@ public class PurGroupCacheService {
             String bulkKey = generateBulkCacheKey(companyId);
             RMap<String, String> cache = redissonClient.getMap(PURGROUP_CACHE_PREFIX);
             String cachedValue = cache.get(bulkKey);
-            
+
             if (cachedValue != null) {
-                List<BasePurGroup> purGroups = objectMapper.readValue(cachedValue, 
-                    objectMapper.getTypeFactory().constructCollectionType(List.class, BasePurGroup.class));
+                List<BasePurGroup> purGroups = objectMapper.readValue(cachedValue,
+                        objectMapper.getTypeFactory().constructCollectionType(List.class, BasePurGroup.class));
                 log.debug("Cache hit for bulk purGroups: {}", companyId);
                 return purGroups;
             }
-            
+
             log.debug("Cache miss for bulk purGroups: {}", companyId);
             return Collections.emptyList();
         } catch (Exception e) {
@@ -143,11 +147,11 @@ public class PurGroupCacheService {
         try {
             String bulkKey = generateBulkCacheKey(companyId);
             String jsonValue = objectMapper.writeValueAsString(purGroups);
-            
+
             RMap<String, String> cache = redissonClient.getMap(PURGROUP_CACHE_PREFIX);
             cache.put(bulkKey, jsonValue);
             cache.expireAsync(CACHE_TTL_HOURS, TimeUnit.HOURS);
-            
+
             log.debug("Cached bulk purGroups for company: {}", companyId);
         } catch (Exception e) {
             log.warn("Failed to put bulk purGroups to cache for company: {}", companyId, e);

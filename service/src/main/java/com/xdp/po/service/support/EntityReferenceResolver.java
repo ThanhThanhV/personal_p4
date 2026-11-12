@@ -5,7 +5,7 @@ import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.SiteDTO;
 import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.po.dto.*;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
 import lombok.RequiredArgsConstructor;

@@ -3,8 +3,8 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.dto.PurTypeDTO;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.service.PurTypeService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,7 +32,7 @@ import java.util.Set;
 @RequestMapping("type")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@Tag(name = "PurTypeController", description = "Quản lý loại mua: tạo, cập nhật, tìm kiếm và quản lý danh mục loại mua. (DEPRECATED - Sử dụng PurTypeV2Controller /v2/type)")
+@Tag(name = "PurTypeController", description = "Quản lý loại mua: tạo, cập nhật, tìm kiếm và quản lý danh mục loại mua. (DEPRECATED - Chuyển sang MD /v2/pur-type)")
 @Deprecated(forRemoval = true)
 public class PurTypeController {
 
@@ -232,5 +232,4 @@ public class PurTypeController {
             return ResponseUtils.handlerException(e);
         }
     }
-
 }

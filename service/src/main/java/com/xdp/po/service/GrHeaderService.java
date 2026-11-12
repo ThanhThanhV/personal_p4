@@ -7,6 +7,7 @@ import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.md.sdk.dto.TransactionTypeDTO;
+import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.md.sdk.shared.TransactionTypeSharedService;
 import com.xdp.po.dto.*;
 import com.xdp.po.dto.projection.GrHeaderProjection;
@@ -29,6 +30,7 @@ import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.ItemExchangeConversionEngine;
 import com.xdp.po.service.support.SupportService;
@@ -75,24 +77,40 @@ public class GrHeaderService
         implements IBaseHeaderService<GrHeaderDTO, GrHeaderSearch> {
 
     final PoHeaderRepo poHeaderRepo;
+
     final GrHeaderRepo grHeaderRepo;
+
     final GrTransactionRepo grTransactionRepo;
+
     final PoTransactionRepo poTransactionRepo;
+
     final RefUsageRepo refUsageRepo;
+
     final RefUsagePoService refUsagePoService;
 
     final LogSyncDataService logSyncDataService;
+
     final SupportService supportService;
+
     final WorkflowService workflowService;
+
     final TransactionTypeSharedService transactionTypeSharedService;
+
     final InventoryProcess inventoryProcess;
+
     final GrInvSyncConfigService grInvSyncConfigService;
+
     final GrReceiptExpiryService grReceiptExpiryService;
 
     final EntityReferenceResolver entityReferenceResolver;
+
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
+
     final MdPoCatalog mdCatalog;
+
     final com.xdp.po.integration.InvRefClient invRefClient;
+
+    final ExecuteCrmMdService executeCrmMdService;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -242,6 +260,7 @@ public class GrHeaderService
         dto.buildConfigWorkflow();
         refUsagePoService.enrichGrHeaders(context, List.of(dto));
         enrichRefCodes(context.getCompanyId(), List.of(dto));
+        enrichVendorNames(context, List.of(dto));
         return dto;
     }
 
@@ -252,6 +271,7 @@ public class GrHeaderService
                 .orElseThrow(() -> new EntityNotFoundException(GrHeaderDTO.class, code));
         refUsagePoService.enrichGrHeaders(context, List.of(dto));
         enrichRefCodes(context.getCompanyId(), List.of(dto));
+        enrichVendorNames(context, List.of(dto));
         return dto;
     }
 
@@ -309,6 +329,7 @@ public class GrHeaderService
     private Page<GrHeaderDTO> enrichGrPage(RequestContext context, Page<GrHeaderDTO> page) {
         refUsagePoService.enrichGrHeaders(context, page.getContent());
         enrichRefCodes(context.getCompanyId(), page.getContent());
+        enrichVendorNames(context, page.getContent());
         return page;
     }
 
@@ -386,6 +407,7 @@ public class GrHeaderService
                         .toList();
             }
             refUsagePoService.enrichGrHeaders(context, headers);
+            enrichVendorNames(context, headers);
             return headers;
         }
     }
@@ -2042,6 +2064,37 @@ public class GrHeaderService
         }
     }
 
+    private void enrichVendorNames(RequestContext context, List<GrHeaderDTO> list) {
+        if (ObjectUtils.isEmpty(list)) {
+            return;
+        }
+        Set<String> vendorCodes = list.stream()
+                .map(GrHeaderDTO::getVendorCode)
+                .filter(code -> code != null && !code.isBlank() && !"#".equals(code.trim()))
+                .collect(Collectors.toSet());
+        if (vendorCodes.isEmpty()) {
+            return;
+        }
+        try {
+            Map<String, VendorDTO> vendorMap = executeCrmMdService.getVendorByMap(context, vendorCodes);
+            if (ObjectUtils.isNotEmpty(vendorMap)) {
+                for (GrHeaderDTO dto : list) {
+                    if (dto.getVendorCode() != null) {
+                        VendorDTO vendor = vendorMap.get(dto.getVendorCode());
+                        if (vendor != null) {
+                            String name = StringUtils.isNotBlank(vendor.getNameViPri())
+                                    ? vendor.getNameViPri()
+                                    : vendor.getNameViAlt();
+                            dto.setVendorName(name);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("---> GrHeaderService.enrichVendorNames() FAILED: {}", e.getMessage(), e);
+        }
+    }
+
 
     @Transactional(readOnly = true)
     public List<String> suggestCodes(RequestContext context, String type, String keyword, int limit) {
@@ -2059,5 +2112,4 @@ public class GrHeaderService
         }
         return Collections.emptyList();
     }
-
 }
