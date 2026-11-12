@@ -128,4 +128,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "ID responsible id")
     String responsibleId;
 
+    @Schema(description = "ID loại dòng tiền", example = "1")
+    Long cashflowTypeId;
+
 }

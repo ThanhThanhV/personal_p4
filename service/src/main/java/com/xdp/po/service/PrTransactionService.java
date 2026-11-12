@@ -53,6 +53,7 @@ public class PrTransactionService {
     final SharedItemAPI sharedItemAPI;
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
     final EntityReferenceResolver entityReferenceResolver;
+    final RefUsagePoService refUsagePoService;
 
     /*@Transactional
     public PrTransaction create(RequestContext context, Long prHeaderId, PrTransactionDTO dto) {
@@ -280,6 +281,7 @@ public class PrTransactionService {
             dto.setRate(rate);
             dto.setBaseQuantity(dto.getQuantity().multiply(rate));
         });
+        refUsagePoService.enrichPrTransactions(context, list, itemDTOByMap);
     }
 
     private void validate(PrTransactionDTO dto) {

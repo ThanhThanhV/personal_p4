@@ -14,8 +14,21 @@ public record ReferenceQuantityDTO(
         @Schema(description = "Lượng GR đã dùng quy về baseUnit") BigDecimal grBaseQuantity,
         @Schema(description = "Lượng kho đã dùng quy về baseUnit") BigDecimal invBaseQuantity,
         @Schema(description = "Các phiếu GR sử dụng dòng PO") Set<String> grCodes,
-        @Schema(description = "Các phiếu kho sử dụng dòng nguồn") Set<String> invCodes
+        @Schema(description = "Các phiếu kho sử dụng dòng nguồn") Set<String> invCodes,
+        @Schema(description = "Lượng PO đã dùng theo unit (đối với dòng PR)") BigDecimal poQuantity,
+        @Schema(description = "Lượng PO đã dùng quy về baseUnit (đối với dòng PR)") BigDecimal poBaseQuantity,
+        @Schema(description = "Các phiếu PO sử dụng dòng PR") Set<String> poCodes
 ) {
+
+    // Constructor cho PO va GR (khong co PO usage)
+    public ReferenceQuantityDTO(Long sourceTransId, String unit, String baseUnit,
+                                BigDecimal grQuantity, BigDecimal invQuantity,
+                                BigDecimal grBaseQuantity, BigDecimal invBaseQuantity,
+                                Set<String> grCodes, Set<String> invCodes) {
+        this(sourceTransId, unit, baseUnit, grQuantity, invQuantity,
+                grBaseQuantity, invBaseQuantity, grCodes, invCodes,
+                BigDecimal.ZERO, BigDecimal.ZERO, Set.of());
+    }
 
     // Header giu contract theo don vi co so; transaction tra them luong theo don vi dong.
     public ReferenceQuantityDTO(Long sourceTransId, String baseUnit,
@@ -23,5 +36,18 @@ public record ReferenceQuantityDTO(
                                 Set<String> grCodes, Set<String> invCodes) {
         this(sourceTransId, baseUnit, baseUnit, grQuantity, invQuantity,
                 grQuantity, invQuantity, grCodes, invCodes);
+    }
+
+    // Factory method cho PR
+    public static ReferenceQuantityDTO forPr(Long sourceTransId, String unit, String baseUnit,
+                                             BigDecimal poQuantity, BigDecimal poBaseQuantity, Set<String> poCodes,
+                                             BigDecimal grQuantity, BigDecimal grBaseQuantity, Set<String> grCodes) {
+        return new ReferenceQuantityDTO(
+                sourceTransId, unit, baseUnit,
+                grQuantity, BigDecimal.ZERO,
+                grBaseQuantity, BigDecimal.ZERO,
+                grCodes, Set.of(),
+                poQuantity, poBaseQuantity, poCodes
+        );
     }
 }
