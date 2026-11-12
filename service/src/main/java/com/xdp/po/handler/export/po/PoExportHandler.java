@@ -1,8 +1,8 @@
 package com.xdp.po.handler.export.po;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.md.sdk.dto.scm.PurOrgDTO;
-import com.xdp.md.sdk.dto.scm.PurGroupDTO;
+import com.xdp.md.sdk.dto.PurOrgDTO;
+import com.xdp.md.sdk.dto.PurGroupDTO;
 import com.xdp.scm_po.sdk.dto.PurTypeDTO;
 import com.xdp.scm_po.sdk.dto.DeliveryTermsDTO;
 import com.xdp.md.sdk.dto.UnitInfo;

@@ -3,7 +3,7 @@ package com.xdp.po.integration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.po.service.PurGroupService;
 import com.xdp.po.service.PurOrgService;
-import com.xdp.md.sdk.dto.scm.PurOrgDTO;
+import com.xdp.md.sdk.dto.PurOrgDTO;
 import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurOrgRepo;
 import com.xdp.po.repository.PurGroupRepo;

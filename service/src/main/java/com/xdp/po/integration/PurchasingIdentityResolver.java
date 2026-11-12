@@ -1,8 +1,8 @@
 package com.xdp.po.integration;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.md.sdk.dto.scm.PurGroupDTO;
-import com.xdp.md.sdk.dto.scm.PurOrgDTO;
+import com.xdp.md.sdk.dto.PurGroupDTO;
+import com.xdp.md.sdk.dto.PurOrgDTO;
 import com.xdp.po.model.PurGroup;
 import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurGroupRepo;
