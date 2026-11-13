@@ -49,4 +49,7 @@ public class PrTransactionDTO {
     String description;
     Map<String, Object> data;
 
+    @Schema(description = "Số lượng PO và GR đã dùng của dòng PR: poQuantity/grQuantity theo đơn vị dòng, poBaseQuantity/grBaseQuantity theo đơn vị cơ sở", accessMode = Schema.AccessMode.READ_ONLY)
+    ReferenceQuantityDTO referenceQuantity;
+
 }

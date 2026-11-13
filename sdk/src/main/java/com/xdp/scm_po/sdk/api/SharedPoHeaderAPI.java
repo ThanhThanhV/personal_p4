@@ -65,7 +65,7 @@ public class SharedPoHeaderAPI extends XDPAbstractApiClient {
                 .path("/po-header/open-supply/by-items")
                 .toUriString();
         return exchangeList(URI, HttpMethod.POST, itemCodes, createHeader(context), new ParameterizedTypeReference<>() {
-                }, false
+                }, true // nghiem ngat: MRP phai phan biet scm-po loi voi ket qua rong
         );
     }
 
@@ -76,7 +76,7 @@ public class SharedPoHeaderAPI extends XDPAbstractApiClient {
                 .path("/pr-header/shared/open-requisition/by-items")
                 .toUriString();
         return exchangeList(URI, HttpMethod.POST, itemCodes, createHeader(context), new ParameterizedTypeReference<>() {
-                }, false
+                }, true // nghiem ngat: MRP phai phan biet scm-po loi voi ket qua rong
         );
     }
 
