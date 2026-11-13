@@ -404,11 +404,11 @@ public class PoHeaderService
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         Map<Long, ItemDTO> itemDTOs = entityReferenceResolver.getItemsMapByIds(context, itemIds);
         Set<Long> filterItemIds = itemDTOs.values().stream()
-                .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getGoodsTypeCode())
-                        ||ApplicationConstants.ItemType.semi_finished.getValue().equalsIgnoreCase(o.getGoodsTypeCode())
-                        ||ApplicationConstants.ItemType.raw_material.getValue().equalsIgnoreCase(o.getGoodsTypeCode())
-                        ||ApplicationConstants.ItemType.finished_goods.getValue().equalsIgnoreCase(o.getGoodsTypeCode())
-                        ||ApplicationConstants.ItemType.tools_equipment.getValue().equalsIgnoreCase(o.getGoodsTypeCode())
+                .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType())
+                        || ApplicationConstants.ItemType.semi_finished.getValue().equalsIgnoreCase(o.getItemType())
+                        || ApplicationConstants.ItemType.raw_material.getValue().equalsIgnoreCase(o.getItemType())
+                        || ApplicationConstants.ItemType.finished_goods.getValue().equalsIgnoreCase(o.getItemType())
+                        || ApplicationConstants.ItemType.tools_equipment.getValue().equalsIgnoreCase(o.getItemType())
                 )
                 .map(ItemDTO::getId)
                 .collect(Collectors.toSet());
@@ -533,7 +533,7 @@ public class PoHeaderService
         List<PoTransactionDTO> filteredList = list.stream()
                 .filter(o -> {
                     ItemDTO item = itemDTOByMap.get(o.getItemId());
-                    return ObjectUtils.isNotEmpty(item) && ItemType.isAssetOrService(item.getGoodsTypeCode());
+                    return ObjectUtils.isNotEmpty(item) && ItemType.isAssetOrService(item.getItemType());
                 })
                 .toList();
 

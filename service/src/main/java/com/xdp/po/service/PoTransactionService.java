@@ -459,7 +459,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             if (ObjectUtils.isNotEmpty(itemDTO)) {
                 dto.setItemCode(itemDTO.getCode());
                 dto.setItemName(itemDTO.getName());
-                dto.setItemType(itemDTO.getGoodsTypeCode());
+                dto.setItemType(itemDTO.getItemType());
                 dto.setGoodsGroupCode(itemDTO.getGoodsGroupCode());
                 if (ObjectUtils.isEmpty(dto.getUnitBase())) {
                     dto.setUnitBase(itemDTO.getUnit());
@@ -537,7 +537,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
 
         Set<String> filterItemCodes = itemDTOs.stream()
                 .filter(o -> ApplicationConstants.ItemType.item.getValue()
-                        .equalsIgnoreCase(o.getGoodsTypeCode()))
+                        .equalsIgnoreCase(o.getItemType()))
                 .map(ItemDTO::getCode)
                 .collect(Collectors.toSet());
 
@@ -591,8 +591,8 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
             Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
             Collection<ItemDTO> itemDTOs = mdCatalog.itemsByCodes(context, itemCodes).values();
             Set<String> filterItemCodes = itemDTOs.stream()
-                    .filter(o -> ObjectUtils.isNotEmpty(o.getGoodsTypeCode())
-                            && allowItemTypes.contains(o.getGoodsTypeCode().toLowerCase()))
+                    .filter(o -> ObjectUtils.isNotEmpty(o.getItemType())
+                            && allowItemTypes.contains(o.getItemType().toLowerCase()))
                     .map(ItemDTO::getCode)
                     .collect(Collectors.toSet());
             list = list.stream().filter(o -> filterItemCodes.contains(o.getItemCode())).toList();

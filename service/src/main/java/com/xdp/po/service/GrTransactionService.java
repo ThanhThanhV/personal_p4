@@ -417,7 +417,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             dto.setItemCode(itemDTO.getCode());
             dto.setItemName(itemDTO.getName());
             dto.setItemAccountId(itemDTO.getAccountId());
-            dto.setItemType(itemDTO.getGoodsTypeCode());
+            dto.setItemType(itemDTO.getItemType());
             dto.setGoodsGroupCode(itemDTO.getGoodsGroupCode());
             if (ObjectUtils.isEmpty(dto.getUnitBase())) {
                 dto.setUnitBase(itemDTO.getUnit());

@@ -134,7 +134,8 @@ public class EntityReferenceResolver {
                 dto.setItemCode(item.getCode());
                 dto.setItemId(item.getId());
                 dto.setItemName(item.getName());
-                dto.setItemType(item.getGoodsTypeCode());
+                // itemType lấy từ CategoryInfo của MD; goodsTypeCode chỉ là mã category.
+                dto.setItemType(item.getItemType());
                 dto.setGoodsGroupCode(item.getGoodsGroupCode());
                 if (StringUtils.isBlank(dto.getUnitBase())) {
                     dto.setUnitBase(item.getUnit());

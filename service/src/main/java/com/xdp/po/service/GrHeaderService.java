@@ -1492,7 +1492,7 @@ public class GrHeaderService
         list.stream()
                 .filter(dto -> {
                     ItemDTO item = itemDTOByMap.get(dto.getItemCode());
-                    return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getGoodsTypeCode());
+                    return ObjectUtils.isNotEmpty(item) && ItemType.isItem(item.getItemType());
                 })
                 .forEach(dto -> {
                     ItemDTO item = itemDTOByMap.get(dto.getItemCode());

@@ -15,6 +15,8 @@ import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
+import com.xdp.scm_inv.sdk.dto.request.SiteRequest;
+import com.xdp.scm_inv.sdk.dto.request.IDTypeRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -77,6 +79,8 @@ class PoTransactionReferenceItemTest {
                 .andExpect(jsonPath("$.data.content[0].itemOrigin.expiryPolicyVersion").value(3))
                 .andExpect(jsonPath("$.data.content[0].itemOrigin.id").value(10))
                 .andExpect(jsonPath("$.data.content[0].itemOrigin.code").value("FOOD-001"))
+                .andExpect(jsonPath("$.data.content[0].itemType").value("item"))
+                .andExpect(jsonPath("$.data.content[0].itemOrigin.goodsTypeCode").value("TYPE_FOOD"))
                 .andExpect(jsonPath("$.data.content[0].itemOrigin.serialRequired").value(true))
                 .andExpect(jsonPath("$.data.content[0].itemOrigin.sku").value("SKU-FOOD-001"))
                 .andExpect(jsonPath("$.data.content[0].item").doesNotExist())
@@ -243,6 +247,57 @@ class PoTransactionReferenceItemTest {
                 .isInstanceOf(IllegalStateException.class).hasMessage("Inventory unavailable");
     }
 
+    @Test
+    void bindingUsesBusinessItemTypeWithoutReplacingCategoryCode() {
+        ItemDTO item = managedItem("MANUAL", null, 1L);
+        PoTransactionDTO line = new PoTransactionDTO();
+        line.setItemId(item.getId());
+        line.setItemCode(item.getCode());
+        when(mdCatalog.itemsByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(mdCatalog.itemsByCodes(context, Set.of(item.getCode()))).thenReturn(Map.of(item.getCode(), item));
+        when(mdCatalog.itemsWithExchangesByCodes(context, Set.of(item.getCode())))
+                .thenReturn(Map.of(item.getCode(), item));
+
+        service.processBindData(context, List.of(line), false);
+
+        assertThat(line.getItemType()).isEqualTo("item");
+        assertThat(line.getItemOrigin().getGoodsTypeCode()).isEqualTo("TYPE_FOOD");
+        verify(mdCatalog).itemsWithExchangesByCodes(context, Set.of(item.getCode()));
+    }
+
+    @Test
+    void grSourceFilterUsesCategoryInfoItemTypeEvenWhenCategoryCodeLooksLikeAnotherType() {
+        ItemDTO material = ItemDTO.builder().id(10L).code("MATERIAL").goodsTypeCode("ZMAT")
+                .itemType("raw_material").build();
+        ItemDTO expense = ItemDTO.builder().id(11L).code("EXPENSE").goodsTypeCode("item")
+                .itemType("service").build();
+        PoTransactionDTO materialLine = new PoTransactionDTO();
+        materialLine.setId(101L);
+        materialLine.setItemId(10L);
+        materialLine.setItemCode("MATERIAL");
+        PoTransactionDTO expenseLine = new PoTransactionDTO();
+        expenseLine.setId(102L);
+        expenseLine.setItemId(11L);
+        expenseLine.setItemCode("EXPENSE");
+        PoTransactionService target = spy(service);
+        doReturn(List.of(materialLine, expenseLine)).when(target).listByHeaderIds(context, "#", Set.of(2000L));
+        doReturn(List.of()).when(target).listByTransactionIds(context, "#", Set.of());
+        SiteRequest input = mock(SiteRequest.class);
+        IDTypeRequest reference = mock(IDTypeRequest.class);
+        when(input.getRequests()).thenReturn(List.of(reference));
+        when(input.getItemType()).thenReturn("item");
+        when(reference.getId()).thenReturn(2000L);
+        when(reference.getType()).thenReturn("HEADER");
+        when(mdCatalog.itemsByCodes(context, Set.of("MATERIAL", "EXPENSE")))
+                .thenReturn(Map.of("MATERIAL", material, "EXPENSE", expense));
+        when(mdCatalog.itemsByCodes(context, Set.of("MATERIAL"))).thenReturn(Map.of("MATERIAL", material));
+        when(mdCatalog.itemsByIds(context, Set.of(10L))).thenReturn(Map.of(10L, material));
+        when(mdCatalog.itemsWithExchangesByCodes(context, Set.of("MATERIAL"))).thenReturn(Map.of("MATERIAL", material));
+
+        assertThat(target.getListByForGR(context, input)).containsExactly(materialLine);
+        assertThat(materialLine.getItemType()).isEqualTo("raw_material");
+    }
+
     private PoTransactionSearch search() {
         return PoTransactionSearch.builder().poHeaderId(2000L).build();
     }
@@ -259,7 +314,7 @@ class PoTransactionReferenceItemTest {
     private ItemDTO managedItem(String method, Integer days, Long version) {
         return ItemDTO.builder().id(10L).code("FOOD-001").name("Thuc pham")
                 .sku("SKU-FOOD-001").serialRequired(true).serialSupplierRequired(true)
-                .goodsTypeCode("item").goodsGroupCode("FOOD").unit("KG")
+                .goodsTypeCode("TYPE_FOOD").itemType("item").goodsGroupCode("FOOD").unit("KG")
                 .lotManaged(true).useManualLot(true).expiryManaged(true)
                 .expiryCalculationMethod(method).expiryDays(days).expiryPolicyVersion(version).build();
     }

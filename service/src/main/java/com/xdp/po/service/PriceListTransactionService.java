@@ -113,7 +113,7 @@ public class PriceListTransactionService {
 
                 dto.setItemCode(item.getCode());
                 dto.setItemName(item.getName());
-                dto.setItemType(item.getGoodsTypeCode());
+                dto.setItemType(item.getItemType());
                 dto.setGoodsGroupCode(item.getGoodsGroupCode());
 
                 if (ObjectUtils.isEmpty(dto.getUnitBase())) {

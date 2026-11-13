@@ -41,6 +41,26 @@ class EntityReferenceResolverTest {
         verifyNoInteractions(mdCatalog);
     }
 
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"item", "asset", "service", "raw_material", "semi_finished", "finished_goods", "tools_equipment"})
+    void bindsAuthoritativeItemTypeWithoutFallingBackToCategoryCode(String itemType) {
+        ItemDTO item = ItemDTO.builder().id(10L).code("ITEM01").goodsTypeCode("item").itemType(itemType).build();
+        when(mdCatalog.itemsByIds(context, Set.of(10L))).thenReturn(Map.of(10L, item));
+        PoTransactionDTO first = new PoTransactionDTO();
+        first.setItemId(10L);
+        PoTransactionDTO second = new PoTransactionDTO();
+        second.setItemId(10L);
+
+        resolver.resolvePoTransactions(context, List.of(first, second));
+
+        assertThat(first.getItemType()).isEqualTo(itemType);
+        assertThat(second.getItemType()).isEqualTo(itemType);
+        assertThat(first.getItemOrigin().getGoodsTypeCode()).isEqualTo("item");
+        verify(mdCatalog).itemsByIds(context, Set.of(10L));
+        verifyNoMoreInteractions(mdCatalog);
+    }
+
     @Test
     void singleCodeLookupsUseSharedFindApiWithOriginalContext() {
         when(mdCatalog.itemsByCodes(context, Set.of("ITEM-1")))

@@ -261,7 +261,7 @@ public class PrTransactionService {
             if (ObjectUtils.isNotEmpty(itemDTO)) {
                 dto.setItemCode(itemDTO.getCode());
                 dto.setItemName(itemDTO.getName());
-                dto.setItemType(itemDTO.getGoodsTypeCode());
+                dto.setItemType(itemDTO.getItemType());
                 dto.setGoodsGroupCode(itemDTO.getGoodsGroupCode());
                 if (ObjectUtils.isEmpty(dto.getUnitBase())) {
                     dto.setUnitBase(itemDTO.getUnit());
