@@ -17,6 +17,7 @@ import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.po.integration.PurchasingIdentityResolver;
 import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -189,6 +190,7 @@ class PoHeaderServiceTest {
     ) {
         return new PoHeaderService(
                 mock(PrHeaderRepo.class),
+                mock(PurchasingIdentityResolver.class),
                 poHeaderRepo,
                 mock(InvRefClient.class),
                 poTransactionRepo,

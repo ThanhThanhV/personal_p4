@@ -1,6 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.integration.PurchasingIdentityResolver;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
@@ -77,6 +78,8 @@ public class GrHeaderService
         implements IBaseHeaderService<GrHeaderDTO, GrHeaderSearch> {
 
     final PoHeaderRepo poHeaderRepo;
+
+    final PurchasingIdentityResolver purchasingIdentities;
 
     final GrHeaderRepo grHeaderRepo;
 
@@ -208,7 +211,7 @@ public class GrHeaderService
                     : matchedGrCodes;
 
             if (search.getStatusWork() == -1) {
-                try (Stream<GrHeaderProjection> stream = grHeaderRepo.listAll(
+                try (Stream<GrHeaderProjection> stream = grHeaderRepo.listAll(purchasingIdentities.groupAccess(context),
                         cid, uid,
                         search.getKeyword(), search.getTransCodes(),
                         search.getFromDate(), search.getToDate(),
@@ -277,7 +280,7 @@ public class GrHeaderService
 
     @Override
     public TaskCountResponse countTask(RequestContext context) {
-        return grHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+        return grHeaderRepo.countTaskSummary(purchasingIdentities.groupAccess(context), context.getCompanyId(), context.getRequester());
     }
 
     @Transactional(readOnly = true)
@@ -292,7 +295,7 @@ public class GrHeaderService
                 : matchedGrCodes;
 
         if (search.getStatusWork() == -1) {
-            return enrichGrPage(context, grHeaderRepo.searchAll(
+            return enrichGrPage(context, grHeaderRepo.searchAll(purchasingIdentities.groupAccess(context),
                     context.getCompanyId(),
                     context.getRequester(),
                     search.getKeyword(),

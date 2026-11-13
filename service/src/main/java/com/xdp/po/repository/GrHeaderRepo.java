@@ -1,6 +1,7 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.integration.PurchasingIdentityResolver.Access;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.InventoryReceiptReportRowDTO;
 import com.xdp.po.dto.projection.GrHeaderProjection;
@@ -271,24 +272,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                             SELECT poh.code
                                             FROM {h-schema}po_header poh
                                             WHERE poh.company_id = :cid
-                                                AND (poh.pur_group_id IN (
-                                                    SELECT i.entity_id
-                                                    FROM {h-schema}involve i
-                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                                                    WHERE i.company_id = :cid
-                                                        AND i.entity = 'PurGroup'
-                                                        AND i.involve_id = :uid
-                                                        AND (
-                                                            i.role = 'admin'
-                                                            OR (
-                                                                i.role = 'member'
-                                                                AND (
-                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
-                                                                    OR (pg.permission = 'READ_GROUP')
-                                                                )
-                                                            )
-                                                        )
-                                                    )
+                                                AND (poh.pur_group_id IN (:#{#access.readGroupIds()})
                                                     OR (poh.create_by = :uid AND poh.company_id = :cid)
                                                 )
                                         )
@@ -297,24 +281,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                             SELECT poh.code
                                             FROM {h-schema}po_header poh
                                             WHERE poh.company_id = :cid
-                                                AND (poh.pur_group_id IN (
-                                                    SELECT i.entity_id
-                                                    FROM {h-schema}involve i
-                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                                                    WHERE i.company_id = :cid
-                                                        AND i.entity = 'PurGroup'
-                                                        AND i.involve_id = :uid
-                                                        AND (
-                                                            i.role = 'admin'
-                                                            OR (
-                                                                i.role = 'member'
-                                                                AND (
-                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
-                                                                    OR (pg.permission = 'READ_GROUP')
-                                                                )
-                                                            )
-                                                        )
-                                                    )
+                                                AND (poh.pur_group_id IN (:#{#access.readGroupIds()})
                                                     OR (poh.create_by = :uid AND poh.company_id = :cid)
                                                 )
                                         )
@@ -377,24 +344,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                             SELECT poh.code
                                             FROM {h-schema}po_header poh
                                             WHERE poh.company_id = :cid
-                                                AND (poh.pur_group_id IN (
-                                                    SELECT i.entity_id
-                                                    FROM {h-schema}involve i
-                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                                                    WHERE i.company_id = :cid
-                                                        AND i.entity = 'PurGroup'
-                                                        AND i.involve_id = :uid
-                                                        AND (
-                                                            i.role = 'admin'
-                                                            OR (
-                                                                i.role = 'member'
-                                                                AND (
-                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
-                                                                    OR (pg.permission = 'READ_GROUP')
-                                                                )
-                                                            )
-                                                        )
-                                                    )
+                                                AND (poh.pur_group_id IN (:#{#access.readGroupIds()})
                                                     OR (poh.create_by = :uid AND poh.company_id = :cid)
                                                 )
                                         )
@@ -402,24 +352,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                             SELECT poh.code
                                             FROM {h-schema}po_header poh
                                             WHERE poh.company_id = :cid
-                                                AND (poh.pur_group_id IN (
-                                                    SELECT i.entity_id
-                                                    FROM {h-schema}involve i
-                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                                                    WHERE i.company_id = :cid
-                                                        AND i.entity = 'PurGroup'
-                                                        AND i.involve_id = :uid
-                                                        AND (
-                                                            i.role = 'admin'
-                                                            OR (
-                                                                i.role = 'member'
-                                                                AND (
-                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
-                                                                    OR (pg.permission = 'READ_GROUP')
-                                                                )
-                                                            )
-                                                        )
-                                                    )
+                                                AND (poh.pur_group_id IN (:#{#access.readGroupIds()})
                                                     OR (poh.create_by = :uid AND poh.company_id = :cid)
                                                 )
                                         )
@@ -453,6 +386,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             nativeQuery = true
     )
     Page<GrHeaderProjection> searchAll(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -573,24 +507,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                             SELECT poh.code
                                             FROM {h-schema}po_header poh
                                             WHERE poh.company_id = :cid
-                                                AND (poh.pur_group_id IN (
-                                                    SELECT i.entity_id
-                                                    FROM {h-schema}involve i
-                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                                                    WHERE i.company_id = :cid
-                                                        AND i.entity = 'PurGroup'
-                                                        AND i.involve_id = :uid
-                                                        AND (
-                                                            i.role = 'admin'
-                                                            OR (
-                                                                i.role = 'member'
-                                                                AND (
-                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
-                                                                    OR (pg.permission = 'READ_GROUP')
-                                                                )
-                                                            )
-                                                        )
-                                                    )
+                                                AND (poh.pur_group_id IN (:#{#access.readGroupIds()})
                                                     OR (poh.create_by = :uid AND poh.company_id = :cid)
                                                 )
                                         )
@@ -598,24 +515,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                             SELECT poh.code
                                             FROM {h-schema}po_header poh
                                             WHERE poh.company_id = :cid
-                                                AND (poh.pur_group_id IN (
-                                                    SELECT i.entity_id
-                                                    FROM {h-schema}involve i
-                                                    JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                                                    WHERE i.company_id = :cid
-                                                        AND i.entity = 'PurGroup'
-                                                        AND i.involve_id = :uid
-                                                        AND (
-                                                            i.role = 'admin'
-                                                            OR (
-                                                                i.role = 'member'
-                                                                AND (
-                                                                    (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
-                                                                    OR (pg.permission = 'READ_GROUP')
-                                                                )
-                                                            )
-                                                        )
-                                                    )
+                                                AND (poh.pur_group_id IN (:#{#access.readGroupIds()})
                                                     OR (poh.create_by = :uid AND poh.company_id = :cid)
                                                 )
                                         )
@@ -650,6 +550,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             nativeQuery = true
     )
     Stream<GrHeaderProjection> listAll(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -844,24 +745,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                         SELECT poh.code
                                         FROM {h-schema}po_header poh
                                         WHERE poh.company_id = :cid
-                                            AND (poh.pur_group_id IN (
-                                                SELECT i.entity_id
-                                                FROM {h-schema}involve i
-                                                JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                                                WHERE i.company_id = :cid
-                                                    AND i.entity = 'PurGroup'
-                                                    AND i.involve_id = :uid
-                                                    AND (
-                                                        i.role = 'admin'
-                                                        OR (
-                                                            i.role = 'member'
-                                                            AND (
-                                                                (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
-                                                                OR (pg.permission = 'READ_GROUP')
-                                                            )
-                                                        )
-                                                    )
-                                                )
+                                            AND (poh.pur_group_id IN (:#{#access.readGroupIds()})
                                                 OR (poh.create_by = :uid AND poh.company_id = :cid)
                                             )
                                     )
@@ -869,24 +753,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
                                         SELECT poh.code
                                         FROM {h-schema}po_header poh
                                         WHERE poh.company_id = :cid
-                                            AND (poh.pur_group_id IN (
-                                                SELECT i.entity_id
-                                                FROM {h-schema}involve i
-                                                JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                                                WHERE i.company_id = :cid
-                                                    AND i.entity = 'PurGroup'
-                                                    AND i.involve_id = :uid
-                                                    AND (
-                                                        i.role = 'admin'
-                                                        OR (
-                                                            i.role = 'member'
-                                                            AND (
-                                                                (pg.permission = 'READ_ONLY' AND poh.create_by = :uid)
-                                                                OR (pg.permission = 'READ_GROUP')
-                                                            )
-                                                        )
-                                                    )
-                                                )
+                                            AND (poh.pur_group_id IN (:#{#access.readGroupIds()})
                                                 OR (poh.create_by = :uid AND poh.company_id = :cid)
                                             )
                                     )
@@ -920,6 +787,7 @@ public interface GrHeaderRepo extends BaseRepo<GrHeader, Long> {
             nativeQuery = true
     )
     TaskCountResponse countTaskSummary(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid
     );

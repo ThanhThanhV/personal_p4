@@ -112,6 +112,8 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
                     ORDER BY pg.create_date DESC
                     """,
             nativeQuery = true)
+    // Quyền nghiệp vụ lấy từ MD SDK; query mirror chỉ giữ cho giai đoạn loại bỏ PO cũ.
+    @Deprecated(forRemoval = true)
     Stream<PurGroup> getListByUser(
             @Param("cid") Long cid,
             @Param("uid") String uid
@@ -146,6 +148,8 @@ public interface PurGroupRepo extends BaseRepo<PurGroup, Long> {
                 )
             ORDER BY pg.create_date DESC
             """, nativeQuery = true)
+    // Quyền nghiệp vụ lấy từ MD SDK; query mirror chỉ giữ cho giai đoạn loại bỏ PO cũ.
+    @Deprecated(forRemoval = true)
     Stream<PurGroupProjection> searchPurGroupWithPermission(
             @Param("cid") Long cid,
             @Param("uid") String uid,

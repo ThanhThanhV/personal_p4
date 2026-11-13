@@ -89,6 +89,8 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
                           );
                     """,
             nativeQuery = true)
+    // Quyền nghiệp vụ lấy từ MD SDK; query mirror chỉ giữ cho giai đoạn loại bỏ PO cũ.
+    @Deprecated(forRemoval = true)
     Stream<PurOrg> getListByPurGroupId(
             @Param("cid") Long cid,
             @Param("uid") String uid,
@@ -148,6 +150,8 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
                        OR '#' = :uid;
                     """,
             nativeQuery = true)
+    // Quyền nghiệp vụ lấy từ MD SDK; query mirror chỉ giữ cho giai đoạn loại bỏ PO cũ.
+    @Deprecated(forRemoval = true)
     Stream<PurOrgProjection> getListByUser(
             @Param("cid") Long cid,
             @Param("uid") String uid
@@ -192,6 +196,8 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
                     WHERE po.company_id = :cid
                     """,
             nativeQuery = true)
+    // Quyền nghiệp vụ lấy từ MD SDK; query mirror chỉ giữ cho giai đoạn loại bỏ PO cũ.
+    @Deprecated(forRemoval = true)
     Stream<PurOrgProjection> getListByUserWithPermission(
             @Param("cid") Long cid,
             @Param("uid") String uid

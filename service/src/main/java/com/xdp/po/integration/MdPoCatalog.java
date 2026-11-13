@@ -14,6 +14,7 @@ import com.xdp.md.sdk.dto.request.ItemRequests;
 import com.xdp.md.sdk.dto.request.StorageRequests;
 import com.xdp.md.sdk.dto.PurGroupDTO;
 import com.xdp.md.sdk.dto.PurOrgDTO;
+import com.xdp.md.sdk.dto.PurOrgByUserDTO;
 import com.xdp.md.sdk.shared.CategorySharedService;
 import com.xdp.md.sdk.shared.ItemSharedService;
 import com.xdp.md.sdk.shared.PurGroupSharedService;
@@ -291,8 +292,12 @@ public class MdPoCatalog {
         return purOrgSharedService.list(context.getCompanyId(), context.getRequester(), keyword, status);
     }
 
-    public List<PurOrgDTO> purOrgsByUser(RequestContext context) {
-        return purOrgSharedService.getListByUser(context.getCompanyId(), context.getRequester());
+    public List<PurOrgByUserDTO> purOrgsByUser(RequestContext context) {
+        return purOrgSharedService.getListByUserWithGroups(context.getCompanyId(), context.getRequester());
+    }
+
+    public List<PurOrgDTO> purOrgsByGroup(RequestContext context, Long groupId) {
+        return purOrgSharedService.getListByGroup(context.getCompanyId(), context.getRequester(), groupId);
     }
 
     public PurGroupDTO purGroupById(RequestContext context, Long id) {

@@ -1,6 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.integration.PurchasingIdentityResolver;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
@@ -72,7 +73,11 @@ public class PoHeaderService
         implements IBaseHeaderService<PoHeaderDTO, PoHeaderSearch> {
 
     final PrHeaderRepo prHeaderRepo;
+
+    final PurchasingIdentityResolver purchasingIdentities;
+
     final PoHeaderRepo poHeaderRepo;
+
     final com.xdp.po.integration.InvRefClient invRefClient;
 
     /**
@@ -214,7 +219,7 @@ public class PoHeaderService
             Set<String> poCodes = (matchedPoCodes == null) ? Set.of("#") : matchedPoCodes;
 
             if (search.getStatusWork() == -1) {
-                headers = poHeaderRepo.listAll(
+                headers = poHeaderRepo.listAll(purchasingIdentities.groupAccess(context),
                         cid, uid,
                         search.getKeyword(), search.getTypes(),
                         search.getTransCodes(), search.getSuppliers(),
@@ -307,7 +312,7 @@ public class PoHeaderService
 
     @Override
     public TaskCountResponse countTask(RequestContext context) {
-        return poHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+        return poHeaderRepo.countTaskSummary(purchasingIdentities.groupAccess(context), context.getCompanyId(), context.getRequester());
     }
 
     @Transactional(readOnly = true)
@@ -320,7 +325,7 @@ public class PoHeaderService
 
         Page<PoHeaderDTO> page;
         if (search.getStatusWork() == -1) {
-            page = poHeaderRepo.searchAll(
+            page = poHeaderRepo.searchAll(purchasingIdentities.groupAccess(context),
                     context.getCompanyId(),
                     context.getRequester(),
                     search.getKeyword(),
@@ -387,9 +392,11 @@ public class PoHeaderService
         Long siteId = "#".equals(siteCode) ? -1L : entityReferenceResolver.resolveSiteId(context, siteCode);
         if (!"#".equals(siteCode) && siteId < 0) siteId = -2L;
 
+        PurchasingIdentityResolver.Access access = purchasingIdentities.groupAccess(context);
+
         // Xu ly de lay thong tin du lieu Item
         List<ViewHeaderItemDTO> headerItems = poHeaderRepo
-                .getViewHeaderItemDTOs(context.getCompanyId(), context.getRequester(), keyword, siteId, supplier, orderStatus)
+                .getViewHeaderItemDTOs(access, context.getCompanyId(), context.getRequester(), keyword, siteId, supplier, orderStatus)
                 .toList();
 
         // Lay du lieu la Hang hoa vat tu
@@ -416,7 +423,7 @@ public class PoHeaderService
             ignoreTransIds = new HashSet<>(Set.of(-1L));
         }
 
-        return poHeaderRepo.searchForRef(
+        return poHeaderRepo.searchForRef(access,
                 context.getCompanyId(),
                 context.getRequester(),
                 keyword,

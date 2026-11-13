@@ -1,6 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.utils.MapUtils;
@@ -17,6 +18,7 @@ import com.xdp.po.model.PurGroup;
 import com.xdp.po.repository.PurGroupRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
+import io.vertx.core.json.JsonObject;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +51,9 @@ public class PurGroupService {
 
     @Autowired
     private PurchasingIdentityResolver identityResolver;
+
+    @Autowired
+    private MdPoCatalog catalog;
 
     @Autowired
     private PurchasingCategoryPublisher categoryPublisher;
@@ -144,7 +149,8 @@ public class PurGroupService {
 
     @Transactional(readOnly = true)
     public List<PurGroup> getListByUser(RequestContext context) {
-        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
+        return catalog.purGroupsByUser(context).stream()
+                .map(row -> JsonObject.mapFrom(row).mapTo(PurGroup.class)).toList();
     }
 
     @Transactional(readOnly = true)

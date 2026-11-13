@@ -1,5 +1,7 @@
 package com.xdp.po.service;
 
+import com.xdp.po.integration.PurchasingIdentityResolver;
+
 import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -64,7 +66,7 @@ class WorkflowLastExecutionTest {
         doThrow(new IllegalStateException("workflow failed")).when(workflowService).startRequest(
                 eq(CONTEXT), eq(HEADER_ID), anyString(), eq("PR"), eq("PR 10"), anyMap());
 
-        PrHeaderService service = new PrHeaderService(
+        PrHeaderService service = new PrHeaderService(mock(PurchasingIdentityResolver.class),
                 headerRepo, transactionRepo, mock(PoTransactionRepo.class), supportService,
                 mock(EntityReferenceResolver.class), workflowService, mock(WorkflowTxService.class), mock(WorkflowApi.class), mock(UserService.class),
                 mock(NoticeFailureLogService.class)
@@ -109,7 +111,7 @@ class WorkflowLastExecutionTest {
                 eq(CONTEXT), eq(HEADER_ID), anyString(), eq("PO"), eq("PO 10"), anyMap());
 
         PoHeaderService service = spy(new PoHeaderService(
-                prHeaderRepo, headerRepo, mock(InvRefClient.class), transactionRepo, mock(GrTransactionRepo.class),
+                prHeaderRepo, mock(PurchasingIdentityResolver.class), headerRepo, mock(InvRefClient.class), transactionRepo, mock(GrTransactionRepo.class),
                 mock(PrTransactionRepo.class), mock(PriceListHeaderRepo.class), mock(RefUsageRepo.class),
                 mock(RefUsagePoService.class), mock(WorkflowTxService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 mock(ItemPriceBankService.class), mock(UserService.class), workflowService,
@@ -163,7 +165,7 @@ class WorkflowLastExecutionTest {
         when(configs.effective(CONTEXT, null)).thenReturn(new com.xdp.po.dto.GrInvSyncModeDTO(
                 false, CONTEXT.getRequestTime(), 10L));
         GrHeaderService service = spy(new GrHeaderService(
-                mock(PoHeaderRepo.class), headerRepo, transactionRepo, mock(PoTransactionRepo.class),
+                mock(PoHeaderRepo.class), mock(PurchasingIdentityResolver.class), headerRepo, transactionRepo, mock(PoTransactionRepo.class),
                 mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 workflowService, mock(TransactionTypeSharedService.class), mock(InventoryProcess.class),
                 configs, mock(GrReceiptExpiryService.class),

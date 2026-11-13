@@ -36,6 +36,119 @@ public class PurchasingIdentityResolver {
 
     private final PurGroupRepo groups;
 
+    /**
+     * Phạm vi quyền lấy từ MD cho một request; tập rỗng dùng ID âm để SQL IN không mở rộng quyền.
+     */
+    public record Access(Set<Long> groupIds, Set<Long> readGroupIds, Set<Long> readOrgIds,
+                         Set<Long> decentralizedOrgIds, Set<Long> ownDecentralizedOrgIds, Set<Long> centralizedOrgIds,
+                         Set<Long> selectedOrgIds, boolean selectedOrganizationActive) {
+
+    }
+
+    @Transactional(readOnly = true)
+    public Access access(RequestContext context) {
+        return access(context, -1L, -1L, true);
+    }
+
+    @Transactional(readOnly = true)
+    public Access access(RequestContext context, Long groupId, Long orgId) {
+        return access(context, groupId, orgId, true);
+    }
+
+    @Transactional(readOnly = true)
+    public Access groupAccess(RequestContext context) {
+        return access(context, -1L, -1L, false);
+    }
+
+    private Access access(RequestContext context, Long groupId, Long orgId, boolean includeOrganizations) {
+        // Không chấp nhận ký hiệu lấy toàn bộ user trên đường phân quyền nghiệp vụ.
+        if (context.getRequester() == null || context.getRequester().isBlank() || "#".equals(context.getRequester())) {
+            throw new IllegalArgumentException("A concrete requester is required for purchasing permissions");
+        }
+        List<PurGroupDTO> authorized = catalog.purGroupsByUser(context).stream()
+                .filter(group -> context.getCompanyId().equals(group.getCompanyId()))
+                .filter(group -> Integer.valueOf(1).equals(group.getStatus()))
+                .toList();
+        Map<Long, PurGroupDTO> selectedGroups = groupId == null || groupId == -1L ? Map.of()
+                : groupsForDocuments(context, Set.of(groupId));
+        Long selectedGroupId = selectedGroups.containsKey(groupId) ? selectedGroups.get(groupId).getId() : groupId;
+        Set<Long> orgIds = authorized.stream().filter(group -> group.getOrgs() != null)
+                .flatMap(group -> group.getOrgs().stream()).collect(Collectors.toSet());
+        Map<Long, PurOrgDTO> selectedOrgs = orgId == null || orgId == -1L ? Map.of()
+                : organizationsForDocuments(context, Set.of(orgId));
+        Long selectedOrgId = selectedOrgs.containsKey(orgId) ? selectedOrgs.get(orgId).getId() : orgId;
+        if (selectedOrgId != null && selectedOrgId != -1L) orgIds.add(selectedOrgId);
+        Map<Long, PurOrgDTO> organizations = includeOrganizations ? catalog.purOrgsByIds(context, orgIds) : Map.of();
+        Set<String> codes = authorized.stream().map(PurGroupDTO::getCode).collect(Collectors.toSet());
+        List<PurGroup> aliases = codes.isEmpty() ? List.of()
+                : groups.findByCompanyIdAndCodeIn(context.getCompanyId(), codes);
+        Map<String, Set<Long>> idsByCode = new HashMap<>();
+        for (PurGroup alias : aliases) {
+            idsByCode.computeIfAbsent(alias.getCode(), key -> new HashSet<>()).add(alias.getId());
+        }
+        Set<Long> membershipIds = new HashSet<>();
+        Set<Long> readableGroups = new HashSet<>();
+        Set<Long> readableOrgs = new HashSet<>();
+        Set<Long> decentralized = new HashSet<>();
+        Set<Long> centralized = new HashSet<>();
+        Set<Long> ownDecentralized = new HashSet<>();
+        for (PurGroupDTO group : authorized) {
+            Set<Long> documentIds = new HashSet<>(idsByCode.getOrDefault(group.getCode(), Set.of()));
+            documentIds.add(group.getId());
+            membershipIds.addAll(documentIds);
+            boolean admin = hasRole(group, "admin", context.getRequester());
+            boolean canReadGroup = admin || (hasRole(group, "member", context.getRequester())
+                    && "READ_GROUP".equals(group.getPermission()));
+            if (canReadGroup) readableGroups.addAll(documentIds);
+            Set<Long> covered = coveredOrganizations(context, group.getOrgs(), organizations, -1L);
+            if (canReadGroup) readableOrgs.addAll(covered);
+            if (groupId != null && groupId != -1L && !group.getId().equals(selectedGroupId)) continue;
+            Set<Long> filtered = coveredOrganizations(context, group.getOrgs(), organizations, selectedOrgId);
+            if (group.getPurchaseTypes() != null && group.getPurchaseTypes().contains("decentralized") && canReadGroup) {
+                decentralized.addAll(filtered);
+            }
+            if (group.getPurchaseTypes() != null && group.getPurchaseTypes().contains("decentralized")
+                    && hasRole(group, "member", context.getRequester()) && "READ_ONLY".equals(group.getPermission())) {
+                ownDecentralized.addAll(filtered);
+            }
+            if (group.getPurchaseTypes() != null && group.getPurchaseTypes().contains("centralized")) {
+                centralized.addAll(filtered);
+            }
+        }
+        // Quyền tự xem chứng từ vẫn giữ như PO cũ; org được chọn phải tồn tại và active ở MD.
+        Set<Long> selected = selectedOrgId == null || selectedOrgId == -1L ? Set.of()
+                : coveredOrganizations(context, List.of(selectedOrgId), organizations, selectedOrgId);
+        return new Access(sqlIds(membershipIds), sqlIds(readableGroups), sqlIds(readableOrgs),
+                sqlIds(decentralized), sqlIds(ownDecentralized), sqlIds(centralized), sqlIds(selected),
+                selectedOrgId != null && organizations.containsKey(selectedOrgId)
+                        && context.getCompanyId().equals(organizations.get(selectedOrgId).getCompanyId())
+                        && Integer.valueOf(1).equals(organizations.get(selectedOrgId).getStatus()));
+    }
+
+    private static boolean hasRole(PurGroupDTO group, String role, String requester) {
+        return group.getInvolves() != null && group.getInvolves().get(role) != null
+                && group.getInvolves().get(role).contains(requester);
+    }
+
+    private static Set<Long> coveredOrganizations(RequestContext context, List<Long> ids,
+                                                  Map<Long, PurOrgDTO> organizations, Long selectedId) {
+        Set<Long> result = new HashSet<>();
+        if (ids == null) return result;
+        for (Long id : ids) {
+            if (selectedId != null && selectedId != -1L && !selectedId.equals(id)) continue;
+            PurOrgDTO org = organizations.get(id);
+            if (org != null && context.getCompanyId().equals(org.getCompanyId())
+                    && Integer.valueOf(1).equals(org.getStatus()) && org.getOrgs() != null) {
+                result.addAll(org.getOrgs());
+            }
+        }
+        return result;
+    }
+
+    private static Set<Long> sqlIds(Set<Long> values) {
+        return values.isEmpty() ? Set.of(-2L) : Set.copyOf(values);
+    }
+
     public void lock(Long companyId) {
         orgs.lockPurchasing("po-purchasing:" + companyId);
     }
