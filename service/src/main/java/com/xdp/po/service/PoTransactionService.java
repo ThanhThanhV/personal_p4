@@ -587,7 +587,7 @@ public class PoTransactionService extends BaseTransactionService<PoTransactionDT
                 ApplicationConstants.ItemType.finished_goods.getValue(),
                 ApplicationConstants.ItemType.tools_equipment.getValue()
         );
-        if (allowItemTypes.contains(itemType)) {
+        if (itemType != null && allowItemTypes.contains(itemType)) {
             Set<String> itemCodes = list.stream().map(PoTransactionDTO::getItemCode).collect(Collectors.toSet());
             Collection<ItemDTO> itemDTOs = mdCatalog.itemsByCodes(context, itemCodes).values();
             Set<String> filterItemCodes = itemDTOs.stream()

@@ -5,6 +5,7 @@ import com.xdp.po.dto.ViewHeaderItemDTO;
 import com.xdp.po.dto.projection.GrHeaderProjection;
 import com.xdp.po.dto.projection.PrHeaderProjection;
 import com.xdp.po.integration.PurchasingIdentityResolver.Access;
+import com.xdp.po.model.PoHeader;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -156,6 +157,27 @@ public class PurchasingPermissionRepositoryTest {
         try (Stream<ViewHeaderItemDTO> rows = po.getViewHeaderItemDTOs(ALLOWED, 137L, "alice", "#", -1L, "#", "#")) {
             assertThat(rows.map(ViewHeaderItemDTO::getHeaderId)).containsExactly(1L);
         }
+    }
+
+    @Test
+    void remainingReferencesIgnoreRevokedAndForeignTenantUsageAndKeepCountAligned() {
+        fixture();
+        sql("""
+                INSERT INTO scm_po_test.po_transaction(id,company_id,version,status,code,header_id,item_id,unit,quantity)
+                VALUES (102,137,0,1,'PO_LINE',1,1,'EA',1000), (103,137,0,1,'PO_USED',2,1,'EA',5)
+                """);
+        sql("""
+                INSERT INTO scm_po_test.ref_usage(id,company_id,version,status,source_type,source_code,source_trans_id,
+                    target_type,target_code,target_trans_id,quantity,unit,base_quantity,base_unit)
+                VALUES (201,137,0,0,'PO','PO_MD',102,'GR','GR_CANCELLED',301,1000,'EA',1000,'EA'),
+                       (202,999,0,1,'PO','FOREIGN',102,'GR','GR_FOREIGN',302,1000,'EA',1000,'EA'),
+                       (203,137,0,1,'PO','PO_OLD',103,'GR','GR_USED',303,5,'EA',5,'EA')
+                """);
+        assertThat(po.searchForRef(ALLOWED, 137L, "alice", "#", -1L, "VENDOR", "#", true, Set.of(-1L),
+                PageRequest.of(0, 1)).getContent()).extracting(PoHeader::getCode)
+                .containsExactly("PO_MD");
+        assertThat(po.searchForRef(ALLOWED, 137L, "alice", "#", -1L, "VENDOR", "#", true, Set.of(-1L),
+                PageRequest.of(0, 1)).getTotalElements()).isEqualTo(1);
     }
 
     @Test

@@ -176,11 +176,7 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
         try {
             return ResponseUtils.handlerSuccess(poHeaderService.searchForRef(
                     RequestContext.of(cid, uid),
-                    search.getKeyword(),
-                    search.getSiteCode(),
-                    search.getSupplier(),
-                    search.getOrderStatus(),
-                    search.isRemainingStock(),
+                    search,
                     pageable
             ));
         } catch (Exception e) {

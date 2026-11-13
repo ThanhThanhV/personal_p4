@@ -102,6 +102,7 @@ class PurchasingPermissionsTest {
         PurchasingIdentityResolver.Access access = resolver.access(context, 20L, 30L);
         assertThat(access.decentralizedOrgIds()).containsExactly(100L);
         assertThat(access.selectedOrgIds()).containsExactly(100L);
+        assertThat(resolver.access(context, null, null).selectedOrgIds()).containsExactly(100L);
         assertThat(access.selectedOrganizationActive()).isTrue();
         assertThat(resolver.access(context, 999L, 30L).decentralizedOrgIds()).containsExactly(-2L);
     }
@@ -113,6 +114,17 @@ class PurchasingPermissionsTest {
         assertThat(resolver.groupAccess(context).readGroupIds()).contains(20L, 2L);
         assertThat(resolver.groupAccess(context).readGroupIds()).containsExactly(-2L);
         verify(catalog, never()).purOrgsByIds(any(), any());
+    }
+
+    @Test
+    void unspecifiedOrganizationKeepsAuthorizedReferenceScopeWithoutGrantingOtherOrganizations() {
+        source(group("admin", "READ_ONLY"));
+        PurchasingIdentityResolver.Access access = resolver.access(context, -1L, -1L);
+        assertThat(access.selectedOrganizationActive()).isTrue();
+        assertThat(access.selectedOrgIds()).containsExactly(100L);
+        when(catalog.purGroupsByUser(context)).thenReturn(List.of());
+        assertThat(resolver.access(context, -1L, -1L).selectedOrgIds()).containsExactly(-2L);
+        assertThat(resolver.access(context, -1L, 999L).selectedOrganizationActive()).isFalse();
     }
 
     @Test

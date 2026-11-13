@@ -386,18 +386,33 @@ public class PoHeaderService
             RequestContext context, String keyword, String siteCode,
             String supplier, String orderStatus, boolean remainingStock, Pageable pageable
     ) {
-        keyword = Optional.ofNullable(keyword).orElse("#");
-        siteCode = Optional.ofNullable(siteCode).orElse("#");
-        supplier = Optional.ofNullable(supplier).orElse("#");
-        Long siteId = "#".equals(siteCode) ? -1L : entityReferenceResolver.resolveSiteId(context, siteCode);
-        if (!"#".equals(siteCode) && siteId < 0) siteId = -2L;
+        Long siteId = entityReferenceResolver.resolveSiteFilterId(context, siteCode, -1L);
+        return searchForRefBySiteId(context, keyword, siteId, supplier, orderStatus, remainingStock, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PoHeader> searchForRef(RequestContext context, PoHeaderSearch search, Pageable pageable) {
+        // API V2 nhận cả code và ID; dùng cùng quy tắc ưu tiên code của các search khác.
+        Long siteId = entityReferenceResolver.resolveSiteFilterId(context, search.getSiteCode(), search.getSiteId());
+        return searchForRefBySiteId(context, search.getKeyword(), siteId, search.getSupplier(),
+                search.getOrderStatus(), search.isRemainingStock(), pageable);
+    }
+
+    private Page<PoHeader> searchForRefBySiteId(RequestContext context, String keyword, Long siteId,
+                                                String supplier, String orderStatus, boolean remainingStock,
+                                                Pageable pageable) {
+        keyword = StringUtils.isNotBlank(keyword) ? keyword : "#";
+        supplier = StringUtils.isNotBlank(supplier) ? supplier : "#";
+        orderStatus = StringUtils.isNotBlank(orderStatus) ? orderStatus : "#";
 
         PurchasingIdentityResolver.Access access = purchasingIdentities.groupAccess(context);
 
         // Xu ly de lay thong tin du lieu Item
-        List<ViewHeaderItemDTO> headerItems = poHeaderRepo
-                .getViewHeaderItemDTOs(access, context.getCompanyId(), context.getRequester(), keyword, siteId, supplier, orderStatus)
-                .toList();
+        List<ViewHeaderItemDTO> headerItems;
+        try (Stream<ViewHeaderItemDTO> rows = poHeaderRepo.getViewHeaderItemDTOs(
+                access, context.getCompanyId(), context.getRequester(), keyword, siteId, supplier, orderStatus)) {
+            headerItems = rows.toList();
+        }
 
         // Lay du lieu la Hang hoa vat tu
         Set<Long> itemIds = headerItems.stream().map(ViewHeaderItemDTO::getItemId)

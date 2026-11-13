@@ -196,7 +196,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 SELECT ru.sourceTransId AS pid,
                        SUM(ru.quantity) AS usedQuantity
                 FROM RefUsage ru
-                WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                WHERE ru.companyId = :cid AND ru.status = 1
+                      AND ru.sourceType = 'PO' AND ru.targetType = 'GR'
                 GROUP BY ru.sourceTransId
             ) r ON r.pid = pot.id
             WHERE poh.companyId = :cid
@@ -251,7 +252,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         SELECT ru.sourceTransId AS pid,
                                SUM(ru.quantity) AS usedQuantity
                         FROM RefUsage ru
-                        WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                        WHERE ru.companyId = :cid AND ru.status = 1
+                      AND ru.sourceType = 'PO' AND ru.targetType = 'GR'
                         GROUP BY ru.sourceTransId
                     ) r ON r.pid = pot.id
                     WHERE poh.companyId = :cid

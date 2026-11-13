@@ -500,7 +500,8 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             LEFT JOIN (
                 SELECT ru.source_trans_id AS sid, SUM(ru.quantity) AS total_qty
                 FROM {h-schema}ref_usage ru
-                WHERE ru.source_type = 'PR'
+                WHERE ru.company_id = :cid AND ru.status = 1
+                  AND ru.source_type = 'PR'
                 GROUP BY ru.source_trans_id
             ) prUsageSum ON prUsageSum.sid = prt.id
             WHERE prh.company_id = :cid

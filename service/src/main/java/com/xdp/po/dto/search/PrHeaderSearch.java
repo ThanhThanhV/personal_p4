@@ -43,6 +43,15 @@ public class PrHeaderSearch extends BasicSearch {
     @Schema(description = "ID pur group id")
     Long purGroupId = DEFAULT_LONG;
 
+    // UI có thể gửi null cho dropdown chưa chọn; repository dùng -1 để bỏ lọc.
+    public Long getPurOrgId() {
+        return purOrgId == null ? DEFAULT_LONG : purOrgId;
+    }
+
+    public Long getPurGroupId() {
+        return purGroupId == null ? DEFAULT_LONG : purGroupId;
+    }
+
     public void setRequestStatus(String requestStatus) {
         this.requestStatus = ObjectUtils.isEmpty(requestStatus) ? DEFAULT_STRING : requestStatus;
     }

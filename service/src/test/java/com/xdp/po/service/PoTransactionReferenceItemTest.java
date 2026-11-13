@@ -248,6 +248,14 @@ class PoTransactionReferenceItemTest {
     }
 
     @Test
+    void grSourceWithNoOptionalItemTypeReturnsWithoutNullSetLookup() {
+        SiteRequest input = mock(SiteRequest.class);
+        when(input.getRequests()).thenReturn(List.of());
+        assertThat(service.getListByForGR(context, input)).isEmpty();
+        verifyNoInteractions(mdCatalog);
+    }
+
+    @Test
     void bindingUsesBusinessItemTypeWithoutReplacingCategoryCode() {
         ItemDTO item = managedItem("MANUAL", null, 1L);
         PoTransactionDTO line = new PoTransactionDTO();

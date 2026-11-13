@@ -371,10 +371,8 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             String siteCode, Long purOrgId,
             boolean remainingStock, Pageable pageable
     ) {
-        keyword = Optional.ofNullable(keyword).orElse("#");
-        siteCode = Optional.ofNullable(siteCode).orElse("#");
-        Long siteId = "#".equals(siteCode) ? -1L : entityReferenceResolver.resolveSiteId(context, siteCode);
-        if (!"#".equals(siteCode) && siteId < 0) siteId = -2L;
+        keyword = StringUtils.isNotBlank(keyword) ? keyword : "#";
+        Long siteId = entityReferenceResolver.resolveSiteFilterId(context, siteCode, -1L);
         return prHeaderRepo.searchForRef(purchasingIdentities.access(context, -1L, purOrgId),
                 context.getCompanyId(),
                 context.getRequester(),

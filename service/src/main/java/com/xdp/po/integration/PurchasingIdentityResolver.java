@@ -71,12 +71,14 @@ public class PurchasingIdentityResolver {
                 .toList();
         Map<Long, PurGroupDTO> selectedGroups = groupId == null || groupId == -1L ? Map.of()
                 : groupsForDocuments(context, Set.of(groupId));
-        Long selectedGroupId = selectedGroups.containsKey(groupId) ? selectedGroups.get(groupId).getId() : groupId;
+        Long selectedGroupId = groupId != null && selectedGroups.containsKey(groupId)
+                ? selectedGroups.get(groupId).getId() : groupId;
         Set<Long> orgIds = authorized.stream().filter(group -> group.getOrgs() != null)
                 .flatMap(group -> group.getOrgs().stream()).collect(Collectors.toSet());
         Map<Long, PurOrgDTO> selectedOrgs = orgId == null || orgId == -1L ? Map.of()
                 : organizationsForDocuments(context, Set.of(orgId));
-        Long selectedOrgId = selectedOrgs.containsKey(orgId) ? selectedOrgs.get(orgId).getId() : orgId;
+        Long selectedOrgId = orgId != null && selectedOrgs.containsKey(orgId)
+                ? selectedOrgs.get(orgId).getId() : orgId;
         if (selectedOrgId != null && selectedOrgId != -1L) orgIds.add(selectedOrgId);
         Map<Long, PurOrgDTO> organizations = includeOrganizations ? catalog.purOrgsByIds(context, orgIds) : Map.of();
         Set<String> codes = authorized.stream().map(PurGroupDTO::getCode).collect(Collectors.toSet());
@@ -116,11 +118,13 @@ public class PurchasingIdentityResolver {
             }
         }
         // Quyền tự xem chứng từ vẫn giữ như PO cũ; org được chọn phải tồn tại và active ở MD.
-        Set<Long> selected = selectedOrgId == null || selectedOrgId == -1L ? Set.of()
+        boolean allOrganizations = selectedOrgId == null || selectedOrgId == -1L;
+        // Không chọn tổ chức: dùng phạm vi MD đã cấp, không chặn toàn bộ API tham chiếu.
+        Set<Long> selected = allOrganizations ? readableOrgs
                 : coveredOrganizations(context, List.of(selectedOrgId), organizations, selectedOrgId);
         return new Access(sqlIds(membershipIds), sqlIds(readableGroups), sqlIds(readableOrgs),
                 sqlIds(decentralized), sqlIds(ownDecentralized), sqlIds(centralized), sqlIds(selected),
-                selectedOrgId != null && organizations.containsKey(selectedOrgId)
+                allOrganizations || selectedOrgId != null && organizations.containsKey(selectedOrgId)
                         && context.getCompanyId().equals(organizations.get(selectedOrgId).getCompanyId())
                         && Integer.valueOf(1).equals(organizations.get(selectedOrgId).getStatus()));
     }
