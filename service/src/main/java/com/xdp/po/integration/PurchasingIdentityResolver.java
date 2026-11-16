@@ -7,8 +7,6 @@ import com.xdp.po.model.PurGroup;
 import com.xdp.po.model.PurOrg;
 import com.xdp.po.repository.PurGroupRepo;
 import com.xdp.po.repository.PurOrgRepo;
-import com.xdp.scm_po.sdk.dto.response.BasePurGroup;
-import com.xdp.scm_po.sdk.dto.response.BasePurOrg;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -23,7 +21,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor
@@ -81,13 +78,6 @@ public class PurchasingIdentityResolver {
                 ? selectedOrgs.get(orgId).getId() : orgId;
         if (selectedOrgId != null && selectedOrgId != -1L) orgIds.add(selectedOrgId);
         Map<Long, PurOrgDTO> organizations = includeOrganizations ? catalog.purOrgsByIds(context, orgIds) : Map.of();
-        Set<String> codes = authorized.stream().map(PurGroupDTO::getCode).collect(Collectors.toSet());
-        List<PurGroup> aliases = codes.isEmpty() ? List.of()
-                : groups.findByCompanyIdAndCodeIn(context.getCompanyId(), codes);
-        Map<String, Set<Long>> idsByCode = new HashMap<>();
-        for (PurGroup alias : aliases) {
-            idsByCode.computeIfAbsent(alias.getCode(), key -> new HashSet<>()).add(alias.getId());
-        }
         Set<Long> membershipIds = new HashSet<>();
         Set<Long> readableGroups = new HashSet<>();
         Set<Long> readableOrgs = new HashSet<>();
@@ -95,7 +85,7 @@ public class PurchasingIdentityResolver {
         Set<Long> centralized = new HashSet<>();
         Set<Long> ownDecentralized = new HashSet<>();
         for (PurGroupDTO group : authorized) {
-            Set<Long> documentIds = new HashSet<>(idsByCode.getOrDefault(group.getCode(), Set.of()));
+            Set<Long> documentIds = new HashSet<>(group.getPoIds() == null ? Set.of() : group.getPoIds());
             documentIds.add(group.getId());
             membershipIds.addAll(documentIds);
             boolean admin = hasRole(group, "admin", context.getRequester());
@@ -159,40 +149,29 @@ public class PurchasingIdentityResolver {
 
     @Transactional(readOnly = true)
     public Map<Long, PurOrgDTO> organizationsForDocuments(RequestContext context, Set<Long> ids) {
-        return forDocuments(ids, keys -> catalog.purOrgsByIds(context, keys),
-                keys -> {
-                    try (Stream<BasePurOrg> rows = orgs.findByIds(context.getCompanyId(), keys)) {
-                        return rows.collect(Collectors.toMap(BasePurOrg::getId, BasePurOrg::getCode));
-                    }
-                }, codes -> catalog.purOrgsByCodes(context, codes));
+        if (ids == null || ids.isEmpty()) return Map.of();
+        Map<Long, PurOrgDTO> result = new HashMap<>(catalog.purOrgsByIds(context, ids));
+        if (result.keySet().containsAll(ids)) return result;
+        for (PurOrgDTO row : catalog.allPurOrgs(context, "#", -1)) {
+            if (row.getPoIds() == null) continue;
+            for (Long sourceId : row.getPoIds()) {
+                if (ids.contains(sourceId)) result.putIfAbsent(sourceId, row);
+            }
+        }
+        return result;
     }
 
     @Transactional(readOnly = true)
     public Map<Long, PurGroupDTO> groupsForDocuments(RequestContext context, Set<Long> ids) {
-        return forDocuments(ids, keys -> catalog.purGroupsByIds(context, keys),
-                keys -> {
-                    try (Stream<BasePurGroup> rows = groups.findByIds(context.getCompanyId(), keys)) {
-                        return rows.collect(Collectors.toMap(BasePurGroup::getId, BasePurGroup::getCode));
-                    }
-                }, codes -> catalog.purGroupsByCodes(context, codes));
-    }
-
-    private static <T> Map<Long, T> forDocuments(Set<Long> ids, Function<Set<Long>, Map<Long, T>> byId,
-                                                 Function<Set<Long>, Map<Long, String>> legacyCodes, Function<Set<String>, Map<String, T>> byCode) {
         if (ids == null || ids.isEmpty()) return Map.of();
-        Map<Long, T> result = new HashMap<>(byId.apply(ids));
-        Set<Long> missing = new HashSet<>(ids);
-        missing.removeAll(result.keySet());
-        if (missing.isEmpty()) return result;
-
-        // PO chỉ dùng ID/mã cũ để tìm bản ghi tương ứng. Dữ liệu hiển thị luôn lấy từ MD.
-        Map<Long, String> aliases = legacyCodes.apply(missing);
-        if (aliases.isEmpty()) return result;
-        Map<String, T> resolved = byCode.apply(new HashSet<>(aliases.values()));
-        aliases.forEach((id, code) -> {
-            T row = resolved.get(code);
-            if (row != null) result.put(id, row);
-        });
+        Map<Long, PurGroupDTO> result = new HashMap<>(catalog.purGroupsByIds(context, ids));
+        if (result.keySet().containsAll(ids)) return result;
+        for (PurGroupDTO row : catalog.allPurGroups(context, "#", -1)) {
+            if (row.getPoIds() == null) continue;
+            for (Long sourceId : row.getPoIds()) {
+                if (ids.contains(sourceId)) result.putIfAbsent(sourceId, row);
+            }
+        }
         return result;
     }
 

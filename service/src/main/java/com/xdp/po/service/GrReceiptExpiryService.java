@@ -51,7 +51,7 @@ public class GrReceiptExpiryService {
         receipt.setItemId(item.getId());
         receipt.setItemCode(item.getCode());
         // Manual được thiếu ngày để kho nhận nháp; ngày đã nhập sai vẫn bị chặn.
-        ReceiptExpiryRules.capture(receipt, stored == null ? null : receipt(stored), toInvItem(item),
+        ReceiptExpiryRules.capture(receipt, stored == null ? null : receipt(stored), item,
                 header.getDocumentDate(), !Boolean.TRUE.equals(header.getSyncAuto()));
         ReceiptExpiryRules.validateDates(receipt, header.getDocumentDate(), now);
         // Gửi duyệt chốt snapshot trước FM/RefUsage/workflow; sync lại giữ cấu hình đã chốt.
@@ -148,19 +148,6 @@ public class GrReceiptExpiryService {
             }
         }
         return result;
-    }
-
-    private static com.xdp.scm_inv.sdk.dto.ItemDTO toInvItem(ItemDTO item) {
-        if (item == null) return null;
-        return com.xdp.scm_inv.sdk.dto.ItemDTO.builder()
-                .id(item.getId())
-                .code(item.getCode())
-                .name(item.getName())
-                .expiryManaged(item.getExpiryManaged())
-                .expiryCalculationMethod(item.getExpiryCalculationMethod())
-                .expiryDays(item.getExpiryDays())
-                .expiryPolicyVersion(item.getExpiryPolicyVersion())
-                .build();
     }
 
     private static InvTransactionDTO receipt(GrTransactionDTO line) {

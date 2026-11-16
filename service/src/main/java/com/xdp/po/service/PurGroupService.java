@@ -149,8 +149,9 @@ public class PurGroupService {
 
     @Transactional(readOnly = true)
     public List<PurGroup> getListByUser(RequestContext context) {
-        return catalog.purGroupsByUser(context).stream()
-                .map(row -> JsonObject.mapFrom(row).mapTo(PurGroup.class)).toList();
+        try (Stream<PurGroup> rows = repo.getListByUser(context.getCompanyId(), context.getRequester())) {
+            return rows.toList();
+        }
     }
 
     @Transactional(readOnly = true)

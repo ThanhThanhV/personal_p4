@@ -36,14 +36,13 @@ class PurchasingMdSyncHandlerTest {
         MdPoCatalog catalog = mock(MdPoCatalog.class);
         PurOrgRepo organizations = mock(PurOrgRepo.class);
         PurchasingIdentityResolver resolver = new PurchasingIdentityResolver(catalog, organizations, mock(PurGroupRepo.class));
-        PurOrgDTO md = PurOrgDTO.builder().id(10L).code("ORG1").name("Tên hiện tại").build();
+        PurOrgDTO md = PurOrgDTO.builder().id(10L).poIds(List.of(501L)).code("ORG1").name("Tên hiện tại").build();
         when(catalog.purOrgsByIds(context, Set.of(501L))).thenReturn(Map.of());
-        when(organizations.findByIds(137L, Set.of(501L)))
-                .thenReturn(Stream.of(BasePurOrg.builder().id(501L).code("ORG1").name("Tên cũ").build()));
-        when(catalog.purOrgsByCodes(context, Set.of("ORG1"))).thenReturn(Map.of("ORG1", md));
+        when(catalog.allPurOrgs(context, "#", -1)).thenReturn(List.of(md));
 
         assertThat(resolver.organizationsForDocuments(context, Set.of(501L))).containsOnlyKeys(501L)
                 .containsEntry(501L, md);
+        verifyNoInteractions(organizations);
     }
 
     @Test

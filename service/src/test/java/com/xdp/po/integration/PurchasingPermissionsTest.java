@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class PurchasingPermissionsTest {
@@ -38,7 +39,7 @@ class PurchasingPermissionsTest {
     private final PurchasingIdentityResolver resolver = new PurchasingIdentityResolver(catalog, orgs, groups);
 
     private PurGroupDTO group(String role, String permission) {
-        return PurGroupDTO.builder().id(20L).companyId(137L).code("G1").status(1)
+        return PurGroupDTO.builder().id(20L).poIds(List.of(2L)).companyId(137L).code("G1").status(1)
                 .involves(Map.of(role, List.of("alice"))).permission(permission)
                 .orgs(List.of(30L, 31L, 32L)).purchaseTypes(List.of("centralized", "decentralized")).build();
     }
@@ -53,18 +54,13 @@ class PurchasingPermissionsTest {
     }
 
     @Test
-    void legacyPermissionAdaptersReadMdAndKeepOrganizationGroupAndStructureIds() {
-        PurGroupDTO group = group("member", "READ_GROUP");
-        when(catalog.purGroupsByUser(context)).thenReturn(List.of(group));
-        PurOrgByUserDTO organization = PurOrgByUserDTO.builder().id(30L).purGroupId(20L).orgs(List.of(100L)).build();
-        when(catalog.purOrgsByUser(context)).thenReturn(List.of(organization));
-        PurGroupService groupService = new PurGroupService();
-        ReflectionTestUtils.setField(groupService, "catalog", catalog);
-        PurOrgService orgService = new PurOrgService();
-        ReflectionTestUtils.setField(orgService, "catalog", catalog);
-        assertThat(groupService.getListByUser(context)).extracting(PurGroup::getId).containsExactly(20L);
-        assertThat(orgService.getListByUser(context)).containsExactly(organization);
-        assertThat(orgService.getListByUser(context).getFirst().getOrgs()).containsExactly(100L);
+    void legacyGroupApiKeepsReadingTheLocalCatalog() {
+        PurGroupService service = new PurGroupService();
+        ReflectionTestUtils.setField(service, "repo", groups);
+        PurGroup group = PurGroup.builder().id(2L).companyId(137L).code("G1").build();
+        when(groups.getListByUser(137L, "alice")).thenReturn(java.util.stream.Stream.of(group));
+        assertThat(service.getListByUser(context)).containsExactly(group);
+        verifyNoInteractions(catalog);
     }
 
     @Test

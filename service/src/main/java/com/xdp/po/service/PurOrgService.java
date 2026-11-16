@@ -138,17 +138,24 @@ public class PurOrgService {
 
     @Transactional(readOnly = true)
     public List<PurOrgByUserDTO> getListByUser(RequestContext context) {
-        return catalog.purOrgsByUser(context);
+        try (Stream<PurOrgProjection> rows = repo.getListByUser(context.getCompanyId(), context.getRequester())) {
+            return rows.map(row -> PurOrgByUserDTO.builder()
+                    .id(row.getId())
+                    .code(row.getCode())
+                    .name(row.getName())
+                    .type(row.getType())
+                    .orgs(row.getOrgs())
+                    .purGroupId(row.getPurGroupId())
+                    .build()).toList();
+        }
     }
 
     @Transactional(readOnly = true)
     public List<PurOrg> getListByPurGroupId(RequestContext context, Long purGroupId) {
-        // Adapter cũ vẫn chấp nhận ID PO; quyền và tổ chức hiện tại do MD quyết định.
-        Long groupId = identityResolver.groupsForDocuments(context, Set.of(purGroupId)).values().stream()
-                .map(group -> group.getId()).findFirst().orElse(null);
-        if (groupId == null) return List.of();
-        return catalog.purOrgsByGroup(context, groupId).stream()
-                .map(row -> JsonObject.mapFrom(row).mapTo(PurOrg.class)).toList();
+        try (Stream<PurOrg> rows = repo.getListByPurGroupId(
+                context.getCompanyId(), context.getRequester(), purGroupId)) {
+            return rows.toList();
+        }
     }
 
     @Transactional(readOnly = true)

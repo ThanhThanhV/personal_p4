@@ -4,6 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
@@ -15,16 +16,16 @@ import com.xdp.po.dto.search.PriceListHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
 import com.xdp.po.handler.import_data.dto.ImportResult;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.PriceListHeader;
 import com.xdp.po.repository.PriceListHeaderRepo;
 import com.xdp.po.repository.PriceListTransactionRepo;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.support.NullSafeCollections;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -57,7 +58,7 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
     final ExecuteCrmMdService executeCrmMdService;
     final EntityReferenceResolver entityReferenceResolver;
 
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdPoCatalog;
 
     private PriceListTransactionService getPriceListTransactionService() {
         return StaticContextAccessor.getBean(PriceListTransactionService.class);
@@ -229,14 +230,15 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
         }
 
         long step1Start = System.currentTimeMillis();
-        Map<String, ItemDTO> itemByCodeMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.getMapByCodes(context, search.getItemCodes()));
+        Map<String, ItemDTO> itemByCodeMap = NullSafeCollections.emptyIfNull(
+                mdPoCatalog.itemsByCodes(context, search.getItemCodes()));
         long step1Time = System.currentTimeMillis() - step1Start;
-        log.info("[getItemPrices] Step 1: Resolved ItemDTOs from Kho (scm-inv-service): {} items found in {}ms",
+        log.info("[getItemPrices] Step 1: Resolved ItemDTOs from MD (md-service): {} items found in {}ms",
                 itemByCodeMap.size(), step1Time);
 
         if (itemByCodeMap.isEmpty()) {
-            log.info("[getItemPrices] No items resolved from Kho, returning empty list (Total Time: {}ms)", System.currentTimeMillis() - startTime);
+            log.info("[getItemPrices] No items resolved from MD, returning empty list (Total Time: {}ms)",
+                    System.currentTimeMillis() - startTime);
             return List.of();
         }
 
@@ -272,7 +274,8 @@ public class PriceListHeaderService implements IBaseHeaderService<PriceListHeade
             long mappingTime = System.currentTimeMillis() - step3Start;
             long totalTime = System.currentTimeMillis() - startTime;
 
-            log.info("[getItemPrices] === FINISH === Found {} price records. Breakdown: [Step 1 Kho: {}ms] [Step 2 DB Query: {}ms] [Step 3 Mapping: {}ms] [TOTAL: {}ms]",
+            log.info(
+                    "[getItemPrices] === FINISH === Found {} price records. Breakdown: [Step 1 MD: {}ms] [Step 2 DB Query: {}ms] [Step 3 Mapping: {}ms] [TOTAL: {}ms]",
                     result.size(), step1Time, dbQueryTime, mappingTime, totalTime);
 
             return result;
