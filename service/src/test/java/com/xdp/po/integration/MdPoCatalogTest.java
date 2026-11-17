@@ -14,6 +14,8 @@ import com.xdp.md.sdk.dto.request.ItemRequests;
 import com.xdp.md.sdk.dto.request.StorageRequests;
 import com.xdp.md.sdk.shared.CategorySharedService;
 import com.xdp.md.sdk.shared.ItemSharedService;
+import com.xdp.md.sdk.shared.PurGroupSharedService;
+import com.xdp.md.sdk.shared.PurOrgSharedService;
 import com.xdp.md.sdk.shared.SiteSharedService;
 import com.xdp.md.sdk.shared.WarehouseSharedService;
 import org.junit.jupiter.api.Test;
@@ -46,6 +48,12 @@ class MdPoCatalogTest {
 
     @Mock
     private WarehouseSharedService warehouseSharedService;
+
+    @Mock
+    private PurOrgSharedService purOrgSharedService;
+
+    @Mock
+    private PurGroupSharedService purGroupSharedService;
 
     @InjectMocks
     private MdPoCatalog catalog;
@@ -93,6 +101,23 @@ class MdPoCatalogTest {
     }
 
     @Test
+    void purchasingListsLoadEveryPageWithTheirCategoryType() {
+        CategoryDetailsDTO first = CategoryDetailsDTO.builder().id(1L).code("FIRST").build();
+        CategoryDetailsDTO second = CategoryDetailsDTO.builder().id(2L).code("SECOND").build();
+        when(categorySharedService.search(eq(137L), eq("tester"), any())).thenAnswer(invocation -> {
+            CategoryRequests.SearchRequest request = invocation.getArgument(2);
+            assertThat(request.application()).isEqualTo("md-service");
+            return new CategoryRecords.PageRecord(List.of(request.page() == 0 ? first : second), 2, request.page(), 1);
+        });
+
+        assertThat(catalog.allPurTypes(context)).containsExactly(first, second);
+        assertThat(catalog.allPurDeliveries(context)).containsExactly(first, second);
+
+        verify(categorySharedService, times(2)).search(eq(137L), eq("tester"), argThat(request -> request.types().equals(Set.of("pur-type"))));
+        verify(categorySharedService, times(2)).search(eq(137L), eq("tester"), argThat(request -> request.types().equals(Set.of("pur-delivery"))));
+    }
+
+    @Test
     void itemsByIdsUnderLimitCallsServiceOnce() {
         ItemDTO item = ItemDTO.builder().id(10L).code("ITEM-1").goodsTypeCode("goods").build();
         when(itemSharedService.findMapByIds(137L, "tester", Set.of(10L)))
@@ -122,7 +147,7 @@ class MdPoCatalogTest {
     @Test
     void itemsByCodesCaseInsensitiveReturnsTreeMap() {
         ItemDTO item = ItemDTO.builder().id(10L).code("item-abc").build();
-        when(itemSharedService.findMapByCodes(137L, "tester", Set.of("ITEM-ABC")))
+        when(itemSharedService.findMapByCodes(137L, "tester", Set.of("ITEM-ABC"), true))
                 .thenReturn(Map.of("item-abc", item));
 
         Map<String, ItemDTO> result = catalog.itemsByCodes(context, Set.of("ITEM-ABC"), true);
@@ -189,7 +214,7 @@ class MdPoCatalogTest {
         ItemDTO match = ItemDTO.builder().id(100L).code("TPS-001").name("Bột mì").build();
         ItemDTO nonMatch = ItemDTO.builder().id(101L).code("XYZ-002").name("Đường").build();
 
-        ItemRecords.PageRecord page = new ItemRecords.PageRecord(List.of(match, nonMatch), 2, 0, 2);
+        ItemRecords.PageRecord page = new ItemRecords.PageRecord(List.of(match, nonMatch), 2L, 0, 2);
         when(itemSharedService.searchV2(eq(137L), eq("tester"), any(ItemRequests.SearchRequest.class)))
                 .thenReturn(page);
 

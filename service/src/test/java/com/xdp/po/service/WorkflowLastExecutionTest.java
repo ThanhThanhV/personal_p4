@@ -1,5 +1,7 @@
 package com.xdp.po.service;
 
+import com.xdp.po.integration.PurchasingIdentityResolver;
+
 import com.xdp.po.integration.InvRefClient;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -12,11 +14,12 @@ import com.xdp.po.integration.fm.FmHandlerRegistry;
 import com.xdp.po.model.*;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
+import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.user.share.UserService;
@@ -39,7 +42,9 @@ import static org.mockito.Mockito.*;
 class WorkflowLastExecutionTest {
 
     private static final long COMPANY_ID = 1L;
+
     private static final long HEADER_ID = 10L;
+
     private static final RequestContext CONTEXT = RequestContext.of(COMPANY_ID, "tester");
 
     @Test
@@ -61,7 +66,7 @@ class WorkflowLastExecutionTest {
         doThrow(new IllegalStateException("workflow failed")).when(workflowService).startRequest(
                 eq(CONTEXT), eq(HEADER_ID), anyString(), eq("PR"), eq("PR 10"), anyMap());
 
-        PrHeaderService service = new PrHeaderService(
+        PrHeaderService service = new PrHeaderService(mock(PurchasingIdentityResolver.class),
                 headerRepo, transactionRepo, mock(PoTransactionRepo.class), supportService,
                 mock(EntityReferenceResolver.class), workflowService, mock(WorkflowTxService.class), mock(WorkflowApi.class), mock(UserService.class),
                 mock(NoticeFailureLogService.class)
@@ -106,13 +111,13 @@ class WorkflowLastExecutionTest {
                 eq(CONTEXT), eq(HEADER_ID), anyString(), eq("PO"), eq("PO 10"), anyMap());
 
         PoHeaderService service = spy(new PoHeaderService(
-                prHeaderRepo, headerRepo, mock(InvRefClient.class), transactionRepo, mock(GrTransactionRepo.class),
+                prHeaderRepo, mock(PurchasingIdentityResolver.class), headerRepo, mock(InvRefClient.class), transactionRepo, mock(GrTransactionRepo.class),
                 mock(PrTransactionRepo.class), mock(PriceListHeaderRepo.class), mock(RefUsageRepo.class),
                 mock(RefUsagePoService.class), mock(WorkflowTxService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 mock(ItemPriceBankService.class), mock(UserService.class), workflowService,
                 mock(SapPoProcess.class), mock(WorkflowApi.class),
                 mock(PoHeaderExtensionFactory.class), mock(EntityReferenceResolver.class),
-                mock(PoPrAmountUsageService.class), mock(SharedItemAPI.class)
+                mock(PoPrAmountUsageService.class), mock(MdPoCatalog.class)
         ) {
             @Override
             protected FmHandlerRegistry getFmHandlerRegistry() {
@@ -160,13 +165,13 @@ class WorkflowLastExecutionTest {
         when(configs.effective(CONTEXT, null)).thenReturn(new com.xdp.po.dto.GrInvSyncModeDTO(
                 false, CONTEXT.getRequestTime(), 10L));
         GrHeaderService service = spy(new GrHeaderService(
-                mock(PoHeaderRepo.class), headerRepo, transactionRepo, mock(PoTransactionRepo.class),
+                mock(PoHeaderRepo.class), mock(PurchasingIdentityResolver.class), headerRepo, transactionRepo, mock(PoTransactionRepo.class),
                 mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 workflowService, mock(TransactionTypeSharedService.class), mock(InventoryProcess.class),
                 configs, mock(GrReceiptExpiryService.class),
                 mock(EntityReferenceResolver.class),
-                mock(SharedItemWarehouseAPI.class), mock(SharedItemAPI.class), mock(InvRefClient.class),
-                mock(com.xdp.po.service.external.ExecuteCrmMdService.class)
+                mock(SharedItemWarehouseAPI.class), mock(MdPoCatalog.class), mock(InvRefClient.class),
+                mock(ExecuteCrmMdService.class)
         ) {
             @Override
             protected FmHandlerRegistry getFmHandlerRegistry() {

@@ -1,0 +1,6 @@
+scm-build:
+  tests:
+    enabled: true
+    on-build: true
+    max-heap: 512m
+

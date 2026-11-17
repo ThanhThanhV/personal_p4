@@ -1,6 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.integration.PurchasingIdentityResolver;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.StaticContextAccessor;
@@ -62,6 +63,8 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeaderSearch> {
+
+    final PurchasingIdentityResolver purchasingIdentities;
 
     final PrHeaderRepo prHeaderRepo;
     final PrTransactionRepo prTransactionRepo;
@@ -162,7 +165,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             headers = prHeaderRepo.getByIds(cid, headerIds).toList();
         } else {
             if (search.getStatusWork() == -1) {
-                headers = prHeaderRepo.listAll(
+                headers = prHeaderRepo.listAll(purchasingIdentities.access(context),
                         cid, uid,
                         search.getKeyword(), search.getTypes(),
                         search.getCode(), search.getName(),
@@ -220,7 +223,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Override
     public TaskCountResponse countTask(RequestContext context) {
-        return prHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+        return prHeaderRepo.countTaskSummary(purchasingIdentities.access(context), context.getCompanyId(), context.getRequester());
     }
 
     @Transactional
@@ -330,7 +333,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
     @Transactional(readOnly = true)
     public Page<PrHeaderDTO> search(RequestContext context, PrHeaderSearch search, Pageable pageable) {
         if (search.getStatusWork() == -1) {
-            return prHeaderRepo.searchAll(
+            return prHeaderRepo.searchAll(purchasingIdentities.access(context),
                     context.getCompanyId(),
                     context.getRequester(),
                     search.getKeyword(),
@@ -368,13 +371,11 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
             String siteCode, Long purOrgId,
             boolean remainingStock, Pageable pageable
     ) {
-        keyword = Optional.ofNullable(keyword).orElse("#");
-        siteCode = Optional.ofNullable(siteCode).orElse("#");
-        Long siteId = "#".equals(siteCode) ? -1L : entityReferenceResolver.resolveSiteId(context, siteCode);
-        if (!"#".equals(siteCode) && siteId < 0) siteId = -2L;
-        return prHeaderRepo.searchForRef(
+        keyword = StringUtils.isNotBlank(keyword) ? keyword : "#";
+        Long siteId = entityReferenceResolver.resolveSiteFilterId(context, siteCode, -1L);
+        return prHeaderRepo.searchForRef(purchasingIdentities.access(context, -1L, purOrgId),
                 context.getCompanyId(),
-                purOrgId,
+                context.getRequester(),
                 keyword,
                 siteId,
                 remainingStock,
@@ -384,7 +385,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
 
     @Transactional(readOnly = true)
     public Page<PrHeaderDTO> searchBy(RequestContext context, PrHeaderSearch search, Pageable pageable) {
-        Page<PrHeaderDTO> page = prHeaderRepo.searchBy(
+        Page<PrHeaderDTO> page = prHeaderRepo.searchBy(purchasingIdentities.access(context, search.getPurGroupId(), search.getPurOrgId()),
                 context.getCompanyId(),
                 context.getRequester(),
                 search.getKeyword(),

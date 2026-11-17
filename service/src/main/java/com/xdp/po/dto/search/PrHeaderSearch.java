@@ -1,5 +1,7 @@
 package com.xdp.po.dto.search;
 
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import lombok.*;
@@ -41,6 +43,15 @@ public class PrHeaderSearch extends BasicSearch {
     @Schema(description = "ID pur group id")
     Long purGroupId = DEFAULT_LONG;
 
+    // UI có thể gửi null cho dropdown chưa chọn; repository dùng -1 để bỏ lọc.
+    public Long getPurOrgId() {
+        return purOrgId == null ? DEFAULT_LONG : purOrgId;
+    }
+
+    public Long getPurGroupId() {
+        return purGroupId == null ? DEFAULT_LONG : purGroupId;
+    }
+
     public void setRequestStatus(String requestStatus) {
         this.requestStatus = ObjectUtils.isEmpty(requestStatus) ? DEFAULT_STRING : requestStatus;
     }
@@ -48,5 +59,4 @@ public class PrHeaderSearch extends BasicSearch {
     public void setSupplier(String supplier) {
         this.supplier = ObjectUtils.isEmpty(supplier) ? DEFAULT_STRING : supplier;
     }
-
 }

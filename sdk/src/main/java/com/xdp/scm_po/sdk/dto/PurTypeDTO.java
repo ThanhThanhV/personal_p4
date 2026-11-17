@@ -1,4 +1,4 @@
-package com.xdp.po.dto;
+package com.xdp.scm_po.sdk.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
@@ -62,5 +62,4 @@ public class PurTypeDTO extends XDPBaseDTO {
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
-
 }

@@ -1,9 +1,9 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.dto.PurOrgDTO;
-import com.xdp.po.dto.projection.PurOrgProjection;
-import com.xdp.po.dto.response.BasePurOrg;
+import com.xdp.scm_po.sdk.dto.PurOrgDTO;
+import com.xdp.scm_po.sdk.dto.projection.PurOrgProjection;
+import com.xdp.scm_po.sdk.dto.response.BasePurOrg;
 import com.xdp.po.model.PurOrg;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -18,18 +19,34 @@ import java.util.stream.Stream;
 
 @Repository
 public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
+
+    @Query(value = """
+            SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(:key, 0))
+            """, nativeQuery = true)
+    Integer lockPurchasing(@Param("key") String key);
+
+    List<PurOrg> findByCompanyIdAndCodeIn(Long companyId, Collection<String> codes);
+
     Optional<PurOrg> findByCompanyIdAndTypeAndCode(Long cid, String type, String code);
 
-    @Query("select c.code from PurOrg c where c.companyId= :companyId and c.type= :type and c.code in :codes")
+    Optional<PurOrg> findByCompanyIdAndCode(Long cid, String code);
+
+    @Query("""
+            select c.code from PurOrg c where c.companyId= :companyId and c.type= :type and c.code in :codes
+            """)
     List<String> getCode(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
 
-    @Query("select c from PurOrg c where c.companyId= :companyId and c.type= :type and c.code in :codes")
+    @Query("""
+            select c from PurOrg c where c.companyId= :companyId and c.type= :type and c.code in :codes
+            """)
     Stream<PurOrg> getPurOrgByCodes(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
 
     Optional<PurOrg> findByCompanyIdAndId(Long cid, Long id);
 
-    @Query("select new com.xdp.po.dto.response.BasePurOrg(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status) " +
-            " from PurOrg c where c.companyId = :cid and c.id in :ids ")
+    @Query("""
+            select new com.xdp.scm_po.sdk.dto.response.BasePurOrg(c.id, c.parentId, c.code, c.name, c.type, c.description, c.status)
+            from PurOrg c where c.companyId = :cid and c.id in :ids
+            """)
     Stream<BasePurOrg> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("""
@@ -70,8 +87,10 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
                             FROM unnest(pg.orgs) o
                             WHERE o = po.id
                           );
-                        """,
+                    """,
             nativeQuery = true)
+    // Quyền nghiệp vụ lấy từ MD SDK; query mirror chỉ giữ cho giai đoạn loại bỏ PO cũ.
+    @Deprecated(forRemoval = true)
     Stream<PurOrg> getListByPurGroupId(
             @Param("cid") Long cid,
             @Param("uid") String uid,
@@ -131,6 +150,8 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
                        OR '#' = :uid;
                     """,
             nativeQuery = true)
+    // Quyền nghiệp vụ lấy từ MD SDK; query mirror chỉ giữ cho giai đoạn loại bỏ PO cũ.
+    @Deprecated(forRemoval = true)
     Stream<PurOrgProjection> getListByUser(
             @Param("cid") Long cid,
             @Param("uid") String uid
@@ -175,16 +196,20 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
                     WHERE po.company_id = :cid
                     """,
             nativeQuery = true)
+    // Quyền nghiệp vụ lấy từ MD SDK; query mirror chỉ giữ cho giai đoạn loại bỏ PO cũ.
+    @Deprecated(forRemoval = true)
     Stream<PurOrgProjection> getListByUserWithPermission(
             @Param("cid") Long cid,
             @Param("uid") String uid
     );
 
-    @Query("SELECT c FROM PurOrg c WHERE c.companyId = :companyId AND c.parentId = :parentId AND c.status = :status")
+    @Query("""
+            SELECT c FROM PurOrg c WHERE c.companyId = :companyId AND c.parentId = :parentId AND c.status = :status
+            """)
     List<PurOrg> findByCompanyIdAndParentIdAndStatus(@Param("companyId") Long companyId, @Param("parentId") Long parentId, @Param("status") Integer status);
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PurOrgDTO(
+            SELECT NEW com.xdp.scm_po.sdk.dto.PurOrgDTO(
                     po.id, po.code, po.name, po.type, po.description,
                     po.companyId, po.createDate, po.createBy, po.modifiedDate,
                     po.updateBy, po.version, po.status
@@ -197,5 +222,4 @@ public interface PurOrgRepo extends BaseRepo<PurOrg, Long> {
             @Param("cid") Long cid,
             @Param("ids") Set<Long> ids
     );
-
 }

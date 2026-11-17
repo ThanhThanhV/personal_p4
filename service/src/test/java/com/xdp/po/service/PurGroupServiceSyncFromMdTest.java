@@ -1,16 +1,19 @@
 package com.xdp.po.service;
 
 import com.xdp.po.cache.PurGroupCacheService;
-import com.xdp.po.dto.response.BasePurGroup;
+import com.xdp.po.integration.PurchasingIdentityResolver;
+import com.xdp.scm_po.sdk.dto.response.BasePurGroup;
 import com.xdp.po.model.PurGroup;
 import com.xdp.po.repository.PurGroupRepo;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,26 +28,32 @@ import static org.mockito.Mockito.when;
 
 /**
  * Test cho luồng nhận đồng bộ PurGroup từ md-service (xem
- * {@code PurGroupMdSyncHandler}/{@code PurGroupService.syncFromMd}). Trọng tâm:
+ * {@code PurchasingMdSyncHandler}/{@code PurGroupService.syncFromMd}). Trọng tâm:
  * - Tìm bản ghi theo {@code id} (khớp với chiều PO→MD tìm theo {@code id} ở SyncEntityHandler,
- *   xem Bug #7 trong tasks/plan.md) — KHÔNG còn tìm theo {@code type+code} như bản trước.
+ * xem Bug #7 trong tasks/plan.md) — KHÔNG còn tìm theo {@code type+code} như bản trước.
  * - {@code purchaseTypes}/{@code permission} (field chỉ PO quản lý) không bao giờ bị ghi đè.
  * - "changed" check tránh ghi DB thừa khi nhận lại dữ liệu giống hệt hiện tại (round-trip).
  * - Phát hiện/chặn tạo trùng khi {@code id} từ MD chưa tồn tại nhưng {@code code} đã bị chiếm
- *   bởi 1 {@code id} khác (dữ liệu cũ bị lệch ID).
+ * bởi 1 {@code id} khác (dữ liệu cũ bị lệch ID).
  */
 class PurGroupServiceSyncFromMdTest {
 
     private PurGroupService newService(PurGroupRepo repo, PurGroupCacheService cacheService) {
         PurGroupService service = new PurGroupService();
+        PurchasingIdentityResolver identities = mock(PurchasingIdentityResolver.class);
+        when(identities.organizations(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+        when(identities.organizationParent(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+        when(identities.groupParent(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+        setField(service, "identityResolver", identities);
         setField(service, "repo", repo);
         setField(service, "cacheService", cacheService);
+        setField(service, "involveService", mock(InvolveService.class));
         return service;
     }
 
     private void setField(Object target, String fieldName, Object value) {
         try {
-            var field = PurGroupService.class.getDeclaredField(fieldName);
+            Field field = PurGroupService.class.getDeclaredField(fieldName);
             field.setAccessible(true);
             field.set(target, value);
         } catch (ReflectiveOperationException e) {
@@ -53,7 +62,7 @@ class PurGroupServiceSyncFromMdTest {
     }
 
     private Map<String, Object> mdData(Long id, String code, String type, String name, String description,
-                                        Long parentId, List<Long> orgs, Map<String, List<String>> involves) {
+                                       Long parentId, List<Long> orgs, Map<String, List<String>> involves) {
         Map<String, Object> data = new HashMap<>();
         data.put("id", id);
         data.put("code", code);
@@ -73,7 +82,7 @@ class PurGroupServiceSyncFromMdTest {
         PurGroupService service = newService(repo, cacheService);
 
         when(repo.findByCompanyIdAndId(1L, 500L)).thenReturn(Optional.empty());
-        when(repo.findByCompanyIdAndTypeAndCode(1L, "MATERIAL", "GRP-001")).thenReturn(Optional.empty());
+        when(repo.findByCompanyIdAndCodeIn(1L, Set.of("GRP-001"))).thenReturn(List.of());
         when(repo.save(any(PurGroup.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Map<String, Object> data = mdData(500L, "GRP-001", "MATERIAL", "Nhom mua vat lieu", "mo ta",
@@ -227,7 +236,7 @@ class PurGroupServiceSyncFromMdTest {
     }
 
     @Test
-    void syncFromMd_skips_whenIdNotFoundButCodeConflictsWithDifferentId() {
+    void syncFromMd_preservesLocalId_whenSameCodeHasDifferentMdId() {
         // Mo phong du lieu cu bi lech ID (xem Bug #7): PO da co 1 ban ghi voi code=GRP-001
         // nhung id khac (999L) voi id MD dang gui (500L). KHONG duoc tao them ban ghi trung
         // code - chi log canh bao va bo qua.
@@ -242,14 +251,45 @@ class PurGroupServiceSyncFromMdTest {
         conflicting.setType("MATERIAL");
 
         when(repo.findByCompanyIdAndId(1L, 500L)).thenReturn(Optional.empty());
-        when(repo.findByCompanyIdAndTypeAndCode(1L, "MATERIAL", "GRP-001")).thenReturn(Optional.of(conflicting));
+        when(repo.findByCompanyIdAndCodeIn(1L, Set.of("GRP-001"))).thenReturn(List.of(conflicting));
 
         Map<String, Object> data = mdData(500L, "GRP-001", "MATERIAL", "Ten moi", "Mo ta moi",
                 null, List.of(), Map.of());
 
+        when(repo.save(any(PurGroup.class))).thenAnswer(invocation -> invocation.getArgument(0));
         service.syncFromMd(1L, data);
 
-        verify(repo, never()).save(any(PurGroup.class));
-        verifyNoInteractions(cacheService);
+        verify(repo).save(conflicting);
+        assertThat(conflicting.getId()).isEqualTo(999L);
+    }
+
+    @Test
+    void syncFromMd_syncsPurchaseTypes_whenProvidedInMdPayload() {
+        PurGroupRepo repo = mock(PurGroupRepo.class);
+        PurGroupCacheService cacheService = mock(PurGroupCacheService.class);
+        PurGroupService service = newService(repo, cacheService);
+
+        PurGroup existing = new PurGroup();
+        existing.setId(500L);
+        existing.setCompanyId(1L);
+        existing.setCode("GRP-001");
+        existing.setType("MATERIAL");
+        existing.setName("Nhom mua");
+        existing.setPurchaseTypes(List.of("centralized"));
+
+        when(repo.findByCompanyIdAndId(1L, 500L)).thenReturn(Optional.of(existing));
+        when(repo.save(any(PurGroup.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Map<String, Object> data = mdData(500L, "GRP-001", "MATERIAL", "Nhom mua", null,
+                null, List.of(), Map.of());
+        data.put("purchaseTypes", List.of("centralized", "decentralized"));
+
+        service.syncFromMd(1L, data);
+
+        ArgumentCaptor<PurGroup> captor = ArgumentCaptor.forClass(PurGroup.class);
+        verify(repo).save(captor.capture());
+        PurGroup saved = captor.getValue();
+
+        assertThat(saved.getPurchaseTypes()).containsExactly("centralized", "decentralized");
     }
 }

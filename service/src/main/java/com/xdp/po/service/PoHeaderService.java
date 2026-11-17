@@ -1,6 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.integration.PurchasingIdentityResolver;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
@@ -27,6 +28,8 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.po.provider.IPoHeaderExtension;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
@@ -34,9 +37,7 @@ import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
 import com.xdp.user.share.UserService;
@@ -72,7 +73,11 @@ public class PoHeaderService
         implements IBaseHeaderService<PoHeaderDTO, PoHeaderSearch> {
 
     final PrHeaderRepo prHeaderRepo;
+
+    final PurchasingIdentityResolver purchasingIdentities;
+
     final PoHeaderRepo poHeaderRepo;
+
     final com.xdp.po.integration.InvRefClient invRefClient;
 
     /**
@@ -140,7 +145,7 @@ public class PoHeaderService
     final PoHeaderExtensionFactory poHeaderExtFactory;
     final EntityReferenceResolver entityReferenceResolver;
     final PoPrAmountUsageService poPrAmountUsageService;
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdCatalog;
 
     protected TransactionProcessor getTransactionProcessor() {
         return StaticContextAccessor.getBean(TransactionProcessor.class);
@@ -214,7 +219,7 @@ public class PoHeaderService
             Set<String> poCodes = (matchedPoCodes == null) ? Set.of("#") : matchedPoCodes;
 
             if (search.getStatusWork() == -1) {
-                headers = poHeaderRepo.listAll(
+                headers = poHeaderRepo.listAll(purchasingIdentities.groupAccess(context),
                         cid, uid,
                         search.getKeyword(), search.getTypes(),
                         search.getTransCodes(), search.getSuppliers(),
@@ -307,7 +312,7 @@ public class PoHeaderService
 
     @Override
     public TaskCountResponse countTask(RequestContext context) {
-        return poHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+        return poHeaderRepo.countTaskSummary(purchasingIdentities.groupAccess(context), context.getCompanyId(), context.getRequester());
     }
 
     @Transactional(readOnly = true)
@@ -320,7 +325,7 @@ public class PoHeaderService
 
         Page<PoHeaderDTO> page;
         if (search.getStatusWork() == -1) {
-            page = poHeaderRepo.searchAll(
+            page = poHeaderRepo.searchAll(purchasingIdentities.groupAccess(context),
                     context.getCompanyId(),
                     context.getRequester(),
                     search.getKeyword(),
@@ -381,16 +386,33 @@ public class PoHeaderService
             RequestContext context, String keyword, String siteCode,
             String supplier, String orderStatus, boolean remainingStock, Pageable pageable
     ) {
-        keyword = Optional.ofNullable(keyword).orElse("#");
-        siteCode = Optional.ofNullable(siteCode).orElse("#");
-        supplier = Optional.ofNullable(supplier).orElse("#");
-        Long siteId = "#".equals(siteCode) ? -1L : entityReferenceResolver.resolveSiteId(context, siteCode);
-        if (!"#".equals(siteCode) && siteId < 0) siteId = -2L;
+        Long siteId = entityReferenceResolver.resolveSiteFilterId(context, siteCode, -1L);
+        return searchForRefBySiteId(context, keyword, siteId, supplier, orderStatus, remainingStock, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PoHeader> searchForRef(RequestContext context, PoHeaderSearch search, Pageable pageable) {
+        // API V2 nhận cả code và ID; dùng cùng quy tắc ưu tiên code của các search khác.
+        Long siteId = entityReferenceResolver.resolveSiteFilterId(context, search.getSiteCode(), search.getSiteId());
+        return searchForRefBySiteId(context, search.getKeyword(), siteId, search.getSupplier(),
+                search.getOrderStatus(), search.isRemainingStock(), pageable);
+    }
+
+    private Page<PoHeader> searchForRefBySiteId(RequestContext context, String keyword, Long siteId,
+                                                String supplier, String orderStatus, boolean remainingStock,
+                                                Pageable pageable) {
+        keyword = StringUtils.isNotBlank(keyword) ? keyword : "#";
+        supplier = StringUtils.isNotBlank(supplier) ? supplier : "#";
+        orderStatus = StringUtils.isNotBlank(orderStatus) ? orderStatus : "#";
+
+        PurchasingIdentityResolver.Access access = purchasingIdentities.groupAccess(context);
 
         // Xu ly de lay thong tin du lieu Item
-        List<ViewHeaderItemDTO> headerItems = poHeaderRepo
-                .getViewHeaderItemDTOs(context.getCompanyId(), context.getRequester(), keyword, siteId, supplier, orderStatus)
-                .toList();
+        List<ViewHeaderItemDTO> headerItems;
+        try (Stream<ViewHeaderItemDTO> rows = poHeaderRepo.getViewHeaderItemDTOs(
+                access, context.getCompanyId(), context.getRequester(), keyword, siteId, supplier, orderStatus)) {
+            headerItems = rows.toList();
+        }
 
         // Lay du lieu la Hang hoa vat tu
         Set<Long> itemIds = headerItems.stream().map(ViewHeaderItemDTO::getItemId)
@@ -398,10 +420,10 @@ public class PoHeaderService
         Map<Long, ItemDTO> itemDTOs = entityReferenceResolver.getItemsMapByIds(context, itemIds);
         Set<Long> filterItemIds = itemDTOs.values().stream()
                 .filter(o -> ApplicationConstants.ItemType.item.getValue().equalsIgnoreCase(o.getItemType())
-                        ||ApplicationConstants.ItemType.semi_finished.getValue().equalsIgnoreCase(o.getItemType())
-                        ||ApplicationConstants.ItemType.raw_material.getValue().equalsIgnoreCase(o.getItemType())
-                        ||ApplicationConstants.ItemType.finished_goods.getValue().equalsIgnoreCase(o.getItemType())
-                        ||ApplicationConstants.ItemType.tools_equipment.getValue().equalsIgnoreCase(o.getItemType())
+                        || ApplicationConstants.ItemType.semi_finished.getValue().equalsIgnoreCase(o.getItemType())
+                        || ApplicationConstants.ItemType.raw_material.getValue().equalsIgnoreCase(o.getItemType())
+                        || ApplicationConstants.ItemType.finished_goods.getValue().equalsIgnoreCase(o.getItemType())
+                        || ApplicationConstants.ItemType.tools_equipment.getValue().equalsIgnoreCase(o.getItemType())
                 )
                 .map(ItemDTO::getId)
                 .collect(Collectors.toSet());
@@ -416,7 +438,7 @@ public class PoHeaderService
             ignoreTransIds = new HashSet<>(Set.of(-1L));
         }
 
-        return poHeaderRepo.searchForRef(
+        return poHeaderRepo.searchForRef(access,
                 context.getCompanyId(),
                 context.getRequester(),
                 keyword,
@@ -522,7 +544,7 @@ public class PoHeaderService
             return Collections.emptyList();
         }
         Map<Long, ItemDTO> itemDTOByMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.getMapByIds(context, itemIds));
+                mdCatalog.itemsByIds(context, itemIds));
         List<PoTransactionDTO> filteredList = list.stream()
                 .filter(o -> {
                     ItemDTO item = itemDTOByMap.get(o.getItemId());

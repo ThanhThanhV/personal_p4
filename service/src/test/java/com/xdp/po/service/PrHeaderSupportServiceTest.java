@@ -1,5 +1,7 @@
 package com.xdp.po.service;
 
+import com.xdp.po.integration.PurchasingIdentityResolver;
+
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.integration.fm.FMResponse;
 import com.xdp.po.integration.fm.FmHandlerRegistry;
@@ -69,7 +71,7 @@ class PrHeaderSupportServiceTest {
     }
 
     private PrHeaderService newService(PrHeaderRepo headerRepo) {
-        return new PrHeaderService(
+        return new PrHeaderService(mock(PurchasingIdentityResolver.class),
                 headerRepo,
                 mock(PrTransactionRepo.class),
                 mock(PoTransactionRepo.class),
@@ -89,7 +91,7 @@ class PrHeaderSupportServiceTest {
         PoTransactionRepo poTransactionRepo = mock(PoTransactionRepo.class);
         WorkflowService workflowService = mock(WorkflowService.class);
         FmHandlerRegistry fmHandlerRegistry = mock(FmHandlerRegistry.class);
-        PrHeaderService service = org.mockito.Mockito.spy(new PrHeaderService(
+        PrHeaderService service = org.mockito.Mockito.spy(new PrHeaderService(mock(PurchasingIdentityResolver.class),
                 headerRepo,
                 transactionRepo,
                 poTransactionRepo,
@@ -145,7 +147,7 @@ class PrHeaderSupportServiceTest {
         SupportService supportService = mock(SupportService.class);
         WorkflowService workflowService = mock(WorkflowService.class);
         FmHandlerRegistry fmHandlerRegistry = mock(FmHandlerRegistry.class);
-        PrHeaderService service = org.mockito.Mockito.spy(new PrHeaderService(
+        PrHeaderService service = org.mockito.Mockito.spy(new PrHeaderService(mock(PurchasingIdentityResolver.class),
                 headerRepo,
                 transactionRepo,
                 mock(com.xdp.po.repository.PoTransactionRepo.class),

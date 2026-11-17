@@ -3,13 +3,13 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.repository.custom.GrInvRefRepo.UnitKey;
 import com.xdp.po.repository.custom.GrInvRefRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_po.sdk.dto.GrInvLineDTO;
 import com.xdp.scm_po.sdk.dto.GrInvRefSearch;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
@@ -34,7 +34,7 @@ import static com.xdp.po.utils.ApplicationConstants.ValidationCode;
 public class GrInvRefService {
 
     private final GrInvRefRepo repository;
-    private final SharedItemAPI items;
+    private final MdPoCatalog mdCatalog;
     private final EntityReferenceResolver resolver;
 
     @Transactional(readOnly = true)
@@ -96,11 +96,9 @@ public class GrInvRefService {
                 .map(Map.Entry::getKey).toList();
 
         // Doc master theo batch, chi voi item co nhieu don vi; khong goi API trong vong lap dong GR.
-        Map<Long, ItemDTO> itemMap = new HashMap<>();
-        for (int from = 0; from < convertedIds.size(); from += 200) {
-            Set<Long> batch = Set.copyOf(convertedIds.subList(from, Math.min(from + 200, convertedIds.size())));
-            itemMap.putAll(items.findMapByIds(context, batch));
-        }
+        Map<Long, ItemDTO> itemMap = convertedIds.isEmpty()
+                ? Map.of()
+                : mdCatalog.itemsWithExchangesByIds(context, Set.copyOf(convertedIds));
 
         Map<UnitKey, BigDecimal> result = new HashMap<>();
         for (UnitKey key : units) {

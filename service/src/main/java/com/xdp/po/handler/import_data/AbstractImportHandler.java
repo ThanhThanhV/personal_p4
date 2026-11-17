@@ -5,25 +5,20 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
 import com.xdp.md.sdk.dto.UnitInfo;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.md.sdk.shared.UnitSharedService;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.import_data.dto.ImportErrors;
 import com.xdp.po.handler.import_data.dto.ImportResult;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.IdCollector;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
-import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.client.SiteClient;
-import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
 import com.xdp.scm_po.sdk.dto.XDPBaseDTO;
 import lombok.extern.slf4j.Slf4j;
@@ -50,22 +45,7 @@ public abstract class AbstractImportHandler<
     protected SupportService supportService;
 
     @Autowired
-    protected SiteClient siteClient;
-
-    @Autowired
-    protected WarehouseClient warehouseClient;
-
-    @Autowired
-    protected ItemClient itemClient;
-
-    @Autowired
-    protected SharedItemAPI sharedItemAPI;
-
-    @Autowired
-    protected SharedSiteAPI sharedSiteAPI;
-
-    @Autowired
-    protected SharedWarehouseAPI sharedWarehouseAPI;
+    protected MdPoCatalog mdCatalog;
 
     @Autowired
     protected UnitSharedService unitSharedService;
@@ -383,7 +363,7 @@ public abstract class AbstractImportHandler<
                             () -> {
                                 setTenantContext(context);
                                 return com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                                        sharedItemAPI.getMapByCodes(context, filterItemCodes));
+                                        mdCatalog.itemsWithExchangesByCodes(context, filterItemCodes));
                             },
                             IO_POOL
                     );
@@ -395,7 +375,7 @@ public abstract class AbstractImportHandler<
                             () -> {
                                 setTenantContext(context);
                                 return com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                                        sharedWarehouseAPI.getMapByCodes(context, idCollector.getWarehouseCodes()));
+                                        mdCatalog.warehousesByCodes(context, idCollector.getWarehouseCodes()));
                             },
                             IO_POOL
                     )
@@ -408,7 +388,7 @@ public abstract class AbstractImportHandler<
                             () -> {
                                 setTenantContext(context);
                                 return com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                                        sharedSiteAPI.getMapByCodes(context, idCollector.getSiteCodes()));
+                                        mdCatalog.sitesByCodes(context, idCollector.getSiteCodes()));
                             },
                             IO_POOL
                     )

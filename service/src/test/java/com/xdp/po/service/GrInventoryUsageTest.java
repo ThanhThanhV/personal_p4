@@ -9,8 +9,8 @@ import com.xdp.po.model.GrTransaction;
 import com.xdp.po.model.RefUsage;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,7 @@ class GrInventoryUsageTest {
     final RequestContext context = RequestContext.of(137L, "test");
     final RefUsageRepo usageRepo = mock(RefUsageRepo.class);
     final GrTransactionRepo grRepo = mock(GrTransactionRepo.class);
-    final SharedItemAPI itemApi = mock(SharedItemAPI.class);
+    final MdPoCatalog itemApi = mock(MdPoCatalog.class);
     final RefUsagePoService service = new RefUsagePoService(mock(InvRefClient.class), usageRepo, mock(PrTransactionRepo.class),
             mock(PoTransactionRepo.class), grRepo, itemApi, mock(EntityReferenceResolver.class));
     final GrTransaction source = GrTransaction.builder().id(10L).headerCode("GR-1").itemId(20L)
@@ -36,7 +36,8 @@ class GrInventoryUsageTest {
     @BeforeEach void fixtures() {
         when(grRepo.findByCompanyIdAndIdIn(eq(137L), anySet())).thenAnswer(i -> Stream.of(source));
         when(grRepo.inventoryLines(eq(137L), anySet(), eq(1))).thenReturn(List.of(source));
-        when(itemApi.findMapByIds(eq(context), anySet())).thenReturn(Map.of(20L, ItemDTO.builder().id(20L).unit("EA").build()));
+        when(itemApi.itemsByIds(eq(context), anySet())).thenReturn(Map.of(20L, ItemDTO.builder().id(20L).unit("EA").build()));
+        when(itemApi.itemsWithExchangesByIds(eq(context), anySet())).thenReturn(Map.of(20L, ItemDTO.builder().id(20L).unit("EA").build()));
         when(usageRepo.findExistingUsageKeys(eq(137L), anySet())).thenAnswer(i -> Stream.empty());
         when(usageRepo.findByUsedSources(eq(137L), anySet(), eq(1))).thenAnswer(i -> Stream.empty());
     }

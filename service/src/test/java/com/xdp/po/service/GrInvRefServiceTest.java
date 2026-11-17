@@ -2,12 +2,12 @@ package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.repository.custom.GrInvRefRepo.UnitKey;
 import com.xdp.po.repository.custom.GrInvRefRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_po.sdk.dto.GrInvRefSearch;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
@@ -34,7 +34,7 @@ class GrInvRefServiceTest {
 
     private final RequestContext context = RequestContext.of(137L, "tester");
     private final GrInvRefRepo repo = mock(GrInvRefRepo.class);
-    private final SharedItemAPI items = mock(SharedItemAPI.class);
+    private final MdPoCatalog items = mock(MdPoCatalog.class);
     private final GrInvRefService service = new GrInvRefService(
             repo, items, mock(EntityReferenceResolver.class));
     private final GrInvRefSearch search = new GrInvRefSearch();
@@ -54,7 +54,7 @@ class GrInvRefServiceTest {
     void nhieuDonViDungCungHeSoBaseKhongLamTron() {
         when(repo.units(137L, search)).thenReturn(Set.of(new UnitKey(20L, "BOX"), new UnitKey(20L, "EA")));
         BigDecimal rate = new BigDecimal("0.000000000000001");
-        when(items.findMapByIds(context, Set.of(20L))).thenReturn(Map.of(20L, item(20L, rate)));
+        when(items.itemsWithExchangesByIds(context, Set.of(20L))).thenReturn(Map.of(20L, item(20L, rate)));
         when(repo.headers(eq(137L), eq(search), anyMap(), eq(page))).thenReturn(Page.empty(page));
         service.refs(context, search, page);
         verify(repo).headers(137L, search,
@@ -64,9 +64,9 @@ class GrInvRefServiceTest {
     @Test
     void thieuItemHoacQuyDoiPhaiBaoLoiKhongMacDinhHeSoMot() {
         when(repo.units(137L, search)).thenReturn(Set.of(new UnitKey(20L, "BOX"), new UnitKey(20L, "EA")));
-        when(items.findMapByIds(context, Set.of(20L))).thenReturn(Map.of());
+        when(items.itemsWithExchangesByIds(context, Set.of(20L))).thenReturn(Map.of());
         assertThatThrownBy(() -> service.refs(context, search, page)).isInstanceOf(BusinessException.class);
-        when(items.findMapByIds(context, Set.of(20L))).thenReturn(Map.of(20L,
+        when(items.itemsWithExchangesByIds(context, Set.of(20L))).thenReturn(Map.of(20L,
                 ItemDTO.builder().id(20L).unit("EA").exchanges(List.of()).build()));
         assertThatThrownBy(() -> service.refs(context, search, page)).isInstanceOf(BusinessException.class);
         verify(repo, never()).headers(any(), any(), anyMap(), any());
@@ -78,14 +78,13 @@ class GrInvRefServiceTest {
                 .flatMap(id -> Stream.of(new UnitKey(id, "EA"), new UnitKey(id, "BOX")))
                 .collect(Collectors.toSet());
         when(repo.units(137L, search)).thenReturn(units);
-        when(items.findMapByIds(eq(context), anySet())).thenAnswer(invocation -> {
+        when(items.itemsWithExchangesByIds(eq(context), anySet())).thenAnswer(invocation -> {
             Set<Long> ids = invocation.getArgument(1);
-            assertThat(ids).hasSizeLessThanOrEqualTo(200);
             return ids.stream().collect(Collectors.toMap(id -> id, id -> item(id, BigDecimal.TEN)));
         });
         when(repo.headers(eq(137L), eq(search), anyMap(), eq(page))).thenReturn(Page.empty(page));
         service.refs(context, search, page);
-        verify(items, times(2)).findMapByIds(eq(context), anySet());
+        verify(items).itemsWithExchangesByIds(eq(context), anySet());
     }
 
     @Test

@@ -4,8 +4,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.ExpiryDates;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,7 +27,7 @@ import static org.mockito.Mockito.*;
 class GrReceiptExpiryServiceTest {
 
     private final Instant date = Instant.parse("2026-10-10T05:00:00Z");
-    private final SharedItemAPI items = mock(SharedItemAPI.class);
+    private final MdPoCatalog items = mock(MdPoCatalog.class);
     private final GrReceiptExpiryService service = new GrReceiptExpiryService(items);
     private final RequestContext context = RequestContext.builder().companyId(137L).requester("tester").requestTime(date).build();
 
@@ -188,7 +188,7 @@ class GrReceiptExpiryServiceTest {
     void fiveHundredItemsAreLoadedInThreeChunksBeforeValidation() {
         List<GrTransactionDTO> lines = LongStream.rangeClosed(1, 500)
                 .<GrTransactionDTO>mapToObj(id -> GrTransactionDTO.builder().id(id).itemId(id).itemCode("I-" + id).build()).toList();
-        when(items.findMapByIds(eq(context), anySet())).thenAnswer(call -> {
+        when(items.itemsByIds(eq(context), anySet())).thenAnswer(call -> {
             Map<Long, ItemDTO> result = new HashMap<>();
             for (Long id : call.<java.util.Set<Long>>getArgument(1)) {
                 result.put(id, ItemDTO.builder().id(id).code("I-" + id).status(1).expiryManaged(false).build());
@@ -196,7 +196,7 @@ class GrReceiptExpiryServiceTest {
             return result;
         });
         service.validateLines(context, header(true), lines, true);
-        verify(items, times(3)).findMapByIds(eq(context), argThat(ids -> ids.size() <= 200));
+        verify(items, times(3)).itemsByIds(eq(context), argThat(ids -> ids.size() <= 200));
         verifyNoMoreInteractions(items);
         assertThat(lines).allSatisfy(line -> assertThat(line.getData()).containsKey("expiryPolicy"));
     }
@@ -249,7 +249,7 @@ class GrReceiptExpiryServiceTest {
 
         current.setExpiryDays(90);
         current.setExpiryPolicyVersion(3L);
-        when(items.findMapByIds(context, Set.of(10L))).thenReturn(Map.of(10L, current));
+        when(items.itemsByIds(context, Set.of(10L))).thenReturn(Map.of(10L, current));
         assertThatThrownBy(() -> service.validateLines(context, header, List.of(line), true))
                 .isInstanceOf(BusinessException.class);
         assertThat(policy(line).get("frozen")).isEqualTo(false);

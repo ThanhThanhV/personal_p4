@@ -3,7 +3,7 @@ package com.xdp.po.service.report;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.po.dto.ExecutePurchaseReportRowDTO;
-import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
 import com.xdp.po.dto.response.ExecutePurchaseReportResponse;
 import com.xdp.po.dto.search.ReportSearch;
 import com.xdp.po.model.GrTransaction;
@@ -12,10 +12,10 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -36,14 +36,21 @@ import java.util.stream.Collectors;
 public class ExecutePurchaseReportService {
 
     final PoTransactionRepo poTransactionRepo;
+
     final ExecuteCrmMdService executeCrmMdService;
+
     final PoHeaderRepo poHeaderRepository;
+
     final GrTransactionRepo grTransactionRepository;
+
     final PurchaseRequisitionReportService purchaseRequisitionReportService;
+
     final EntityReferenceResolver entityReferenceResolver;
 
     private static final Set<String> DEFAULT_STRING_SET = Set.of("#");
+
     private static final Set<Integer> DEFAULT_INT_SET = Set.of(-1);
+
     private static final ZoneId ZONE_VN = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private static <T> Set<T> orDefault(Set<T> values, Set<T> defaultValues) {

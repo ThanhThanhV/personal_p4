@@ -9,7 +9,7 @@ import com.xdp.po.dto.response.GrResponse;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;

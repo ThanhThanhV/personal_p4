@@ -3,7 +3,7 @@ package com.xdp.po.controller;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.ResponseUtils;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.service.base.IBaseHeaderService;
 import com.xdp.po.utils.ApplicationPermission;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -84,5 +84,4 @@ public abstract class BaseHeaderController<H, S extends BasicSearch> {
             return ResponseUtils.handlerException(e);
         }
     }
-
 }

@@ -16,8 +16,8 @@ import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.IdCollector;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.md.sdk.dto.scm.VendorDTO;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -54,9 +54,6 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
 
     @Autowired
     private ExecuteCrmMdService executeCrmMdService;
-
-    @Autowired
-    private com.xdp.scm_inv.sdk.client.ItemClient itemClient;
 
     @Override
     public ApplicationConstants.BusinessType getType() {
@@ -428,8 +425,7 @@ public class PriceListImportHandler extends AbstractImportHandler<PriceListHeade
         // Du lieu kiem tra trung lap ma hang + nha cung cap
         Set<Long> itemIds = Set.of(-1L);
         if (idCollector.getItemCodes() != null && !idCollector.getItemCodes().isEmpty() && !idCollector.getItemCodes().contains("#")) {
-            List<ItemDTO> items = itemClient.getByCode(context, idCollector.getItemCodes());
-            itemIds = items.stream().map(ItemDTO::getId).collect(Collectors.toSet());
+            itemIds = mdCatalog.itemIdsByCodes(context, idCollector.getItemCodes());
         }
 
         Map<String, List<PriceListCheckDTO>> priceListCheckByGroupMap =

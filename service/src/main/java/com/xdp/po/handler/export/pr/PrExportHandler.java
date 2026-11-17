@@ -4,7 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.md.sdk.dto.UnitInfo;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.PrTransactionDTO;
-import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
 import com.xdp.po.handler.export.AbstractExportHandler;
 import com.xdp.po.handler.export.ExportResponse;
 import com.xdp.po.model.PrHeader;
@@ -35,7 +35,9 @@ import java.util.concurrent.CompletableFuture;
 public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransactionDTO> {
 
     final PrHeaderRepo prHeaderRepo;
+
     final PrTransactionRepo prTransactionRepo;
+
     final EntityReferenceResolver entityReferenceResolver;
 
     // final ExecuteCrmMdService executeCrmMdService;
@@ -209,5 +211,4 @@ public class PrExportHandler extends AbstractExportHandler<PrHeaderDTO, PrTransa
         );
         CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new)).join();
     }
-
 }

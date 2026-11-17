@@ -1,4 +1,4 @@
-package com.xdp.po.dto;
+package com.xdp.scm_po.sdk.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -9,7 +9,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
-import java.util.List;
+import java.util.Map;
 
 @Setter
 @Getter
@@ -18,12 +18,9 @@ import java.util.List;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-// Co cau to chuc mua hang
-@Schema(description = "Tổ chức mua hàng")
-public class PurOrgDTO extends XDPBaseDTO {
-
-    @Schema(description = "ID parent id")
-    Long parentId;
+// Dieu kien giao hang
+@Schema(description = "Điều kiện giao hàng")
+public class DeliveryTermsDTO extends XDPBaseDTO {
 
     @Schema(description = "Mã code")
     String code;
@@ -31,16 +28,16 @@ public class PurOrgDTO extends XDPBaseDTO {
     @Schema(description = "Tên name")
     String name;
 
-    @Schema(description = "ID type")
+    @Schema(description = "Thông tin type")
     String type;
 
-    @Schema(description = "Ngày hoặc thời điểm description")
+    @Schema(description = "ID description")
     String description;
 
-    @Schema(description = "Thông tin orgs")
-    List<Long> orgs;
+    @Schema(description = "Thông tin locale")
+    Map<String, Object> locale;
 
-    public PurOrgDTO(
+    public DeliveryTermsDTO(
             Long id, String code, String name, String type, String description,
             Long companyId, Instant createDate, String createBy, Instant modifiedDate,
             String updateBy, Long version, Integer status
@@ -54,5 +51,4 @@ public class PurOrgDTO extends XDPBaseDTO {
         // Info Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
-
 }

@@ -31,8 +31,8 @@ import com.xdp.po.service.ItemPriceBankService;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.md.sdk.dto.ItemDTO;
 import jakarta.persistence.Tuple;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
@@ -148,11 +148,11 @@ class GrExpiryPostgresIntegrationTest {
                                                 GrTransactionCustomRepo writer) {
         RequestContext operation = RequestContext.builder().companyId(137L).requester("snapshot-test")
                 .requestTime(date).build();
-        SharedItemAPI sharedItemAPI = mock(SharedItemAPI.class);
+        MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
         GrReceiptExpiryService service = new GrReceiptExpiryService(sharedItemAPI);
         ItemDTO item = ItemDTO.builder().id(10L).code("ITEM").status(1).expiryManaged(true)
                 .expiryCalculationMethod("TRANSACTION_DATE").expiryDays(30).expiryPolicyVersion(1L).build();
-        when(sharedItemAPI.findMapByIds(operation, Set.of(10L))).thenReturn(Map.of(10L, item));
+        when(sharedItemAPI.itemsByIds(operation, Set.of(10L))).thenReturn(Map.of(10L, item));
         GrHeaderDTO draftHeader = GrHeaderDTO.builder().id(1000L).transType("GR-PO")
                 .transDate(date).documentDate(date).syncAuto(true).build();
         GrHeader header = GrHeader.builder().id(1000L).companyId(137L).transType("GR-PO")

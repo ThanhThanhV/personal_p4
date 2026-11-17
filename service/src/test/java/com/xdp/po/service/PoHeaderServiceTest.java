@@ -5,7 +5,10 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.ItemPriceBankDTO;
 import com.xdp.po.dto.PoTransactionDTO;
+import com.xdp.po.dto.ViewHeaderItemDTO;
 import com.xdp.po.dto.search.PoHeaderSearch;
+import com.xdp.po.dto.search.PrHeaderSearch;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.factory.PoHeaderExtensionFactory;
 import com.xdp.po.integration.SapPoProcess;
 import com.xdp.po.model.PoHeader;
@@ -16,7 +19,8 @@ import com.xdp.po.service.support.SupportService;
 import com.xdp.po.service.support.WorkflowTxService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.MapUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
+import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.po.integration.PurchasingIdentityResolver;
 import com.xdp.user.share.UserService;
 import com.xdp.workflow.sdk.service.WorkflowApi;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -38,6 +42,61 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 class PoHeaderServiceTest {
+
+    @Test
+    void devSupplierReferenceKeepsItemWhoseGoodsCategoryCodeIsFbAndClosesLookupStream() {
+        PoHeaderRepo repo = mock(PoHeaderRepo.class);
+        PoHeaderService service = newService(repo, mock(PoTransactionRepo.class), mock(RefUsagePoService.class));
+        RequestContext context = RequestContext.of(137L, "ca6b418d-a68e-408c-b0c9-2171854908c5");
+        PurchasingIdentityResolver identities = mock(PurchasingIdentityResolver.class);
+        EntityReferenceResolver references = mock(EntityReferenceResolver.class);
+        Set<Long> none = Set.of(-2L);
+        PurchasingIdentityResolver.Access access = new PurchasingIdentityResolver.Access(
+                Set.of(631410154164224L, 644929687531776L), none, none, none, none, none, none, true);
+        ReflectionTestUtils.setField(service, "purchasingIdentities", identities);
+        ReflectionTestUtils.setField(service, "entityReferenceResolver", references);
+        when(identities.groupAccess(context)).thenReturn(access);
+        when(references.resolveSiteFilterId(context, null, -1L)).thenReturn(-1L);
+        Runnable close = mock(Runnable.class);
+        when(repo.getViewHeaderItemDTOs(access, 137L, context.getRequester(), "#", -1L, "3002322600", "open"))
+                .thenReturn(Stream.of(new ViewHeaderItemDTO(704376732520192L, 704376733699840L, 644914819664384L))
+                        .onClose(close));
+        when(references.getItemsMapByIds(context, Set.of(644914819664384L))).thenReturn(Map.of(
+                644914819664384L, ItemDTO.builder().id(644914819664384L).goodsTypeCode("FB").itemType("item").build()));
+        PoHeader expected = PoHeader.builder().id(704376732520192L).code("PO-2026-11-12-000705").build();
+        when(repo.searchForRef(access, 137L, context.getRequester(), "#", -1L, "3002322600", "open", true,
+                Set.of(-1L), Pageable.unpaged())).thenReturn(new PageImpl<>(List.of(expected)));
+
+        assertThat(service.searchForRef(context, null, null, "3002322600", "open", true, Pageable.unpaged()))
+                .containsExactly(expected);
+        verify(close).run();
+    }
+
+    @Test
+    void referenceV2RetainsSiteIdAndNormalizesEmptyOptionalFilters() {
+        PoHeaderRepo repo = mock(PoHeaderRepo.class);
+        PoHeaderService service = newService(repo, mock(PoTransactionRepo.class), mock(RefUsagePoService.class));
+        RequestContext context = RequestContext.of(137L, "alice");
+        EntityReferenceResolver references = mock(EntityReferenceResolver.class);
+        ReflectionTestUtils.setField(service, "entityReferenceResolver", references);
+        PoHeaderSearch search = new PoHeaderSearch();
+        search.setSiteId(123L);
+        search.setSupplier(" ");
+        search.setOrderStatus(" ");
+        when(references.resolveSiteFilterId(context, "#", 123L)).thenReturn(123L);
+        when(repo.getViewHeaderItemDTOs(null, 137L, "alice", "#", 123L, "#", "#")).thenReturn(Stream.empty());
+        when(references.getItemsMapByIds(context, Set.of())).thenReturn(Map.of());
+        when(repo.searchForRef(null, 137L, "alice", "#", 123L, "#", "#", false, Set.of(-1L), Pageable.unpaged()))
+                .thenReturn(Page.empty());
+
+        assertThat(service.searchForRef(context, search, Pageable.unpaged())).isEmpty();
+        verify(repo).searchForRef(null, 137L, "alice", "#", 123L, "#", "#", false, Set.of(-1L), Pageable.unpaged());
+        PrHeaderSearch prSearch = new PrHeaderSearch();
+        prSearch.setPurGroupId(null);
+        prSearch.setPurOrgId(null);
+        assertThat(prSearch.getPurGroupId()).isEqualTo(-1L);
+        assertThat(prSearch.getPurOrgId()).isEqualTo(-1L);
+    }
 
     @Test
     void adjustReceivingToleranceUpdatesApprovedHeaderAndAllTransactions() {
@@ -189,6 +248,7 @@ class PoHeaderServiceTest {
     ) {
         return new PoHeaderService(
                 mock(PrHeaderRepo.class),
+                mock(PurchasingIdentityResolver.class),
                 poHeaderRepo,
                 mock(InvRefClient.class),
                 poTransactionRepo,
@@ -208,7 +268,7 @@ class PoHeaderServiceTest {
                 mock(PoHeaderExtensionFactory.class),
                 mock(EntityReferenceResolver.class),
                 mock(PoPrAmountUsageService.class),
-                mock(SharedItemAPI.class)
+                mock(MdPoCatalog.class)
         );
     }
 }

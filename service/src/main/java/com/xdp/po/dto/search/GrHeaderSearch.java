@@ -1,5 +1,7 @@
 package com.xdp.po.dto.search;
 
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -48,6 +50,7 @@ public class GrHeaderSearch extends BasicSearch {
 
     @Schema(description = "Ngày hoặc thời điểm to document date")
     Instant toDocumentDate;
+
     @Builder.Default
     @Schema(description = "Số phiếu nhập kho liên kết (INV-GR)")
     Set<String> invCodes = DEFAULT_STRING_SET;
@@ -63,7 +66,6 @@ public class GrHeaderSearch extends BasicSearch {
     public void setInvoiceDocNos(Set<String> invoiceDocNos) {
         this.invoiceDocNos = ObjectUtils.isEmpty(invoiceDocNos) ? DEFAULT_STRING_SET : invoiceDocNos;
     }
-
 
 
     @Builder.Default
@@ -103,5 +105,4 @@ public class GrHeaderSearch extends BasicSearch {
     public void setRequestStatus(String requestStatus) {
         this.requestStatus = ObjectUtils.isEmpty(requestStatus) ? DEFAULT_STRING : requestStatus;
     }
-
 }

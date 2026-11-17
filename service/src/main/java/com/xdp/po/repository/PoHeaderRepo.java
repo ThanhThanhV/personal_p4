@@ -1,6 +1,7 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.integration.PurchasingIdentityResolver.Access;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.ViewHeaderItemDTO;
 import com.xdp.po.dto.projection.TaskCountResponse;
@@ -134,25 +135,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
               AND ('#' IN :poCodes OR poh.code IN :poCodes)
               AND (
-                (EXISTS (
-                    SELECT 1
-                    FROM Involve i
-                    JOIN PurGroup pg ON pg.id = i.entityId
-                    WHERE i.companyId = :cid
-                        AND i.entity = 'PurGroup'
-                        AND i.involveId = :uid
-                        AND i.entityId = poh.purGroupId
-                        AND (
-                            i.role = 'admin'
-                            OR (
-                                i.role = 'member'
-                                AND (
-                                    (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
-                                    OR (pg.permission = 'READ_GROUP')
-                                )
-                           )
-                        )
-                    )
+                ((poh.purGroupId IN (:#{#access.readGroupIds()}))
                 )
                 OR (poh.requester = :uid)
                 OR (poh.createBy = :uid)
@@ -181,6 +164,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             ORDER BY poh.createDate DESC
             """)
     Page<PoHeaderDTO> searchAll(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -212,7 +196,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 SELECT ru.sourceTransId AS pid,
                        SUM(ru.quantity) AS usedQuantity
                 FROM RefUsage ru
-                WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                WHERE ru.companyId = :cid AND ru.status = 1
+                      AND ru.sourceType = 'PO' AND ru.targetType = 'GR'
                 GROUP BY ru.sourceTransId
             ) r ON r.pid = pot.id
             WHERE poh.companyId = :cid
@@ -247,14 +232,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
               AND (poh.status = 1)
-              AND (EXISTS (
-                    SELECT 1
-                    FROM Involve i
-                    WHERE i.companyId = :cid
-                        AND i.entity = 'PurGroup'
-                        AND i.entityId = poh.purGroupId
-                        AND i.involveId = :uid
-                  ))
+              AND ((poh.purGroupId IN (:#{#access.groupIds()})))
 
             ORDER BY poh.createDate DESC
             """,
@@ -274,7 +252,8 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         SELECT ru.sourceTransId AS pid,
                                SUM(ru.quantity) AS usedQuantity
                         FROM RefUsage ru
-                        WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                        WHERE ru.companyId = :cid AND ru.status = 1
+                      AND ru.sourceType = 'PO' AND ru.targetType = 'GR'
                         GROUP BY ru.sourceTransId
                     ) r ON r.pid = pot.id
                     WHERE poh.companyId = :cid
@@ -309,16 +288,10 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                       AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
                       AND (-1 IN (:ignoreTransIds) OR pot.id NOT IN (:ignoreTransIds))
                       AND (poh.status = 1)
-                      AND (EXISTS (
-                            SELECT 1
-                            FROM Involve i
-                            WHERE i.companyId = :cid
-                                AND i.entity = 'PurGroup'
-                                AND i.entityId = poh.purGroupId
-                                AND i.involveId = :uid
-                          ))
+                      AND ((poh.purGroupId IN (:#{#access.groupIds()})))
                     """)
     Page<PoHeader> searchForRef(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -344,18 +317,12 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND ('#' = :supplier OR poh.supplier = :supplier)
               AND ('#' = :orderStatus OR poh.orderStatus = :orderStatus OR poh.orderStatus IS NULL)
               AND (poh.status = 1)
-              AND (EXISTS (
-                    SELECT 1
-                    FROM Involve i
-                    WHERE i.companyId = :cid
-                        AND i.entity = 'PurGroup'
-                        AND i.entityId = poh.purGroupId
-                        AND i.involveId = :uid
-                    )
+              AND ((poh.purGroupId IN (:#{#access.groupIds()}))
               )
             ORDER BY poh.createDate DESC
             """)
     Stream<ViewHeaderItemDTO> getViewHeaderItemDTOs(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -393,25 +360,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
               AND (-1 IN (:statuses) OR poh.status IN :statuses)
               AND ('#' IN :poCodes OR poh.code IN :poCodes)
               AND (
-                (EXISTS (
-                    SELECT 1
-                    FROM Involve i
-                    JOIN PurGroup pg ON pg.id = i.entityId
-                    WHERE i.companyId = :cid
-                        AND i.entity = 'PurGroup'
-                        AND i.involveId = :uid
-                        AND i.entityId = poh.purGroupId
-                        AND (
-                            i.role = 'admin'
-                            OR (
-                                i.role = 'member'
-                                AND (
-                                    (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
-                                    OR (pg.permission = 'READ_GROUP')
-                                )
-                           )
-                        )
-                    )
+                ((poh.purGroupId IN (:#{#access.readGroupIds()}))
                 )
                 OR (poh.requester = :uid)
                 OR (poh.createBy = :uid)
@@ -440,6 +389,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
             ORDER BY poh.createDate DESC
             """)
     Stream<PoHeaderDTO> listAll(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -599,25 +549,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 FROM PoHeader poh
                 WHERE poh.companyId = :cid
                     AND (
-                        (EXISTS (
-                            SELECT 1
-                            FROM Involve i
-                            JOIN PurGroup pg ON pg.id = i.entityId
-                            WHERE i.companyId = :cid
-                                AND i.entity = 'PurGroup'
-                                AND i.involveId = :uid
-                                AND i.entityId = poh.purGroupId
-                                AND (
-                                    i.role = 'admin'
-                                    OR (
-                                        i.role = 'member'
-                                        AND (
-                                            (pg.permission = 'READ_ONLY' AND poh.createBy = :uid)
-                                            OR (pg.permission = 'READ_GROUP')
-                                        )
-                                   )
-                                )
-                            )
+                        ((poh.purGroupId IN (:#{#access.readGroupIds()}))
                         )
                         OR (poh.requester = :uid)
                         OR (poh.createBy = :uid)
@@ -643,6 +575,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                     )
             """)
     TaskCountResponse countTaskSummary(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid
     );

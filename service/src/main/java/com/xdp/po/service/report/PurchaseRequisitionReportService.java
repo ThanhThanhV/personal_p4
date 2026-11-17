@@ -7,22 +7,20 @@ import com.xdp.md.sdk.shared.EmployeeSharedService;
 import com.xdp.md.sdk.shared.ItemSharedService;
 import com.xdp.md.sdk.shared.OrgSharedService;
 import com.xdp.md.sdk.shared.UnitSharedService;
-import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
 import com.xdp.po.dto.response.PurchaseRequisitionReportDetail;
 import com.xdp.po.dto.response.PurchaseRequisitionReportGroupResponse;
 import com.xdp.po.dto.search.ReportSearch;
 import com.xdp.po.model.PoTransaction;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
+import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.po.integration.MdPurchasingCategoryFields;
 import com.xdp.po.model.PrHeader;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.PrHeaderRepo;
 import com.xdp.po.repository.PrTransactionRepo;
-import com.xdp.po.repository.PurTypeRepo;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
-import com.xdp.scm_inv.sdk.client.ItemClient;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -43,9 +41,13 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PurchaseRequisitionReportService {
+
     private static final Set<String> DEFAULT_STRING_SET = Set.of("#");
+
     private static final Set<Long> DEFAULT_LONG_SET = Set.of(-1L);
+
     private static final Set<Integer> DEFAULT_INT_SET = Set.of(-1);
+
     private static final ZoneId ZONE_VN = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private static <T> Set<T> orDefault(Set<T> values, Set<T> defaultValues) {
@@ -76,15 +78,18 @@ public class PurchaseRequisitionReportService {
     }
 
     private final PrHeaderRepo prHeaderRepository;
+
     private final PrTransactionRepo prTransactionRepository;
+
     private final PoTransactionRepo poTransactionRepository;
-    private final PurTypeRepo purTypeRepository;
+
     private final EmployeeSharedService employeeClient;
+
     private final OrgSharedService orgClient;
-    private final ItemClient itemClient;
+
+    private final MdPoCatalog mdCatalog;
+
     private final UnitSharedService unitSharedService;
-    private final SharedWarehouseAPI warehouseClient;
-    private final SharedItemAPI sharedItemAPI;
 
     public List<PurchaseRequisitionReportGroupResponse> getPRDetails(RequestContext context, ReportSearch search) {
         Long companyId = context.getCompanyId();
@@ -165,13 +170,13 @@ public class PurchaseRequisitionReportService {
                 fetchOrgs(context.getCompanyId(), context.getRequester(), orgIds);
 
         Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.findMapByIds(context, itemIds));
+                mdCatalog.itemsByIds(context, itemIds));
 
         Map<String, String> unitNameMap =
                 fetchUnits(context.getCompanyId());
 
-        Map<Long, WarehouseDTO> whMap = warehouseClient.getByIds(context, warehouseIds).stream()
-                .collect(Collectors.toMap(WarehouseDTO::getId, Function.identity()));
+        Map<Long, WarehouseDTO> whMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                mdCatalog.warehousesByIds(context, warehouseIds));
 
         Map<String, PurTypeDTO> typeMap =
                 fetchPurTypes(context.getCompanyId(), prTypes);
@@ -256,9 +261,10 @@ public class PurchaseRequisitionReportService {
         Map<Long, Map<String, Object>> empMap = fetchEmployees(companyId, context.getRequester(), empIds);
         Map<Long, OrgDTO> orgMap = fetchOrgs(companyId, context.getRequester(), orgIds);
         Map<Long, ItemDTO> itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.findMapByIds(context, itemIds));
+                mdCatalog.itemsByIds(context, itemIds));
         Map<String, String> unitNameMap = fetchUnits(companyId);
-        Map<Long, WarehouseDTO> whMap = warehouseClient.getByIds(context, warehouseIds).stream().collect(Collectors.toMap(WarehouseDTO::getId, Function.identity()));
+        Map<Long, WarehouseDTO> whMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                mdCatalog.warehousesByIds(context, warehouseIds));
         Map<String, PurTypeDTO> typeMap = fetchPurTypes(companyId, prTypes);
         Map<String, List<PoTransaction>> poMap = fetchPoTransactions(companyId, prTransactionCodes);
 
@@ -302,10 +308,7 @@ public class PurchaseRequisitionReportService {
     public Map<String, ItemDTO> fetchItems(RequestContext context, Set<String> itemCodes) {
         if (itemCodes.isEmpty()) return Collections.emptyMap();
         try {
-            List<ItemDTO> allItems = itemClient.getByCode(context, itemCodes);
-            return allItems.stream()
-                    .filter(item -> itemCodes.contains(item.getCode()))
-                    .collect(Collectors.toMap(ItemDTO::getCode, Function.identity()));
+            return mdCatalog.itemsByCodes(context, itemCodes);
         } catch (Exception e) {
             log.error("Không thể lấy thông tin item", e);
             return Collections.emptyMap();
@@ -326,8 +329,7 @@ public class PurchaseRequisitionReportService {
     public Map<String, WarehouseDTO> fetchWarehouses(RequestContext context, Set<String> codes) {
         if (codes.isEmpty()) return Collections.emptyMap();
         try {
-            List<WarehouseDTO> list = warehouseClient.getByCodes(context, codes);
-            return list.stream().collect(Collectors.toMap(WarehouseDTO::getCode, Function.identity()));
+            return mdCatalog.warehousesByCodes(context, codes);
         } catch (Exception e) {
             log.error("Không thể lấy thông tin kho", e);
             return Collections.emptyMap();
@@ -335,13 +337,13 @@ public class PurchaseRequisitionReportService {
     }
 
     public Map<String, PurTypeDTO> fetchPurTypes(Long companyId, Set<String> codes) {
-        if (codes.isEmpty()) return Collections.emptyMap();
+        if (codes.isEmpty()) return Map.of();
         try {
-            List<PurTypeDTO> list = purTypeRepository.getByCodes(companyId, codes).toList();
-            return list.stream().collect(Collectors.toMap(PurTypeDTO::getCode, Function.identity()));
-        } catch (Exception e) {
-            log.error("Không thể lấy thông tin loại yêu cầu", e);
-            return Collections.emptyMap();
+            return mdCatalog.purTypesByCodes(RequestContext.of(companyId, "system"), codes).entrySet().stream()
+                    .collect(Collectors.toMap(Map.Entry::getKey, row -> MdPurchasingCategoryFields.purchaseType(row.getValue())));
+        } catch (Exception exception) {
+            log.error("Không thể lấy thông tin loại yêu cầu từ MD", exception);
+            return Map.of();
         }
     }
 
