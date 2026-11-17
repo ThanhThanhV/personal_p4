@@ -78,10 +78,10 @@ configurations {
         exclude group: 'org.springframework.boot', module: 'spring-boot-starter-undertow'
         exclude group: 'org.springframework.boot', module: 'spring-boot-starter-webflux'
         exclude group: 'org.springframework', module: 'spring-webflux'
-        exclude group: 'io.undertow'
-        exclude group: 'io.projectreactor.netty'
-        exclude group: 'io.opentelemetry'
-        exclude group: 'io.opentelemetry.instrumentation'
+        // exclude group: 'io.undertow'
+        // exclude group: 'io.projectreactor.netty'
+        // exclude group: 'io.opentelemetry'
+        // exclude group: 'io.opentelemetry.instrumentation'
     }
     implementation {
         exclude group: 'org.apache.logging.log4j'
