@@ -38,6 +38,20 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
 
     final GrHeaderService grHeaderService;
 
+    @PostMapping("/validate-stock-limit")
+    @Operation(summary = "Kiểm Max trước lưu/gửi duyệt GR tự động, không ghi dữ liệu",
+            description = "Nhận GrRequest như API lưu; manual bỏ qua. BLOCK chặn, WARN cho UI xác nhận lưu tiếp.")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> validateStockLimit(@RequestHeader("cid") Long cid,
+                                                @RequestHeader(value = "uid", defaultValue = "system") String uid,
+                                                @Valid @RequestBody GrRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.validateStockLimit(RequestContext.of(cid, uid), request));
+        } catch (Exception error) {
+            return ResponseUtils.handlerException(error);
+        }
+    }
+
     @GetMapping("/inventory-refs")
     @Operation(summary = "GR da duyet cho kho chon tham chieu, khong loc theo co sync")
     @ActionMapping(action = Permission.VIEW)

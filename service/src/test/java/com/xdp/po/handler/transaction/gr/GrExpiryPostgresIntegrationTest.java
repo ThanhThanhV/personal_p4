@@ -26,7 +26,9 @@ import com.xdp.po.repository.custom.GrHeaderCustomRepo;
 import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.GrInvSyncConfigService;
+import com.xdp.po.service.GrStockLimitService;
 import com.xdp.po.service.GrReceiptExpiryService;
+import com.xdp.po.service.GrStockLimitService;
 import com.xdp.po.service.ItemPriceBankService;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
@@ -149,7 +151,7 @@ class GrExpiryPostgresIntegrationTest {
         RequestContext operation = RequestContext.builder().companyId(137L).requester("snapshot-test")
                 .requestTime(date).build();
         MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
-        GrReceiptExpiryService service = new GrReceiptExpiryService(sharedItemAPI);
+        GrReceiptExpiryService service = new GrReceiptExpiryService(sharedItemAPI, mock(GrStockLimitService.class));
         ItemDTO item = ItemDTO.builder().id(10L).code("ITEM").status(1).expiryManaged(true)
                 .expiryCalculationMethod("TRANSACTION_DATE").expiryDays(30).expiryPolicyVersion(1L).build();
         when(sharedItemAPI.itemsByIds(operation, Set.of(10L))).thenReturn(Map.of(10L, item));
@@ -427,7 +429,7 @@ class GrExpiryPostgresIntegrationTest {
         GrTransactionHandler handler = spy(new GrTransactionHandler(mock(RefUsageService.class),
                 mock(GrHeaderService.class), mock(PoHeaderRepo.class), mock(PoTransactionRepo.class),
                 mock(GrHeaderCustomRepo.class), lines, writer, mock(EntityReferenceResolver.class),
-                mock(GrHeaderRepo.class), mock(GrReceiptExpiryService.class), configs, source));
+                mock(GrHeaderRepo.class), mock(GrReceiptExpiryService.class), configs, mock(GrStockLimitService.class), source));
         doReturn(source).when(handler).getDataSource(context);
         TransactionTemplate transaction = new TransactionTemplate(new DataSourceTransactionManager(source));
         assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {

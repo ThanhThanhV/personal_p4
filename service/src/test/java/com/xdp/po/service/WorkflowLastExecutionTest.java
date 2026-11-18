@@ -168,7 +168,7 @@ class WorkflowLastExecutionTest {
                 mock(PoHeaderRepo.class), mock(PurchasingIdentityResolver.class), headerRepo, transactionRepo, mock(PoTransactionRepo.class),
                 mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class), mock(SupportService.class),
                 workflowService, mock(TransactionTypeSharedService.class), mock(InventoryProcess.class),
-                configs, mock(GrReceiptExpiryService.class),
+                configs, mock(GrReceiptExpiryService.class), mock(GrStockLimitService.class),
                 mock(EntityReferenceResolver.class),
                 mock(SharedItemWarehouseAPI.class), mock(MdPoCatalog.class), mock(InvRefClient.class),
                 mock(ExecuteCrmMdService.class)

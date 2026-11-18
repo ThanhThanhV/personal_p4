@@ -35,6 +35,8 @@ public class GrReceiptExpiryService {
 
     private final MdPoCatalog mdCatalog;
 
+    private final GrStockLimitService stockLimits;
+
     public static boolean applies(GrHeaderDTO header) {
         // Chỉ GR mua hàng áp dụng công thức receipt; phiếu nhập trả hàng giữ luồng riêng.
         return ApplicationConstants.BusinessType.GR_PO.getValue().equals(header.getTransType())
@@ -73,27 +75,49 @@ public class GrReceiptExpiryService {
         if (!applies(header)) {
             return;
         }
-        ItemDTO item = loadItems(context, List.of(line)).get(line.getItemId());
+        validateLine(context, header, line, stored, loadItems(context, List.of(line)).get(line.getItemId()));
+    }
+
+    public void validateLine(RequestContext context, GrHeaderDTO header, GrTransactionDTO line,
+                             GrTransactionDTO stored, ItemDTO item) {
+        if (!applies(header)) return;
         if (item == null || !Objects.equals(item.getStatus(), ApplicationConstants.ENTITY_ACTIVE)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.gr_transaction_not_found_item);
         }
+        GrStockLimitService.Check stock = stockLimits.prepare(context, header, List.of(line), Map.of(item.getId(), item));
+        stockLimits.completeExchanges(context, stock, List.of(item));
+        if (stock != null) stock.maximum(line, item);
         // Update phải so bản DB trước khi sửa entity để phân biệt ngày cũ và HSD sửa tay.
         capture(header, line, stored, item, context.getRequestTime(), false);
     }
 
     public void validateLines(RequestContext context, GrHeaderDTO header, List<GrTransactionDTO> lines,
                               boolean freeze) {
-        if (!applies(header) || lines.isEmpty()) {
-            return;
-        }
-        // Nạp Item trước vòng tính, kể cả dòng không sửa khi đổi ngày đầu phiếu.
-        Map<Long, ItemDTO> byId = loadItems(context, lines);
+        validateLines(context, header, lines, freeze, Map.of(), null);
+    }
+
+    public void validateLines(RequestContext context, GrHeaderDTO header, List<GrTransactionDTO> lines,
+                              boolean freeze, Map<String, ItemDTO> knownItems, GrStockLimitService.Check prepared) {
+        validateLines(context, header, lines, freeze, knownItems, prepared, true);
+    }
+
+    private void validateLines(RequestContext context, GrHeaderDTO header, List<GrTransactionDTO> lines,
+                               boolean freeze, Map<String, ItemDTO> knownItems,
+                               GrStockLimitService.Check prepared, boolean checkStock) {
+        if (!applies(header) || lines.isEmpty()) return;
+        Map<Long, ItemDTO> byId = knownItems.values().stream()
+                .collect(Collectors.toMap(ItemDTO::getId, item -> item, (first, next) -> first));
+        List<GrTransactionDTO> missing = lines.stream().filter(line -> !byId.containsKey(line.getItemId())).toList();
+        if (!missing.isEmpty()) byId.putAll(loadItems(context, missing));
+        GrStockLimitService.Check stock = !checkStock ? null : prepared != null ? prepared
+                : stockLimits.prepare(context, header, lines, byId);
+        stockLimits.completeExchanges(context, stock, byId.values());
         for (GrTransactionDTO line : lines) {
             ItemDTO item = byId.get(line.getItemId());
             if (item == null || !Objects.equals(item.getStatus(), ApplicationConstants.ENTITY_ACTIVE)) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.gr_transaction_not_found_item);
             }
-            // Chỉ dùng dòng DB hoặc dòng đã capture; payload update mới phải qua validateLine trước.
+            if (stock != null) stock.maximum(line, item);
             capture(header, line, line, item, context.getRequestTime(), freeze);
         }
     }
@@ -108,6 +132,7 @@ public class GrReceiptExpiryService {
         List<GrTransactionDTO> lines = entities.stream()
                 .map(entity -> MapperUtils.copy(entity, new GrTransactionDTO())).toList();
         validateLines(context, headerDTO, lines, freeze);
+        header.setStockLimit(headerDTO.getStockLimit());
         Map<Long, GrTransactionDTO> byId = new HashMap<>();
         lines.forEach(line -> byId.put(line.getId(), line));
         // Caller commit ngày/data cùng header trong transaction hiện hữu, không save/flush riêng.
@@ -126,7 +151,7 @@ public class GrReceiptExpiryService {
         // Chỉ thiếu hẳn khóa mới chụp Item hiện hành; khóa có giá trị null/hỏng vẫn phải báo lỗi.
         List<GrTransactionDTO> missing = lines.stream()
                 .filter(line -> line.getData() == null || !line.getData().containsKey(ReceiptExpiryRules.KEY)).toList();
-        validateLines(context, header, missing, true);
+        validateLines(context, header, missing, true, Map.of(), null, false);
         // Sync dùng snapshot frozen; manual chỉ nới thiếu ngày, không bỏ kiểm tra ngày đã nhập.
         for (GrTransactionDTO line : lines) {
             InvTransactionDTO receipt = receipt(line);

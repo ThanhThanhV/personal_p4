@@ -1,6 +1,8 @@
 package com.xdp.po.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.xdp.po.dto.response.StockLimitResult;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.utils.SnowflakeId;
@@ -38,6 +40,11 @@ import java.util.Optional;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Schema(description = "Dòng giao dịch phiếu nhập kho (GR Transaction) - chi tiết từng mặt hàng trong phiếu nhập")
 public class GrTransactionDTO extends BaseTransactionDTO {
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Schema(description = "Cảnh báo Max khi lưu dòng GR tự động", accessMode = Schema.AccessMode.READ_ONLY)
+    StockLimitResult stockLimit;
+
 
     @Schema(description = "Một object INV đã dùng riêng dòng GR: quantity theo đơn vị dòng, baseQuantity theo đơn vị cơ sở; chưa dùng trả 0, không gồm nháp kho", accessMode = Schema.AccessMode.READ_ONLY)
     ReferenceQuantityDTO referenceQuantity;

@@ -1,6 +1,7 @@
 package com.xdp.po.service.support;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.SiteDTO;
 import com.xdp.md.sdk.dto.WarehouseDTO;
@@ -705,6 +706,12 @@ public class EntityReferenceResolver {
     }
 
     public void resolveGrTransactionsForSave(RequestContext context, Collection<GrTransactionDTO> dtos) {
+        resolveGrTransactionsForSave(context, dtos, new RefTransactionResponse<>());
+    }
+
+    /** Dùng lại map master đã nạp; chỉ lookup batch các mã/ID thực sự còn thiếu. */
+    public void resolveGrTransactionsForSave(RequestContext context, Collection<GrTransactionDTO> dtos,
+                                              RefTransactionResponse<GrTransactionDTO> refs) {
         if (CollectionUtils.isEmpty(dtos)) return;
         long start = System.currentTimeMillis();
         log.info("[resolveGrTransactionsForSave] START resolving for {} DTOs", dtos.size());
@@ -714,33 +721,54 @@ public class EntityReferenceResolver {
             Set<String> whCodes = dtos.stream().map(GrTransactionDTO::getWarehouseCode).filter(StringUtils::isNotBlank).collect(Collectors.toSet());
 
             long tItem = System.currentTimeMillis();
-            Map<String, ItemDTO> itemByCode = itemCodes.isEmpty() ? Map.of() : safeMap(mdCatalog.itemsByCodes(context, itemCodes));
+            Map<String, ItemDTO> itemByCode = new HashMap<>(refs.getItemDTOMap());
+            itemCodes.removeAll(itemByCode.keySet());
+            if (!itemCodes.isEmpty()) itemByCode.putAll(safeMap(mdCatalog.itemsWithExchangesByCodes(context, itemCodes)));
+            Map<Long, ItemDTO> itemById = itemByCode.values().stream()
+                    .collect(Collectors.toMap(ItemDTO::getId, value -> value, (first, next) -> first));
             Set<Long> remainingItemIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getItemCode()) || !itemByCode.containsKey(dto.getItemCode()))
                     .map(GrTransactionDTO::getItemId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, ItemDTO> itemById = remainingItemIds.isEmpty() ? Map.of() : safeMap(mdCatalog.itemsByIds(context, remainingItemIds));
+            remainingItemIds.removeAll(itemById.keySet());
+            if (!remainingItemIds.isEmpty()) itemById.putAll(safeMap(mdCatalog.itemsWithExchangesByIds(context, remainingItemIds)));
+            itemById.values().forEach(value -> itemByCode.putIfAbsent(value.getCode(), value));
+            refs.setItemDTOMap(itemByCode);
             long itemTime = System.currentTimeMillis() - tItem;
 
             long tSite = System.currentTimeMillis();
-            Map<String, SiteDTO> siteByCode = siteCodes.isEmpty() ? Map.of() : safeMap(mdCatalog.sitesByCodes(context, siteCodes));
+            Map<String, SiteDTO> siteByCode = new HashMap<>(refs.getSiteDTOMap());
+            siteCodes.removeAll(siteByCode.keySet());
+            if (!siteCodes.isEmpty()) siteByCode.putAll(safeMap(mdCatalog.sitesByCodes(context, siteCodes)));
+            Map<Long, SiteDTO> siteById = siteByCode.values().stream()
+                    .collect(Collectors.toMap(SiteDTO::getId, value -> value, (first, next) -> first));
             Set<Long> remainingSiteIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getSiteCode()) || !siteByCode.containsKey(dto.getSiteCode()))
                     .map(GrTransactionDTO::getSiteId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, SiteDTO> siteById = remainingSiteIds.isEmpty() ? Map.of() : safeMap(mdCatalog.sitesByIds(context, remainingSiteIds));
+            remainingSiteIds.removeAll(siteById.keySet());
+            if (!remainingSiteIds.isEmpty()) siteById.putAll(safeMap(mdCatalog.sitesByIds(context, remainingSiteIds)));
+            siteById.values().forEach(value -> siteByCode.putIfAbsent(value.getCode(), value));
+            refs.setSiteDTOMap(siteByCode);
             long siteTime = System.currentTimeMillis() - tSite;
 
             long tWh = System.currentTimeMillis();
-            Map<String, WarehouseDTO> whByCode = whCodes.isEmpty() ? Map.of() : safeMap(mdCatalog.warehousesByCodes(context, whCodes));
+            Map<String, WarehouseDTO> whByCode = new HashMap<>(refs.getWarehouseDTOMap());
+            whCodes.removeAll(whByCode.keySet());
+            if (!whCodes.isEmpty()) whByCode.putAll(safeMap(mdCatalog.warehousesByCodes(context, whCodes)));
+            Map<Long, WarehouseDTO> whById = whByCode.values().stream()
+                    .collect(Collectors.toMap(WarehouseDTO::getId, value -> value, (first, next) -> first));
             Set<Long> remainingWhIds = dtos.stream()
                     .filter(dto -> StringUtils.isBlank(dto.getWarehouseCode()) || !whByCode.containsKey(dto.getWarehouseCode()))
                     .map(GrTransactionDTO::getWarehouseId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
-            Map<Long, WarehouseDTO> whById = remainingWhIds.isEmpty() ? Map.of() : safeMap(mdCatalog.warehousesByIds(context, remainingWhIds));
+            remainingWhIds.removeAll(whById.keySet());
+            if (!remainingWhIds.isEmpty()) whById.putAll(safeMap(mdCatalog.warehousesByIds(context, remainingWhIds)));
+            whById.values().forEach(value -> whByCode.putIfAbsent(value.getCode(), value));
+            refs.setWarehouseDTOMap(whByCode);
             long whTime = System.currentTimeMillis() - tWh;
 
             for (GrTransactionDTO dto : dtos) {
