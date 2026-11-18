@@ -12,6 +12,13 @@ import com.xdp.po.dto.request.GrRequest;
 import com.xdp.po.dto.response.StockLimitResult;
 import com.xdp.po.integration.StockLimitClient;
 import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
+import java.math.BigDecimal;
+import java.util.Map;
+import org.mockito.MockedStatic;
 import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
@@ -26,6 +33,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 
 class GrStockLimitServiceTest {
     private final RequestContext context = RequestContext.of(137L, "tester");
@@ -93,6 +106,40 @@ class GrStockLimitServiceTest {
         assertThat(new ObjectMapper().valueToTree(response).path("stockLimit").path("violations").size()).isEqualTo(1);
         assertThat(response.isError()).isFalse();
         assertThat(response.getInfoMessages()).isEmpty();
+    }
+
+    @Test
+    void warnLoadsReceiptUnitConversionBeforeRowCheckWithoutReloadingItem() {
+        MdPoCatalog md = mock(MdPoCatalog.class);
+        GrStockLimitService limits = new GrStockLimitService(client, config,
+                mock(GrHeaderRepo.class), mock(GrTransactionRepo.class), resolver, md);
+        ItemDTO item = ItemDTO.builder().id(1L).code("A").unit("EA").maxOnHand(100).build();
+        GrTransactionDTO receipt = GrTransactionDTO.builder().itemId(1L).itemCode("A")
+                .siteCode("S").warehouseCode("W").unit("BOX").quantity(BigDecimal.ONE).build();
+        BaseTransactionDTO stock = BaseTransactionDTO.builder().itemCode("A").siteCode("S")
+                .warehouseCode("W").unit("EA").quantity(new BigDecimal("100")).build();
+        when(client.snapshot(eq(context), any())).thenReturn(new StockLimitResult.Snapshot("WARN", List.of(stock)));
+        doAnswer(call -> {
+            item.setExchanges(List.of(ItemExchangeDTO.builder().fromUnit("BOX").toUnit("EA")
+                    .rate(BigDecimal.TEN).build()));
+            return null;
+        }).when(md).loadExchanges(eq(context), any());
+        GrHeaderDTO header = header(true);
+        GrStockLimitService.Check check = limits.prepare(context, header, List.of(receipt), Map.of(1L, item));
+        limits.completeExchanges(context, check, List.of(item));
+        try (MockedStatic<MessageContext> messages = mockStatic(MessageContext.class)) {
+            messages.when(() -> MessageContext.getMessage(anyString(), any(Object[].class)))
+                    .thenReturn("Reached Max");
+            check.maximum(receipt, item);
+        }
+        assertThat(header.getStockLimit().blocked()).isFalse();
+        assertThat(header.getStockLimit().violations()).singleElement().satisfies(violation -> {
+            assertThat(violation.quantity()).isEqualByComparingTo("10");
+            assertThat(violation.afterQuantity()).isEqualByComparingTo("110");
+        });
+        verify(md).loadExchanges(eq(context), any());
+        verify(client).snapshot(eq(context), any());
+        verifyNoInteractions(resolver);
     }
 
     private GrHeaderDTO header(boolean auto) {

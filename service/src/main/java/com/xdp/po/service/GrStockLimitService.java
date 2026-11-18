@@ -97,6 +97,12 @@ public class GrStockLimitService {
         StockLimitResult.Snapshot snapshot = client.snapshot(context, ItemWarehouseSearch.builder()
                 .itemCodes(codes).siteCodes(sites).warehouseCodes(warehouses).build());
         Check check = new Check(snapshot);
+        // Lượng nhập chỉ dùng cho thông tin cảnh báo nhưng vẫn cần quy đổi trước vòng, kể cả khi tồn đã ở đơn vị gốc.
+        for (GrTransactionDTO line : lines) {
+            if (line.getItemCode() != null && line.getUnit() != null) {
+                check.units.computeIfAbsent(line.getItemCode(), code -> new HashSet<>()).add(line.getUnit());
+            }
+        }
         header.setStockLimit(check.result());
         return check;
     }
@@ -126,6 +132,9 @@ public class GrStockLimitService {
         public StockLimitResult result() { return result; }
 
         public void maximum(GrTransactionDTO line, ItemDTO item) {
+            if (item == null) {
+                throw new BusinessException(ValidationCode.gr_transaction_not_found_item);
+            }
             if (item.getMaxOnHand() == null || item.getMaxOnHand() < 0) return;
             Bucket bucket = bucket(line);
             if (checked.contains(bucket)) return;

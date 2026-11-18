@@ -159,10 +159,13 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
 
         try {
             long t1 = System.currentTimeMillis();
-            entityReferenceResolver.resolveGrTransactionsForSave(context, records, refResponse);
             List<GrTransactionDTO> stockScope = Stream.concat(records.stream(),
                     refResponse.getTransactionDTOMap().values().stream()).toList();
-            refResponse.setStockLimitCheck(grStockLimitService.prepare(context, headerDTO, stockScope));
+            // Nạp cả dòng giữ nguyên theo batch; dùng lại map Item/Site/Warehouse, không lookup từng dòng.
+            entityReferenceResolver.resolveGrTransactionsForSave(context, stockScope, refResponse);
+            GrStockLimitService.Check stockCheck = grStockLimitService.prepare(context, headerDTO, stockScope);
+            grStockLimitService.completeExchanges(context, stockCheck, refResponse.getItemDTOMap().values());
+            refResponse.setStockLimitCheck(stockCheck);
 
 
             log.info("[GrTransactionHandler.enrichReferences] resolveGrTransactionsForSave completed in {}ms", System.currentTimeMillis() - t1);
