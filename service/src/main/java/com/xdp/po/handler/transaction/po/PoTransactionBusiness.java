@@ -151,20 +151,23 @@ public class PoTransactionBusiness extends AbstractBusinessHandler<PoHeaderDTO, 
             boolean showError, Map<Long, List<InfoMessageDTO>> infoMessages,
             Long checkId, PoTransactionDTO record
     ) {
-        if (ObjectUtils.isEmpty(record.getUnitCost()) || record.getUnitCost().compareTo(BigDecimal.ZERO) <= 0) {
-            handleInfoMessages(
-                    showError, infoMessages, checkId, "unitCost",
-                    ApplicationConstants.ValidationCode.po_transaction_not_blank_unit_cost
-            );
-            return;
-        }
+        if (!Boolean.TRUE.equals(record.getIsDiscountItem())) {
 
-        if (ObjectUtils.isEmpty(record.getOrgId())) {
-            handleInfoMessages(
-                    showError, infoMessages, checkId, "org",
-                    ApplicationConstants.ValidationCode.po_transaction_not_blank_org_id
-            );
-            return;
+            if (ObjectUtils.isEmpty(record.getUnitCost()) || record.getUnitCost().compareTo(BigDecimal.ZERO) <= 0) {
+                handleInfoMessages(
+                        showError, infoMessages, checkId, "unitCost",
+                        ApplicationConstants.ValidationCode.po_transaction_not_blank_unit_cost
+                );
+                return;
+            }
+
+            if (ObjectUtils.isEmpty(record.getOrgId())) {
+                handleInfoMessages(
+                        showError, infoMessages, checkId, "org",
+                        ApplicationConstants.ValidationCode.po_transaction_not_blank_org_id
+                );
+                return;
+            }
         }
 
     }

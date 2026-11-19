@@ -863,7 +863,9 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         /* Used cua PO hien tai */
                         COALESCE(u_t.used_quantity, 0) AS usedQuantity,
                         /* Used tong cua PO khac */
-                        COALESCE(u_o.other_used_quantity, 0) AS otherUsedQuantity
+                        COALESCE(u_o.other_used_quantity, 0) AS otherUsedQuantity,
+                        
+                        pot.is_discount_item AS isDiscountItem
                     
                     FROM {h-schema}po_transaction pot
                     LEFT JOIN pr_total pr ON pr.ref_id = pot.ref_id

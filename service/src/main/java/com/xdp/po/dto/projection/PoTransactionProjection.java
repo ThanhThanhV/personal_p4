@@ -29,4 +29,6 @@ public interface PoTransactionProjection extends BaseTransactionInfo, BaseInfo, 
     @Schema(description = "Ngày hoặc thời điểm remain qty at time")
     BigDecimal getRemainQtyAtTime();
 
+    Boolean getIsDiscountItem();
+
 }

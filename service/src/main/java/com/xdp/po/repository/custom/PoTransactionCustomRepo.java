@@ -40,14 +40,14 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(36, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(37, "?") + ")";
         sql.append("INSERT INTO {db_schema}.po_transaction( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, header_id, header_code, ref_id, ref_code, ref_header_code, \n");
         sql.append("item_id, item_name, site_id, warehouse_id, org_id, org_code, promise_date, unit, \n");
         sql.append("quantity, used_qty_at_time, remain_qty_at_time, \n");
         sql.append("unit_cost, discount_percent, discount, final_unit_cost, tax_type, tax_rate, tax_amount, \n");
-        sql.append("total_amount_after_tax, total_amount, description, data) \n");
+        sql.append("total_amount_after_tax, total_amount, description, data, is_discount_item) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -191,6 +191,7 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(34, dto.getTotalAmount());
         ps.setObject(35, DbSanitizer.clean(dto.getDescription()));
         ps.setString(36, DbSanitizer.toSafeJson(dto.getData()));
+        ps.setObject(37, dto.getIsDiscountItem());
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, PoTransactionDTO dto) throws SQLException {

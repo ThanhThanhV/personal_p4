@@ -213,6 +213,9 @@ public class PoTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "ID state")
     String state = ApplicationConstants.BusinessStatus.OPEN.getValue();
 
+    // flag hang KM
+    Boolean isDiscountItem;
+
     @Schema(description = "Thông tin data")
     Map<String, Object> data;
 

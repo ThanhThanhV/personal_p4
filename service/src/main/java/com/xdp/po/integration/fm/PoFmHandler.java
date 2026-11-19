@@ -123,6 +123,10 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
     public BudgetTransactionResponse checkData(RequestContext context, Long headerId) {
         PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
         List<PoTransactionDTO> transactionDTOs = poTransactionService.getByHeaderId(context, headerId);
+        // Loại bỏ record hàng khuyến mãi
+        transactionDTOs = transactionDTOs.stream()
+                .filter(item -> !Boolean.TRUE.equals(item.getIsDiscountItem()))
+                .toList();
         IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
         return fmShareAPI.checkData(context, request);
     }
@@ -132,6 +136,10 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
         PoHeaderDTO headerDTO = poHeaderService.getById(context, headerId);
         headerDTO.setStatus(status);
         List<PoTransactionDTO> transactionDTOs = poTransactionService.getByHeaderId(context, headerId);
+        // Loại bỏ record hàng khuyến mãi
+        transactionDTOs = transactionDTOs.stream()
+                .filter(item -> !Boolean.TRUE.equals(item.getIsDiscountItem()))
+                .toList();
         IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
         return fmShareAPI.create(context, request);
     }

@@ -147,6 +147,9 @@ public class PoTransaction extends PersistableEntity<Long> {
     @Convert(converter = HashMapConverter.class)
     Map<String, Object> data;
 
+    // flag hang KM
+    Boolean isDiscountItem;
+
     public static PoTransaction clone(RequestContext context, PoHeader header, PoTransaction transaction) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(transaction.getUnitCost())
@@ -193,6 +196,7 @@ public class PoTransaction extends PersistableEntity<Long> {
                 .createBy(context.getRequester())
                 .updateBy(context.getRequester())
                 .status(ApplicationConstants.STATUS_NEW)
+                .isDiscountItem(transaction.getIsDiscountItem())
                 .build();
     }
 
