@@ -33,7 +33,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
-                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId
+                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId, poh.purchaseEmployeeId
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -116,7 +116,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
-                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId
+                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId, poh.purchaseEmployeeId
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -341,7 +341,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
-                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId
+                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId, poh.purchaseEmployeeId
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -414,7 +414,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
-                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId
+                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId, poh.purchaseEmployeeId
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -596,7 +596,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
-                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId
+                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId, poh.purchaseEmployeeId
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -650,7 +650,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
-                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId
+                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId, poh.purchaseEmployeeId
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -674,7 +674,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
-                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId
+                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId, poh.purchaseEmployeeId
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -695,7 +695,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
-                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId
+                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId, poh.purchaseEmployeeId
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -716,7 +716,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
-                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId
+                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId, poh.purchaseEmployeeId
             )
             FROM PoHeader poh
             WHERE poh.companyId = :cid
@@ -965,7 +965,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 poh.totalAmount, poh.baseAmount, poh.requester,
                 poh.orderStatus, poh.description, poh.responsibleId, poh.goodsMode,
                 poh.companyId, poh.createDate, poh.createBy, poh.modifiedDate,
-                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId
+                poh.updateBy, poh.version, poh.status, poh.cashflowTypeId, poh.purchaseEmployeeId
             )
             FROM PoHeader poh
             INNER JOIN PoTransaction pot ON pot.headerId = poh.id
