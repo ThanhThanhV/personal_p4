@@ -138,6 +138,10 @@ public class GrFmHandler extends AbstractFmHandler<GrHeaderDTO, List<GrTransacti
         GrHeaderDTO headerDTO = grHeaderService.getById(context, headerId);
         headerDTO.setStatus(status);
         List<GrTransactionDTO> transactionDTOs = grTransactionService.getByHeaderId(context, headerId);
+        // Loại bỏ record hàng khuyến mãi
+        transactionDTOs = transactionDTOs.stream()
+                .filter(item -> !Boolean.TRUE.equals(item.getIsDiscountItem()))
+                .toList();
         IntegratedTransactionRequest request = convertData(context, headerDTO, transactionDTOs, Collections.emptySet());
         return fmShareAPI.create(context, request);
     }
