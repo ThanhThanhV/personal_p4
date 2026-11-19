@@ -92,11 +92,6 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
         record.setItemCode(itemDTO.getCode());
         record.setItemName(itemDTO.getName());
 
-        // Cấu hình/tồn đã có trước vòng; dùng chính Item đang validate để kiểm Max ngay.
-        if (refResponse.getStockLimitCheck() != null) {
-            refResponse.getStockLimitCheck().maximum(record, itemDTO);
-        }
-
         GrTransactionDTO transaction = refResponse.getTransactionDTOMap().get(id);
         try {
             // So snapshot với bản DB trước khi sửa DTO cũ; chỉ tính trong RAM, handler lưu batch cuối.
@@ -114,6 +109,12 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
             transaction = GrTransactionDTO.create(context, headerDTO, record);
         } else {
             transaction.update(context, record);
+        }
+
+        transaction.setCheckId(record.getCheckId());
+        // Dùng ID cuối cùng để lần validate trước lưu không cộng trùng dòng vừa tạo.
+        if (refResponse.getStockLimitCheck() != null) {
+            refResponse.getStockLimitCheck().maximum(transaction, itemDTO);
         }
 
         validateConfirm(showError, infoMessages, record.getCheckId(), record);

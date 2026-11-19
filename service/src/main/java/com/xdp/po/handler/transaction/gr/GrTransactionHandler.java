@@ -17,6 +17,7 @@ import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.PoHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.repository.custom.GrHeaderCustomRepo;
+import com.xdp.po.repository.custom.StockLimitHistoryCustomRepo;
 import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.GrReceiptExpiryService;
@@ -254,6 +255,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             postPersist(context, connection, response);
 
             grHeaderRepo.updateTotalAmount(context.getCompanyId(), Set.of(grHeaderDTO.getId()));
+            grReceiptExpiryService.record(context, grHeaderDTO, StockLimitHistoryCustomRepo.SAVE);
         } catch (Exception e) {
             log.error("---> {}.persistAll() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
             if (e instanceof RuntimeException runtime) {
@@ -285,6 +287,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             grHeaderCustomRepo.processSaveAll(connection, context, List.of(headerDTO));
 
             grHeaderRepo.updateTotalAmount(context.getCompanyId(), Set.of(headerDTO.getId()));
+            grReceiptExpiryService.record(context, headerDTO, StockLimitHistoryCustomRepo.SAVE);
         } catch (Exception e) {
             log.error("---> {}.updateHeader() ---> Catch: {}", this.getClass().getSimpleName(), e.getMessage(), e);
             if (e instanceof RuntimeException runtime) {

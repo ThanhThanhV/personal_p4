@@ -28,7 +28,6 @@ import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.po.service.GrStockLimitService;
 import com.xdp.po.service.GrReceiptExpiryService;
-import com.xdp.po.service.GrStockLimitService;
 import com.xdp.po.service.ItemPriceBankService;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.po.service.external.ExecuteCrmMdService;
@@ -40,7 +39,7 @@ import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import org.hibernate.boot.MetadataSources;
-import org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy;
+import org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.query.Query;
@@ -95,7 +94,7 @@ class GrExpiryPostgresIntegrationTest {
         StandardServiceRegistry registry = new StandardServiceRegistryBuilder()
                 .applySetting("hibernate.connection.datasource", source)
                 .applySetting("hibernate.default_schema", schema)
-                .applySetting("hibernate.physical_naming_strategy", CamelCaseToUnderscoresNamingStrategy.class)
+                .applySetting("hibernate.physical_naming_strategy", PhysicalNamingStrategySnakeCaseImpl.class)
                 .applySetting("hibernate.hbm2ddl.auto", "create-only")
                 .applySetting("hibernate.hbm2ddl.halt_on_error", true).build();
         try {
@@ -443,7 +442,7 @@ class GrExpiryPostgresIntegrationTest {
     private void verifyImportRollback(DriverManagerDataSource source, JdbcTemplate jdbc, String schema,
                                       GrTransactionCustomRepo writer, GrTransactionDTO line) throws Exception {
         GrImportHandler importer = spy(new GrImportHandler(mock(GrInvSyncConfigService.class), source,
-                mock(TenantManager.class)));
+                mock(TenantManager.class), mock(GrStockLimitService.class)));
         doReturn(source).when(importer).getDataSource(context);
         ReflectionTestUtils.setField(importer, "grTransactionCustomRepo", writer);
         ReflectionTestUtils.setField(importer, "grHeaderCustomRepo", mock(GrHeaderCustomRepo.class));

@@ -1,5 +1,7 @@
 package com.xdp.po.service;
 
+import com.xdp.po.repository.custom.StockLimitHistoryCustomRepo;
+
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.integration.PurchasingIdentityResolver;
 import com.xdp.lib.exceptions.BusinessException;
@@ -478,7 +480,9 @@ public class GrHeaderService
             grReceiptExpiryService.validateEntities(context, entity, lines, false);
         }
 
-        return grHeaderRepo.save(entity);
+        GrHeader saved = grHeaderRepo.save(entity);
+        grReceiptExpiryService.record(context, entity, StockLimitHistoryCustomRepo.SAVE);
+        return saved;
     }
 
     @Transactional
@@ -1010,6 +1014,8 @@ public class GrHeaderService
             log.error("---> Update Remain FAILED: {}", ex.getMessage(), ex);
             throw new BusinessException(ex.getMessage());
         }
+
+        grReceiptExpiryService.record(context, entity, StockLimitHistoryCustomRepo.SUBMIT);
 
         // 8. Workflow is deliberately the final side effect. All local writes have
         // executed in the current transaction; a workflow error rolls them all back.
