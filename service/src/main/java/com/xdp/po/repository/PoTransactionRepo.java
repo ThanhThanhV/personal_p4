@@ -234,6 +234,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                              AND grh.company_id = grt.company_id
                     
                             WHERE grt.company_id = :cid
+                              AND (grt.is_discount_item IS NULL OR grt.is_discount_item = FALSE)
                               AND grt.ref_id = pot.id
                               AND grh.status = 5
                               AND COALESCE(grt.is_discount_item, FALSE) = FALSE
@@ -247,6 +248,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             FROM {h-schema}ref_usage ru
                     
                             WHERE ru.company_id = :cid
+                              AND (ru.is_discount_item IS NULL OR ru.is_discount_item = FALSE)
                               AND ru.source_type = 'PO'
                               AND ru.target_type = 'GR'
                               AND ru.status = 1
@@ -382,6 +384,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                              AND grh.company_id = grt.company_id
                     
                             WHERE grt.company_id = :cid
+                              AND (grt.is_discount_item IS NULL OR grt.is_discount_item = FALSE)
                               AND grt.ref_id = pot.id
                               AND grh.status = 5
                                AND COALESCE(grt.is_discount_item, FALSE) = FALSE
@@ -394,6 +397,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             FROM {h-schema}ref_usage ru
                     
                             WHERE ru.company_id = :cid
+                              AND (ru.is_discount_item IS NULL OR ru.is_discount_item = FALSE)
                               AND ru.source_type = 'PO'
                               AND ru.target_type = 'GR'
                               AND ru.status = 1
