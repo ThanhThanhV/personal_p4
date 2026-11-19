@@ -338,6 +338,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .modifiedDate(z.getModifiedDate())
                 .version(z.getVersion())
                 .status(z.getStatus())
+                .isDiscountItem(z.getIsDiscountItem())
                 .build();
     }
 
