@@ -7,6 +7,8 @@ import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.payload.response.CarryoverOrCloseResponse;
 import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.po.utils.ApplicationConstants;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -33,6 +35,9 @@ public class FmHandlerRegistry {
 
     @Autowired
     SharedFmSupportAPI fmSupportAPI;
+
+    @Autowired
+    FmClosureConfigClient closureConfig;
 
     @Autowired
     SharedIntegrationConfigAPI sharedIntegrationConfigAPI;
@@ -80,6 +85,16 @@ public class FmHandlerRegistry {
 
     public FMResponse closeData(RequestContext context, String type, String headerCode) {
         return execWithFMCheck(context, () -> getHandler(type).closeData(context, headerCode));
+    }
+
+    /** Đóng chứng từ cần xác nhận cấu hình và đọc lại FM; timeout không đồng nghĩa tắt ngân sách. */
+    public void closeDataStrict(RequestContext context, String type, String code) {
+        if (!closureConfig.isEnabled(context, application)) return;
+        FmHandler<?, ?> handler = getHandler(type);
+        if (!handler.checkClose(context, code)) handler.closeData(context, code);
+        if (!handler.checkClose(context, code)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_inventory_fm_not_closed);
+        }
     }
 
     public FMResponse changeStatusData(RequestContext context, String type, Long headerId, Integer status) {

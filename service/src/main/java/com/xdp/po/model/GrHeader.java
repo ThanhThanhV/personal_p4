@@ -8,6 +8,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -155,6 +156,21 @@ public class GrHeader extends PersistableEntity<Long> {
     @Column(nullable = false)
     @Builder.Default
     Boolean inventorySynced = false;
+
+    @Column(length = 20, nullable = false)
+    @ColumnDefault("'NONE'")
+    @Builder.Default
+    String inventoryProgress = "NONE";
+
+    @Column(length = 20, nullable = false)
+    @ColumnDefault("'NONE'")
+    @Builder.Default
+    String inventoryCloseState = "NONE";
+
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    @Builder.Default
+    Boolean inventoryClosed = false;
 
     public static GrHeader of(RequestContext context, GrHeaderDTO dto) {
         Instant now = context.getRequestTime();

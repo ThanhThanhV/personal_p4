@@ -985,6 +985,9 @@ public class ApplicationConstants extends Constants {
         delivery_terms_not_found("3031", "delivery_terms_not_found", "delivery_terms_not_found"),
 
         // FM Service error
+        gr_inventory_progress_conflict("7096", "gr_inventory.progress.conflict", "gr_inventory.progress.conflict"),
+        gr_inventory_fm_not_closed("7092", "gr_inventory.fm.not_closed", "gr_inventory.fm.not_closed"),
+        gr_inventory_reversal_review("7093", "gr_inventory.reversal.review", "gr_inventory.reversal.review"),
         error_fm_service("3032", "common.validate.error.fm_service", "common.validate.error.fm_service"),
 
         // GR Header - not found ref code (with param)

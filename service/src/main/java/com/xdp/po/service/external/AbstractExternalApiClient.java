@@ -90,7 +90,9 @@ public abstract class AbstractExternalApiClient {
                 throw unavailable(source, endpoint, "missing_data", null);
             }
 
-            return objectMapper.convertValue(response.getData(), objectMapper.constructType(dataType.getType()));
+            // Đọc data typed từ JSON gốc: convert qua Map/Object có thể làm số lượng lớn mất phần lẻ qua Double.
+            return objectMapper.readerFor(objectMapper.constructType(dataType.getType()))
+                    .at("/data").readValue(responseBody);
         } catch (BusinessException exception) {
             throw exception;
         } catch (RestClientResponseException exception) {

@@ -1,6 +1,13 @@
 package com.xdp.po.integration;
 
 import com.xdp.lib.dto.BaseResponse;
+import com.xdp.lib.dto.RequestContext;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.po.dto.GrInventoryProgressDTO;
+import com.xdp.po.service.external.AbstractExternalApiClient;
+import org.springframework.context.MessageSource;
+import org.springframework.http.HttpMethod;
+import org.springframework.web.util.UriComponentsBuilder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -14,7 +21,7 @@ import java.util.*;
  */
 @Slf4j
 @Service
-public class InvRefClient {
+public class InvRefClient extends AbstractExternalApiClient {
 
     private final RestClient restClient;
     private final String invUrl;
@@ -23,8 +30,10 @@ public class InvRefClient {
     public InvRefClient(
             RestClient.Builder restClientBuilder,
             @Value("${nspace.service.scm-inv.URL:${nspace.service.scm-inv.url:}}") String invUrl,
-            @Value("${nspace.service.scm-inv.key:nothing}") String key
+            @Value("${nspace.service.scm-inv.key:nothing}") String key,
+            ObjectMapper mapper, MessageSource messages
     ) {
+        super(restClientBuilder.build(), mapper, messages);
         this.invUrl = invUrl;
         this.key = key;
         this.restClient = restClientBuilder.build();
@@ -44,7 +53,8 @@ public class InvRefClient {
                     .header("key", key)
                     .body(invCodes)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<BaseResponse<Map>>() {});
+                    .body(new ParameterizedTypeReference<BaseResponse<Map>>() {
+                    });
             if (resp != null && resp.isSuccess() && resp.getData() != null) {
                 return (Map<String, List<String>>) resp.getData();
             }
@@ -68,7 +78,8 @@ public class InvRefClient {
                     .header("key", key)
                     .body(invoiceCodes)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<BaseResponse<Map>>() {});
+                    .body(new ParameterizedTypeReference<BaseResponse<Map>>() {
+                    });
             if (resp != null && resp.isSuccess() && resp.getData() != null) {
                 return (Map<String, List<String>>) resp.getData();
             }
@@ -90,5 +101,21 @@ public class InvRefClient {
             }
         }
         return set;
+    }
+
+    public List<GrInventoryProgressDTO.Line> inventoryProgress(RequestContext context, String code) {
+        return fetch(context, "Inventory", invUrl, key, path(code, "inventory-progress"), HttpMethod.GET, null,
+                new ParameterizedTypeReference<List<GrInventoryProgressDTO.Line>>() {
+                });
+    }
+
+    public List<GrInventoryProgressDTO.Attempt> inventoryAttempts(RequestContext context, String code) {
+        return fetch(context, "Inventory", invUrl, key, path(code, "integration-attempts"), HttpMethod.GET, null,
+                new ParameterizedTypeReference<List<GrInventoryProgressDTO.Attempt>>() {
+                });
+    }
+
+    private String path(String code, String action) {
+        return UriComponentsBuilder.fromPath("").pathSegment("gr-po", code, action).build().encode().toUriString();
     }
 }
