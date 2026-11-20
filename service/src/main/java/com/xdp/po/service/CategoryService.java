@@ -235,9 +235,15 @@ public class CategoryService {
         if (StringUtils.isEmpty(request.getCode())) {
             error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_not_blank_code.getMsg()));
         } else {
-            if (forceUpdate && codeExist.contains(request.getCode())) {
+            if (!forceUpdate && codeExist.contains(request.getCode())) {
                 error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_exists_code.getMsg()));
             }
+        }
+        try {
+            ValidateUtils.validateCode(request.getCode(),
+                    forceUpdate && codeExist.contains(request.getCode()) ? request.getCode() : null);
+        } catch (BusinessException exception) {
+            error.put("code", exception.getMessage());
         }
         if (StringUtils.isEmpty(request.getName())) {
             error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_not_blank_name.getMsg()));
