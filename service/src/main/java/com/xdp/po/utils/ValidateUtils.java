@@ -11,8 +11,8 @@ import java.util.regex.Pattern;
 
 public class ValidateUtils {
 
-    // Regex: chi cho phep chu, so, gach duoi va gach ngang
-    private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]+$");
+    // Regex: chi cho phep chu, so, dau cham, gach duoi va gach ngang
+    private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Za-z0-9_.-]+$");
 
     public static void validateStatus(Integer status) {
         Set<Integer> allowed = Set.of(
@@ -135,7 +135,7 @@ public class ValidateUtils {
      * Kiểm tra mã (code) có hợp lệ không.
      *
      * @param code mã cần kiểm tra
-     * @return true nếu hợp lệ (chỉ chứa A-Z, a-z, 0-9, _, -)
+     * @return true nếu hợp lệ (chỉ chứa A-Z, a-z, 0-9, _, -, .)
      */
     public static boolean isValidCode(String code) {
         if (ObjectUtils.isEmpty(code)) {
