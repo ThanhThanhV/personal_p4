@@ -1,5 +1,7 @@
 package com.xdp.po.service;
 
+import com.xdp.po.utils.ValidateUtils;
+
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.md.sdk.dto.PurOrgByUserDTO;
@@ -75,6 +77,7 @@ public class PurOrgService {
     @Transactional
     public PurOrg create(RequestContext context, PurOrgRequest request) {
         valid(request);
+        ValidateUtils.validateCode(request.getCode());
         checkExists(context, request);
         PurOrg purOrg = repo.save(PurOrg.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurOrg.of(purOrg));
@@ -87,6 +90,7 @@ public class PurOrgService {
     public PurOrg update(RequestContext context, Long id, PurOrgRequest request) throws Exception {
         PurOrg purOrg = findLocalById(context, id);
         valid(request);
+        ValidateUtils.validateCode(request.getCode(), purOrg.getCode());
         purOrg.update(context, request);
         PurOrg updatedPurOrg = repo.save(purOrg);
         cacheService.putToCache(context.getCompanyId(), BasePurOrg.of(updatedPurOrg));
@@ -212,6 +216,8 @@ public class PurOrgService {
                 valid(request);
                 if (!seen.add(request.getCode())) throw new IllegalArgumentException("Duplicate import code");
                 PurOrg existing = existingByCode.get(request.getCode());
+                ValidateUtils.validateCode(request.getCode(),
+                        forceUpdate && existing != null ? existing.getCode() : null);
                 if (existing != null) {
                     if (!forceUpdate) throw new IllegalArgumentException("Code already exists");
                     existing.update(requestContext, request);

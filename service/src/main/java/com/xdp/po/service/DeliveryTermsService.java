@@ -1,5 +1,7 @@
 package com.xdp.po.service;
 
+import com.xdp.po.utils.ValidateUtils;
+
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.CategoryDetailsDTO;
 import com.xdp.po.cache.DeliveryTermsCacheService;
@@ -87,6 +89,7 @@ public class DeliveryTermsService {
 
     @Transactional
     public DeliveryTerms create(RequestContext context, DeliveryTermsRequest request) {
+        ValidateUtils.validateCode(request.getCode());
         valid(request);
         checkExists(context, request);
         DeliveryTerms deliveryTerms = repo.save(DeliveryTerms.of(context, request));
@@ -99,6 +102,7 @@ public class DeliveryTermsService {
     public DeliveryTerms update(RequestContext context, Long id, DeliveryTermsRequest request) throws Exception {
         DeliveryTerms deliveryTerms = findLocalById(context, id);
         valid(request);
+        ValidateUtils.validateCode(request.getCode(), deliveryTerms.getCode());
         deliveryTerms.updateFrom(context, request);
         DeliveryTerms updatedDeliveryTerms = repo.save(deliveryTerms);
         cacheService.putToCache(context.getCompanyId(), BaseDeliveryTerms.of(updatedDeliveryTerms));
@@ -213,6 +217,8 @@ public class DeliveryTermsService {
             valid(request);
             if (!seen.add(request.getCode())) throw new IllegalArgumentException("Duplicate import code");
             DeliveryTerms row = existingByCode.get(request.getCode());
+            ValidateUtils.validateCode(request.getCode(),
+                    forceUpdate && row != null ? row.getCode() : null);
             if (row == null) {
                 row = DeliveryTerms.of(context, type, request);
             } else {
