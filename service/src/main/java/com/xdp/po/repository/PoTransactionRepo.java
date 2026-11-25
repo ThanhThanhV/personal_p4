@@ -1126,6 +1126,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.update_by AS updateBy,
                         pot.version AS version,
                         pot.status AS status,
+                        COALESCE(pot.is_discount_item, FALSE) AS is_discount_item,
                     
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,
                         COALESCE(d_t.total_draft, 0) AS draftQuantity,
@@ -1391,6 +1392,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.update_by AS updateBy,
                         pot.version AS version,
                         pot.status AS status,
+                        COALESCE(pot.is_discount_item, FALSE) AS is_discount_item,
                     
                         COALESCE(p_t.total_quantity, 0) AS totalQuantity,
                         COALESCE(d_t.total_draft, 0) AS draftQuantity,
