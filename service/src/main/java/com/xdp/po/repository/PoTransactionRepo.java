@@ -156,6 +156,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             pot.total_amount_after_tax,
                             pot.tax_rate,
                             pot.quantity AS total_quantity,
+                            COALESCE(pot.is_discount_item, FALSE) AS is_discount_item,
                             COALESCE(g.draft_quantity, 0) AS draft_quantity,
                             COALESCE(r.used_quantity, 0) AS used_quantity,
                             COALESCE(
@@ -281,7 +282,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pl.draft_quantity           AS draftQuantity,
                         pl.used_quantity            AS usedQuantity,
                         pl.max_allowed_quantity     AS maxAllowedQuantity,
-                        pl.data                     AS data
+                        pl.data                     AS data,
+                        pl.is_discount_item        AS isDiscountItem
                     FROM po_line pl
                     WHERE (
                         :remainingStock = FALSE

@@ -68,6 +68,8 @@ public interface PoTransactionRefProjection {
     @Schema(description = "Thông tin data")
     String getData();
 
+    Boolean getIsDiscountItem();
+
     default Map<String, Object> getDataMap() {
         return MapUtils.convertStringToMap(getData());
     }

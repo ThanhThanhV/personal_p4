@@ -376,6 +376,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .taxRate(p.getTaxRate())
                 .remainingInfo(p.getRemainingInfo())
                 .data(data)
+                .isDiscountItem(p.getIsDiscountItem())
                 .build();
     }
 
