@@ -1,6 +1,5 @@
 package com.xdp.po.service;
 
-import com.xdp.po.repository.custom.StockLimitHistoryCustomRepo;
 
 import com.xdp.po.dto.response.StockLimitInfoResponse;
 import com.xdp.lib.dto.RequestContext;
@@ -138,8 +137,6 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         dto.setCode(generateCode(context, grHeader));
         GrTransaction entity = GrTransaction.create(context, grHeader, dto);
         grTransactionRepo.save(entity);
-        grReceiptExpiryService.record(context, entity.getHeaderId(), entity.getHeaderCode(),
-                dto.getStockLimit(), StockLimitHistoryCustomRepo.SAVE);
         GrTransactionDTO result = getById(context, entity.getId());
         result.setStockLimit(dto.getStockLimit());
         return result;
@@ -153,8 +150,6 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
                 MapperUtils.copy(entity, new GrTransactionDTO()));
         entity.update(context, dto);
         grTransactionRepo.save(entity);
-        grReceiptExpiryService.record(context, entity.getHeaderId(), entity.getHeaderCode(),
-                dto.getStockLimit(), StockLimitHistoryCustomRepo.SAVE);
         GrTransactionDTO result = getById(context, id);
         result.setStockLimit(dto.getStockLimit());
         return result;

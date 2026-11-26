@@ -18,7 +18,6 @@ import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.repository.custom.GrHeaderCustomRepo;
 import com.xdp.po.repository.custom.GrTransactionCustomRepo;
-import com.xdp.po.repository.custom.StockLimitHistoryCustomRepo;
 import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.po.service.GrStockLimitService;
 import com.xdp.po.service.support.EntityReferenceResolver;
@@ -39,10 +38,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -60,7 +57,7 @@ class GrImportStockLimitTest {
         when(configs.effective(context, null)).thenReturn(new GrInvSyncModeDTO(auto, context.getRequestTime(), null));
         MdPoCatalog catalog = mock(MdPoCatalog.class);
         StockLimitClient client = mock(StockLimitClient.class);
-        StockLimitHistoryCustomRepo history = mock(StockLimitHistoryCustomRepo.class);
+
         GrHeaderRepo headersRepo = mock(GrHeaderRepo.class);
         GrHeaderCustomRepo headerSql = mock(GrHeaderCustomRepo.class);
         GrTransactionCustomRepo lineSql = mock(GrTransactionCustomRepo.class);
@@ -69,7 +66,7 @@ class GrImportStockLimitTest {
         when(dataSource.getConnection()).thenReturn(connection);
         GrStockLimitService limits = new GrStockLimitService(client, configs, headersRepo,
                 mock(GrTransactionRepo.class), mock(EntityReferenceResolver.class), catalog,
-                history, new MdItemExchangeService(catalog));
+                new MdItemExchangeService(catalog));
         when(client.snapshot(eq(context), any())).thenReturn(new StockLimitResult.Snapshot(mode,
                 List.of(BaseTransactionDTO.builder().itemCode("A").unit("EA").quantity(new BigDecimal("50")).build())));
         RefTransactionResponse<GrTransactionDTO> refs = new RefTransactionResponse<>();
@@ -102,7 +99,7 @@ class GrImportStockLimitTest {
                     assertThat(error.getField()).isEqualTo("quantity");
                     assertThat(error.getMessage()).contains("A", "110", "100");
                 });
-                verifyNoInteractions(lineSql, headerSql, headersRepo, history);
+                verifyNoInteractions(lineSql, headerSql, headersRepo);
             } else {
                 assertThat(headers).allSatisfy(header -> {
                     assertThat(header.getCode()).isNotBlank();
@@ -119,11 +116,8 @@ class GrImportStockLimitTest {
                         assertThat(warning.quantity()).isEqualByComparingTo("60");
                         assertThat(warning.afterQuantity()).isEqualByComparingTo("110");
                     });
-                    verify(history).append(eq(context), argThat(ids -> ids.size() == 2 && ids.containsAll(headers.stream().map(GrHeaderDTO::getId).toList())),
-                            isNull(), eq(StockLimitHistoryCustomRepo.IMPORT), eq(result.getStockLimit()));
                 } else {
                     assertThat(result.getStockLimit()).isNull();
-                    verifyNoInteractions(history);
                 }
             }
         }

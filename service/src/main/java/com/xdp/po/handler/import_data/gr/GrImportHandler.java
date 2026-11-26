@@ -22,7 +22,6 @@ import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.po.service.GrReceiptExpiryService;
 import com.xdp.po.service.GrStockLimitService;
-import com.xdp.po.repository.custom.StockLimitHistoryCustomRepo;
 import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import lombok.RequiredArgsConstructor;
@@ -322,11 +321,6 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
 
             if (ObjectUtils.isNotEmpty(response.getHeaderIds())) {
                 grHeaderRepo.updateTotalAmount(context.getCompanyId(), response.getHeaderIds());
-            }
-            if (response.getStockLimitCheck() != null) {
-                stockLimits.record(context, headers.stream().filter(GrReceiptExpiryService::applies)
-                        .map(GrHeaderDTO::getId).toList(), null,
-                        StockLimitHistoryCustomRepo.IMPORT, response.getStockLimitCheck().result());
             }
         } catch (Exception e) {
             log.error("---> {}.calculate() ---> Catch: {}", GrImportHandler.class.getSimpleName(), e.getMessage(), e);

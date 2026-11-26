@@ -1,13 +1,10 @@
 package com.xdp.po.dto.response;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 
 /** Contract REST Kho; giữ riêng adapter để không phụ thuộc phiên bản SDK chưa phát hành. */
@@ -15,20 +12,8 @@ import java.util.List;
 public record StockLimitResult(
         @Schema(description = "Chế độ server đang áp dụng", allowableValues = {"WARN", "BLOCK"}) String mode,
         @Schema(description = "True khi có vi phạm ở chế độ BLOCK") boolean blocked,
-        @Schema(description = "Vi phạm tổng hợp theo hàng hóa; dòng/kho là tham chiếu đại diện") List<Violation> violations,
-        @JsonIgnore @Schema(hidden = true) Instant checkedAt,
-        @JsonIgnore @Schema(hidden = true) List<Observation> observations) {
-    public StockLimitResult(String mode, boolean blocked, List<Violation> violations) {
-        this(mode, blocked, violations, Instant.now(), new ArrayList<>());
-    }
-
-    public record Observation(String itemCode, String unit, Integer minOnHand, Integer maxOnHand,
-                              BigDecimal onHand, BigDecimal quantity, BigDecimal afterQuantity,
-                              String limit, boolean violated) { }
-
+        @Schema(description = "Vi phạm tổng hợp theo hàng hóa; dòng/kho là tham chiếu đại diện") List<Violation> violations) {
     public StockLimitResult {
-        if (checkedAt == null) checkedAt = Instant.now();
-        if (observations == null) observations = new ArrayList<>();
         if ((!"WARN".equals(mode) && !"BLOCK".equals(mode)) || violations == null
                 || blocked != ("BLOCK".equals(mode) && !violations.isEmpty())) {
             throw new IllegalArgumentException("Invalid stock limit response");
