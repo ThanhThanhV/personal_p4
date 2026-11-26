@@ -13,6 +13,7 @@ import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.service.external.ExecuteErpMdService;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.DuplicateItemStorageValidator;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
@@ -21,6 +22,7 @@ import com.xdp.scm_inv.sdk.client.ItemClient;
 import com.xdp.scm_inv.sdk.client.SiteClient;
 import com.xdp.scm_inv.sdk.client.WarehouseClient;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
+import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.SiteDTO;
 import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
@@ -167,6 +169,17 @@ public abstract class AbstractImportHandler<
                 processBusinessTransaction(context, header, transaction, response, errors);
             }
 
+            if (DUPLICATE_STORAGE_TYPES.contains(getType())) {
+                List<T> validTransactions = getTransactions(header).stream()
+                        .filter(tx -> !errors.getTransactions().containsKey(tx.getCheckId()))
+                        .toList();
+                Map<Long, List<InfoMessageDTO>> dupErrors = new LinkedHashMap<>();
+                DuplicateItemStorageValidator.validateForSave(
+                        header.getCode(), true, List.of(), validTransactions, Map.of(), dupErrors
+                );
+                errors.addTransactionErrors(dupErrors);
+            }
+
             successCount++;
         }
 
@@ -190,6 +203,12 @@ public abstract class AbstractImportHandler<
 
         return ImportResult.success(successCount);
     }
+
+    private static final Set<ApplicationConstants.BusinessType> DUPLICATE_STORAGE_TYPES = Set.of(
+            ApplicationConstants.BusinessType.PR,
+            ApplicationConstants.BusinessType.PO,
+            ApplicationConstants.BusinessType.GR
+    );
 
     protected abstract Map<Integer, String> generateCodeByMap(RequestContext context, Integer count);
 
