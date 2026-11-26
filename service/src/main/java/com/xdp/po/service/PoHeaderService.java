@@ -1026,7 +1026,7 @@ public class PoHeaderService
         if (ObjectUtils.isEmpty(poTransactions)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_transaction);
         }
-        DuplicateItemStorageValidator.validatePoEntities(entity.getCode(), poTransactions);
+        DuplicateItemStorageValidator.validatePoEntities(poTransactions, context, entityReferenceResolver);
 
         Set<String> refHeaderCodes = poTransactions.stream()
                 .map(PoTransaction::getRefHeaderCode)

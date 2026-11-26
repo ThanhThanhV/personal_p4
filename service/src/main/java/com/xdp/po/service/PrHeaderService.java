@@ -640,7 +640,7 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         if (ObjectUtils.isEmpty(prTransactions)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_transaction);
         }
-        DuplicateItemStorageValidator.validatePrEntities(entity.getCode(), prTransactions);
+        DuplicateItemStorageValidator.validatePrEntities(prTransactions, context, entityReferenceResolver);
 
         // 4. Lay ten entityName
         String entityName = StringUtils.toEntityName(PrHeader.class);
