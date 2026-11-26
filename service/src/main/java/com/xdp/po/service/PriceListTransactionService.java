@@ -2,17 +2,17 @@ package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.po.dto.PriceListHeaderDTO;
 import com.xdp.po.dto.PriceListTransactionDTO;
 import com.xdp.po.dto.search.PriceListTransactionSearch;
 import com.xdp.po.handler.transaction.TransactionProcessor;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.PriceListTransaction;
 import com.xdp.po.repository.PriceListTransactionRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.dto.response.InfoResponse;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +45,7 @@ public class PriceListTransactionService {
     final TransactionProcessor transactionProcessor;
 
     final EntityReferenceResolver entityReferenceResolver;
-    final SharedItemAPI sharedItemAPI;
+    final MdPoCatalog mdCatalog;
 
     public InfoResponse processSave(
             RequestContext context, Long headerId,
@@ -98,7 +98,7 @@ public class PriceListTransactionService {
             Map<String, ItemDTO> itemMap = itemCodes.isEmpty()
                     ? Collections.emptyMap()
                     : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                    sharedItemAPI.getMapByCodes(context, itemCodes));
+                    mdCatalog.itemsByCodes(context, itemCodes));
 
             for (PriceListTransactionDTO dto : transactions) {
                 String itemCode = dto.getItemCode();

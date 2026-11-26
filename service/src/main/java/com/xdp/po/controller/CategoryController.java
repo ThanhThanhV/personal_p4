@@ -2,7 +2,7 @@ package com.xdp.po.controller;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.request.CategoryRequest;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.service.CategoryService;
 import com.xdp.po.utils.ApplicationPermission;
 import com.xdp.lib.annotation.ActionMapping;
@@ -269,6 +269,4 @@ public class CategoryController {
             return ResponseUtils.handlerException(e);
         }
     }
-
-
 }

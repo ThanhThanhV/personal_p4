@@ -5,6 +5,8 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.GrInventoryProgressDTO;
+import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import com.xdp.po.dto.request.GrRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
@@ -30,6 +32,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Set;
 
 @Slf4j
+@RegisterReflectionForBinding({GrInventoryProgressDTO.class, GrInventoryProgressDTO.Line.class,
+        GrInventoryProgressDTO.Attempt.class})
 @RestController
 @RequestMapping("gr-header")
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -50,7 +54,8 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
             if (pageable.isUnpaged() || pageable.getPageSize() > 200) {
                 throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
             }
-            return ResponseUtils.handlerSuccess(grHeaderService.inventoryReferences(RequestContext.of(cid, uid), keyword, siteId, pageable));
+            return ResponseUtils.handlerSuccess(
+                    grHeaderService.inventoryReferences(RequestContext.of(cid, uid), keyword, siteId, pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -109,7 +114,9 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
             @Parameter(description = "Thông tin phân trang") Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, transaction, remainingStock, pageable));
+            return ResponseUtils.handlerSuccess(
+                    grHeaderService.searchForRef(RequestContext.of(cid, uid), keyword, transaction, remainingStock,
+                            pageable));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -381,7 +388,8 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
             @Parameter(description = "Dữ liệu yêu cầu") @RequestBody WorkflowRequest request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grHeaderService.cancelRequest(RequestContext.of(cid, uid), status, request));
+            return ResponseUtils.handlerSuccess(
+                    grHeaderService.cancelRequest(RequestContext.of(cid, uid), status, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -461,10 +469,35 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
             @Parameter(description = "Số lượng tối đa", example = "20") @RequestParam(value = "limit", required = false, defaultValue = "20") int limit
     ) {
         try {
-            return ResponseUtils.handlerSuccess(grHeaderService.suggestCodes(RequestContext.of(cid, uid), type, keyword, limit));
+            return ResponseUtils.handlerSuccess(
+                    grHeaderService.suggestCodes(RequestContext.of(cid, uid), type, keyword, limit));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
     }
 
+    @GetMapping("/{code}/inventory-progress")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Tiến độ nhập kho, kết quả đóng GR/FM và 20 lần xử lý tích hợp gần nhất")
+    public ResponseEntity<?> get(@RequestHeader("cid") Long cid, @RequestHeader("uid") String uid,
+                                 @PathVariable String code) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.inventoryProgress(RequestContext.of(cid, uid), code));
+        } catch (Exception failure) {
+            return ResponseUtils.handlerException(failure);
+        }
+    }
+
+    @PostMapping("/{code}/inventory-progress/retry")
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Đối soát lại Kho và thử đóng GR/FM; không tạo lại phiếu Kho")
+    public ResponseEntity<?> retry(@RequestHeader("cid") Long cid, @RequestHeader("uid") String uid,
+                                   @PathVariable String code) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    grHeaderService.retryInventoryProgress(RequestContext.of(cid, uid), code));
+        } catch (Exception failure) {
+            return ResponseUtils.handlerException(failure);
+        }
+    }
 }

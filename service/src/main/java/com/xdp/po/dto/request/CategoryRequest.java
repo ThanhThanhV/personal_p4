@@ -26,7 +26,7 @@ public class CategoryRequest {
     @Schema(description = "Tên danh mục", example = "Nhà cung cấp")
     String name;
 
-    @Schema(description = "Mã danh mục", example = "CAT-001")
+    @Schema(description = "Mã mới chỉ gồm chữ ASCII, số và _; mã cũ có dấu chấm/gạch ngang được giữ nguyên khi sửa", example = "CAT_001")
     String code;
 
     @Schema(description = "Loại danh mục", example = "SUPPLIER")

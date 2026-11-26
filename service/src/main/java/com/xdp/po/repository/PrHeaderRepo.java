@@ -1,6 +1,7 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.integration.PurchasingIdentityResolver.Access;
 import com.xdp.po.dto.PrHeaderDTO;
 import com.xdp.po.dto.projection.PrHeaderProjection;
 import com.xdp.po.dto.projection.TaskCountResponse;
@@ -253,85 +254,24 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         )
                         */
                     )
-                    /* Phan quyen */
+                    /* Quyền nhóm/tổ chức hiện tại được lấy từ MD trước khi query. */
                     AND (
-                        /* Bộ phận tự thực hiện */
-                        (
-                            prh.purchase_type = 'decentralized'
-                            AND (
-                                /* Phan quyen theo group */
-                                EXISTS (
-                                    SELECT 1
-                                    FROM {h-schema}involve iv
-                                    JOIN {h-schema}pur_group pg
-                                      ON pg.id = iv.entity_id
-                                    JOIN {h-schema}pur_org po
-                                      ON po.id = ANY(pg.orgs)
-                                    WHERE iv.company_id = :cid
-                                      AND iv.involve_id = :uid
-                                      AND iv.entity = 'PurGroup'
-                                      AND pg.status = 1
-                                      AND (:purGroupId = -1 OR pg.id = :purGroupId)
-                                      AND (:purOrgId = -1 OR po.id = :purOrgId)
-                                      AND 'decentralized' = ANY(pg.purchase_types)
-                                      AND (
-                                            iv.role = 'admin'
-                                            OR (
-                                                iv.role = 'member'
-                                                AND (
-                                                    (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
-                                                    OR pg.permission = 'READ_GROUP'
-                                                 )
-                                            )
-                                      )
-                                      AND prh.org_id = ANY(po.orgs)
-                                )
-                                OR (
-                                    prh.create_by = :uid 
-                                    AND :purGroupId = -1
-                                    AND (
-                                        :purOrgId = -1 
-                                        OR EXISTS (
-                                            SELECT 1
-                                            FROM {h-schema}pur_org po_own
-                                            WHERE po_own.id = :purOrgId
-                                              AND prh.org_id = ANY(po_own.orgs)
-                                        )
-                                    )
-                                )
-                            )
-                        )
-                    
-                        OR
-                    
-                        /* Mua sắm tập trung */
-                        (
-                            prh.purchase_type = 'centralized'
-                            /* Nhóm phải có hình thức mua sắm tập trung và lọc theo org của Group */
-                            AND EXISTS (
-                                SELECT 1
-                                FROM {h-schema}involve iv2
-                                JOIN {h-schema}pur_group pg2
-                                  ON pg2.id = iv2.entity_id
-                                JOIN {h-schema}pur_org po2
-                                  ON po2.id = ANY(pg2.orgs)
-                                WHERE iv2.company_id = :cid
-                                  AND iv2.involve_id = :uid
-                                  AND iv2.entity = 'PurGroup'
-                                  AND pg2.status = 1
-                                  AND (:purGroupId = -1 OR pg2.id = :purGroupId)
-                                  AND (:purOrgId = -1 OR po2.id = :purOrgId)
-                                  AND 'centralized' = ANY(pg2.purchase_types)
-                                  AND prh.org_id = ANY(po2.orgs)
-                            )
-                        )
+                        (prh.purchase_type = 'decentralized' AND (
+                            prh.org_id IN (:#{#access.decentralizedOrgIds()})
+                            OR (prh.create_by = :uid AND prh.org_id IN (:#{#access.ownDecentralizedOrgIds()}))
+                            OR (prh.create_by = :uid AND :purGroupId = -1
+                                AND (:purOrgId = -1 OR prh.org_id IN (:#{#access.selectedOrgIds()})))
+                        ))
+                        OR (prh.purchase_type = 'centralized'
+                            AND prh.org_id IN (:#{#access.centralizedOrgIds()}))
                     )
-                    
+
                     ORDER BY prh.create_date DESC
                     """,
             nativeQuery = true
     )
     Page<PrHeaderProjection> searchBy(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -530,33 +470,14 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     AND array_position(wg.involve_ids, :uid) IS NOT NULL
                             )
 
-                            OR EXISTS (
-                                 SELECT 1
-                                 FROM {h-schema}involve i
-                                 JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                                 JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
-                                 WHERE i.company_id = :cid
-                                    AND pg.status = 1
-                                    AND i.entity = 'PurGroup'
-                                    AND i.involve_id = :uid
-                                    AND (
-                                        i.role = 'admin'
-                                        OR (
-                                            i.role = 'member'
-                                            AND (
-                                                (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
-                                                OR (pg.permission = 'READ_GROUP')
-                                            )
-                                        )
-                                    )
-                                    AND prh.org_id = ANY (po.orgs)
-                            )
+                            OR (prh.org_id IN (:#{#access.readOrgIds()}))
                       )
                     ORDER BY prh.create_date DESC
                     """,
             nativeQuery = true
     )
     Page<PrHeaderProjection> searchAll(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -579,10 +500,10 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
             LEFT JOIN (
                 SELECT ru.source_trans_id AS sid, SUM(ru.quantity) AS total_qty
                 FROM {h-schema}ref_usage ru
-                WHERE ru.source_type = 'PR'
+                WHERE ru.company_id = :cid AND ru.status = 1
+                  AND ru.source_type = 'PR'
                 GROUP BY ru.source_trans_id
             ) prUsageSum ON prUsageSum.sid = prt.id
-            JOIN {h-schema}pur_org po ON po.id = :purOrgId
             WHERE prh.company_id = :cid
               AND prh.status = 1
               AND (
@@ -593,17 +514,15 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
               AND (:remainingStock = false 
                    OR (prt.quantity - COALESCE(prUsageSum.total_qty, 0) > 0))
               AND (:siteId = -1 OR prt.site_id = :siteId)
-              AND (prh.create_by = :uid 
-                OR EXISTS (
-                    SELECT 1
-                    FROM unnest(po.orgs) o
-                    WHERE o = prh.org_id
-                ))
+              AND :#{#access.selectedOrganizationActive()} = true
+              AND (prh.create_by = :uid
+                OR (prh.org_id IN (:#{#access.selectedOrgIds()})))
             """,
             nativeQuery = true)
     Page<PrHeader> searchForRef(
+            @Param("access") Access access,
             @Param("cid") Long cid,
-            @Param("purOrgId") Long purOrgId,
+            @Param("uid") String uid,
             @Param("keyword") String keyword,
             @Param("siteId") Long siteId,
             @Param("remainingStock") boolean remainingStock,
@@ -796,33 +715,14 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                     AND array_position(wg.involve_ids, :uid) IS NOT NULL
                             )
 
-                            OR EXISTS (
-                                 SELECT 1
-                                 FROM {h-schema}involve i
-                                 JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                                 JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
-                                 WHERE i.company_id = :cid
-                                    AND pg.status = 1
-                                    AND i.entity = 'PurGroup'
-                                    AND i.involve_id = :uid
-                                    AND (
-                                        i.role = 'admin'
-                                        OR (
-                                            i.role = 'member'
-                                            AND (
-                                                (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
-                                                OR (pg.permission = 'READ_GROUP')
-                                            )
-                                        )
-                                    )
-                                    AND prh.org_id = ANY (po.orgs)
-                            )
+                            OR (prh.org_id IN (:#{#access.readOrgIds()}))
                       )
                     ORDER BY prh.create_date DESC
                     """,
             nativeQuery = true
     )
     Stream<PrHeaderProjection> listAll(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid,
             @Param("keyword") String keyword,
@@ -925,30 +825,11 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                                 AND wi.role = 'responsible'
                                 AND array_position(wg.involve_ids, :uid) IS NOT NULL
                         )
-                        OR EXISTS (
-                             SELECT 1
-                             FROM {h-schema}involve i
-                             JOIN {h-schema}pur_group pg ON pg.id = i.entity_id
-                             JOIN {h-schema}pur_org po ON po.id = ANY (pg.orgs)
-                             WHERE i.company_id = :cid
-                                AND pg.status = 1
-                                AND i.entity = 'PurGroup'
-                                AND i.involve_id = :uid
-                                AND (
-                                    i.role = 'admin'
-                                    OR (
-                                        i.role = 'member'
-                                        AND (
-                                            (pg.permission = 'READ_ONLY' AND prh.create_by = :uid)
-                                            OR (pg.permission = 'READ_GROUP')
-                                        )
-                                    )
-                                )
-                                AND prh.org_id = ANY (po.orgs)
-                        )
+                        OR (prh.org_id IN (:#{#access.readOrgIds()}))
                   )
             """, nativeQuery = true)
     TaskCountResponse countTaskSummary(
+            @Param("access") Access access,
             @Param("cid") Long cid,
             @Param("uid") String uid
     );

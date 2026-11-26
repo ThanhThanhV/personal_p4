@@ -2,7 +2,10 @@ package com.xdp.po.dto.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
 import com.xdp.md.sdk.dto.UnitInfo;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.po.dto.*;
 import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.md.sdk.dto.scm.VendorDTO;
@@ -36,12 +39,24 @@ public class RefTransactionResponse<H extends BaseTransactionDTO> {
     Map<String, ItemDTO> itemDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "ID item dto by id map")
+    Map<Long, ItemDTO> itemDTOByIdMap = new HashMap<>();
+
+    @Builder.Default
     @Schema(description = "Thông tin warehouse dtomap")
     Map<String, WarehouseDTO> warehouseDTOMap = new HashMap<>();
 
     @Builder.Default
+    @Schema(description = "Thông tin warehouse dto by id map")
+    Map<Long, WarehouseDTO> warehouseDTOByIdMap = new HashMap<>();
+
+    @Builder.Default
     @Schema(description = "Thông tin site dtomap")
     Map<String, SiteDTO> siteDTOMap = new HashMap<>();
+
+    @Builder.Default
+    @Schema(description = "Thông tin site dto by id map")
+    Map<Long, SiteDTO> siteDTOByIdMap = new HashMap<>();
 
     // Du lieu map cua Ky ngan sach
     @Builder.Default

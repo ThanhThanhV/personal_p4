@@ -3,15 +3,13 @@ package com.xdp.po.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.repository.custom.GrInvRefRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
-import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.SiteDTO;
-import com.xdp.scm_inv.sdk.dto.WarehouseDTO;
 import com.xdp.scm_po.sdk.dto.GrInvLineDTO;
 import com.xdp.scm_po.sdk.dto.GrInvRefSearch;
 import org.junit.jupiter.api.Test;
@@ -36,12 +34,9 @@ class GrInvRefMetadataTest {
     void linesGiuIDCodeNameQuaSDKVaKhongDoiPhanTrangSoLuong() {
         RequestContext context = RequestContext.of(137L, "tester");
         GrInvRefRepo repo = mock(GrInvRefRepo.class);
-        SharedItemAPI items = mock(SharedItemAPI.class);
-        SharedSiteAPI sites = mock(SharedSiteAPI.class);
-        SharedWarehouseAPI warehouses = mock(SharedWarehouseAPI.class);
-        EntityReferenceResolver resolver = new EntityReferenceResolver(
-                items, sites, warehouses);
-        GrInvRefService service = new GrInvRefService(repo, items, resolver);
+        MdPoCatalog catalog = mock(MdPoCatalog.class);
+        EntityReferenceResolver resolver = new EntityReferenceResolver(catalog);
+        GrInvRefService service = new GrInvRefService(repo, catalog, resolver);
         GrInvRefSearch request = new GrInvRefSearch();
         request.setGrCode("GR-1");
         PageRequest page = PageRequest.of(0, 20);
@@ -54,11 +49,11 @@ class GrInvRefMetadataTest {
         when(repo.transactions(137L, Set.of(10L))).thenReturn(List.of(GrTransaction.builder()
                 .id(10L).headerId(1L).itemId(20L).siteId(30L).warehouseId(40L)
                 .quantity(BigDecimal.TEN).unit("EA").location("BIN-1").build()));
-        when(items.findMapByIds(context, Set.of(20L))).thenReturn(Map.of(20L,
+        when(catalog.itemsByIds(context, Set.of(20L))).thenReturn(Map.of(20L,
                 ItemDTO.builder().id(20L).code("ITEM-1").name("Hang mau").build()));
-        when(sites.getMapByIds(context, Set.of(30L))).thenReturn(Map.of(30L,
+        when(catalog.sitesByIds(context, Set.of(30L))).thenReturn(Map.of(30L,
                 SiteDTO.builder().id(30L).code("SITE-1").name("Nha may 1").build()));
-        when(warehouses.getMapByIds(context, Set.of(40L))).thenReturn(Map.of(40L,
+        when(catalog.warehousesByIds(context, Set.of(40L))).thenReturn(Map.of(40L,
                 WarehouseDTO.builder().id(40L).code("WH-1").name("Kho 1").build()));
 
         Page<GrInvLineDTO> result = service.lines(context, request, page);
@@ -75,8 +70,8 @@ class GrInvRefMetadataTest {
         assertThat(source.path("location").asText()).isEqualTo("BIN-1");
         assertThat(result.getTotalElements()).isEqualTo(25);
         assertThat(result.getContent().getFirst().availableQuantity()).isEqualByComparingTo("3");
-        verify(items).findMapByIds(context, Set.of(20L));
-        verify(sites).getMapByIds(context, Set.of(30L));
-        verify(warehouses).getMapByIds(context, Set.of(40L));
+        verify(catalog).itemsByIds(context, Set.of(20L));
+        verify(catalog).sitesByIds(context, Set.of(30L));
+        verify(catalog).warehousesByIds(context, Set.of(40L));
     }
 }

@@ -1,23 +1,26 @@
 package com.xdp.po.service;
 
-import com.xdp.kafka.dto.EventRequest;
-import com.xdp.kafka.service.EventPublish;
+import com.xdp.po.utils.ValidateUtils;
+
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.po.utils.MapUtils;
-import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.cache.PurGroupCacheService;
-import com.xdp.po.dto.PurGroupDTO;
-import com.xdp.po.dto.request.PurGroupRequest;
-import com.xdp.po.dto.response.BasePurGroup;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.po.integration.PurchasingIdentityResolver;
+import com.xdp.po.integration.PurchasingCategoryPublisher;
+import com.xdp.scm_po.sdk.dto.PurGroupDTO;
+import com.xdp.scm_po.sdk.dto.request.PurGroupRequest;
+import com.xdp.scm_po.sdk.dto.response.BasePurGroup;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.model.EntityMapping;
 import com.xdp.po.model.Involve;
 import com.xdp.po.model.PurGroup;
 import com.xdp.po.repository.PurGroupRepo;
 import com.xdp.po.utils.ApplicationConstants;
 import lombok.extern.slf4j.Slf4j;
+import io.vertx.core.json.JsonObject;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +36,7 @@ import java.util.stream.Stream;
 
 @Service
 @Slf4j
+@Deprecated(forRemoval = true)
 public class PurGroupService {
 
     @Autowired
@@ -46,6 +50,15 @@ public class PurGroupService {
 
     @Autowired
     private InvolveService involveService;
+
+    @Autowired
+    private PurchasingIdentityResolver identityResolver;
+
+    @Autowired
+    private MdPoCatalog catalog;
+
+    @Autowired
+    private PurchasingCategoryPublisher categoryPublisher;
 
     @Transactional(readOnly = true)
     public void checkExists(RequestContext context, PurGroupRequest request) {
@@ -66,6 +79,7 @@ public class PurGroupService {
     @Transactional
     public PurGroup create(RequestContext context, PurGroupRequest request) {
         valid(request);
+        ValidateUtils.validateCode(request.getCode());
         checkExists(context, request);
         PurGroup purGroup = repo.save(PurGroup.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
@@ -84,8 +98,9 @@ public class PurGroupService {
 
     @Transactional
     public PurGroup update(RequestContext context, Long id, PurGroupRequest request) throws Exception {
-        PurGroup purGroup = findById(context, id);
+        PurGroup purGroup = findLocalById(context, id);
         valid(request);
+        ValidateUtils.validateCode(request.getCode(), purGroup.getCode());
         purGroup.updateFrom(context, request);
         PurGroup updatedPurGroup = repo.save(purGroup);
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
@@ -102,7 +117,7 @@ public class PurGroupService {
 
     @Transactional
     public PurGroup changeStatus(RequestContext context, Long id, Integer status) {
-        PurGroup purGroup = findById(context, id);
+        PurGroup purGroup = findLocalById(context, id);
         purGroup.changeStatus(context, status);
         PurGroup updatedPurGroup = repo.save(purGroup);
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
@@ -117,6 +132,11 @@ public class PurGroupService {
 
     @Transactional(readOnly = true)
     public PurGroup findById(RequestContext context, Long id) {
+        return findLocalById(context, id);
+    }
+
+    // V1 đọc/ghi bản sao PO để giữ ID và quyền cũ; API V2 dùng MD.
+    private PurGroup findLocalById(RequestContext context, Long id) {
         return repo.findByCompanyIdAndId(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(ApplicationConstants.ValidationCode.entity_not_found));
     }
@@ -133,7 +153,9 @@ public class PurGroupService {
 
     @Transactional(readOnly = true)
     public List<PurGroup> getListByUser(RequestContext context) {
-        return repo.getListByUser(context.getCompanyId(), context.getRequester()).toList();
+        try (Stream<PurGroup> rows = repo.getListByUser(context.getCompanyId(), context.getRequester())) {
+            return rows.toList();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -143,44 +165,31 @@ public class PurGroupService {
 
     @Transactional(readOnly = true)
     public Map<Long, PurGroupDTO> getMapByIds(RequestContext context, Set<Long> ids) {
-        if (ObjectUtils.isEmpty(ids)) {
-            return Map.of();
-        }
-
-        try (Stream<PurGroupDTO> stream = repo.getByIds(context.getCompanyId(), ids)) {
-            return stream.collect(Collectors.toMap(
-                    PurGroupDTO::getId,
-                    Function.identity(),
-                    (u1, u2) -> u1
-            ));
+        if (ObjectUtils.isEmpty(ids)) return Map.of();
+        try (Stream<PurGroupDTO> rows = repo.getByIds(context.getCompanyId(), ids)) {
+            return rows.collect(Collectors.toMap(PurGroupDTO::getId, Function.identity(), (first, second) -> first));
         }
     }
 
     @Transactional(readOnly = true)
     public List<BasePurGroup> findByIds(RequestContext context, Set<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return Collections.emptyList();
-        }
-        try (Stream<BasePurGroup> stream = repo.findByIds(context.getCompanyId(), ids)) {
-            return stream.toList();
+        if (ObjectUtils.isEmpty(ids)) return List.of();
+        try (Stream<BasePurGroup> rows = repo.findByIds(context.getCompanyId(), ids)) {
+            return rows.toList();
         }
     }
 
     @Transactional(readOnly = true)
     public List<String> getCodes(RequestContext context, String type, Set<String> codes) {
-        if (codes == null || codes.isEmpty()) {
-            return Collections.emptyList();
-        }
+        if (ObjectUtils.isEmpty(codes)) return List.of();
         return repo.getCode(context.getCompanyId(), type, codes);
     }
 
     @Transactional(readOnly = true)
     public List<PurGroup> getByCodes(RequestContext context, String type, Set<String> codes) {
-        if (codes == null || codes.isEmpty()) {
-            return Collections.emptyList();
-        }
-        try (Stream<PurGroup> stream = repo.getPurGroupByCodes(context.getCompanyId(), type, codes)) {
-            return stream.toList();
+        if (ObjectUtils.isEmpty(codes)) return List.of();
+        try (Stream<PurGroup> rows = repo.getPurGroupByCodes(context.getCompanyId(), type, codes)) {
+            return rows.toList();
         }
     }
 
@@ -190,29 +199,39 @@ public class PurGroupService {
         List<PurGroup> created = new ArrayList<>();
         List<PurGroup> updated = new ArrayList<>();
         List<String> errors = new ArrayList<>();
-
+        Set<String> codes = purGroupRequests.stream().filter(Objects::nonNull)
+                .map(PurGroupRequest::getCode).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<String, PurGroup> existingByCode = repo.findByCompanyIdAndCodeIn(requestContext.getCompanyId(), codes)
+                .stream().collect(Collectors.toMap(PurGroup::getCode, Function.identity()));
+        Set<String> seen = new HashSet<>();
+        // Đọc cả tập trước khi xử lý; vòng lặp chỉ validate và dựng dữ liệu, ghi theo lô sau cùng.
         for (PurGroupRequest request : purGroupRequests) {
             try {
+                if (request == null) throw new IllegalArgumentException("Import row is required");
                 request.setType(type);
-                if (forceUpdate) {
-                    // Try to find existing by code and type
-                    Optional<PurGroup> existing = repo.findByCompanyIdAndTypeAndCode(requestContext.getCompanyId(), type, request.getCode());
-                    if (existing.isPresent()) {
-                        PurGroup purGroup = existing.get();
-                        purGroup.updateFrom(requestContext, request);
-                        updated.add(repo.save(purGroup));
-                    } else {
-                        created.add(repo.save(PurGroup.of(requestContext, request)));
-                    }
+                valid(request);
+                if (!seen.add(request.getCode())) throw new IllegalArgumentException("Duplicate import code");
+                PurGroup existing = existingByCode.get(request.getCode());
+                ValidateUtils.validateCode(request.getCode(),
+                        forceUpdate && existing != null ? existing.getCode() : null);
+                if (existing != null) {
+                    if (!forceUpdate) throw new IllegalArgumentException("Code already exists");
+                    existing.updateFrom(requestContext, request);
+                    updated.add(existing);
                 } else {
-                    created.add(repo.save(PurGroup.of(requestContext, request)));
+                    created.add(PurGroup.of(requestContext, request));
                 }
-            } catch (Exception e) {
-                log.error("Error importing purGroup: {}", request.getCode(), e);
-                errors.add("Error importing " + request.getCode() + ": " + e.getMessage());
+            } catch (IllegalArgumentException | BusinessException exception) {
+                errors.add("Error importing " + (request == null ? "null" : request.getCode()) + ": " + exception.getMessage());
             }
         }
-
+        List<PurGroup> writes = new ArrayList<>(created);
+        writes.addAll(updated);
+        if (!writes.isEmpty()) repo.saveAll(writes);
+        Map<Long, Map<String, List<String>>> members = new HashMap<>();
+        writes.stream().filter(row -> row.getInvolves() != null)
+                .forEach(row -> members.put(row.getId(), row.getInvolves()));
+        involveService.updateGroupInvolves(requestContext, members);
         // Update cache
         if (!created.isEmpty()) {
             List<BasePurGroup> basePurGroups = created.stream().map(BasePurGroup::of).collect(Collectors.toList());
@@ -237,16 +256,16 @@ public class PurGroupService {
 
     /**
      * Nhận PurGroup được md-service broadcast (topic {@code sync-to-app.scm-po-service}, xem
-     * {@code PurGroupMdSyncHandler}). Cố ý KHÔNG gọi {@link #create}/{@link #update} vì 2 hàm
+     * {@code PurchasingMdSyncHandler}). Cố ý KHÔNG gọi {@link #create}/{@link #update} vì 2 hàm
      * đó gọi {@link #sendMd} — nếu gọi qua sẽ tạo vòng lặp PO→MD→PO→MD... Pattern tách path
      * nhận/gửi này tham khảo từ {@code CategoryService.syncFromMasterData} bên scm-inv-service
      * (đã chạy ổn định trong production).
      *
-     * <p>KHÔNG map {@code purchaseTypes} (Hình thức mua hàng) / {@code permission} (Phạm vi dữ
-     * liệu) từ payload MD — đây là field chỉ PO quản lý, md-service không có khái niệm này.
+     * <p>Đồng bộ purchaseTypes khi payload MD có trường này. Quyền permission của PO được giữ riêng.
      */
     @Transactional
     public void syncFromMd(Long companyId, Map<String, Object> data) {
+        identityResolver.lock(companyId);
         String code = MapUtils.getString(data, "code");
         String type = MapUtils.getString(data, "type");
         if (StringUtils.isEmpty(code)) {
@@ -271,12 +290,11 @@ public class PurGroupService {
             // Id nay chua co o PO, nhung neu code da ton tai voi 1 id KHAC - nghia la ban ghi
             // dang bi lech ID tu truoc (du lieu cu, xem Bug #7). Khong tao ban ghi trung code,
             // chi canh bao de xu ly thu cong (vd: xoa ban ghi cu roi de MD publish lai).
-            Optional<PurGroup> codeConflict = repo.findByCompanyIdAndTypeAndCode(companyId, type, code);
+            List<PurGroup> matches = repo.findByCompanyIdAndCodeIn(companyId, Set.of(code));
+            if (matches.size() > 1) throw new IllegalStateException("Ambiguous PO purchase group code: " + code);
+            Optional<PurGroup> codeConflict = matches.stream().findFirst();
             if (codeConflict.isPresent()) {
-                log.warn("pur_group syncFromMd skip: ID LECH - md_id={} chua ton tai o PO nhung "
-                                + "code={} da co voi po_id={} - can xu ly thu cong",
-                        mdId, code, codeConflict.get().getId());
-                return;
+                existing = codeConflict;
             }
         }
 
@@ -290,7 +308,17 @@ public class PurGroupService {
             purGroup.setStatus(ApplicationConstants.ENTITY_ACTIVE);
         }
 
-        boolean changed = applyMdFields(purGroup, data, isNew);
+        Map<String, Object> resolved = new HashMap<>(data);
+        List<Long> organizationIds = (data.get("orgs") instanceof List<?> values ? values : List.of())
+                .stream().map(value -> Long.valueOf(value.toString())).toList();
+        if (!organizationIds.isEmpty()) resolved.put("orgs", identityResolver.organizations(context, organizationIds));
+        Object parent = data.get("parentId");
+        if (parent != null)
+            resolved.put("parentId", identityResolver.groupParent(context, Long.valueOf(parent.toString())));
+        boolean changed = applyMdFields(purGroup, resolved, isNew);
+        // Bảng involve phục vụ phân quyền V1 phải cùng trạng thái với JSON involves của nhóm.
+        involveService.updateInvolves(context, PurGroupRequest.builder()
+                .id(purGroup.getId()).involves(purGroup.getInvolves()).build());
         if (!changed) {
             log.info("pur_group syncFromMd skip: no change, companyId={}, type={}, code={}", companyId, type, code);
             return;
@@ -310,9 +338,7 @@ public class PurGroupService {
      * Áp field dùng chung từ payload MD vào entity, trả về true nếu có thay đổi thực sự (để
      * tránh ghi DB thừa khi nhận lại chính dữ liệu vừa gửi lên — xem echo round-trip đã biết ở
      * {@code PurGroupService.publishToPo} bên md-service-v3-core). Có đồng bộ {@code status}
-     * (active/inactive) vì đây là field dùng chung ở cả 2 bên — chỉ riêng
-     * purchaseTypes/permission mới là field PO-only bị loại trừ, theo đúng ràng buộc đã thống
-     * nhất.
+     * (active/inactive) và purchaseTypes. Quyền permission của PO không lấy từ MD.
      */
     @SuppressWarnings("unchecked")
     private boolean applyMdFields(PurGroup purGroup, Map<String, Object> data, boolean isNew) {
@@ -324,10 +350,10 @@ public class PurGroupService {
         String code = MapUtils.getString(data, "code");
         Object parentIdRaw = data.get("parentId");
         Long parentId = parentIdRaw == null ? null : Long.valueOf(String.valueOf(parentIdRaw));
-        List<Long> orgs = ((List<?>) data.getOrDefault("orgs", List.of())).stream()
+        List<Long> orgs = (data.get("orgs") instanceof List<?> values ? values : List.of()).stream()
                 .map(o -> Long.valueOf(String.valueOf(o)))
                 .collect(Collectors.toList());
-        Map<String, List<String>> involves = (Map<String, List<String>>) data.getOrDefault("involves", Map.of());
+        Map<String, List<String>> involves = data.get("involves") instanceof Map<?, ?> values ? (Map<String, List<String>>) values : Map.of();
         Object statusRaw = data.get("status");
         Integer status = statusRaw == null ? null : Integer.valueOf(String.valueOf(statusRaw));
 
@@ -359,6 +385,15 @@ public class PurGroupService {
             purGroup.setInvolves(involves);
             changed = true;
         }
+        if (data.containsKey("purchaseTypes") && data.get("purchaseTypes") != null) {
+            List<String> purchaseTypes = ((List<?>) data.get("purchaseTypes")).stream()
+                    .map(String::valueOf)
+                    .collect(Collectors.toList());
+            if (!Objects.equals(purGroup.getPurchaseTypes(), purchaseTypes)) {
+                purGroup.setPurchaseTypes(purchaseTypes);
+                changed = true;
+            }
+        }
         if (status != null && !Objects.equals(purGroup.getStatus(), status)) {
             purGroup.setStatus(status);
             changed = true;
@@ -367,23 +402,6 @@ public class PurGroupService {
     }
 
     private void sendMd(RequestContext context, PurGroup purGroup, String action) {
-        try {
-            EventRequest<Map<String, Object>> eventRequest = new EventRequest<>();
-            Map<String, Object> payload = new HashMap<>();
-            Map<String, Object> itemInfo = MapUtils.toMap(purGroup);
-            payload.put("pur_group", itemInfo);
-            payload.put("action", action);
-            payload.put("entity", "pur_group");
-            payload.put("uid", purGroup.getCreateBy() != null ? purGroup.getCreateBy() : "system");
-            eventRequest.setPayload(payload);
-            eventRequest.setCompanyId(context.getCompanyId());
-            eventRequest.setEvent("sync-entity");
-            StaticContextAccessor.getBean(EventPublish.class).publish("md-service", context.getCompanyId(), eventRequest);
-            log.info("pur_group sendMd {}: id={}, code={}, status={}, eventRequest={}",
-                    action, purGroup.getId(), purGroup.getCode(), purGroup.getStatus(), eventRequest);
-        } catch (Exception ignored) {
-            log.error("Error sending MD event for sale org: {}", purGroup.getId(), ignored);
-        }
+        categoryPublisher.publishEntity(context, "pur_group", purGroup, action);
     }
-
 }

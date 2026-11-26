@@ -2,7 +2,7 @@ package com.xdp.po.service.base;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.projection.TaskCountResponse;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 
 import java.util.List;
 
@@ -17,5 +17,4 @@ public interface IBaseHeaderService<H, B extends BasicSearch> {
     H getByCode(RequestContext context, String code);
 
     TaskCountResponse countTask(RequestContext context);
-
 }

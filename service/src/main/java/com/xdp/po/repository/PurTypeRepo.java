@@ -1,9 +1,9 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
 import com.xdp.po.dto.projection.SelectInfo;
-import com.xdp.po.dto.response.BaseType;
+import com.xdp.scm_po.sdk.dto.response.BaseType;
 import com.xdp.po.model.PurType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,16 +21,22 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
 
     Optional<PurType> findByCompanyIdAndCode(Long cid, String code);
 
-    @Query("SELECT c.code FROM PurType c WHERE c.companyId = :cid AND c.code IN :codes")
+    @Query("""
+            SELECT c.code FROM PurType c WHERE c.companyId = :cid AND c.code IN :codes
+            """)
     List<String> getCode(@Param("cid") Long cid, @Param("codes") Set<String> codes);
 
-    @Query("SELECT c FROM PurType c WHERE c.companyId = :cid AND c.code IN :codes")
+    @Query("""
+            SELECT c FROM PurType c WHERE c.companyId = :cid AND c.code IN :codes
+            """)
     Stream<PurType> getTypeByCodes(@Param("cid") Long cid, @Param("codes") Set<String> codes);
 
     Optional<PurType> findByCompanyIdAndId(Long cid, Long id);
 
-    @Query("SELECT NEW com.xdp.po.dto.response.BaseType(c.id, c.code, c.name, c.type, c.description, c.status) " +
-            " FROM PurType c WHERE c.companyId = :cid AND c.id IN :ids ")
+    @Query("""
+            SELECT NEW com.xdp.scm_po.sdk.dto.response.BaseType(c.id, c.code, c.name, c.type, c.description, c.status)
+            FROM PurType c WHERE c.companyId = :cid AND c.id IN :ids
+            """)
     Stream<BaseType> findByIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     @Query("""
@@ -74,7 +80,7 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PurTypeDTO(
+            SELECT NEW com.xdp.scm_po.sdk.dto.PurTypeDTO(
                     pt.id, pt.code, pt.name, pt.type, pt.duration, pt.transType, pt.itemType, pt.description,
                     pt.companyId, pt.createDate, pt.createBy, pt.modifiedDate,
                     pt.updateBy, pt.version, pt.status
@@ -89,7 +95,7 @@ public interface PurTypeRepo extends BaseRepo<PurType, Long> {
     );
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.PurTypeDTO(
+            SELECT NEW com.xdp.scm_po.sdk.dto.PurTypeDTO(
                     pt.id, pt.code, pt.name, pt.type, pt.duration, pt.transType, pt.itemType, pt.description,
                     pt.companyId, pt.createDate, pt.createBy, pt.modifiedDate,
                     pt.updateBy, pt.version, pt.status

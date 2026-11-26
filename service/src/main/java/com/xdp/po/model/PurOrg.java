@@ -1,11 +1,13 @@
 package com.xdp.po.model;
 
+import com.xdp.scm_po.sdk.dto.PurchasingCatalogEntry;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.request.PurOrgRequest;
+import com.xdp.scm_po.sdk.dto.request.PurOrgRequest;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -27,14 +29,19 @@ import java.util.List;
 })
 @SuperBuilder
 @IdClass(Identity.class)
-public class PurOrg extends PersistableEntity<Long> {
+public class PurOrg extends PersistableEntity<Long> implements PurchasingCatalogEntry {
+
     @Id
     private Long id;
 
     private Long parentId;
+
     private String code;
+
     private String name;
+
     private String description;
+
     private String type;
 
     @JdbcTypeCode(SqlTypes.ARRAY)

@@ -15,9 +15,9 @@ import com.xdp.po.repository.PrTransactionRepo;
 import com.xdp.po.repository.RefUsageRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
-import com.xdp.scm_inv.sdk.dto.ItemExchangeDTO;
+import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +37,7 @@ class ReferenceLineQuantityTest {
 
     private final RequestContext context = RequestContext.of(137L, "test");
     private final RefUsageRepo usages = mock(RefUsageRepo.class);
-    private final SharedItemAPI itemApi = mock(SharedItemAPI.class);
+    private final MdPoCatalog itemApi = mock(MdPoCatalog.class);
     private final EntityReferenceResolver resolver = mock(EntityReferenceResolver.class);
     private final RefUsagePoService service = new RefUsagePoService(mock(InvRefClient.class), usages,
             mock(PrTransactionRepo.class), mock(PoTransactionRepo.class),

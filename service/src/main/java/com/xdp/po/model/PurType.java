@@ -1,11 +1,13 @@
 package com.xdp.po.model;
 
+import com.xdp.scm_po.sdk.dto.PurchasingCatalogEntry;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.PurTypeDTO;
+import com.xdp.scm_po.sdk.dto.PurTypeDTO;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -18,13 +20,13 @@ import java.time.Instant;
 @Data
 @RequiredArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-@JsonIgnoreProperties(allowSetters = true, value = {"companyId"})
+@JsonIgnoreProperties(allowSetters = true, value = {"companyId", "parentId"})
 @Table(indexes = {
         @Index(name = "po_type_idx", columnList = "companyId, type, code"),
 })
 @SuperBuilder
 @IdClass(Identity.class)
-public class PurType extends PersistableEntity<Long> {
+public class PurType extends PersistableEntity<Long> implements PurchasingCatalogEntry {
 
     @Id
     Long id;
@@ -98,5 +100,4 @@ public class PurType extends PersistableEntity<Long> {
         return getStatus() != null && getStatus() == Constants.ENTITY_ACTIVE
                 && code != null && !code.trim().isEmpty();
     }
-
 }

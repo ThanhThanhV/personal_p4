@@ -5,10 +5,11 @@ import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.shared.OrgSharedService;
+import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.po.service.support.NullSafeCollections;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -37,7 +38,7 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
     SharedTransactionAPI fmShareAPI;
 
     @Autowired
-    SharedItemAPI sharedItemAPI;
+    MdPoCatalog mdPoCatalog;
 
     protected String getApplication() {
         return application;
@@ -51,8 +52,8 @@ public abstract class AbstractFmHandler<H, Z> implements FmHandler<H, Z> {
 
     protected Map<Long, ItemDTO> loadItemMap(RequestContext context, Collection<Long> itemIds) {
         if (ObjectUtils.isEmpty(itemIds)) return Collections.emptyMap();
-        return com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.findMapByIds(context, new HashSet<>(itemIds)));
+        return NullSafeCollections.emptyIfNull(
+                mdPoCatalog.itemsByIds(context, new HashSet<>(itemIds)));
     }
 
     protected Map<Long, Map<String, Object>> loadOrgInfos(RequestContext context, Collection<Long> orgIds) {

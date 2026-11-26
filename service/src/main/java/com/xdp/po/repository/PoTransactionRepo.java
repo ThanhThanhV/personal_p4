@@ -65,7 +65,8 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         SELECT ru.sourceTransId AS pid,
                                SUM(ru.quantity) AS usedQuantity
                         FROM RefUsage ru
-                        WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                        WHERE ru.companyId = :cid AND ru.status = 1
+                          AND ru.sourceType = 'PO' AND ru.targetType = 'GR'
                         GROUP BY ru.sourceTransId
                     ) r ON r.pid = pot.id
                     WHERE pot.companyId = :cid
@@ -438,87 +439,99 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
             Pageable pageable
     );
 
+    // Dùng chung nguồn và bộ lọc cho dữ liệu/count để các trang tham chiếu không lệch tổng.
+    String GR_REFERENCE_SOURCE = """
+            WITH
+            /* === 1) Lấy danh sách PO liên quan === */
+            base_po AS (
+                SELECT id
+                FROM {h-schema}po_transaction pot
+                WHERE pot.company_id = :cid
+                  AND pot.header_id = :headerId
+                  AND (:itemId = -1 OR pot.item_id = :itemId)
+                  AND (:siteId = -1 OR pot.site_id = :siteId)
+                  AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
+                  AND (:status = -1 OR pot.status = :status)
+            ),
+
+            /* === 2) Tổng quantity của PO === */
+            po_total AS (
+                SELECT
+                    pot.id AS ref_id,
+                    SUM(pot.quantity) AS total_quantity
+                FROM {h-schema}po_transaction pot
+                WHERE pot.id IN (SELECT id FROM base_po)
+                GROUP BY pot.id
+            ),
+
+            /* === 3) Tổng draft GR status=5 theo ref PO === */
+            draft_total AS (
+                SELECT
+                    grt.ref_id AS ref_id,
+                    SUM(grt.quantity) AS total_draft
+                FROM {h-schema}gr_transaction grt
+                JOIN {h-schema}gr_header grh
+                    ON grh.id = grt.header_id
+                WHERE grh.status = 5
+                  AND grt.company_id = :cid AND grh.company_id = :cid
+                  AND COALESCE(grt.is_discount_item, FALSE) = FALSE
+                  AND grt.ref_id IN (SELECT id FROM base_po)
+                GROUP BY grt.ref_id
+            ),
+
+            /* === 4) Draft thuộc GR khác === */
+            draft_other AS (
+                SELECT
+                    grt.ref_id AS ref_id,
+                    SUM(grt.quantity) AS other_draft
+                FROM {h-schema}gr_transaction grt
+                JOIN {h-schema}gr_header grh
+                    ON grh.id = grt.header_id
+                WHERE grh.status = 5
+                  AND grt.company_id = :cid AND grh.company_id = :cid
+                  AND COALESCE(grt.is_discount_item, FALSE) = FALSE
+                  AND grt.ref_id IN (SELECT id FROM base_po)
+                  AND grt.header_id <> :headerId
+                GROUP BY grt.ref_id
+            ),
+
+            /* === 5) Tổng usage PO → GR === */
+            used_total AS (
+                SELECT
+                    ru.source_trans_id AS ref_id,
+                    SUM(ru.quantity) AS total_used
+                FROM {h-schema}ref_usage ru
+                WHERE ru.company_id = :cid AND ru.status = 1
+                  AND COALESCE(ru.is_discount_item, FALSE) = FALSE
+                  AND ru.source_type = 'PO'
+                  AND ru.target_type = 'GR'
+                  AND ru.source_trans_id IN (SELECT id FROM base_po)
+                GROUP BY ru.source_trans_id
+            ),
+
+            /* === 6) Usage thuộc GR khác === */
+            used_other AS (
+                SELECT
+                    ru.source_trans_id AS ref_id,
+                    SUM(ru.quantity) AS other_used
+                FROM {h-schema}ref_usage ru
+                WHERE ru.company_id = :cid AND ru.status = 1
+                  AND COALESCE(ru.is_discount_item, FALSE) = FALSE
+                  AND ru.source_type = 'PO'
+                  AND ru.target_type = 'GR'
+                  AND ru.source_trans_id IN (SELECT id FROM base_po)
+                  AND ru.target_trans_id NOT IN (
+                      SELECT id FROM {h-schema}gr_transaction
+                      WHERE header_id = :headerId
+                  )
+                GROUP BY ru.source_trans_id
+            )
+
+            """;
+
     @Query(
-            value = """
-                    WITH 
-                    /* === 1) Lấy danh sách PO liên quan === */
-                    base_po AS (
-                        SELECT id
-                        FROM {h-schema}po_transaction pot
-                        WHERE pot.company_id = :cid
-                          AND pot.header_id = :headerId
-                          AND (:itemId = -1 OR pot.item_id = :itemId)
-                          AND (:siteId = -1 OR pot.site_id = :siteId)
-                          AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
-                          AND (:status = -1 OR pot.status = :status)
-                    ),
-                    
-                    /* === 2) Tổng quantity của PO === */
-                    po_total AS (
-                        SELECT 
-                            pot.id AS ref_id,
-                            SUM(pot.quantity) AS total_quantity
-                        FROM {h-schema}po_transaction pot
-                        WHERE pot.id IN (SELECT id FROM base_po)
-                        GROUP BY pot.id
-                    ),
-                    
-                    /* === 3) Tổng draft GR status=5 theo ref PO === */
-                    draft_total AS (
-                        SELECT 
-                            grt.ref_id AS ref_id,
-                            SUM(grt.quantity) AS total_draft
-                        FROM {h-schema}gr_transaction grt
-                        JOIN {h-schema}gr_header grh 
-                            ON grh.id = grt.header_id
-                        WHERE grh.status = 5
-                          AND grt.ref_id IN (SELECT id FROM base_po)
-                        GROUP BY grt.ref_id
-                    ),
-                    
-                    /* === 4) Draft thuộc GR khác === */
-                    draft_other AS (
-                        SELECT 
-                            grt.ref_id AS ref_id,
-                            SUM(grt.quantity) AS other_draft
-                        FROM {h-schema}gr_transaction grt
-                        JOIN {h-schema}gr_header grh 
-                            ON grh.id = grt.header_id
-                        WHERE grh.status = 5
-                          AND grt.ref_id IN (SELECT id FROM base_po)
-                          AND grt.header_id <> :headerId
-                        GROUP BY grt.ref_id
-                    ),
-                    
-                    /* === 5) Tổng usage PO → GR === */
-                    used_total AS (
-                        SELECT 
-                            ru.source_trans_id AS ref_id,
-                            SUM(ru.quantity) AS total_used
-                        FROM {h-schema}ref_usage ru
-                        WHERE ru.source_type = 'PO'
-                          AND ru.target_type = 'GR'
-                          AND ru.source_trans_id IN (SELECT id FROM base_po)
-                        GROUP BY ru.source_trans_id
-                    ),
-                    
-                    /* === 6) Usage thuộc GR khác === */
-                    used_other AS (
-                        SELECT 
-                            ru.source_trans_id AS ref_id,
-                            SUM(ru.quantity) AS other_used
-                        FROM {h-schema}ref_usage ru
-                        WHERE ru.source_type = 'PO'
-                          AND ru.target_type = 'GR'
-                          AND ru.source_trans_id IN (SELECT id FROM base_po)
-                          AND ru.target_trans_id NOT IN (
-                              SELECT id FROM {h-schema}gr_transaction
-                              WHERE header_id = :headerId
-                          )
-                        GROUP BY ru.source_trans_id
-                    )
-                    
-                    SELECT 
+            value = GR_REFERENCE_SOURCE + """
+                    SELECT
                         pot.id AS id,
                         pot.code AS code,
                         pot.header_id AS headerId,
@@ -595,11 +608,27 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                       )
                     ORDER BY pot.id
                     """,
-            countQuery = """
+            countQuery = GR_REFERENCE_SOURCE + """
                     SELECT COUNT(*)
                     FROM {h-schema}po_transaction pot
+                    LEFT JOIN po_total p_t ON p_t.ref_id = pot.id
+                    LEFT JOIN draft_total d_t ON d_t.ref_id = pot.id
+                    LEFT JOIN draft_other d_o ON d_o.ref_id = pot.id
+                    LEFT JOIN used_total u_t ON u_t.ref_id = pot.id
+                    LEFT JOIN used_other u_o ON u_o.ref_id = pot.id
+
                     WHERE pot.company_id = :cid
                       AND pot.header_id = :headerId
+                      AND (:itemId = -1 OR pot.item_id = :itemId)
+                      AND (:siteId = -1 OR pot.site_id = :siteId)
+                      AND (:warehouseId = -1 OR pot.warehouse_id = :warehouseId)
+                      AND (:status = -1 OR pot.status = :status)
+                      AND (
+                            :remainingStock = FALSE OR
+                            (COALESCE(p_t.total_quantity, 0)
+                            - COALESCE(d_t.total_draft, 0)
+                            - COALESCE(u_t.total_used, 0)) > 0
+                      )
                     """,
             nativeQuery = true
     )

@@ -15,4 +15,5 @@ public interface InvolveRepo extends JpaRepository<Involve, Long> {
 
     Set<Involve> findByCompanyIdAndEntityId(Long companyId, Long entityId);
 
+    Set<Involve> findByCompanyIdAndEntityAndEntityIdIn(Long companyId, String entity, Set<Long> entityIds);
 }

@@ -3,13 +3,13 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.repository.custom.GrInvRefRepo.UnitKey;
 import com.xdp.po.repository.custom.GrInvRefRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_po.sdk.dto.GrInvLineDTO;
 import com.xdp.scm_po.sdk.dto.GrInvRefSearch;
 import com.xdp.scm_po.sdk.dto.RefUsagePoDTO;
@@ -33,13 +33,16 @@ import static com.xdp.po.utils.ApplicationConstants.ValidationCode;
 @RequiredArgsConstructor
 public class GrInvRefService {
 
+    private static final int MAX_REFERENCE_PAGE_SIZE = 200;
+    private static final int MAX_LINE_PAGE_SIZE = 1000;
+
     private final GrInvRefRepo repository;
-    private final SharedItemAPI items;
+    private final MdPoCatalog mdCatalog;
     private final EntityReferenceResolver resolver;
 
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> refs(RequestContext context, GrInvRefSearch request, Pageable page) {
-        validate(request, page);
+        validate(request, page, MAX_REFERENCE_PAGE_SIZE);
 
         Map<UnitKey, BigDecimal> rates = rates(context, request);
         if (rates.isEmpty()) {
@@ -53,7 +56,7 @@ public class GrInvRefService {
 
     @Transactional(readOnly = true)
     public Page<GrInvLineDTO> lines(RequestContext context, GrInvRefSearch request, Pageable page) {
-        validate(request, page);
+        validate(request, page, MAX_LINE_PAGE_SIZE);
         if (request.getGrCode() == null || request.getGrCode().isBlank() || "#".equals(request.getGrCode().trim())) {
             throw new BusinessException(ValidationCode.request_invalid);
         }
@@ -96,11 +99,9 @@ public class GrInvRefService {
                 .map(Map.Entry::getKey).toList();
 
         // Doc master theo batch, chi voi item co nhieu don vi; khong goi API trong vong lap dong GR.
-        Map<Long, ItemDTO> itemMap = new HashMap<>();
-        for (int from = 0; from < convertedIds.size(); from += 200) {
-            Set<Long> batch = Set.copyOf(convertedIds.subList(from, Math.min(from + 200, convertedIds.size())));
-            itemMap.putAll(items.findMapByIds(context, batch));
-        }
+        Map<Long, ItemDTO> itemMap = convertedIds.isEmpty()
+                ? Map.of()
+                : mdCatalog.itemsWithExchangesByIds(context, Set.copyOf(convertedIds));
 
         Map<UnitKey, BigDecimal> result = new HashMap<>();
         for (UnitKey key : units) {
@@ -123,8 +124,8 @@ public class GrInvRefService {
         return result;
     }
 
-    private void validate(GrInvRefSearch request, Pageable page) {
-        if (page.isUnpaged() || page.getPageSize() > 200 || page.getOffset() > Integer.MAX_VALUE
+    private void validate(GrInvRefSearch request, Pageable page, int maxSize) {
+        if (page.isUnpaged() || page.getPageSize() > maxSize || page.getOffset() > Integer.MAX_VALUE
                 || request.getDrafts() == null || request.getReservedCodes() == null
                 || request.getDrafts().size() > 5000 || request.getReservedCodes().size() > 10000) {
             throw new BusinessException(ValidationCode.request_invalid);

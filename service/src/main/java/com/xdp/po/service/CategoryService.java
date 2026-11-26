@@ -10,7 +10,7 @@ import com.xdp.lib.utils.StaticContextAccessor;
 import com.xdp.po.cache.CategoryCacheService;
 import com.xdp.po.dto.request.CategoryRequest;
 import com.xdp.po.dto.response.BaseCategory;
-import com.xdp.po.dto.search.BasicSearch;
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.model.Category;
 import com.xdp.po.repository.CategoryRepo;
 import com.xdp.po.utils.ApplicationConstants;
@@ -33,11 +33,13 @@ import java.util.stream.Stream;
 @Service
 @Slf4j
 public class CategoryService {
+
     @Autowired
     private CategoryRepo repo;
 
     @Autowired
     private CategoryCacheService cacheService;
+
     @Autowired
     private CategoryRepo categoryRepo;
 
@@ -233,9 +235,15 @@ public class CategoryService {
         if (StringUtils.isEmpty(request.getCode())) {
             error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_not_blank_code.getMsg()));
         } else {
-            if (forceUpdate && codeExist.contains(request.getCode())) {
+            if (!forceUpdate && codeExist.contains(request.getCode())) {
                 error.put("code", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_exists_code.getMsg()));
             }
+        }
+        try {
+            ValidateUtils.validateCode(request.getCode(),
+                    forceUpdate && codeExist.contains(request.getCode()) ? request.getCode() : null);
+        } catch (BusinessException exception) {
+            error.put("code", exception.getMessage());
         }
         if (StringUtils.isEmpty(request.getName())) {
             error.put("name", MessageContext.getMessage(ApplicationConstants.ValidationCode.category_not_blank_name.getMsg()));
@@ -246,6 +254,4 @@ public class CategoryService {
         }
         return null;
     }
-
-
 }

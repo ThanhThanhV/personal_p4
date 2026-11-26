@@ -1,6 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.po.integration.PurchasingIdentityResolver;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
@@ -28,21 +29,21 @@ import com.xdp.po.model.*;
 import com.xdp.po.repository.*;
 import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.base.IBaseHeaderService;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.po.service.support.ItemExchangeConversionEngine;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.DuplicateItemStorageValidator;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.ValidateUtils;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.api.SharedItemWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.InfoExchangeDTO;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
-import com.xdp.scm_inv.sdk.utils.UnitConverter;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import io.vertx.core.json.JsonObject;
 import lombok.RequiredArgsConstructor;
@@ -56,6 +57,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -78,24 +81,41 @@ public class GrHeaderService
         implements IBaseHeaderService<GrHeaderDTO, GrHeaderSearch> {
 
     final PoHeaderRepo poHeaderRepo;
+
+    final PurchasingIdentityResolver purchasingIdentities;
+
     final GrHeaderRepo grHeaderRepo;
+
     final GrTransactionRepo grTransactionRepo;
+
     final PoTransactionRepo poTransactionRepo;
+
     final RefUsageRepo refUsageRepo;
+
     final RefUsagePoService refUsagePoService;
 
     final LogSyncDataService logSyncDataService;
+
     final SupportService supportService;
+
     final WorkflowService workflowService;
+
     final TransactionTypeSharedService transactionTypeSharedService;
+
     final InventoryProcess inventoryProcess;
+
     final GrInvSyncConfigService grInvSyncConfigService;
+
     final GrReceiptExpiryService grReceiptExpiryService;
 
     final EntityReferenceResolver entityReferenceResolver;
+
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
-    final SharedItemAPI sharedItemAPI;
+
+    final MdPoCatalog mdCatalog;
+
     final com.xdp.po.integration.InvRefClient invRefClient;
+
     final ExecuteCrmMdService executeCrmMdService;
 
     protected TransactionProcessor getTransactionProcessor() {
@@ -155,11 +175,17 @@ public class GrHeaderService
         inventoryProcess.syncInventory(context, header, transactions);
     }
 
-    @Transactional
+    public GrInventoryProgressDTO inventoryProgress(RequestContext context, String code) {
+        return StaticContextAccessor.getBean(GrInventoryProgressService.class).get(context, code);
+    }
+
+    public GrInventoryProgressDTO retryInventoryProgress(RequestContext context, String code) {
+        return StaticContextAccessor.getBean(GrInventoryProgressService.class).refresh(context, code);
+    }
+
     public void updateInventorySynced(RequestContext context, String code, boolean synced) {
-        if (grHeaderRepo.updateInventorySynced(context.getCompanyId(), code, synced) != 1) {
-            throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_found_ref_code_param, code);
-        }
+        // Không tin boolean/snapshot cũ của callback; đọc lại lượng Kho đã commit trước khi chốt GR/FM.
+        StaticContextAccessor.getBean(GrInventoryProgressService.class).callback(context, code, synced);
     }
 
     @Override
@@ -194,7 +220,7 @@ public class GrHeaderService
                     : matchedGrCodes;
 
             if (search.getStatusWork() == -1) {
-                try (Stream<GrHeaderProjection> stream = grHeaderRepo.listAll(
+                try (Stream<GrHeaderProjection> stream = grHeaderRepo.listAll(purchasingIdentities.groupAccess(context),
                         cid, uid,
                         search.getKeyword(), search.getTransCodes(),
                         search.getFromDate(), search.getToDate(),
@@ -263,7 +289,7 @@ public class GrHeaderService
 
     @Override
     public TaskCountResponse countTask(RequestContext context) {
-        return grHeaderRepo.countTaskSummary(context.getCompanyId(), context.getRequester());
+        return grHeaderRepo.countTaskSummary(purchasingIdentities.groupAccess(context), context.getCompanyId(), context.getRequester());
     }
 
     @Transactional(readOnly = true)
@@ -278,7 +304,7 @@ public class GrHeaderService
                 : matchedGrCodes;
 
         if (search.getStatusWork() == -1) {
-            return enrichGrPage(context, grHeaderRepo.searchAll(
+            return enrichGrPage(context, grHeaderRepo.searchAll(purchasingIdentities.groupAccess(context),
                     context.getCompanyId(),
                     context.getRequester(),
                     search.getKeyword(),
@@ -610,26 +636,8 @@ public class GrHeaderService
         grHeaderRepo.save(header);
     }*/
 
-    @Transactional
     public GrHeader closeData(RequestContext context, Long id) {
-        GrHeader entity = grHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
-                .orElseThrow(() -> new EntityNotFoundException(GrHeader.class, id));
-
-        // Validate
-        ValidateUtils.validateStatusClose(BusinessType.GR.getValue(), entity.getRequestStatus(), entity.getStatus());
-
-        try {
-            getFmHandlerRegistry().closeData(context, BusinessType.GR.getValue(), entity.getCode());
-        } catch (Exception e) {
-            log.error("--- GrHeaderService.closeData() ---> Error: {}", e.getMessage(), e);
-            throw new BusinessException(ApplicationConstants.ValidationCode.error_fm_service, e.getMessage());
-        }
-
-        // Update state sau khi close
-        entity.updateRequestStatus(context);
-        grHeaderRepo.save(entity);
-
-        return entity;
+        return StaticContextAccessor.getBean(GrInventoryProgressService.class).closeManually(context, id);
     }
 
     @Transactional
@@ -648,7 +656,7 @@ public class GrHeaderService
 
             closeHeaderCodes.forEach(headerCode -> {
                 log.info("---> Close Data With FM ---> INVOICE AP WITH GR ---> Header Code: {}", headerCode);
-                getFmHandlerRegistry().closeData(context, BusinessType.GR.getValue(), headerCode);
+                getFmHandlerRegistry().closeDataStrict(context, BusinessType.GR.getValue(), headerCode);
             });
         }
     }
@@ -1276,15 +1284,14 @@ public class GrHeaderService
                 LogSyncData logSyncData = LogSyncData.of(context, entity.getCode(), method, entity.getType(), ApplicationConstants.LogSyncDataStatus.INIT.name());
 
                 try {
-                    // Dong PO khi het GR
-                    processCloseStatus(context, entity.getId());
-
                     // Xu ly chuyen ve Kho
                     boolean allowType = Set.of(BusinessType.GR_PO.getValue(), BusinessType.GI_RET.getValue()).contains(entity.getTransType());
                     if (status.equals(ApplicationConstants.STATUS_APPROVED) && allowType) {
                         log.info("---> GrHeaderService.finishRequest() ---> Process Calculation for HeaderCode: {}, TransType: {}", entity.getCode(), entity.getTransType());
                         syncInventory(context, entity.getId());
                     }
+                    // Đăng ký sau publish: ngân sách PO nguồn chậm/lỗi không trì hoãn phát sự kiện Kho.
+                    processCloseStatus(context, entity.getId());
                 } catch (Exception e) {
                     hasError = true;
                     logSyncData.setStatus(ApplicationConstants.ENTITY_INACTIVE);
@@ -1459,7 +1466,7 @@ public class GrHeaderService
 
         // Load Item
         Map<String, ItemDTO> itemDTOByMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.getMapByCodes(context, itemCodes));
+                mdCatalog.itemsWithExchangesByCodes(context, itemCodes));
 
         // Info Exchange
         List<InfoExchangeDTO> infoExchanges = sharedItemWarehouseAPI.getInfoExchanges(context, exchangeRequests);
@@ -1524,31 +1531,28 @@ public class GrHeaderService
     }
 
     private void processCloseStatus(RequestContext context, Long headerId) {
-        // 1. Lay GrTransaction refHeaderCodes
-        Set<String> refHeaderCodes = grTransactionRepo
-                .findByCompanyIdAndHeaderId(context.getCompanyId(), headerId)
-                .filter(Objects::nonNull)
-                .map(GrTransaction::getRefHeaderCode)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        if (ObjectUtils.isEmpty(refHeaderCodes)) {
-            return;
-        }
-
-        // Xu ly lay thong tin phieu da su dung het
-        Set<String> closeHeaderCodes = getCloseHeaderCodesByRefUsage(context, refHeaderCodes, BusinessType.PO);
-
-        // Cap nhap du lieu
-        if (ObjectUtils.isNotEmpty(closeHeaderCodes)) {
-            int updateRecord = poHeaderRepo.updateOrderStatusClose(context.getCompanyId(), closeHeaderCodes, Instant.now());
-            log.info("---> GrHeaderService.processCloseStatus() ---> Updated {} PoHeader records to orderStatus=close", updateRecord);
-
-            closeHeaderCodes.forEach(headerCode -> {
-                log.info("---> Close Data With FM ---> PO ---> Header Code: {}", headerCode);
-                getFmHandlerRegistry().closeData(context, BusinessType.PO.getValue(), headerCode);
-            });
-        }
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) return;
+        GrHeader header = grHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), headerId).orElseThrow();
+        String grCode = header.getCode();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    StaticContextAccessor.getBean(GrInventoryProgressService.class).closeSourceOrders(context, headerId);
+                } catch (RuntimeException failure) {
+                    LogSyncData entry = LogSyncData.of(context, grCode, "PO_BUDGET_CLOSE",
+                            BusinessType.GR_PO.getValue(), LogSyncDataStatus.ERROR.name());
+                    entry.setEndDate(Instant.now());
+                    entry.setMessageError(failure.getMessage());
+                    try {
+                        logSyncDataService.saveLog(entry);
+                    } catch (RuntimeException logFailure) {
+                        log.error("Cannot persist source PO closure failure: {}", grCode, logFailure);
+                    }
+                    log.error("Source PO budget closure failed after GR commit: {}", grCode, failure);
+                }
+            }
+        });
     }
 
     public Set<String> getCloseHeaderCodesByRefUsage(
@@ -1687,7 +1691,7 @@ public class GrHeaderService
         Map<Long, ItemDTO> itemMap = ObjectUtils.isEmpty(itemIds)
                 ? Collections.emptyMap()
                 : com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                sharedItemAPI.findMapByIds(context, itemIds));
+                mdCatalog.itemsWithExchangesByIds(context, itemIds));
 
 
         Map<String, RefUsageDTO> restoreMap = new HashMap<>(cancelRefUsages.size());
@@ -1701,7 +1705,7 @@ public class GrHeaderService
             ref.setSourceItemCode(Optional.ofNullable(itemMap.get(ref.getSourceItemId())).map(ItemDTO::getCode).orElse(null));
             ref.setTargetItemCode(item.getCode());
 
-            Map<String, BigDecimal> exchangeMap = UnitConverter.convertAll(item, ref.getUnit(), ref.getQuantity());
+            Map<String, BigDecimal> exchangeMap = ItemExchangeConversionEngine.convertToAll(item, ref.getUnit(), ref.getQuantity());
             if (ObjectUtils.isEmpty(exchangeMap)) {
                 throw new BusinessException(ValidationCode.ref_usage_validate_not_found_item_exchange);
             }
@@ -2101,5 +2105,4 @@ public class GrHeaderService
         }
         return Collections.emptyList();
     }
-
 }

@@ -1,5 +1,7 @@
 package com.xdp.po.dto.search;
 
+import com.xdp.scm_po.sdk.dto.search.BasicSearch;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import lombok.*;
@@ -39,5 +41,4 @@ public class PrTransactionSearch extends BasicSearch {
     public void setType(String type) {
         this.type = type == null ? "#" : type;
     }
-
 }

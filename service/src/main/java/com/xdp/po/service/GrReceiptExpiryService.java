@@ -3,14 +3,14 @@ package com.xdp.po.service;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.GrHeader;
 import com.xdp.po.model.GrTransaction;
 import com.xdp.po.utils.ApplicationConstants;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
 import com.xdp.scm_inv.sdk.dto.InvTransactionDTO;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.utils.ReceiptExpiryRules;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Điều phối NSX/HSD của GR mua hàng bằng quy tắc chung với Inventory.
@@ -32,7 +33,7 @@ public class GrReceiptExpiryService {
 
     private static final int ITEM_BATCH_SIZE = 200;
 
-    private final SharedItemAPI sharedItemAPI;
+    private final MdPoCatalog mdCatalog;
 
     public static boolean applies(GrHeaderDTO header) {
         // Chỉ GR mua hàng áp dụng công thức receipt; phiếu nhập trả hàng giữ luồng riêng.
@@ -136,13 +137,15 @@ public class GrReceiptExpiryService {
     }
 
     private Map<Long, ItemDTO> loadItems(RequestContext context, List<GrTransactionDTO> lines) {
-        // Gom ID duy nhất và chia chunk; không gọi API Item theo từng dòng.
         List<Long> ids = lines.stream().map(GrTransactionDTO::getItemId).filter(Objects::nonNull)
                 .distinct().sorted().toList();
         Map<Long, ItemDTO> result = new HashMap<>();
         for (int from = 0; from < ids.size(); from += ITEM_BATCH_SIZE) {
             Set<Long> batch = Set.copyOf(ids.subList(from, Math.min(from + ITEM_BATCH_SIZE, ids.size())));
-            result.putAll(sharedItemAPI.findMapByIds(context, batch));
+            Map<Long, ItemDTO> chunk = mdCatalog.itemsByIds(context, batch);
+            if (chunk != null) {
+                result.putAll(chunk);
+            }
         }
         return result;
     }

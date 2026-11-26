@@ -2,6 +2,9 @@ package com.xdp.po.repository.custom;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.model.GrHeader;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.po.utils.ApplicationConstants.Entity;
 import com.xdp.po.utils.ApplicationConstants;
@@ -14,6 +17,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -31,6 +35,35 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
 
     final GrInvSyncConfigService grInvSyncConfigService;
 
+    /**
+     * CAS ngắn: không SELECT FOR UPDATE, kiểm version và trạng thái gốc trước khi ghi kết quả tích hợp.
+     */
+    public int updateInventoryProgress(RequestContext context, GrHeader header, Long expectedVersion,
+                                       String expectedRequestStatus) {
+        String sql = """
+                UPDATE %s.gr_header
+                SET inventory_progress=:progress, inventory_close_state=:closeState, inventory_closed=:closed,
+                    inventory_synced=:synced, request_status=:requestStatus, close_date=:closeDate,
+                    update_by=:uid, modified_date=:now, version=COALESCE(version, 0)+1
+                WHERE company_id=:cid AND id=:id AND COALESCE(version, 0)=:version AND status=:status
+                  AND request_status IS NOT DISTINCT FROM :expectedRequestStatus
+                """.formatted(getDBSchema());
+        MapSqlParameterSource parameters = new MapSqlParameterSource()
+                .addValue("cid", context.getCompanyId()).addValue("id", header.getId())
+                .addValue("version", expectedVersion == null ? 0L : expectedVersion)
+                .addValue("status", header.getStatus())
+                .addValue("expectedRequestStatus", expectedRequestStatus, Types.VARCHAR)
+                .addValue("progress", header.getInventoryProgress())
+                .addValue("closeState", header.getInventoryCloseState())
+                .addValue("closed", Boolean.TRUE.equals(header.getInventoryClosed()))
+                .addValue("synced", Boolean.TRUE.equals(header.getInventorySynced()))
+                .addValue("requestStatus", header.getRequestStatus())
+                .addValue("closeDate", header.getCloseDate() == null
+                        ? null : Timestamp.from(header.getCloseDate()), Types.TIMESTAMP)
+                .addValue("uid", context.getRequester()).addValue("now", Timestamp.from(Instant.now()));
+        return new NamedParameterJdbcTemplate(getDataSource(context)).update(sql, parameters);
+    }
+
     @Override
     public String getName() {
         return GrHeaderCustomRepo.class.getSimpleName();
@@ -47,8 +80,10 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
         String textSymbol = "(" + StringUtils.generateSymbolByQuantity(33, "?") + ")";
         sql.append("INSERT INTO {db_schema}.gr_header( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
-        sql.append("id, code, name, contract_no, ref_code, ref_type, trans_code, trans_type, trans_date, transaction, \n");
-        sql.append("type, period, currency, exchange_type, exchange_rate, exchange_effect_date, document_date, expired_date, close_date, \n");
+        sql.append(
+                "id, code, name, contract_no, ref_code, ref_type, trans_code, trans_type, trans_date, transaction, \n");
+        sql.append(
+                "type, period, currency, exchange_type, exchange_rate, exchange_effect_date, document_date, expired_date, close_date, \n");
         sql.append("request_status, total_amount, description, responsible_id, vendor_code, receiver, sync_auto) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 

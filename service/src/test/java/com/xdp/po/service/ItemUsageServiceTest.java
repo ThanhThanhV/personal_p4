@@ -4,7 +4,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.repository.ItemUsageRepository;
 import com.xdp.po.service.support.EntityReferenceResolver;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import java.util.LinkedHashMap;
 import java.util.stream.Collectors;

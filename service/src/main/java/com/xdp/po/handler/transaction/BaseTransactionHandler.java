@@ -4,11 +4,12 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
 import com.xdp.lib.utils.StaticContextAccessor;
+import com.xdp.md.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.SiteDTO;
+import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
+import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.utils.DuplicateItemStorageValidator;
-import com.xdp.scm_inv.sdk.api.SharedItemAPI;
-import com.xdp.scm_inv.sdk.api.SharedSiteAPI;
-import com.xdp.scm_inv.sdk.api.SharedWarehouseAPI;
 import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
@@ -33,13 +34,7 @@ import java.util.stream.Collectors;
 public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
     @Autowired
-    protected SharedWarehouseAPI sharedWarehouseAPI;
-
-    @Autowired
-    protected SharedSiteAPI sharedSiteAPI;
-
-    @Autowired
-    protected SharedItemAPI sharedItemAPI;
+    protected MdPoCatalog mdCatalog;
 
     @Autowired
     @Qualifier("ioPool")
@@ -159,7 +154,7 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
             Map<String, ItemDTO> itemMap = Map.of();
             if (ObjectUtils.isNotEmpty(idCollector.getItemCodes())) {
                 itemMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                        sharedItemAPI.getMapByCodes(context, idCollector.getItemCodes()));
+                        mdCatalog.itemsWithExchangesByCodes(context, idCollector.getItemCodes()));
             }
 
             // 3. Site
@@ -167,10 +162,9 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
             List<SiteDTO> siteList = List.of();
             if (ObjectUtils.isNotEmpty(idCollector.getSiteCodes())) {
                 try {
-                    siteList = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                            sharedSiteAPI.getByCodes(context, idCollector.getSiteCodes()));
-                    siteMap = siteList.stream()
-                            .collect(Collectors.toMap(SiteDTO::getCode, Function.identity()));
+                    siteMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                            mdCatalog.sitesByCodes(context, idCollector.getSiteCodes()));
+                    siteList = List.copyOf(siteMap.values());
                 } catch (Exception e) {
                     log.error("---> Error fetching Site: ", e);
                     siteMap = Map.of();
@@ -183,16 +177,25 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
                 try {
                     Set<Long> siteIds = siteList.stream()
                             .map(SiteDTO::getId)
+                            .filter(java.util.Objects::nonNull)
                             .collect(Collectors.toSet());
                     if (ObjectUtils.isNotEmpty(siteIds)) {
                         warehouseMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
-                                        sharedWarehouseAPI.getBySiteIds(context, siteIds))
+                                        mdCatalog.warehousesBySiteIds(context, siteIds))
                                 .stream()
-                                .collect(Collectors.toMap(WarehouseDTO::getCode, Function.identity()));
+                                .collect(Collectors.toMap(WarehouseDTO::getCode, Function.identity(), (a, b) -> a));
                     }
                 } catch (Exception e) {
                     log.error("---> Error fetching Warehouse: ", e);
                     warehouseMap = Map.of();
+                }
+            }
+            if (warehouseMap.isEmpty() && ObjectUtils.isNotEmpty(idCollector.getWarehouseCodes())) {
+                try {
+                    warehouseMap = com.xdp.po.service.support.NullSafeCollections.emptyIfNull(
+                            mdCatalog.warehousesByCodes(context, idCollector.getWarehouseCodes()));
+                } catch (Exception e) {
+                    log.error("---> Error fetching Warehouse by codes: ", e);
                 }
             }
 

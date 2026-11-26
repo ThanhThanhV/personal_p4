@@ -1,5 +1,7 @@
 package com.xdp.po.service;
 
+import com.xdp.po.integration.PurchasingIdentityResolver;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -96,7 +98,7 @@ class PrHeaderFinishRequestTest {
                     entry.getState(), entry.getMessageError(), entry.getStackTrace(), entry.getMethod());
             return entry;
         });
-        target = spy(new PrHeaderService(headerRepo, transactionRepo, mock(PoTransactionRepo.class),
+        target = spy(new PrHeaderService(mock(PurchasingIdentityResolver.class), headerRepo, transactionRepo, mock(PoTransactionRepo.class),
                 supportService, mock(EntityReferenceResolver.class), mock(WorkflowService.class),
                 mock(WorkflowTxService.class), workflowApi, mock(UserService.class), failureLogger));
         doReturn(mock(FmHandlerRegistry.class)).when(target).getFmHandlerRegistry();

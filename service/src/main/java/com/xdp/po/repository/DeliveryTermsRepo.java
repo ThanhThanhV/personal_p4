@@ -1,8 +1,8 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
-import com.xdp.po.dto.DeliveryTermsDTO;
-import com.xdp.po.dto.response.BaseDeliveryTerms;
+import com.xdp.scm_po.sdk.dto.DeliveryTermsDTO;
+import com.xdp.scm_po.sdk.dto.response.BaseDeliveryTerms;
 import com.xdp.po.model.DeliveryTerms;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,18 +18,26 @@ import java.util.stream.Stream;
 @Repository
 public interface DeliveryTermsRepo extends BaseRepo<DeliveryTerms, Long> {
 
+    List<DeliveryTerms> findByCompanyIdAndTypeAndCodeIn(Long companyId, String type, Set<String> codes);
+
     Optional<DeliveryTerms> findByCompanyIdAndTypeAndCode(Long companyId, String type, String code);
 
     Optional<DeliveryTerms> findByCompanyIdAndId(Long companyId, Long id);
 
-    @Query("select d.code from DeliveryTerms d where d.companyId = :companyId and d.type = :type and d.code in :codes")
+    @Query("""
+            select d.code from DeliveryTerms d where d.companyId = :companyId and d.type = :type and d.code in :codes
+            """)
     List<String> getCode(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
 
-    @Query("select d from DeliveryTerms d where d.companyId = :companyId and d.type = :type and d.code in :codes")
+    @Query("""
+            select d from DeliveryTerms d where d.companyId = :companyId and d.type = :type and d.code in :codes
+            """)
     Stream<DeliveryTerms> getDeliveryTermsByCodes(@Param("companyId") Long companyId, @Param("type") String type, @Param("codes") Set<String> codes);
 
-    @Query("select new com.xdp.po.dto.response.BaseDeliveryTerms(d.id, d.code, d.name, d.type, d.description, d.status) " +
-            "from DeliveryTerms d where d.companyId = :companyId and d.id in :ids")
+    @Query("""
+            select new com.xdp.scm_po.sdk.dto.response.BaseDeliveryTerms(d.id, d.code, d.name, d.type, d.description, d.status)
+            from DeliveryTerms d where d.companyId = :companyId and d.id in :ids
+            """)
     Stream<BaseDeliveryTerms> findByIds(@Param("companyId") Long companyId, @Param("ids") Set<Long> ids);
 
     @Query("""
@@ -71,7 +79,7 @@ public interface DeliveryTermsRepo extends BaseRepo<DeliveryTerms, Long> {
                                      Pageable pageable);
 
     @Query("""
-            SELECT NEW com.xdp.po.dto.DeliveryTermsDTO(
+            SELECT NEW com.xdp.scm_po.sdk.dto.DeliveryTermsDTO(
                     dt.id, dt.code, dt.name, dt.type, dt.description,
                     dt.companyId, dt.createDate, dt.createBy, dt.modifiedDate,
                     dt.updateBy, dt.version, dt.status
@@ -84,5 +92,4 @@ public interface DeliveryTermsRepo extends BaseRepo<DeliveryTerms, Long> {
             @Param("cid") Long cid,
             @Param("codes") Set<String> codes
     );
-
 }

@@ -1,11 +1,11 @@
-version '4.0.22'
+version '4.0.24'
 apply plugin: 'maven-publish'
 
 dependencies {
     compileOnly "org.projectlombok:lombok:${lombokVersion}"
     annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
     // Lib Core
-    implementation "com.xdp:md-sdk"
+    api "com.xdp:md-sdk"
     implementation "com.xdp:notice-share"
     implementation "com.xdp:ns-cache"
     implementation "com.xdp:ns-kafka"

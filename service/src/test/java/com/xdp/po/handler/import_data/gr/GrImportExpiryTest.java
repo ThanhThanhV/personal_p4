@@ -9,7 +9,7 @@ import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.po.utils.IdCollector;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
 import com.xdp.scm_inv.sdk.utils.DateUtils;
 import org.junit.jupiter.params.ParameterizedTest;

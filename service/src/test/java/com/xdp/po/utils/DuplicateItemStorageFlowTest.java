@@ -2,7 +2,7 @@ package com.xdp.po.utils;
 
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.scm_inv.sdk.dto.ItemDTO;
+import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.dto.*;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.factory.PoHeaderExtensionFactory;
@@ -269,7 +269,7 @@ class DuplicateItemStorageFlowTest {
         PrHeaderRepo prHeaderRepo = mock(PrHeaderRepo.class);
         PrTransactionRepo prTransactionRepo = mock(PrTransactionRepo.class);
         PrHeaderService prService = new PrHeaderService(
-                prHeaderRepo, prTransactionRepo, null, supportService,
+                null, prHeaderRepo, prTransactionRepo, null, supportService,
                 null, null, null, null, null, null
         );
         when(prHeaderRepo.findByCompanyIdAndId(CID, 1L)).thenReturn(Optional.of(
@@ -288,7 +288,7 @@ class DuplicateItemStorageFlowTest {
         PoHeaderRepo poHeaderRepo = mock(PoHeaderRepo.class);
         PoTransactionRepo poTransactionRepo = mock(PoTransactionRepo.class);
         PoHeaderService poService = new PoHeaderService(
-                null, poHeaderRepo, null, poTransactionRepo, null, null, null,
+                null, null, poHeaderRepo, null, poTransactionRepo, null, null, null,
                 null, null, null, null, supportService, null, null, null, null, null, null, null, null, null
         );
         when(poHeaderRepo.findByCompanyIdAndId(CID, 2L)).thenReturn(Optional.of(
@@ -309,7 +309,7 @@ class DuplicateItemStorageFlowTest {
         GrTransactionRepo grTransactionRepo = mock(GrTransactionRepo.class);
         GrInvSyncConfigService syncConfig = mock(GrInvSyncConfigService.class);
         GrHeaderService grService = new GrHeaderService(
-                null, grHeaderRepo, grTransactionRepo, null, null, null, null,
+                null, null, grHeaderRepo, grTransactionRepo, null, null, null, null,
                 supportService, null, null, null, syncConfig, null, null, null, null, null, null
         );
         when(grHeaderRepo.findByCompanyIdAndId(CID, 3L)).thenReturn(Optional.of(

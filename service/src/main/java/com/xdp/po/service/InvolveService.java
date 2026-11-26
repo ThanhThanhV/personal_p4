@@ -1,7 +1,7 @@
 package com.xdp.po.service;
 
 import com.xdp.lib.dto.RequestContext;
-import com.xdp.po.dto.request.PurGroupRequest;
+import com.xdp.scm_po.sdk.dto.request.PurGroupRequest;
 import com.xdp.po.model.Involve;
 import com.xdp.po.model.PurGroup;
 import com.xdp.po.repository.InvolveRepo;
@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,19 +27,23 @@ public class InvolveService {
 
     @Transactional
     public void updateInvolves(RequestContext context, PurGroupRequest request) {
-        //check involves
-        if (request != null && request.getInvolves() != null && !request.getInvolves().isEmpty()) {
-            Set<Involve> exitsInvolves = involveRepo.findByCompanyIdAndEntityId(context.getCompanyId(), request.getId());
-            List<Involve> newInvolves = Involve.of(
-                    context,
-                    PurGroup.class.getSimpleName(),
-                    request.getId(),
-                    request.getInvolves()
-            );
-            Map<String, Involve> existInvolveMapper = exitsInvolves.stream().collect(Collectors.toMap(Involve::getHashKey, involve -> involve));
-            Map<String, Involve> newInvolveMapper = newInvolves.stream().collect(Collectors.toMap(Involve::getHashKey, involve -> involve));
-            compareInvolves(existInvolveMapper, newInvolveMapper);
+        if (request != null && request.getInvolves() != null) {
+            updateGroupInvolves(context, Map.of(request.getId(), request.getInvolves()));
         }
+    }
+
+    @Transactional
+    public void updateGroupInvolves(RequestContext context, Map<Long, Map<String, List<String>>> members) {
+        if (members.isEmpty()) return;
+        Set<Involve> existing = involveRepo.findByCompanyIdAndEntityAndEntityIdIn(
+                context.getCompanyId(), PurGroup.class.getSimpleName(), members.keySet());
+        List<Involve> proposed = new ArrayList<>();
+        members.forEach((id, values) -> proposed.addAll(Involve.of(context, PurGroup.class.getSimpleName(), id, values)));
+        Map<String, Involve> before = existing.stream().collect(Collectors.toMap(Involve::getHashKey, row -> row));
+        Map<String, Involve> after = proposed.stream().collect(Collectors.toMap(Involve::getHashKey, row -> row,
+                (first, duplicate) -> first));
+        // Một truy vấn cho toàn bộ nhóm, xóa/ghi lô phần chênh lệch sau khi đã dựng xong tập cuối.
+        compareInvolves(before, after);
     }
 
     @Transactional
@@ -85,5 +90,4 @@ public class InvolveService {
     public void saveAll(List<Involve> involve) {
         involveRepo.saveAll(involve);
     }
-
 }

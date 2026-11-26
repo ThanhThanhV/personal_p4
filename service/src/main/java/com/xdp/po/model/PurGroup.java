@@ -1,12 +1,14 @@
 package com.xdp.po.model;
 
+import com.xdp.scm_po.sdk.dto.PurchasingCatalogEntry;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.converter.HashMapConverter;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
 import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.SnowflakeId;
-import com.xdp.po.dto.request.PurGroupRequest;
+import com.xdp.scm_po.sdk.dto.request.PurGroupRequest;
 import com.xdp.po.utils.ApplicationConstants;
 import jakarta.persistence.*;
 import lombok.Builder;
@@ -31,15 +33,19 @@ import java.util.Map;
 })
 @SuperBuilder
 @IdClass(Identity.class)
-public class PurGroup extends PersistableEntity<Long> {
+public class PurGroup extends PersistableEntity<Long> implements PurchasingCatalogEntry {
 
     @Id
     private Long id;
 
     private Long parentId;
+
     private String code;
+
     private String name;
+
     private String description;
+
     private String type;
 
     @JdbcTypeCode(SqlTypes.ARRAY)
@@ -110,5 +116,4 @@ public class PurGroup extends PersistableEntity<Long> {
                 && code != null && !code.trim().isEmpty()
                 && type != null && !type.trim().isEmpty();
     }
-
 }
