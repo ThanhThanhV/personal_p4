@@ -32,6 +32,7 @@ import com.xdp.po.service.external.ExecuteCrmMdService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.service.support.SupportService;
 import com.xdp.po.utils.ApplicationConstants;
+import com.xdp.po.utils.DuplicateItemStorageValidator;
 import com.xdp.po.utils.MapUtils;
 import com.xdp.po.utils.ValidateUtils;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
@@ -887,6 +888,9 @@ public class GrHeaderService
 
         if (ObjectUtils.isEmpty(grTransactions)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_blank_transaction);
+        }
+        if (!Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType())) {
+            DuplicateItemStorageValidator.validateGrEntities(entity.getCode(), grTransactions);
         }
 
         Set<String> refHeaderCodes = grTransactions.stream()

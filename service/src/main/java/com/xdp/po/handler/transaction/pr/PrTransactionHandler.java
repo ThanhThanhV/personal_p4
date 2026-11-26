@@ -15,6 +15,7 @@ import com.xdp.po.repository.custom.PrTransactionCustomRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -106,6 +107,14 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
             log.error("[PrTransactionHandler.enrichReferences] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
             throw e;
         }
+    }
+
+    @Override
+    protected void validateBeforePersist(
+            RequestContext context, PrHeaderDTO headerDTO, TransactionRequest<PrTransactionDTO> request,
+            RefTransactionResponse<PrTransactionDTO> refResponse, Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        validateDuplicateItemStorage(headerDTO != null ? headerDTO.getCode() : null, request, refResponse, infoMessages);
     }
 
     @Override
