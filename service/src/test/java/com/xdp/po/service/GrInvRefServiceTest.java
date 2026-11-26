@@ -5,12 +5,17 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.po.model.GrTransaction;
 import com.xdp.po.repository.custom.GrInvRefRepo.UnitKey;
 import com.xdp.po.repository.custom.GrInvRefRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
+import com.xdp.scm_po.sdk.dto.GrInvLineDTO;
 import com.xdp.scm_po.sdk.dto.GrInvRefSearch;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
@@ -93,6 +98,48 @@ class GrInvRefServiceTest {
         assertThat(service.refs(context, search, page)).isEmpty();
         verify(repo, never()).headers(any(), any(), anyMap(), any());
         verifyNoInteractions(items);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {990, 1000})
+    void linesTrangLonVanDocNguonVaEnrichTheoBatch(int size) {
+        search.setGrCode("GR-1");
+        PageRequest largePage = PageRequest.of(0, size);
+        Map<UnitKey, BigDecimal> rates = Map.of(new UnitKey(20L, "EA"), BigDecimal.ONE);
+        when(repo.units(137L, search)).thenReturn(rates.keySet());
+        List<GrInvRefRepo.Balance> balances = LongStream.rangeClosed(1, size)
+                .mapToObj(id -> new GrInvRefRepo.Balance(id, "GR-1", BigDecimal.ZERO,
+                        BigDecimal.ZERO, BigDecimal.TEN)).toList();
+        Set<Long> ids = LongStream.rangeClosed(1, size).boxed().collect(Collectors.toSet());
+        List<GrTransaction> sources = LongStream.rangeClosed(1, size)
+                .<GrTransaction>mapToObj(id -> GrTransaction.builder().id(id).itemId(20L).unit("EA").build()).toList();
+        when(repo.lines(137L, search, rates, largePage))
+                .thenReturn(new PageImpl<>(balances, largePage, size + 10L));
+        when(repo.transactions(137L, ids)).thenReturn(sources);
+
+        Page<GrInvLineDTO> result = service.lines(context, search, largePage);
+
+        assertThat(result.getContent()).hasSize(size);
+        assertThat(result.getTotalElements()).isEqualTo(size + 10L);
+        assertThat(result.getContent()).allSatisfy(row -> {
+            assertThat(row.source().getHeaderCode()).isEqualTo("GR-1");
+            assertThat(row.availableQuantity()).isEqualByComparingTo("10");
+        });
+        verify(repo).units(137L, search);
+        verify(repo).lines(137L, search, rates, largePage);
+        verify(repo).transactions(137L, ids);
+        verifyNoMoreInteractions(repo);
+        verifyNoInteractions(items);
+    }
+
+    @Test
+    void linesQua1000VaRefsQua200BiChanTruocQuery() {
+        search.setGrCode("GR-1");
+        assertThatThrownBy(() -> service.lines(context, search, PageRequest.of(0, 1001)))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.refs(context, search, PageRequest.of(0, 201)))
+                .isInstanceOf(BusinessException.class);
+        verifyNoInteractions(repo, items);
     }
 
     private ItemDTO item(Long id, BigDecimal rate) {

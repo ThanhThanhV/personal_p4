@@ -83,7 +83,7 @@ public class GrInvRefController {
             operationId = "searchInventoryGrReferenceLines",
             summary = "Trang dong GR va usage/kha dung tinh bang native SQL",
             description = "grCode bat buoc; usedQuantity loai chinh receiptCode; draftQuantity tu snapshot kho. "
-                    + "Tat ca luong theo source.unit. Size 1..200, thu tu ID, khong ho tro sort tuy chon. "
+                    + "Tat ca luong theo source.unit. Size 1..1000, thu tu ID, khong ho tro sort tuy chon. "
                     + "data.content, data.page, data.pageSize, data.total.",
             responses = @ApiResponse(responseCode = "200", description = "Trang dong GR con kha dung",
                     useReturnTypeSchema = true)
