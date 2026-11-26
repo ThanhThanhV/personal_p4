@@ -51,6 +51,8 @@ dependencies {
     // OpenAPI
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'
 
+    implementation 'net.lingala.zip4j:zip4j:2.11.6'
+
     // JDBC
     runtimeOnly 'org.postgresql:postgresql'
 
@@ -145,4 +147,3 @@ tasks.register('printAnnotationProcessorPath') {
         tasks.compileJava.options.compilerArgs.each { println it }
     }
 }
-

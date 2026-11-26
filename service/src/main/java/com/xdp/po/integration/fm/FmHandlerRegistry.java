@@ -7,20 +7,22 @@ import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.payload.response.CarryoverOrCloseResponse;
 import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.po.utils.ApplicationConstants;
 import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.util.function.Supplier;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Supplier;
 
 @Slf4j
 @Component
@@ -33,6 +35,9 @@ public class FmHandlerRegistry {
 
     @Autowired
     SharedFmSupportAPI fmSupportAPI;
+
+    @Autowired
+    FmClosureConfigClient closureConfig;
 
     @Autowired
     SharedIntegrationConfigAPI sharedIntegrationConfigAPI;
@@ -53,9 +58,13 @@ public class FmHandlerRegistry {
 
     @SuppressWarnings("unchecked")
     public <T, Z> FmHandler<T, Z> getHandler(String type) {
-        if (ObjectUtils.isEmpty(type)) throw new IllegalArgumentException("Type cannot be null");
+        if (ObjectUtils.isEmpty(type)) {
+            throw new IllegalArgumentException("Type cannot be null");
+        }
         FmHandler<?, ?> handler = handlerMap.get(type.toUpperCase(Locale.ROOT));
-        if (handler == null) throw new IllegalArgumentException("---> No FM adapter found for type: " + type);
+        if (handler == null) {
+            throw new IllegalArgumentException("---> No FM adapter found for type: " + type);
+        }
         return (FmHandler<T, Z>) handler;
     }
 
@@ -78,8 +87,27 @@ public class FmHandlerRegistry {
         getHandler(type).deleteData(context, headerId);
     }
 
+    /**
+     * Migration không được coi lỗi đọc cấu hình FM là đã xóa thành công.
+     */
+    public void deleteForMigration(RequestContext context, String type, Long headerId) {
+        if (fmSupportAPI.checkConfigFM(context, application)) {
+            getHandler(type).deleteData(context, headerId);
+        }
+    }
+
     public FMResponse closeData(RequestContext context, String type, String headerCode) {
         return execWithFMCheck(context, () -> getHandler(type).closeData(context, headerCode));
+    }
+
+    /** Đóng chứng từ cần xác nhận cấu hình và đọc lại FM; timeout không đồng nghĩa tắt ngân sách. */
+    public void closeDataStrict(RequestContext context, String type, String code) {
+        if (!closureConfig.isEnabled(context, application)) return;
+        FmHandler<?, ?> handler = getHandler(type);
+        if (!handler.checkClose(context, code)) handler.closeData(context, code);
+        if (!handler.checkClose(context, code)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.gr_inventory_fm_not_closed);
+        }
     }
 
     public FMResponse changeStatusData(RequestContext context, String type, Long headerId, Integer status) {
@@ -126,7 +154,8 @@ public class FmHandlerRegistry {
             }
             return false;
         } catch (Exception e) {
-            log.error("---> FM check failed for application {} -> treat as blocked, cause={}", application, e.getMessage(), e);
+            log.error("---> FM check failed for application {} -> treat as blocked, cause={}", application,
+                    e.getMessage(), e);
             return true;
         }
     }

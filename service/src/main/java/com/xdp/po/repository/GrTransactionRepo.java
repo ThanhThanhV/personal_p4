@@ -813,6 +813,19 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
 
     List<GrTransaction> findByHeaderIdIn(Set<Long> headerIds);
 
+    /**
+     * Migration đọc đúng tenant và dừng sớm khi không có header, tránh bind IN với collection rỗng.
+     */
+    default List<GrTransaction> findByCompanyIdAndHeaderIdIn(Long companyId, Set<Long> headerIds) {
+        if (companyId == null || companyId <= 0 || headerIds == null || headerIds.isEmpty()) {
+            return List.of();
+        }
+        return queryMigrationLines(companyId, headerIds);
+    }
+
+    @Query("SELECT g FROM GrTransaction g WHERE g.companyId = :cid AND g.headerId IN :ids ORDER BY g.id")
+    List<GrTransaction> queryMigrationLines(@Param("cid") Long companyId, @Param("ids") Set<Long> headerIds);
+
     List<GrTransaction> findByCompanyIdAndRefHeaderCodeIn(Long companyId, Set<String> refHeaderCodes);
 
     @Query("""

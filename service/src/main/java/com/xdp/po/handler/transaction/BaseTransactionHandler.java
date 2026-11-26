@@ -9,6 +9,7 @@ import com.xdp.md.sdk.dto.SiteDTO;
 import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.integration.MdPoCatalog;
+import com.xdp.po.utils.DuplicateItemStorageValidator;
 import com.xdp.scm_inv.sdk.dto.*;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 import javax.sql.DataSource;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -110,6 +112,12 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
         // 6, Xu ly nghiep vu (validate, tinh toan, cap nhap refResponse)
         handler.processBusiness(context, header, request, refResponse, infoMessages);
 
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            return infoMessages;
+        }
+
+        // 6.5, Kiem tra rang buoc toan phieu truoc khi ghi DB (vd: chan trung hang cung nha may/kho/vi tri)
+        validateBeforePersist(context, header, request, refResponse, infoMessages);
         if (ObjectUtils.isNotEmpty(infoMessages)) {
             return infoMessages;
         }
@@ -230,6 +238,39 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
 
     // Child provides BusinessHandler implementation
     protected abstract BusinessHandler<H, Z> getBusinessHandler();
+
+    // Hook validate toan phieu sau processBusiness va truoc khi persistAll
+    protected void validateBeforePersist(
+            RequestContext context,
+            H header,
+            TransactionRequest<Z> request,
+            RefTransactionResponse<Z> refResponse,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        // Mac dinh trong, handler con override khi can
+    }
+
+    protected void validateDuplicateItemStorage(
+            String headerCode,
+            TransactionRequest<Z> request,
+            RefTransactionResponse<Z> refResponse,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        validateDuplicateItemStorage(headerCode, refResponse.getTransactionDTOMap().values(), request, refResponse, infoMessages);
+    }
+
+    protected void validateDuplicateItemStorage(
+            String headerCode,
+            Collection<Z> existingLines,
+            TransactionRequest<Z> request,
+            RefTransactionResponse<Z> refResponse,
+            Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        DuplicateItemStorageValidator.validateForSave(
+                headerCode, request.isShowError(), existingLines,
+                request.getTransactions(), refResponse.getTransactionDTOMap(), infoMessages
+        );
+    }
 
     // Luu du lieu theo batch
     protected void persistAll(RequestContext context, H header, RefTransactionResponse<Z> refResponse, Set<Long> deleteIds) {
