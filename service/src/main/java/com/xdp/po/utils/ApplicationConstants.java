@@ -1035,6 +1035,8 @@ public class ApplicationConstants extends Constants {
 
         // Chan trung ma san pham cung nha may, kho, vi tri tren cung 1 phieu PR/PO/GR (nhanh beta_th)
         transaction_duplicate_item_storage("5710", "transaction.validate.duplicate_item_storage", "transaction.validate.duplicate_item_storage"),
+        transaction_duplicate_item_storage_multiple("5710", "transaction.validate.duplicate_item_storage.multiple", "transaction.validate.duplicate_item_storage.multiple"),
+        transaction_duplicate_item_storage_entry("5710", "transaction.validate.duplicate_item_storage.entry", "transaction.validate.duplicate_item_storage.entry"),
 
         ;
 

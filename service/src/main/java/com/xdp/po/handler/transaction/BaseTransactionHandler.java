@@ -251,23 +251,21 @@ public abstract class BaseTransactionHandler<H, Z extends BaseTransactionDTO> {
     }
 
     protected void validateDuplicateItemStorage(
-            String headerCode,
             TransactionRequest<Z> request,
             RefTransactionResponse<Z> refResponse,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        validateDuplicateItemStorage(headerCode, refResponse.getTransactionDTOMap().values(), request, refResponse, infoMessages);
+        validateDuplicateItemStorage(refResponse.getTransactionDTOMap().values(), request, refResponse, infoMessages);
     }
 
     protected void validateDuplicateItemStorage(
-            String headerCode,
             Collection<Z> existingLines,
             TransactionRequest<Z> request,
             RefTransactionResponse<Z> refResponse,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
         DuplicateItemStorageValidator.validateForSave(
-                headerCode, request.isShowError(), existingLines,
+                request.isShowError(), existingLines,
                 request.getTransactions(), refResponse.getTransactionDTOMap(), infoMessages
         );
     }

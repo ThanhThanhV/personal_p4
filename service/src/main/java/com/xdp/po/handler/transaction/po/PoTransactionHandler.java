@@ -209,9 +209,7 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
                 stream.forEach(existingLines::add);
             }
         }
-        validateDuplicateItemStorage(
-                headerDTO != null ? headerDTO.getCode() : null, existingLines, request, refResponse, infoMessages
-        );
+        validateDuplicateItemStorage(existingLines, request, refResponse, infoMessages);
     }
 
     @Override

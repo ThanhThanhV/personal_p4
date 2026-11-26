@@ -214,7 +214,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             RequestContext context, GrHeaderDTO headerDTO, TransactionRequest<GrTransactionDTO> request,
             RefTransactionResponse<GrTransactionDTO> refResponse, Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        validateDuplicateItemStorage(headerDTO != null ? headerDTO.getCode() : null, request, refResponse, infoMessages);
+        validateDuplicateItemStorage(request, refResponse, infoMessages);
     }
 
     @Override

@@ -114,7 +114,7 @@ public class PrTransactionHandler extends BaseTransactionHandler<PrHeaderDTO, Pr
             RequestContext context, PrHeaderDTO headerDTO, TransactionRequest<PrTransactionDTO> request,
             RefTransactionResponse<PrTransactionDTO> refResponse, Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        validateDuplicateItemStorage(headerDTO != null ? headerDTO.getCode() : null, request, refResponse, infoMessages);
+        validateDuplicateItemStorage(request, refResponse, infoMessages);
     }
 
     @Override

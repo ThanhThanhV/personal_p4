@@ -155,7 +155,7 @@ public abstract class AbstractImportHandler<
                         .toList();
                 Map<Long, List<InfoMessageDTO>> dupErrors = new LinkedHashMap<>();
                 DuplicateItemStorageValidator.validateForSave(
-                        header.getCode(), true, List.of(), validTransactions, Map.of(), dupErrors
+                        true, List.of(), validTransactions, Map.of(), dupErrors
                 );
                 errors.addTransactionErrors(dupErrors);
             }

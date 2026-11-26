@@ -5,6 +5,7 @@ import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.md.sdk.dto.SiteDTO;
 import com.xdp.md.sdk.dto.WarehouseDTO;
 import com.xdp.po.dto.*;
+import com.xdp.po.utils.DuplicateItemStorageValidator;
 import com.xdp.scm_po.sdk.dto.search.BasicSearch;
 import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
@@ -837,6 +838,27 @@ public class EntityReferenceResolver {
             log.error("[resolveQuotationDetailsForSave] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
             throw e;
         }
+    }
+
+    public DuplicateItemStorageValidator.CodeLookup resolveItemStorageCodes(
+            RequestContext context, Set<Long> itemIds, Set<Long> siteIds, Set<Long> warehouseIds
+    ) {
+        try {
+            return new DuplicateItemStorageValidator.CodeLookup(
+                    CollectionUtils.isEmpty(itemIds) ? Map.of() : extractCodes(mdCatalog.itemsByIds(context, itemIds), ItemDTO::getCode),
+                    CollectionUtils.isEmpty(siteIds) ? Map.of() : extractCodes(mdCatalog.sitesByIds(context, siteIds), SiteDTO::getCode),
+                    CollectionUtils.isEmpty(warehouseIds) ? Map.of() : extractCodes(mdCatalog.warehousesByIds(context, warehouseIds), WarehouseDTO::getCode)
+            );
+        } catch (Exception e) {
+            log.warn("[resolveItemStorageCodes] Fallback to IDs due to error: {}", e.getMessage());
+            return DuplicateItemStorageValidator.CodeLookup.EMPTY;
+        }
+    }
+
+    private static <T> Map<Long, String> extractCodes(Map<Long, T> source, java.util.function.Function<T, String> codeFn) {
+        return safeMap(source).entrySet().stream()
+                .filter(e -> e.getValue() != null && StringUtils.isNotBlank(codeFn.apply(e.getValue())))
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> codeFn.apply(e.getValue()), (a, b) -> a));
     }
 
     private static <K, V> Map<K, V> safeMap(Map<K, V> value) {
