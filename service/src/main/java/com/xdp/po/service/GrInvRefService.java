@@ -33,13 +33,16 @@ import static com.xdp.po.utils.ApplicationConstants.ValidationCode;
 @RequiredArgsConstructor
 public class GrInvRefService {
 
+    private static final int MAX_REFERENCE_PAGE_SIZE = 200;
+    private static final int MAX_LINE_PAGE_SIZE = 1000;
+
     private final GrInvRefRepo repository;
     private final MdPoCatalog mdCatalog;
     private final EntityReferenceResolver resolver;
 
     @Transactional(readOnly = true)
     public Page<GrHeaderDTO> refs(RequestContext context, GrInvRefSearch request, Pageable page) {
-        validate(request, page);
+        validate(request, page, MAX_REFERENCE_PAGE_SIZE);
 
         Map<UnitKey, BigDecimal> rates = rates(context, request);
         if (rates.isEmpty()) {
@@ -53,7 +56,7 @@ public class GrInvRefService {
 
     @Transactional(readOnly = true)
     public Page<GrInvLineDTO> lines(RequestContext context, GrInvRefSearch request, Pageable page) {
-        validate(request, page);
+        validate(request, page, MAX_LINE_PAGE_SIZE);
         if (request.getGrCode() == null || request.getGrCode().isBlank() || "#".equals(request.getGrCode().trim())) {
             throw new BusinessException(ValidationCode.request_invalid);
         }
@@ -121,8 +124,8 @@ public class GrInvRefService {
         return result;
     }
 
-    private void validate(GrInvRefSearch request, Pageable page) {
-        if (page.isUnpaged() || page.getPageSize() > 200 || page.getOffset() > Integer.MAX_VALUE
+    private void validate(GrInvRefSearch request, Pageable page, int maxSize) {
+        if (page.isUnpaged() || page.getPageSize() > maxSize || page.getOffset() > Integer.MAX_VALUE
                 || request.getDrafts() == null || request.getReservedCodes() == null
                 || request.getDrafts().size() > 5000 || request.getReservedCodes().size() > 10000) {
             throw new BusinessException(ValidationCode.request_invalid);
