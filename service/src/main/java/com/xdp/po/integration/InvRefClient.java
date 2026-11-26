@@ -8,6 +8,7 @@ import com.xdp.po.service.external.AbstractExternalApiClient;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.util.UriComponentsBuilder;
+import com.xdp.lib.utils.MessageContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -117,5 +118,29 @@ public class InvRefClient extends AbstractExternalApiClient {
 
     private String path(String code, String action) {
         return UriComponentsBuilder.fromPath("").pathSegment("gr-po", code, action).build().encode().toUriString();
+    }
+
+    /**
+     * Trả về đúng các mã phiếu đã tồn tại ở Kho, dùng làm guard trước rollback GR.
+     */
+    public Set<String> findExistingInvCodes(Long companyId, Set<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return Collections.emptySet();
+        }
+        if (invUrl == null || invUrl.isBlank()) {
+            throw new IllegalStateException(MessageContext.getMessage("migration.inventory.config_missing"));
+        }
+        try {
+            BaseResponse<Set<String>> resp = restClient.post().uri(invUrl + "/inv-header/codes/existing")
+                    .header("cid", String.valueOf(companyId)).header("uid", "system").header("key", key)
+                    .body(codes).retrieve().body(new ParameterizedTypeReference<BaseResponse<Set<String>>>() {
+                    });
+            if (resp == null || !resp.isSuccess() || resp.getData() == null) {
+                throw new IllegalStateException(MessageContext.getMessage("migration.inventory.response_invalid"));
+            }
+            return new HashSet<>(resp.getData());
+        } catch (Exception e) {
+            throw new IllegalStateException(MessageContext.getMessage("migration.inventory.unavailable"), e);
+        }
     }
 }
