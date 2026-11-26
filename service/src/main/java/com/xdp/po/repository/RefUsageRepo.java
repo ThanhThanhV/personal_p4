@@ -1,9 +1,9 @@
 package com.xdp.po.repository;
 
 import com.xdp.lib.repo.BaseRepo;
+import com.xdp.po.dto.projection.RefUsageCloseProjection;
 import com.xdp.po.dto.RefUsageDTO;
 import com.xdp.po.dto.RefUsageWithSummaryDTO;
-import com.xdp.po.dto.projection.RefUsageCloseProjection;
 import com.xdp.po.model.RefUsage;
 import com.xdp.scm_po.sdk.dto.projection.PoGrInvUsageProjection;
 import org.springframework.data.domain.Pageable;
@@ -17,6 +17,28 @@ import java.util.stream.Stream;
 
 @Repository
 public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
+
+    /**
+     * Mã GR bắt buộc có trong luồng thu hồi. Không đưa collection null/rỗng vào IN vì cách bind
+     * phụ thuộc Hibernate/PostgreSQL. GR chưa có dòng vẫn phải kiểm usage bằng mã header.
+     */
+    default List<RefUsage> migrationGrUsages(Long cid, Set<String> codes, Set<Long> ids) {
+        if (cid == null || cid <= 0 || codes == null || codes.isEmpty()) {
+            return List.of();
+        }
+        // ID nghiệp vụ dương. -1 chỉ làm vế theo ID không khớp khi GR không có dòng.
+        Set<Long> boundIds = ids == null || ids.isEmpty() ? Set.of(-1L) : ids;
+        return queryMigrationGrUsages(cid, codes, boundIds);
+    }
+
+    // Cả hai chiều đều quan trọng: PO -> GR được giải phóng, GR -> invoice/Kho phải chặn.
+    @Query("""
+            SELECT u FROM RefUsage u WHERE u.companyId=:cid AND u.status=1 AND (
+                (u.sourceType='GR' AND (u.sourceCode IN :codes OR u.sourceTransId IN :ids)) OR
+                (u.targetType='GR' AND (u.targetCode IN :codes OR u.targetTransId IN :ids)))
+            """)
+    List<RefUsage> queryMigrationGrUsages(@Param("cid") Long cid, @Param("codes") Set<String> codes,
+                                          @Param("ids") Set<Long> ids);
 
     @Query("SELECT u FROM RefUsage u WHERE u.companyId = :cid AND u.sourceType = :type AND u.sourceCode IN :codes AND u.status = :status")
     List<RefUsage> findInventoryUsage(@Param("cid") Long cid, @Param("type") String type,
@@ -438,6 +460,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             @Param("cid") Long cid,
             @Param("sourceTransIds") Set<Long> sourceTransIds
     );
+
     @Query("""
                 SELECT ru
                 FROM RefUsage ru
@@ -599,7 +622,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                     SELECT
                         pwt.tolerance_type AS toleranceType,
                         pwt.tolerance_rate AS toleranceRate,
-                        
+
                         pwt.po_header_code AS poHeaderCode,
                         pwt.po_transaction_id AS poTransactionId,
 
@@ -877,9 +900,6 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
               AND (:keyword = '#' OR LOWER(ru.sourceCode) LIKE CONCAT('%', LOWER(:keyword), '%'))
             ORDER BY ru.sourceCode ASC
             """)
-
-
-
     List<String> suggestPoCodesForGr(
             @Param("companyId") Long companyId,
             @Param("keyword") String keyword,
