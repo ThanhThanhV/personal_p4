@@ -38,6 +38,7 @@ import com.xdp.po.utils.*;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.po.utils.ApplicationConstants.ItemType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.StringUtils;
 import com.xdp.scm_po.sdk.dto.PoOpenSupplyDTO;
 import com.xdp.user.share.UserService;
