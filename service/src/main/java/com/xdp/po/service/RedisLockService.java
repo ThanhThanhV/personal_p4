@@ -32,6 +32,33 @@ public class RedisLockService {
         }
     }
 
+    /**
+     * Khóa tác vụ theo GR, watchdog gia hạn khi HTTP kéo dài; không giữ connection/khóa DB.
+     */
+    public <T> T executeInventoryProgress(Long companyId, String code, Supplier<T> action) {
+        String key = String.format("lock:company_id:%d:gr_inventory:%s", companyId, code);
+        RLock lock = redissonClient.getLock(key);
+        boolean acquired = false;
+        try {
+            acquired = lock.tryLock(WAIT_TIME, TimeUnit.SECONDS);
+            if (!acquired) {
+                throw new BusinessException(ValidationCode.redis_lock_not_acquired, key);
+            }
+            return action.get();
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            throw new BusinessException(ValidationCode.redis_lock_interrupted);
+        } finally {
+            try {
+                if (acquired && lock.isHeldByCurrentThread()) {
+                    lock.unlock();
+                }
+            } catch (RuntimeException failure) {
+                log.error("GR inventory unlock failed: {}", key, failure);
+            }
+        }
+    }
+
     public <T> T executeMultiLock(List<String> keys, Supplier<T> action, int retryTimes, long waitMillis) {
         int attempt = 0;
         while (true) {
@@ -69,7 +96,9 @@ public class RedisLockService {
                 Collections.reverse(locks);
                 for (RLock lock : locks) {
                     try {
-                        if (lock.isHeldByCurrentThread()) lock.unlock();
+                        if (lock.isHeldByCurrentThread()) {
+                            lock.unlock();
+                        }
                     } catch (Exception e) {
                         log.error("Redis unlock error", e);
                     }

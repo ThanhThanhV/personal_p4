@@ -632,8 +632,15 @@ public class PrHeaderService implements IBaseHeaderService<PrHeaderDTO, PrHeader
         // 3.1. Validate
         ValidateUtils.validateStatus(entity.getStatus());
 
-        // 3.2. Validate ton tai transaction khong?
-        validateHasTransaction(context, id);
+        // 3.2. Validate ton tai transaction va chan trung san pham cung nha may/kho/vi tri
+        List<PrTransaction> prTransactions;
+        try (Stream<PrTransaction> stream = prTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id)) {
+            prTransactions = stream.toList();
+        }
+        if (ObjectUtils.isEmpty(prTransactions)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.pr_header_not_blank_transaction);
+        }
+        DuplicateItemStorageValidator.validatePrEntities(prTransactions, context, entityReferenceResolver);
 
         // 4. Lay ten entityName
         String entityName = StringUtils.toEntityName(PrHeader.class);

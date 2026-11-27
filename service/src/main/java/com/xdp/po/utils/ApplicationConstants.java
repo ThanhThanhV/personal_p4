@@ -985,6 +985,9 @@ public class ApplicationConstants extends Constants {
         delivery_terms_not_found("3031", "delivery_terms_not_found", "delivery_terms_not_found"),
 
         // FM Service error
+        gr_inventory_progress_conflict("7096", "gr_inventory.progress.conflict", "gr_inventory.progress.conflict"),
+        gr_inventory_fm_not_closed("7092", "gr_inventory.fm.not_closed", "gr_inventory.fm.not_closed"),
+        gr_inventory_reversal_review("7093", "gr_inventory.reversal.review", "gr_inventory.reversal.review"),
         error_fm_service("3032", "common.validate.error.fm_service", "common.validate.error.fm_service"),
 
         // GR Header - not found ref code (with param)
@@ -1029,6 +1032,11 @@ public class ApplicationConstants extends Constants {
 
         // Column Config
         column_config_not_found("5600", "column_config.validate.not_found", "column_config.validate.not_found"),
+
+        // Chan trung ma san pham cung nha may, kho, vi tri tren cung 1 phieu PR/PO/GR (nhanh beta_th)
+        transaction_duplicate_item_storage("5710", "transaction.validate.duplicate_item_storage", "transaction.validate.duplicate_item_storage"),
+        transaction_duplicate_item_storage_multiple("5710", "transaction.validate.duplicate_item_storage.multiple", "transaction.validate.duplicate_item_storage.multiple"),
+        transaction_duplicate_item_storage_entry("5710", "transaction.validate.duplicate_item_storage.entry", "transaction.validate.duplicate_item_storage.entry"),
 
         ;
 

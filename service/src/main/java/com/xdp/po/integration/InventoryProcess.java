@@ -6,6 +6,10 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.model.GrHeader;
+import com.xdp.po.model.LogSyncData;
+import com.xdp.po.service.LogSyncDataService;
+import com.xdp.po.utils.ApplicationConstants;
+import java.time.Instant;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +31,9 @@ public class InventoryProcess {
 
     @Autowired
     EventPublish eventPublish;
+
+    @Autowired
+    LogSyncDataService logSyncDataService;
 
     @Transactional(readOnly = true)
     public void syncInventory(
@@ -72,6 +79,14 @@ public class InventoryProcess {
                 } catch (Exception error) {
                     // Co synced da duoc reset false truoc commit; chi kho moi xac nhan thanh cong.
                     log.error("Inventory publish failed: companyId={} grCode={}", companyId, headerCode, error);
+                    if (logSyncDataService != null) {
+                        LogSyncData entry = LogSyncData.of(context, headerCode, "GR_INVENTORY_PUBLISH",
+                                ApplicationConstants.BusinessType.GR_PO.getValue(),
+                                ApplicationConstants.LogSyncDataStatus.ERROR.name());
+                        entry.setEndDate(Instant.now());
+                        entry.setMessageError(error.getMessage());
+                        logSyncDataService.saveLog(entry);
+                    }
                 }
             };
             if (TransactionSynchronizationManager.isSynchronizationActive()) {

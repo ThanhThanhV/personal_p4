@@ -25,6 +25,7 @@ import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -190,6 +191,25 @@ public class PoTransactionHandler extends BaseTransactionHandler<PoHeaderDTO, Po
             log.error("[PoTransactionHandler.enrichReferences] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
             throw e;
         }
+    }
+
+    @Override
+    protected void validateBeforePersist(
+            RequestContext context, PoHeaderDTO headerDTO, TransactionRequest<PoTransactionDTO> request,
+            RefTransactionResponse<PoTransactionDTO> refResponse, Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        List<PoTransactionDTO> existingLines = new ArrayList<>();
+        if (headerDTO != null && headerDTO.getId() != null && !headerDTO.isNew()) {
+            Set<Long> ignoreIds = new HashSet<>();
+            if (ObjectUtils.isNotEmpty(refResponse.getDeleteIds())) ignoreIds.addAll(refResponse.getDeleteIds());
+            if (ObjectUtils.isNotEmpty(refResponse.getTransactionDTOMap())) ignoreIds.addAll(refResponse.getTransactionDTOMap().keySet());
+            ignoreIds.removeIf(id -> id == null || id <= 0);
+            try (Stream<PoTransactionDTO> stream = poTransactionRepo.getPoTransactionDTOsBy(
+                    context.getCompanyId(), headerDTO.getId(), ignoreIds.isEmpty() ? Set.of(-1L) : ignoreIds)) {
+                stream.forEach(existingLines::add);
+            }
+        }
+        validateDuplicateItemStorage(existingLines, request, refResponse, infoMessages);
     }
 
     @Override

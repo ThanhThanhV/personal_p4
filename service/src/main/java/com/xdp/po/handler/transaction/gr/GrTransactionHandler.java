@@ -28,6 +28,7 @@ import com.xdp.po.service.base.BaseRefUsageService;
 import com.xdp.po.utils.ApplicationConstants.BusinessType;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.TransactionTotalDTO;
+import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -219,6 +220,16 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
         } catch (Exception e) {
             log.error("[GrTransactionHandler.enrichReferences] ERROR after {}ms: {}", System.currentTimeMillis() - start, e.getMessage(), e);
             throw e;
+        }
+    }
+
+    @Override
+    protected void validateBeforePersist(
+            RequestContext context, GrHeaderDTO headerDTO, TransactionRequest<GrTransactionDTO> request,
+            RefTransactionResponse<GrTransactionDTO> refResponse, Map<Long, List<InfoMessageDTO>> infoMessages
+    ) {
+        if (headerDTO == null || ObjectUtils.isEmpty(headerDTO.getRefCode())) {
+            validateDuplicateItemStorage(request, refResponse, infoMessages);
         }
     }
 

@@ -1,5 +1,7 @@
 package com.xdp.po.service;
 
+import com.xdp.po.utils.ValidateUtils;
+
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -95,6 +97,7 @@ public class PurTypeService {
 
     @Transactional
     public PurType create(RequestContext context, PurTypeDTO dto) {
+        ValidateUtils.validateCode(dto.getCode());
         validate(dto);
         checkExists(context, dto);
         PurType type = repo.save(PurType.of(context, dto));
@@ -107,6 +110,7 @@ public class PurTypeService {
     public PurType update(RequestContext context, Long id, PurTypeDTO dto) throws Exception {
         PurType type = findLocalById(context, id);
         validate(dto);
+        ValidateUtils.validateCode(dto.getCode(), type.getCode());
         type.update(context, dto);
         PurType updatedType = repo.save(type);
         cacheService.putToCache(context.getCompanyId(), BaseType.of(updatedType));
@@ -393,6 +397,8 @@ public class PurTypeService {
                 validate(request);
                 if (!seen.add(request.getCode())) throw new IllegalArgumentException("Duplicate import code");
                 PurType existing = existingByCode.get(request.getCode());
+                ValidateUtils.validateCode(request.getCode(),
+                        forceUpdate && existing != null ? existing.getCode() : null);
                 if (existing != null) {
                     if (!forceUpdate) throw new IllegalArgumentException("Code already exists");
                     existing.update(requestContext, request);

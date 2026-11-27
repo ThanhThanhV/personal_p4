@@ -623,6 +623,10 @@ public class PoHeaderService
                 request.getItem()
         );
 
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            return new PoResponse().buildInfoResponse(dto, infoMessages);
+        }
+
         ext.afterSave(context, dto.getId(), extData);
 
         PoHeaderDTO reloaded = getById(context, dto.getId());
@@ -660,6 +664,10 @@ public class PoHeaderService
                 exists,
                 request.getItem()
         );
+
+        if (ObjectUtils.isNotEmpty(infoMessages)) {
+            return new PoResponse().buildInfoResponse(exists, infoMessages);
+        }
 
         ext.afterSave(context, id, extData);
 
@@ -1018,6 +1026,7 @@ public class PoHeaderService
         if (ObjectUtils.isEmpty(poTransactions)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.po_header_not_blank_transaction);
         }
+        DuplicateItemStorageValidator.validatePoEntities(poTransactions, context, entityReferenceResolver);
 
         Set<String> refHeaderCodes = poTransactions.stream()
                 .map(PoTransaction::getRefHeaderCode)

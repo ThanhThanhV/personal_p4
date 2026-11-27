@@ -1,5 +1,7 @@
 package com.xdp.po.service;
 
+import com.xdp.po.utils.ValidateUtils;
+
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.lib.exceptions.BusinessException;
@@ -77,6 +79,7 @@ public class PurGroupService {
     @Transactional
     public PurGroup create(RequestContext context, PurGroupRequest request) {
         valid(request);
+        ValidateUtils.validateCode(request.getCode());
         checkExists(context, request);
         PurGroup purGroup = repo.save(PurGroup.of(context, request));
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(purGroup));
@@ -97,6 +100,7 @@ public class PurGroupService {
     public PurGroup update(RequestContext context, Long id, PurGroupRequest request) throws Exception {
         PurGroup purGroup = findLocalById(context, id);
         valid(request);
+        ValidateUtils.validateCode(request.getCode(), purGroup.getCode());
         purGroup.updateFrom(context, request);
         PurGroup updatedPurGroup = repo.save(purGroup);
         cacheService.putToCache(context.getCompanyId(), BasePurGroup.of(updatedPurGroup));
@@ -208,6 +212,8 @@ public class PurGroupService {
                 valid(request);
                 if (!seen.add(request.getCode())) throw new IllegalArgumentException("Duplicate import code");
                 PurGroup existing = existingByCode.get(request.getCode());
+                ValidateUtils.validateCode(request.getCode(),
+                        forceUpdate && existing != null ? existing.getCode() : null);
                 if (existing != null) {
                     if (!forceUpdate) throw new IllegalArgumentException("Code already exists");
                     existing.updateFrom(requestContext, request);

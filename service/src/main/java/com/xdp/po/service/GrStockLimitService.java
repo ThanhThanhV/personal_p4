@@ -7,6 +7,7 @@ import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import com.xdp.scm_inv.sdk.dto.search.ItemWarehouseSearch;
 import com.xdp.po.integration.MdItemExchangeService;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -74,11 +75,29 @@ public class GrStockLimitService {
             return null;
         }
         StockLimitResult result = client.maximum(context, lines);
+        result = new StockLimitResult(result.mode(), result.blocked(), result.violations().stream()
+                .map(violation -> new StockLimitResult.Violation(violation.checkId(), violation.itemCode(),
+                        violation.siteCode(), violation.warehouseCode(), violation.unit(), violation.onHand(),
+                        violation.quantity(), violation.afterQuantity(), violation.threshold(), violation.limit(),
+                        maximumMessage(violation.itemCode(), violation.warehouseCode(), violation.onHand(),
+                                violation.afterQuantity(), violation.threshold())))
+                .toList(), result.checkedAt(), result.observations());
         if (enforce) {
             result.requireAllowed();
         }
         header.setStockLimit(result);
         return result;
+    }
+
+    private static String maximumMessage(String itemCode, String warehouseCode, BigDecimal current,
+                                         BigDecimal after, BigDecimal threshold) {
+        return MessageContext.getMessage("stock_limit.maximum", new Object[] {itemCode, warehouseCode,
+                displayQuantity(current), displayQuantity(after), displayQuantity(threshold)});
+    }
+
+    private static String displayQuantity(BigDecimal quantity) {
+        // Chỉ làm tròn khi hiển thị; so ngưỡng và payload vẫn dùng số lượng chính xác.
+        return quantity == null ? "" : quantity.setScale(3, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
 
     /** Chỉ lấy cấu hình/tồn một lần ngoài vòng; Item luôn do caller đã nạp từ mdCatalog. */
@@ -201,8 +220,7 @@ public class GrStockLimitService {
                 result.observations().add(observation);
             } else result.observations().set(observationPosition, observation);
             if (after.compareTo(threshold) > 0) {
-                String message = MessageContext.getMessage("stock_limit.maximum", new Object[] {item.getCode(),
-                        line.getWarehouseCode(), current.toPlainString(), after.toPlainString(), threshold.toPlainString()});
+                String message = maximumMessage(item.getCode(), line.getWarehouseCode(), current, after, threshold);
                 if ("BLOCK".equals(result.mode())) throw new BusinessException(message);
                 StockLimitResult.Violation violation = new StockLimitResult.Violation(line.getCheckId(), item.getCode(),
                         line.getSiteCode(), line.getWarehouseCode(), item.getUnit(), current, quantity,

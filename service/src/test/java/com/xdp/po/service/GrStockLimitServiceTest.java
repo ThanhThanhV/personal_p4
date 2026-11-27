@@ -18,6 +18,9 @@ import com.xdp.md.sdk.dto.ItemExchangeDTO;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.scm_inv.sdk.dto.BaseTransactionDTO;
 import java.math.BigDecimal;
+import java.text.MessageFormat;
+import java.util.Locale;
+import java.util.ResourceBundle;
 import java.util.Map;
 import org.mockito.MockedStatic;
 import com.xdp.po.repository.GrHeaderRepo;
@@ -66,21 +69,30 @@ class GrStockLimitServiceTest {
         GrHeaderDTO header = header(true);
         StockLimitResult result = result(false);
         when(client.maximum(context, lines)).thenReturn(result);
-        assertThat(service.check(context, header, lines, true)).isSameAs(result);
-        assertThat(header.getStockLimit()).isSameAs(result);
+        try (MockedStatic<MessageContext> messages = mockStatic(MessageContext.class)) {
+            messages.when(() -> MessageContext.getMessage(anyString(), any(Object[].class))).thenReturn("Reached Max");
+            assertThat(service.check(context, header, lines, true).violations()).isEqualTo(result.violations());
+            assertThat(header.getStockLimit().violations()).isEqualTo(result.violations());
+        }
     }
 
     @Test
     void autoBlockStopsSaveWithoutPreview() {
         when(client.maximum(context, lines)).thenReturn(result(true));
-        assertThatThrownBy(() -> service.check(context, header(true), lines, true))
-                .isInstanceOf(BusinessException.class).hasMessageContaining("Max");
+        try (MockedStatic<MessageContext> messages = mockStatic(MessageContext.class)) {
+            messages.when(() -> MessageContext.getMessage(anyString(), any(Object[].class))).thenReturn("Reached Max");
+            assertThatThrownBy(() -> service.check(context, header(true), lines, true))
+                    .isInstanceOf(BusinessException.class).hasMessageContaining("Max");
+        }
     }
 
     @Test
     void previewReturnsBlockForUiInsteadOfThrowing() {
         when(client.maximum(context, lines)).thenReturn(result(true));
-        assertThat(service.check(context, header(true), lines, false).blocked()).isTrue();
+        try (MockedStatic<MessageContext> messages = mockStatic(MessageContext.class)) {
+            messages.when(() -> MessageContext.getMessage(anyString(), any(Object[].class))).thenReturn("Reached Max");
+            assertThat(service.check(context, header(true), lines, false).blocked()).isTrue();
+        }
     }
 
     @Test
@@ -224,6 +236,42 @@ class GrStockLimitServiceTest {
 
     private GrHeaderDTO header(boolean auto) {
         return GrHeaderDTO.builder().transType("GR-PO").syncAuto(auto).build();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"350.0000000,1.0000000,350,351", "350.1200000,0.0034567,350.12,350.123",
+            "350.9996000,0.0009000,351,351.001", "350.0000000,0.0004000,350,350"})
+    void localAndInventoryMessagesRoundOnlyDisplay(String stock, String receipt,
+                                                   String shownStock, String shownAfter) {
+        BigDecimal current = new BigDecimal(stock);
+        BigDecimal quantity = new BigDecimal(receipt);
+        BigDecimal after = current.add(quantity);
+        ItemDTO item = ItemDTO.builder().id(1L).code("A").unit("EA").maxOnHand(350).build();
+        GrTransactionDTO line = GrTransactionDTO.builder().itemCode("A").warehouseCode("W")
+                .unit("EA").quantity(quantity).build();
+        StockLimitResult upstream = new StockLimitResult("WARN", false, List.of(
+                new StockLimitResult.Violation(1L, "A", "S", "W", "EA", current, quantity,
+                        after, new BigDecimal("350.0000000"), "MAX", "unformatted upstream message")));
+        when(client.maximum(context, lines)).thenReturn(upstream);
+        try (MockedStatic<MessageContext> messages = mockStatic(MessageContext.class)) {
+            messages.when(() -> MessageContext.getMessage(eq("stock_limit.maximum"), any(Object[].class)))
+                    .thenAnswer(call -> new MessageFormat(ResourceBundle.getBundle("language.message",
+                            Locale.forLanguageTag("vi")).getString("stock_limit.maximum"),
+                            Locale.forLanguageTag("vi")).format(call.getArgument(1, Object[].class)));
+            GrStockLimitService.Check check = new GrStockLimitService.Check(new StockLimitResult.Snapshot("WARN",
+                    List.of(BaseTransactionDTO.builder().itemCode("A").unit("EA").quantity(current).build())),
+                    context, exchanges);
+            check.maximum(line, item);
+            StockLimitResult.Violation local = check.result().violations().getFirst();
+            StockLimitResult.Violation remote = service.check(context, header(true), lines, false).violations().getFirst();
+            assertThat(local.message()).isEqualTo("Hàng hóa A: Tổng tồn sau nhập (" + shownAfter
+                    + ") vượt số lượng tồn tối đa (350). Tồn hiện tại toàn bộ kho: " + shownStock + ".")
+                    .doesNotContain("Min", "Max");
+            assertThat(remote.message()).isEqualTo(local.message());
+            assertThat(local.afterQuantity()).isEqualByComparingTo(after);
+            assertThat(remote.afterQuantity()).isEqualByComparingTo(after);
+            assertThat(after).isGreaterThan(new BigDecimal("350"));
+        }
     }
 
     private StockLimitResult result(boolean blocked) {

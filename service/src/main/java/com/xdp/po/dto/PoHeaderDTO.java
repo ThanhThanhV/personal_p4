@@ -191,6 +191,9 @@ public class PoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "ID loại dòng tiền", example = "1")
     Long cashflowTypeId;
 
+    @Schema(description = "ID nhân viên mua hàng (MD Employee)", example = "1")
+    Long purchaseEmployeeId;
+
     @Schema(description = "Tên người tạo", example = "Nguyễn Văn A")
     String createByName;
 
@@ -289,6 +292,24 @@ public class PoHeaderDTO extends XDPBaseDTO {
             Long companyId, Instant createDate, String createBy, Instant modifiedDate, String updateBy, Long version, Integer status,
             Long cashflowTypeId
     ) {
+        this(id, code, name, type, transCode, transType, priceListCode, supplier, contractNo, address, purOrgId, purGroupId,
+                currency, exchangeType, exchangeRateEffectDate, exchangeRate, orderRequestDate, orderDate, deliveryDate,
+                latestGoodsReceiptDate, closeDate, paymentTerm, deliveryTerms, toleranceType, toleranceRate,
+                totalGoodsReceiptValue, totalAmount, baseAmount, requester, orderStatus, description, responsibleId, goodsMode,
+                companyId, createDate, createBy, modifiedDate, updateBy, version, status, cashflowTypeId, null);
+    }
+
+    public PoHeaderDTO(
+            Long id, String code, String name, String type, String transCode, String transType,
+            String priceListCode, String supplier, String contractNo, String address, Long purOrgId, Long purGroupId,
+            String currency, String exchangeType, Instant exchangeRateEffectDate, BigDecimal exchangeRate,
+            Instant orderRequestDate, Instant orderDate, Instant deliveryDate, Instant latestGoodsReceiptDate, Instant closeDate,
+            String paymentTerm, String deliveryTerms, String toleranceType, BigDecimal toleranceRate,
+            BigDecimal totalGoodsReceiptValue, BigDecimal totalAmount, BigDecimal baseAmount,
+            String requester, String orderStatus, String description, String responsibleId, String goodsMode,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate, String updateBy, Long version, Integer status,
+            Long cashflowTypeId, Long purchaseEmployeeId
+    ) {
         this.id = id;
         this.code = code;
         this.name = name;
@@ -323,6 +344,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.responsibleId = responsibleId;
         this.goodsMode = goodsMode;
         this.cashflowTypeId = cashflowTypeId;
+        this.purchaseEmployeeId = purchaseEmployeeId;
 
         // Audit
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
@@ -358,6 +380,7 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.setDescription(dto.getDescription());
         this.setGoodsMode(dto.getGoodsMode());
         this.setCashflowTypeId(dto.getCashflowTypeId());
+        this.setPurchaseEmployeeId(dto.getPurchaseEmployeeId());
 
         // Audit
         this.setModifiedDate(now);
