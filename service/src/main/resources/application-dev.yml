@@ -137,6 +137,9 @@ cache:
 
 nspace:
 #  gateway-prefix: /xdp/scm-po
+  validation:
+    duplicate-item-storage:
+      enabled: ${DUPLICATE_ITEM_STORAGE_ENABLED:false}
   business:
     PR:
       actions:

@@ -28,6 +28,8 @@ import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
 import com.xdp.scm_inv.sdk.utils.IdCollector;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -47,6 +49,16 @@ import static org.mockito.Mockito.*;
  * gửi phê duyệt và import Excel.
  */
 class DuplicateItemStorageFlowTest {
+
+    @BeforeEach
+    void enableValidation() {
+        DuplicateItemStorageValidator.setEnabled(true);
+    }
+
+    @AfterEach
+    void resetValidation() {
+        DuplicateItemStorageValidator.setEnabled(false);
+    }
 
     private static final Long CID = 665005190681088L;
     private static final Instant NOW = Instant.parse("2026-11-26T08:00:00Z");

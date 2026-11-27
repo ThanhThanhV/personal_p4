@@ -18,11 +18,22 @@ import java.util.stream.Collectors;
 
 /**
  * Chặn trùng mã sản phẩm trên cùng một phiếu PR, PO, GR khi các dòng có cùng
- * Nhà máy, Kho và Vị trí (áp dụng cho nhánh beta_th).
+ * Nhà máy, Kho và Vị trí. Bật/tắt qua cờ cấu hình
+ * {@code nspace.validation.duplicate-item-storage.enabled} (mặc định {@code false}).
  */
 public final class DuplicateItemStorageValidator {
 
+    private static volatile boolean enabled = false;
+
     private DuplicateItemStorageValidator() {
+    }
+
+    public static boolean isEnabled() {
+        return enabled;
+    }
+
+    public static void setEnabled(boolean enabled) {
+        DuplicateItemStorageValidator.enabled = enabled;
     }
 
     public record CodeLookup(Map<Long, String> itemCodes, Map<Long, String> siteCodes, Map<Long, String> warehouseCodes) {
@@ -36,7 +47,7 @@ public final class DuplicateItemStorageValidator {
             Map<Long, Z> mergedById,
             Map<Long, List<InfoMessageDTO>> infoMessages
     ) {
-        if (requestRecords == null || requestRecords.isEmpty()) {
+        if (!enabled || requestRecords == null || requestRecords.isEmpty()) {
             return;
         }
 
@@ -102,7 +113,7 @@ public final class DuplicateItemStorageValidator {
     public static void validatePrEntities(
             Collection<PrTransaction> lines, RequestContext context, EntityReferenceResolver resolver
     ) {
-        if (lines == null || lines.isEmpty()) return;
+        if (!enabled || lines == null || lines.isEmpty()) return;
         Set<ItemStorageKey> seen = new HashSet<>();
         Map<ItemStorageKey, RawEntityDuplicate> dups = new LinkedHashMap<>();
         for (PrTransaction l : lines) {
@@ -114,7 +125,7 @@ public final class DuplicateItemStorageValidator {
     public static void validatePoEntities(
             Collection<PoTransaction> lines, RequestContext context, EntityReferenceResolver resolver
     ) {
-        if (lines == null || lines.isEmpty()) return;
+        if (!enabled || lines == null || lines.isEmpty()) return;
         Set<ItemStorageKey> seen = new HashSet<>();
         Map<ItemStorageKey, RawEntityDuplicate> dups = new LinkedHashMap<>();
         for (PoTransaction l : lines) {
@@ -128,7 +139,7 @@ public final class DuplicateItemStorageValidator {
     public static void validateGrEntities(
             Collection<GrTransaction> lines, RequestContext context, EntityReferenceResolver resolver
     ) {
-        if (lines == null || lines.isEmpty()) return;
+        if (!enabled || lines == null || lines.isEmpty()) return;
         Set<ItemStorageKey> seen = new HashSet<>();
         Map<ItemStorageKey, RawEntityDuplicate> dups = new LinkedHashMap<>();
         for (GrTransaction l : lines) {
