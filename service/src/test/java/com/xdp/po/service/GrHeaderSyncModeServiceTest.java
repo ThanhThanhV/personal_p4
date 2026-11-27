@@ -12,6 +12,7 @@ import com.xdp.po.dto.GrInvSyncModeDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.request.GrRequest;
 import com.xdp.po.dto.response.GrResponse;
+import com.xdp.po.dto.response.StockLimitResult;
 import com.xdp.po.handler.transaction.TransactionProcessor;
 import com.xdp.po.integration.InventoryProcess;
 import com.xdp.po.integration.fm.FMResponse;
@@ -56,6 +57,8 @@ class GrHeaderSyncModeServiceTest {
 
     private final GrReceiptExpiryService expiry = mock(GrReceiptExpiryService.class);
 
+    private final GrStockLimitService stockLimits = mock(GrStockLimitService.class);
+
     private final TransactionTypeSharedService types = mock(TransactionTypeSharedService.class);
 
     private final InventoryProcess inventory = mock(InventoryProcess.class);
@@ -65,7 +68,7 @@ class GrHeaderSyncModeServiceTest {
     private final GrHeaderService service = spy(new GrHeaderService(
             mock(PoHeaderRepo.class), mock(PurchasingIdentityResolver.class), headers, transactions, mock(PoTransactionRepo.class),
             mock(RefUsageRepo.class), mock(RefUsagePoService.class), mock(LogSyncDataService.class),
-            mock(SupportService.class), mock(WorkflowService.class), types, inventory, configs, expiry,
+            mock(SupportService.class), mock(WorkflowService.class), types, inventory, configs, expiry, stockLimits,
             mock(EntityReferenceResolver.class), mock(SharedItemWarehouseAPI.class), mock(MdPoCatalog.class), mock(InvRefClient.class),
             mock(ExecuteCrmMdService.class)));
 
@@ -188,20 +191,40 @@ class GrHeaderSyncModeServiceTest {
             assertThat(existing.getSyncAuto()).isFalse();
             return FMResponse.builder().checkFM(true).build();
         });
-        if (workflow) {
-            service.startRequest(context, 10L);
-        } else {
-            service.sendRequestWithoutWorkflow(context, 10L);
-        }
+        StockLimitResult warning = new StockLimitResult("WARN", false, List.of());
+        doAnswer(ignored -> { existing.setStockLimit(warning); return null; })
+                .when(expiry).validateEntities(eq(context), same(existing), anyList(), eq(true));
+        FMResponse result = workflow ? service.startRequest(context, 10L)
+                : service.sendRequestWithoutWorkflow(context, 10L);
+        assertThat(result.getStockLimit()).isSameAs(warning);
         assertThat(existing.getStatus()).isEqualTo(2);
         assertThat(existing.getSyncAuto()).isFalse();
         verify(configs).effective(context, null);
         verify(headers).saveAndFlush(existing);
-        InOrder order = inOrder(configs, expiry, fm, headers);
+        InOrder order = inOrder(configs, stockLimits, expiry, fm, headers);
         order.verify(configs).effective(context, null);
         order.verify(expiry).validateEntities(eq(context), same(existing), anyList(), eq(true));
         order.verify(fm).createData(context, "GR", 10L, 2);
         order.verify(headers).saveAndFlush(existing);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void maximumBlocksBothSubmissionPathsBeforeWorkflowAndRefUsage(boolean workflow) {
+        GrHeader existing = editable(true);
+        when(headers.findByCompanyIdAndId(137L, 10L)).thenReturn(Optional.of(existing));
+        when(transactions.findByCompanyIdAndHeaderId(137L, 10L)).thenAnswer(ignored ->
+                Stream.of(GrTransaction.builder().id(101L).headerId(10L).build()));
+        when(configs.effective(context, null)).thenReturn(new GrInvSyncModeDTO(true, context.getRequestTime(), null));
+        doThrow(new BusinessException("Reached Max")).when(expiry)
+                .validateEntities(eq(context), same(existing), anyList(), eq(true));
+        assertThatThrownBy(() -> {
+            if (workflow) service.startRequest(context, 10L);
+            else service.sendRequestWithoutWorkflow(context, 10L);
+        }).isInstanceOf(BusinessException.class).hasMessageContaining("Max");
+        verify(service, never()).handleRefUsage(any(), anyString(), anyString(), anyLong(), any(), anyBoolean());
+        verify(expiry).validateEntities(eq(context), same(existing), anyList(), eq(true));
+        verify(headers, never()).saveAndFlush(any());
     }
 
     @ParameterizedTest

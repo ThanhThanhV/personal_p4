@@ -111,6 +111,12 @@ public class GrTransactionBusiness extends AbstractBusinessHandler<GrHeaderDTO, 
             transaction.update(context, record);
         }
 
+        transaction.setCheckId(record.getCheckId());
+        // Dùng ID cuối cùng để lần validate trước lưu không cộng trùng dòng vừa tạo.
+        if (refResponse.getStockLimitCheck() != null) {
+            refResponse.getStockLimitCheck().maximum(transaction, itemDTO);
+        }
+
         validateConfirm(showError, infoMessages, record.getCheckId(), record);
 
         // Process chi de thuc hien cap nhap vao DB du lieu thay doi, tao moi

@@ -8,6 +8,7 @@ import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.service.GrInvSyncConfigService;
+import com.xdp.po.service.GrStockLimitService;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.scm_inv.sdk.dto.erp.CheckPeriodDTO;
@@ -93,7 +94,7 @@ class GrImportExpiryTest {
         private boolean saved;
 
         Fixture(RefTransactionResponse<GrTransactionDTO> response) {
-            super(configs, mock(DataSource.class), mock(TenantManager.class));
+            super(configs, mock(DataSource.class), mock(TenantManager.class), mock(GrStockLimitService.class));
             this.response = response;
         }
 

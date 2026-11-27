@@ -1,5 +1,7 @@
 package com.xdp.po.handler.import_data.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
@@ -19,9 +21,13 @@ import java.util.Map;
 @Setter
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Schema(description = "Lỗi import theo khóa đầu phiếu và checkId của dòng nguồn")
 public class ImportErrors {
 
+    @Schema(description = "Lỗi theo checkId đầu phiếu")
     Map<Long, List<InfoMessageDTO>> headers = new LinkedHashMap<>();
+
+    @Schema(description = "Lỗi theo checkId dòng import, mỗi lỗi có field và thông báo chi tiết")
     Map<Long, List<InfoMessageDTO>> transactions = new LinkedHashMap<>();
 
     public boolean hasError() {

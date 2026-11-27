@@ -1,5 +1,7 @@
 package com.xdp.po.service;
 
+
+import com.xdp.po.dto.response.StockLimitInfoResponse;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -7,6 +9,7 @@ import com.xdp.lib.utils.SnowflakeId;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.response.RefTransactionResponse;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.PoHeaderDTO;
 import com.xdp.po.dto.RemainingInfoDTO;
@@ -117,7 +120,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         // Xu ly luu du lieu
         Map<Long, List<InfoMessageDTO>> infoMessages = transactionProcessor.process(context, BusinessType.GR.getValue(), headerDTO, request);
 
-        InfoResponse response = InfoResponse.builder().build();
+        InfoResponse response = new StockLimitInfoResponse(headerDTO.getStockLimit());
         if (ObjectUtils.isNotEmpty(infoMessages)) {
             response.setError(true);
             response.setInfoMessages(infoMessages);
@@ -134,7 +137,9 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         dto.setCode(generateCode(context, grHeader));
         GrTransaction entity = GrTransaction.create(context, grHeader, dto);
         grTransactionRepo.save(entity);
-        return getById(context, entity.getId());
+        GrTransactionDTO result = getById(context, entity.getId());
+        result.setStockLimit(dto.getStockLimit());
+        return result;
     }
 
     @Transactional
@@ -145,7 +150,9 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
                 MapperUtils.copy(entity, new GrTransactionDTO()));
         entity.update(context, dto);
         grTransactionRepo.save(entity);
-        return getById(context, id);
+        GrTransactionDTO result = getById(context, id);
+        result.setStockLimit(dto.getStockLimit());
+        return result;
     }
 
     private void validateExpiry(RequestContext context, GrHeader header, GrTransactionDTO dto, GrTransactionDTO stored) {
@@ -153,10 +160,14 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             throw new BusinessException(ValidationCode.not_support_state);
         }
         // Resolve tham chiếu và lấy syncAuto server trước khi kiểm tra ngày với bản DB.
-        entityReferenceResolver.resolveGrTransactionsForSave(context, List.of(dto));
+        RefTransactionResponse<GrTransactionDTO> refs = new RefTransactionResponse<>();
+        entityReferenceResolver.resolveGrTransactionsForSave(context, List.of(dto), refs);
         GrHeaderDTO headerDTO = MapperUtils.copy(header, new GrHeaderDTO());
         headerDTO.setSyncAuto(grInvSyncConfigService.effective(context, null).syncAuto());
-        grReceiptExpiryService.validateLine(context, headerDTO, dto, stored);
+        grReceiptExpiryService.validateLine(context, headerDTO, dto, stored,
+                refs.getItemDTOMap().get(dto.getItemCode()));
+        header.setStockLimit(headerDTO.getStockLimit());
+        dto.setStockLimit(headerDTO.getStockLimit());
         header.setSyncAuto(headerDTO.getSyncAuto());
     }
 
