@@ -5,12 +5,16 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.po.dto.GrHeaderDTO;
+import com.xdp.po.dto.response.StockLimitResult;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.xdp.po.dto.GrInventoryProgressDTO;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import com.xdp.po.dto.request.GrRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
+import com.xdp.po.handler.import_data.dto.ImportResult;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationPermission;
@@ -41,6 +45,26 @@ import java.util.Set;
 public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHeaderSearch> {
 
     final GrHeaderService grHeaderService;
+
+    @PostMapping("/validate-stock-limit")
+    @Operation(summary = "Kiểm Max trước lưu/gửi duyệt GR tự động, không ghi dữ liệu",
+            description = "Nhận GrRequest như API lưu, ghép dòng giữ nguyên/sửa/xóa. GR auto vi phạm khi tổng tồn toàn công ty cộng tổng nhập cùng hàng hóa > Max; bằng Max được phép. Manual bỏ qua. BLOCK trả blocked=true, WARN cho UI xác nhận lưu tiếp. Không ghi dữ liệu hoặc lịch sử; lưu/gửi duyệt vẫn kiểm lại.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Kết quả nằm trong data: mode, blocked và violations",
+                    content = @Content(schema = @Schema(implementation = StockLimitResult.class))),
+            @ApiResponse(responseCode = "400", description = "Payload hoặc dữ liệu tham chiếu không hợp lệ")
+    })
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> validateStockLimit(
+            @Parameter(description = "ID công ty (tenant)", required = true) @RequestHeader("cid") Long cid,
+            @Parameter(description = "Người thực hiện") @RequestHeader(value = "uid", defaultValue = "system") String uid,
+                                                @Valid @RequestBody GrRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(grHeaderService.validateStockLimit(RequestContext.of(cid, uid), request));
+        } catch (Exception error) {
+            return ResponseUtils.handlerException(error);
+        }
+    }
 
     @GetMapping("/inventory-refs")
     @Operation(summary = "GR da duyet cho kho chon tham chieu, khong loc theo co sync")
@@ -412,6 +436,16 @@ public class GrHeaderController extends BaseHeaderController<GrHeaderDTO, GrHead
     }
 
     @PostMapping("/import-data")
+    @Operation(operationId = "importPurchaseGoodsReceipts", summary = "Import GR và kiểm Max cho luồng tự động",
+            description = "Cấu hình auto/manual lấy từ server. Auto cộng tổng tồn toàn công ty và tổng nhập cùng Item của cả file, "
+                    + "vi phạm khi vượt Max; bằng ngưỡng được phép. BLOCK trả data.success=false và lỗi quantity theo "
+                    + "checkId dòng nguồn, không ghi file. WARN vẫn lưu và trả data.stockLimit. Manual bỏ qua Max. "
+                    + "Lịch sử chỉ ghi cùng transaction khi file thành công.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Đọc data.success, data.errors và data.stockLimit",
+                    content = @Content(schema = @Schema(implementation = ImportResult.class))),
+            @ApiResponse(responseCode = "400", description = "Payload hoặc dữ liệu tham chiếu không hợp lệ")
+    })
     @ActionMapping(action = Permission.CREATE)
     public ResponseEntity<?> importData(
             @Parameter(description = "Mã công ty (Tenant ID)", example = "137") @RequestHeader(name = "cid", defaultValue = "0") Long cid,

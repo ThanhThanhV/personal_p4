@@ -20,6 +20,7 @@ import com.xdp.po.repository.custom.GrHeaderCustomRepo;
 import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.GrReceiptExpiryService;
+import com.xdp.po.service.GrStockLimitService;
 import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.po.service.RefUsageService;
 import com.xdp.po.service.base.BaseRefUsageService;
@@ -72,6 +73,8 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
 
     final GrInvSyncConfigService grInvSyncConfigService;
 
+    final GrStockLimitService grStockLimitService;
+
     final DataSource springDataSource;
 
     protected GrTransactionBusiness getBusiness() {
@@ -90,6 +93,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
             GrHeaderRepo grHeaderRepo,
             GrReceiptExpiryService grReceiptExpiryService,
             GrInvSyncConfigService grInvSyncConfigService,
+            GrStockLimitService grStockLimitService,
             DataSource springDataSource
     ) {
         this.refUsageService = refUsageService;
@@ -103,6 +107,7 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
         this.grHeaderRepo = grHeaderRepo;
         this.grReceiptExpiryService = grReceiptExpiryService;
         this.grInvSyncConfigService = grInvSyncConfigService;
+        this.grStockLimitService = grStockLimitService;
         this.springDataSource = springDataSource;
     }
 
@@ -155,7 +160,15 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
 
         try {
             long t1 = System.currentTimeMillis();
-            entityReferenceResolver.resolveGrTransactionsForSave(context, records);
+            List<GrTransactionDTO> stockScope = Stream.concat(records.stream(),
+                    refResponse.getTransactionDTOMap().values().stream()).toList();
+            // Nạp cả dòng giữ nguyên theo batch; dùng lại map Item/Site/Warehouse, không lookup từng dòng.
+            entityReferenceResolver.resolveGrTransactionsForSave(context, stockScope, refResponse);
+            GrStockLimitService.Check stockCheck = grStockLimitService.prepare(context, headerDTO, stockScope);
+            grStockLimitService.completeExchanges(context, stockCheck, refResponse.getItemDTOMap().values());
+            refResponse.setStockLimitCheck(stockCheck);
+
+
             log.info("[GrTransactionHandler.enrichReferences] resolveGrTransactionsForSave completed in {}ms", System.currentTimeMillis() - t1);
 
             Set<String> refHeaderCodes = ConcurrentHashMap.newKeySet();
@@ -224,7 +237,8 @@ public class GrTransactionHandler extends BaseTransactionHandler<GrHeaderDTO, Gr
         // List<GrTransactionDTO> processTransactionDTOs = new ArrayList<>(response.getProcessTransactionDTOMap().values());
         List<GrTransactionDTO> transactionDTOs = new ArrayList<>(response.getTransactionDTOMap().values());
         // Bao gồm dòng không sửa khi ngày phiếu đổi; chỉ đọc Item theo batch trước bước ghi.
-        grReceiptExpiryService.validateLines(context, grHeaderDTO, transactionDTOs, false);
+        grReceiptExpiryService.validateLines(context, grHeaderDTO, transactionDTOs, false,
+                response.getItemDTOMap(), response.getStockLimitCheck());
 
         DataSource dataSource = null;
         Connection connection = null;

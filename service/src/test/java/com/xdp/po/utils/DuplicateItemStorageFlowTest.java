@@ -208,7 +208,7 @@ class DuplicateItemStorageFlowTest {
         AtomicBoolean persisted = new AtomicBoolean(false);
         GrTransactionHandler handler = new GrTransactionHandler(
                 null, null, poHeaderRepo, poTransactionRepo, null, grTransactionRepo,
-                null, resolver, null, null, syncConfig, null
+                null, resolver, null, mock(GrReceiptExpiryService.class), syncConfig, mock(GrStockLimitService.class), null
         ) {
             @Override
             protected RefTransactionResponse<GrTransactionDTO> loadReferences(
@@ -310,7 +310,7 @@ class DuplicateItemStorageFlowTest {
         GrInvSyncConfigService syncConfig = mock(GrInvSyncConfigService.class);
         GrHeaderService grService = new GrHeaderService(
                 null, null, grHeaderRepo, grTransactionRepo, null, null, null, null,
-                supportService, null, null, null, syncConfig, null, null, null, null, null, null
+                supportService, null, null, null, syncConfig, null, null, null, null, null, null, null
         );
         when(grHeaderRepo.findByCompanyIdAndId(CID, 3L)).thenReturn(Optional.of(
                 GrHeader.builder().id(3L).code("GR-APV").transType(BusinessType.GR_PO.getValue())

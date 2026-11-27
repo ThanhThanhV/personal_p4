@@ -28,7 +28,7 @@ class GrReceiptExpiryServiceTest {
 
     private final Instant date = Instant.parse("2026-10-10T05:00:00Z");
     private final MdPoCatalog items = mock(MdPoCatalog.class);
-    private final GrReceiptExpiryService service = new GrReceiptExpiryService(items);
+    private final GrReceiptExpiryService service = new GrReceiptExpiryService(items, mock(GrStockLimitService.class));
     private final RequestContext context = RequestContext.builder().companyId(137L).requester("tester").requestTime(date).build();
 
     @Test

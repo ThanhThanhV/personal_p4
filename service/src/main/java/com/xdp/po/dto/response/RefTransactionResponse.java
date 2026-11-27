@@ -1,5 +1,7 @@
 package com.xdp.po.dto.response;
 
+import com.xdp.po.service.GrStockLimitService;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import com.xdp.md.sdk.dto.ItemDTO;
@@ -26,6 +28,9 @@ import java.util.*;
 // Thong tin du lieu chung
 @Schema(description = "Dữ liệu tham chiếu phục vụ xử lý/import giao dịch")
 public class RefTransactionResponse<H extends BaseTransactionDTO> {
+
+    @JsonIgnore
+    GrStockLimitService.Check stockLimitCheck;
 
     @Schema(description = "Thông tin unit info")
     UnitInfo unitInfo;

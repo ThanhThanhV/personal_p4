@@ -1,6 +1,7 @@
 package com.xdp.po.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.xdp.po.dto.response.StockLimitResult;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.models.PersistableEntity;
@@ -42,6 +43,9 @@ import java.util.Optional;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 // Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrHeader extends PersistableEntity<Long> {
+
+    @Transient
+    StockLimitResult stockLimit;
 
     @Id
     Long id;

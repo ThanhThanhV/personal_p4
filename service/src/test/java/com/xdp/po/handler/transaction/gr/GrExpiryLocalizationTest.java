@@ -1,5 +1,6 @@
 package com.xdp.po.handler.transaction.gr;
 
+import com.xdp.po.service.GrStockLimitService;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.tenant.TenantManager;
@@ -90,7 +91,7 @@ class GrExpiryLocalizationTest {
         LocaleContextHolder.setLocale(locale);
         Fixture fixture = fixture(failure);
         GrImportHandler handler = new GrImportHandler(mock(GrInvSyncConfigService.class),
-                mock(DataSource.class), mock(TenantManager.class));
+                mock(DataSource.class), mock(TenantManager.class), mock(GrStockLimitService.class));
         ImportErrors errors = new ImportErrors();
 
         ReflectionTestUtils.invokeMethod(handler, "validateTransaction",
