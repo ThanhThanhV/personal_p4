@@ -19,8 +19,6 @@ import com.xdp.po.dto.GrHeaderDTO;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.dto.request.GrRequest;
 import com.xdp.po.dto.response.StockLimitResult;
-import com.xdp.po.dto.response.StockLimitResult.Observation;
-import com.xdp.po.repository.custom.StockLimitHistoryCustomRepo;
 import com.xdp.po.integration.StockLimitClient;
 import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.md.sdk.dto.SiteDTO;
@@ -50,22 +48,7 @@ public class GrStockLimitService {
     private final GrTransactionRepo transactionRepo;
     private final EntityReferenceResolver resolver;
     private final MdPoCatalog mdCatalog;
-    private final StockLimitHistoryCustomRepo history;
     private final MdItemExchangeService exchanges;
-
-    public void record(RequestContext context, Long documentId, String documentCode, String action,
-                       StockLimitResult result) {
-        if (result != null && !result.observations().isEmpty()) {
-            record(context, List.of(documentId), documentCode, action, result);
-        }
-    }
-
-    public void record(RequestContext context, List<Long> documentIds, String documentCode, String action,
-                       StockLimitResult result) {
-        if (result != null && !result.observations().isEmpty()) {
-            history.append(context, documentIds, documentCode, action, result);
-        }
-    }
 
     public StockLimitResult check(RequestContext context, GrHeaderDTO header, List<GrTransactionDTO> lines,
                                    boolean enforce) {
@@ -81,7 +64,7 @@ public class GrStockLimitService {
                         violation.quantity(), violation.afterQuantity(), violation.threshold(), violation.limit(),
                         maximumMessage(violation.itemCode(), violation.warehouseCode(), violation.onHand(),
                                 violation.afterQuantity(), violation.threshold())))
-                .toList(), result.checkedAt(), result.observations());
+                .toList());
         if (enforce) {
             result.requireAllowed();
         }
@@ -119,7 +102,7 @@ public class GrStockLimitService {
                 : mdCatalog.warehousesByIds(context, warehouseIds);
         Set<String> codes = new HashSet<>();
         lines.forEach(line -> {
-            ItemDTO item = knownItems.get(line.getItemId());
+            ItemDTO item = line.getItemId() == null ? null : knownItems.get(line.getItemId());
             if (item != null) line.setItemCode(item.getCode());
             if (line.getSiteCode() == null && siteMap.containsKey(line.getSiteId())) {
                 line.setSiteCode(siteMap.get(line.getSiteId()).getCode());
@@ -174,7 +157,6 @@ public class GrStockLimitService {
         private final Map<Bucket, List<BaseTransactionDTO>> stock;
         private final Map<Bucket, BigDecimal> quantities = new LinkedHashMap<>();
         private final Map<Bucket, BigDecimal> onHand = new LinkedHashMap<>();
-        private final Map<Bucket, Integer> observationIndex = new LinkedHashMap<>();
         private final Map<Bucket, Integer> warningIndex = new LinkedHashMap<>();
         private final Set<Long> checkedIds = new HashSet<>();
         private final Set<GrTransactionDTO> checkedNew = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -212,13 +194,6 @@ public class GrStockLimitService {
             BigDecimal quantity = quantities.merge(bucket, convert(item, line.getUnit(), line.getQuantity()), BigDecimal::add);
             BigDecimal after = current.add(quantity);
             BigDecimal threshold = BigDecimal.valueOf(item.getMaxOnHand());
-            Observation observation = new Observation(item.getCode(), item.getUnit(), item.getMinOnHand(),
-                    item.getMaxOnHand(), current, quantity, after, "MAX", after.compareTo(threshold) > 0);
-            Integer observationPosition = observationIndex.get(bucket);
-            if (observationPosition == null) {
-                observationIndex.put(bucket, result.observations().size());
-                result.observations().add(observation);
-            } else result.observations().set(observationPosition, observation);
             if (after.compareTo(threshold) > 0) {
                 String message = maximumMessage(item.getCode(), line.getWarehouseCode(), current, after, threshold);
                 if ("BLOCK".equals(result.mode())) throw new BusinessException(message);

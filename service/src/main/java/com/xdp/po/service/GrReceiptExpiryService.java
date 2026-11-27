@@ -5,7 +5,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.md.sdk.dto.ItemDTO;
 import com.xdp.po.dto.GrHeaderDTO;
-import com.xdp.po.dto.response.StockLimitResult;
 import com.xdp.po.dto.GrTransactionDTO;
 import com.xdp.po.integration.MdPoCatalog;
 import com.xdp.po.model.GrHeader;
@@ -37,19 +36,6 @@ public class GrReceiptExpiryService {
     private final MdPoCatalog mdCatalog;
 
     private final GrStockLimitService stockLimits;
-
-    public void record(RequestContext context, Long headerId, String headerCode,
-                       StockLimitResult result, String action) {
-        stockLimits.record(context, headerId, headerCode, action, result);
-    }
-
-    public void record(RequestContext context, GrHeader header, String action) {
-        stockLimits.record(context, header.getId(), header.getCode(), action, header.getStockLimit());
-    }
-
-    public void record(RequestContext context, GrHeaderDTO header, String action) {
-        stockLimits.record(context, header.getId(), header.getCode(), action, header.getStockLimit());
-    }
 
     public static boolean applies(GrHeaderDTO header) {
         // Chỉ GR mua hàng áp dụng công thức receipt; phiếu nhập trả hàng giữ luồng riêng.

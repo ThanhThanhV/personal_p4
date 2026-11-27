@@ -208,7 +208,7 @@ class DuplicateItemStorageFlowTest {
         AtomicBoolean persisted = new AtomicBoolean(false);
         GrTransactionHandler handler = new GrTransactionHandler(
                 null, null, poHeaderRepo, poTransactionRepo, null, grTransactionRepo,
-                null, resolver, null, null, syncConfig, mock(GrStockLimitService.class), null
+                null, resolver, null, mock(GrReceiptExpiryService.class), syncConfig, mock(GrStockLimitService.class), null
         ) {
             @Override
             protected RefTransactionResponse<GrTransactionDTO> loadReferences(

@@ -24,7 +24,6 @@ import java.util.ResourceBundle;
 import java.util.Map;
 import org.mockito.MockedStatic;
 import com.xdp.po.repository.GrHeaderRepo;
-import com.xdp.po.repository.custom.StockLimitHistoryCustomRepo;
 import com.xdp.po.repository.GrTransactionRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.scm_inv.sdk.dto.request.TransactionRequest;
@@ -41,6 +40,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.ArgumentMatchers.any;
@@ -52,10 +52,10 @@ class GrStockLimitServiceTest {
     private final StockLimitClient client = mock(StockLimitClient.class);
     private final GrInvSyncConfigService config = mock(GrInvSyncConfigService.class);
     private final EntityReferenceResolver resolver = mock(EntityReferenceResolver.class);
-    private final StockLimitHistoryCustomRepo history = mock(StockLimitHistoryCustomRepo.class);
+
     private final MdItemExchangeService exchanges = new MdItemExchangeService(mock(MdPoCatalog.class));
     private final GrStockLimitService service = new GrStockLimitService(client, config,
-            mock(GrHeaderRepo.class), mock(GrTransactionRepo.class), resolver, mock(MdPoCatalog.class), history, exchanges);
+            mock(GrHeaderRepo.class), mock(GrTransactionRepo.class), resolver, mock(MdPoCatalog.class), exchanges);
     private final List<GrTransactionDTO> lines = List.of(GrTransactionDTO.builder().itemCode("A").build());
 
     @Test
@@ -130,7 +130,7 @@ class GrStockLimitServiceTest {
     void warnLoadsReceiptUnitConversionBeforeRowCheckWithoutReloadingItem() {
         MdPoCatalog md = mock(MdPoCatalog.class);
         GrStockLimitService limits = new GrStockLimitService(client, config,
-                mock(GrHeaderRepo.class), mock(GrTransactionRepo.class), resolver, md, mock(StockLimitHistoryCustomRepo.class), exchanges);
+                mock(GrHeaderRepo.class), mock(GrTransactionRepo.class), resolver, md, exchanges);
         ItemDTO item = ItemDTO.builder().id(1L).code("A").unit("EA").maxOnHand(100).build();
         GrTransactionDTO receipt = GrTransactionDTO.builder().itemId(1L).itemCode("A")
                 .siteCode("S").warehouseCode("W").unit("BOX").quantity(BigDecimal.ONE).build();
@@ -196,7 +196,7 @@ class GrStockLimitServiceTest {
     void savingOneLineCountsUnchangedLinesAndReplacesStoredQuantity() {
         GrTransactionRepo transactions = mock(GrTransactionRepo.class);
         GrStockLimitService limits = new GrStockLimitService(client, config,
-                mock(GrHeaderRepo.class), transactions, resolver, mock(MdPoCatalog.class), mock(StockLimitHistoryCustomRepo.class), exchanges);
+                mock(GrHeaderRepo.class), transactions, resolver, mock(MdPoCatalog.class), exchanges);
         ItemDTO item = ItemDTO.builder().id(1L).code("A").unit("EA").maxOnHand(100).build();
         GrTransactionDTO unchanged = GrTransactionDTO.builder().id(2L).itemId(1L).itemCode("A")
                 .siteCode("S").warehouseCode("X").unit("EA").quantity(new BigDecimal("30")).build();
@@ -219,19 +219,35 @@ class GrStockLimitServiceTest {
     }
 
     @Test
-    void successfulSnapshotKeepsMaximumWhenItemChangesLater() {
-        ItemDTO item = ItemDTO.builder().id(1L).code("A").unit("EA").minOnHand(10).maxOnHand(100).build();
-        GrStockLimitService.Check check = new GrStockLimitService.Check(new StockLimitResult.Snapshot("WARN", List.of()), context, exchanges);
-        check.maximum(GrTransactionDTO.builder().id(1L).itemCode("A").unit("EA").quantity(BigDecimal.TEN).build(), item);
-        verifyNoInteractions(history);
-        item.setMaxOnHand(5);
-        assertThat(check.result().observations()).singleElement().satisfies(row -> {
-            assertThat(row.maxOnHand()).isEqualTo(100);
-            assertThat(row.violated()).isFalse();
+    void validationResponseHasNoLocalHistorySnapshot() {
+        StockLimitResult result = new StockLimitResult("WARN", false, List.of());
+        assertThat(new ObjectMapper().valueToTree(result).has("observations")).isFalse();
+        assertThat(new ObjectMapper().valueToTree(result).has("checkedAt")).isFalse();
+    }
+
+    @Test
+    void nextSaveReadsNewInventoryStockForMaximum() {
+        ItemDTO item = ItemDTO.builder().id(1L).code("A").unit("EA").maxOnHand(100).build();
+        GrHeaderDTO header = header(true);
+        List<GrTransactionDTO> rows = List.of(GrTransactionDTO.builder().id(1L).itemCode("A")
+                .siteCode("S").warehouseCode("W").unit("EA").quantity(new BigDecimal("30")).build());
+        when(client.snapshot(eq(context), any())).thenReturn(
+                new StockLimitResult.Snapshot("WARN", List.of(BaseTransactionDTO.builder().itemCode("A")
+                        .unit("EA").quantity(new BigDecimal("50")).build())),
+                new StockLimitResult.Snapshot("WARN", List.of(BaseTransactionDTO.builder().itemCode("A")
+                        .unit("EA").quantity(new BigDecimal("80")).build())));
+        GrStockLimitService.Check first = service.prepare(context, header, rows);
+        first.maximum(rows.getFirst(), item);
+        assertThat(first.result().violations()).isEmpty();
+        GrStockLimitService.Check next = service.prepare(context, header, rows);
+        try (MockedStatic<MessageContext> messages = mockStatic(MessageContext.class)) {
+            next.maximum(rows.getFirst(), item);
+        }
+        assertThat(next.result().violations()).singleElement().satisfies(v -> {
+            assertThat(v.onHand()).isEqualByComparingTo("80");
+            assertThat(v.afterQuantity()).isEqualByComparingTo("110");
         });
-        service.record(context, 10L, "GR-10", StockLimitHistoryCustomRepo.SAVE, check.result());
-        verify(history).append(context, List.of(10L), "GR-10", StockLimitHistoryCustomRepo.SAVE, check.result());
-        assertThat(new ObjectMapper().valueToTree(check.result()).has("observations")).isFalse();
+        verify(client, times(2)).snapshot(eq(context), any());
     }
 
     private GrHeaderDTO header(boolean auto) {
