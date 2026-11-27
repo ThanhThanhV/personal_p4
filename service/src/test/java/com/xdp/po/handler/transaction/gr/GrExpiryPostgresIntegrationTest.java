@@ -26,6 +26,7 @@ import com.xdp.po.repository.custom.GrHeaderCustomRepo;
 import com.xdp.po.repository.custom.GrTransactionCustomRepo;
 import com.xdp.po.service.GrHeaderService;
 import com.xdp.po.service.GrInvSyncConfigService;
+import com.xdp.po.service.GrStockLimitService;
 import com.xdp.po.service.GrReceiptExpiryService;
 import com.xdp.po.service.ItemPriceBankService;
 import com.xdp.po.service.RefUsageService;
@@ -38,7 +39,7 @@ import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import org.hibernate.boot.MetadataSources;
-import org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy;
+import org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.query.Query;
@@ -93,7 +94,7 @@ class GrExpiryPostgresIntegrationTest {
         StandardServiceRegistry registry = new StandardServiceRegistryBuilder()
                 .applySetting("hibernate.connection.datasource", source)
                 .applySetting("hibernate.default_schema", schema)
-                .applySetting("hibernate.physical_naming_strategy", CamelCaseToUnderscoresNamingStrategy.class)
+                .applySetting("hibernate.physical_naming_strategy", PhysicalNamingStrategySnakeCaseImpl.class)
                 .applySetting("hibernate.hbm2ddl.auto", "create-only")
                 .applySetting("hibernate.hbm2ddl.halt_on_error", true).build();
         try {
@@ -149,7 +150,7 @@ class GrExpiryPostgresIntegrationTest {
         RequestContext operation = RequestContext.builder().companyId(137L).requester("snapshot-test")
                 .requestTime(date).build();
         MdPoCatalog sharedItemAPI = mock(MdPoCatalog.class);
-        GrReceiptExpiryService service = new GrReceiptExpiryService(sharedItemAPI);
+        GrReceiptExpiryService service = new GrReceiptExpiryService(sharedItemAPI, mock(GrStockLimitService.class));
         ItemDTO item = ItemDTO.builder().id(10L).code("ITEM").status(1).expiryManaged(true)
                 .expiryCalculationMethod("TRANSACTION_DATE").expiryDays(30).expiryPolicyVersion(1L).build();
         when(sharedItemAPI.itemsByIds(operation, Set.of(10L))).thenReturn(Map.of(10L, item));
@@ -427,7 +428,7 @@ class GrExpiryPostgresIntegrationTest {
         GrTransactionHandler handler = spy(new GrTransactionHandler(mock(RefUsageService.class),
                 mock(GrHeaderService.class), mock(PoHeaderRepo.class), mock(PoTransactionRepo.class),
                 mock(GrHeaderCustomRepo.class), lines, writer, mock(EntityReferenceResolver.class),
-                mock(GrHeaderRepo.class), mock(GrReceiptExpiryService.class), configs, source));
+                mock(GrHeaderRepo.class), mock(GrReceiptExpiryService.class), configs, mock(GrStockLimitService.class), source));
         doReturn(source).when(handler).getDataSource(context);
         TransactionTemplate transaction = new TransactionTemplate(new DataSourceTransactionManager(source));
         assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
@@ -441,7 +442,7 @@ class GrExpiryPostgresIntegrationTest {
     private void verifyImportRollback(DriverManagerDataSource source, JdbcTemplate jdbc, String schema,
                                       GrTransactionCustomRepo writer, GrTransactionDTO line) throws Exception {
         GrImportHandler importer = spy(new GrImportHandler(mock(GrInvSyncConfigService.class), source,
-                mock(TenantManager.class)));
+                mock(TenantManager.class), mock(GrStockLimitService.class)));
         doReturn(source).when(importer).getDataSource(context);
         ReflectionTestUtils.setField(importer, "grTransactionCustomRepo", writer);
         ReflectionTestUtils.setField(importer, "grHeaderCustomRepo", mock(GrHeaderCustomRepo.class));

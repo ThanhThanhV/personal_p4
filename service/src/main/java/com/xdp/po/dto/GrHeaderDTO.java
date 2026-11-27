@@ -1,5 +1,6 @@
 package com.xdp.po.dto;
 
+import com.xdp.po.dto.response.StockLimitResult;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.xdp.lib.dto.RequestContext;
@@ -30,6 +31,11 @@ import java.util.Optional;
 @Schema(description = "Phiếu nhập kho từ PO (Goods Receipt Header) - thông tin chứng từ nhập kho")
 // Phieu nhap kho tu PO (Goods Receipt Header)
 public class GrHeaderDTO extends XDPBaseDTO {
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Schema(description = "Kết quả Max: WARN lưu được, BLOCK từ chối", accessMode = Schema.AccessMode.READ_ONLY)
+    StockLimitResult stockLimit;
+
 
     @Schema(description = "INV da dung theo tung dong GR; khong bao gom nhap kho", accessMode = Schema.AccessMode.READ_ONLY)
     @Builder.Default

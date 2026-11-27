@@ -181,7 +181,11 @@ public abstract class AbstractImportHandler<
         // Luu du lieu
         saveBatchAll(context, headers, response);
 
-        return ImportResult.success(successCount);
+        ImportResult result = ImportResult.success(successCount);
+        if (response.getStockLimitCheck() != null) {
+            result.setStockLimit(response.getStockLimitCheck().result());
+        }
+        return result;
     }
 
     private static final Set<ApplicationConstants.BusinessType> DUPLICATE_STORAGE_TYPES = Set.of(
@@ -236,10 +240,15 @@ public abstract class AbstractImportHandler<
             response.getHeaderIds().add(header.getId());
 
             for (T transaction : getTransactions(header)) {
-                transaction.setHeaderCode(header.getCode());
+                bindTransactionHeader(header, transaction);
                 response.getTransactionDTOMap().put(transaction.getId(), transaction);
             }
         }
+    }
+
+    /** Gắn mã phiếu sau khi sinh mã tự động, dùng ngay vòng bind hiện hữu. */
+    protected void bindTransactionHeader(H header, T transaction) {
+        transaction.setHeaderCode(header.getCode());
     }
 
     protected abstract void setCheckId(H header);

@@ -21,6 +21,7 @@ import com.xdp.po.utils.ApplicationConstants;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.po.utils.IdCollector;
 import com.xdp.po.service.GrReceiptExpiryService;
+import com.xdp.po.service.GrStockLimitService;
 import com.xdp.po.service.GrInvSyncConfigService;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <p>Chế độ syncAuto lấy từ cấu hình server. Item đã được nạp trong response,
  * mỗi dòng chỉ gọi quy tắc HSD trong bộ nhớ; lỗi được gắn vào dòng import.
  * Auto yêu cầu đủ ngày, manual được thiếu ngày nhưng không nhận ngày nhập sai.
+ * Max dùng tổng tồn cộng tổng nhập toàn file; BLOCK trả lỗi theo checkId, WARN cho phép lưu.
  * Không chọn/tạo danh mục lô thủ công ở PO.</p>
  *
  * <p>Header, dòng và tổng tiền dùng cùng transaction Spring của importData;
@@ -64,6 +66,8 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
     private final DataSource springDataSource;
 
     private final TenantManager tenantManager;
+
+    private final GrStockLimitService stockLimits;
 
     @Autowired
     private GrHeaderRepo grHeaderRepo;
@@ -276,15 +280,26 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
         transaction.setTaxAmount(amountTransactionDTO.getTaxAmount());
         transaction.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
         transaction.setTotalAmount(amountTransactionDTO.getTotalAmount());
+    }
 
-        String code = header.getCode() + ApplicationConstants.TransactionCode._GRT_.name() + transaction.getId();
-        transaction.setCode(code);
+    @Override
+    protected void bindTransactionHeader(GrHeaderDTO header, GrTransactionDTO transaction) {
+        super.bindTransactionHeader(header, transaction);
+        transaction.setCode(header.getCode() + ApplicationConstants.TransactionCode._GRT_.name() + transaction.getId());
     }
 
     @Override
     protected void processBusinessTransaction(RequestContext context, GrHeaderDTO header, GrTransactionDTO transaction, RefTransactionResponse<GrTransactionDTO> response, ImportErrors errors) {
-        // Gan du lieu Giao dich
-        // response.getTransactionDTOMap().put(transaction.getId(), transaction);
+        // Item đã nạp và tồn đã chuẩn bị ngoài vòng import; tại đây chỉ tính trong RAM.
+        if (GrReceiptExpiryService.applies(header) && response.getStockLimitCheck() != null) {
+            try {
+                response.getStockLimitCheck().maximum(transaction, response.getItemDTOMap().get(transaction.getItemCode()));
+            } catch (BusinessException error) {
+                errors.getTransactions().computeIfAbsent(transaction.getCheckId(), key -> new ArrayList<>())
+                        .add(InfoMessageDTO.builder().field("quantity")
+                                .message(MessageContext.getMessage(error.getMessage(), error.getArgs())).build());
+            }
+        }
     }
 
     @Override
@@ -340,7 +355,21 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
     @Override
     protected void enrichReferences(RequestContext context, List<GrHeaderDTO> headers, IdCollector idCollector, RefTransactionResponse<GrTransactionDTO> response) {
         boolean syncAuto = grInvSyncConfigService.effective(context, null).syncAuto();
-        headers.forEach(header -> header.setSyncAuto(syncAuto));
+        headers.forEach(header -> {
+            header.setSyncAuto(syncAuto);
+            header.setTransType(Optional.ofNullable(header.getTransType())
+                    .map(type -> type.toUpperCase(Locale.ROOT)).orElse("UNKNOWN"));
+        });
+        if (syncAuto) {
+            List<GrTransactionDTO> stockLines = headers.stream().filter(GrReceiptExpiryService::applies)
+                    .flatMap(header -> getTransactions(header).stream()).toList();
+            // Một context tồn cho cả file; không tạo context mới hay gọi Kho theo từng dòng/đầu phiếu.
+            GrHeaderDTO control = GrHeaderDTO.builder().syncAuto(true)
+                    .transType(ApplicationConstants.BusinessType.GR_PO.getValue()).build();
+            GrStockLimitService.Check check = stockLimits.prepare(context, control, stockLines);
+            stockLimits.completeExchanges(context, check, response.getItemDTOMap().values());
+            response.setStockLimitCheck(check);
+        }
         Set<String> refHeaderCodes = idCollector.getRefCodes();
         if (ObjectUtils.isEmpty(refHeaderCodes)) {
             return;

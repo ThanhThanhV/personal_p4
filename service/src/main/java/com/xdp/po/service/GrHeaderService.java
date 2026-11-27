@@ -1,5 +1,6 @@
 package com.xdp.po.service;
 
+
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.po.integration.PurchasingIdentityResolver;
 import com.xdp.lib.exceptions.BusinessException;
@@ -17,6 +18,7 @@ import com.xdp.po.dto.projection.TaskCountResponse;
 import com.xdp.po.dto.request.GrRequest;
 import com.xdp.po.dto.request.WorkflowRequest;
 import com.xdp.po.dto.response.GrResponse;
+import com.xdp.po.dto.response.StockLimitResult;
 import com.xdp.po.dto.search.GrHeaderSearch;
 import com.xdp.po.handler.import_data.ImportHandlerFactory;
 import com.xdp.po.handler.import_data.dto.ImportRequest;
@@ -108,6 +110,8 @@ public class GrHeaderService
 
     final GrReceiptExpiryService grReceiptExpiryService;
 
+    final GrStockLimitService grStockLimitService;
+
     final EntityReferenceResolver entityReferenceResolver;
 
     final SharedItemWarehouseAPI sharedItemWarehouseAPI;
@@ -124,6 +128,11 @@ public class GrHeaderService
 
     protected FmHandlerRegistry getFmHandlerRegistry() {
         return StaticContextAccessor.getBean(FmHandlerRegistry.class);
+    }
+
+    @Transactional(readOnly = true)
+    public StockLimitResult validateStockLimit(RequestContext context, GrRequest request) {
+        return grStockLimitService.preview(context, request);
     }
 
     public GrTransactionService getGrTransactionService() {
@@ -475,10 +484,12 @@ public class GrHeaderService
         // Kiem tra chan ky
         supportService.checkIsOpenPeriod(context, ApplicationConstants.MODULE_ID.PO, entity.getTransDate());
         try (Stream<GrTransaction> stream = grTransactionRepo.findByCompanyIdAndHeaderId(context.getCompanyId(), id)) {
-            grReceiptExpiryService.validateEntities(context, entity, stream.toList(), false);
+            List<GrTransaction> lines = stream.toList();
+            grReceiptExpiryService.validateEntities(context, entity, lines, false);
         }
 
-        return grHeaderRepo.save(entity);
+        GrHeader saved = grHeaderRepo.save(entity);
+        return saved;
     }
 
     @Transactional
@@ -512,6 +523,7 @@ public class GrHeaderService
 
         GrHeaderDTO reloaded = getById(context, dto.getId());
         if (reloaded != null) {
+            reloaded.setStockLimit(dto.getStockLimit());
             dto = reloaded;
         }
 
@@ -553,6 +565,7 @@ public class GrHeaderService
 
         GrHeaderDTO reloaded = getById(context, id);
         if (reloaded != null) {
+            reloaded.setStockLimit(exists.getStockLimit());
             exists = reloaded;
         }
 
@@ -995,6 +1008,7 @@ public class GrHeaderService
             throw new BusinessException(ex.getMessage());
         }
 
+
         // 8. Workflow is deliberately the final side effect. All local writes have
         // executed in the current transaction; a workflow error rolls them all back.
         if (startWorkflow) {
@@ -1021,6 +1035,7 @@ public class GrHeaderService
             }
         }
 
+        fmResponse.setStockLimit(entity.getStockLimit());
         return fmResponse;
     }
 
