@@ -209,6 +209,33 @@ class DuplicateItemStorageValidatorTest {
                 .doesNotThrowAnyException();
     }
 
+    @Test
+    void skipsDuplicateCheckWhenLinesHaveReferenceAndChecksDirectLinesOnly() {
+        // PO tạo từ PR (có refId / refHeaderCode) -> không chặn trùng
+        PoTransactionDTO poRef1 = poLine(-1L, 5001L, 10L, "VT-01", 1L, 2L);
+        poRef1.setRefId(901L);
+        poRef1.setRefHeaderCode("PR-001");
+        PoTransactionDTO poRef2 = poLine(-2L, 5002L, 10L, "VT-01", 1L, 2L);
+        poRef2.setRefId(902L);
+        poRef2.setRefHeaderCode("PR-001");
+        Map<Long, List<InfoMessageDTO>> refErrors = new HashMap<>();
+        DuplicateItemStorageValidator.validateForSave(
+                true, List.of(), List.of(poRef1, poRef2), Map.of(5001L, poRef1, 5002L, poRef2), refErrors
+        );
+        assertThat(refErrors).isEmpty();
+
+        // Gửi duyệt PO/GR có tham chiếu -> không chặn trùng
+        PoTransaction poEntity1 = PoTransaction.builder().refId(901L).itemId(10L).itemName("VT-01").siteId(1L).warehouseId(2L).build();
+        PoTransaction poEntity2 = PoTransaction.builder().refId(902L).itemId(10L).itemName("VT-01").siteId(1L).warehouseId(2L).build();
+        assertThatCode(() -> DuplicateItemStorageValidator.validatePoEntities(List.of(poEntity1, poEntity2), null, null))
+                .doesNotThrowAnyException();
+
+        GrTransaction grEntity1 = GrTransaction.builder().refHeaderCode("PO-001").itemId(10L).itemName("VT-01").siteId(1L).warehouseId(2L).build();
+        GrTransaction grEntity2 = GrTransaction.builder().refHeaderCode("PO-001").itemId(10L).itemName("VT-01").siteId(1L).warehouseId(2L).build();
+        assertThatCode(() -> DuplicateItemStorageValidator.validateGrEntities(List.of(grEntity1, grEntity2), null, null))
+                .doesNotThrowAnyException();
+    }
+
     private static GrTransactionDTO grCodeLine(Long checkId, String itemCode, String siteCode, String whCode, String location) {
         GrTransactionDTO dto = new GrTransactionDTO();
         dto.setCheckId(checkId);
