@@ -359,7 +359,7 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
                     .otherRemainQuantity(source.getQuantity().subtract(returned))
                     .build());
         }).filter(source -> source.getRemainingInfo().getRemainingQuantity().signum() > 0).toList();
-        processBindData(context, result, false);
+        processBindData(context, result, false, false);
         return result;
     }
 
@@ -376,6 +376,11 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
     }*/
 
     private void processBindData(RequestContext context, List<GrTransactionDTO> list, boolean hasRef) {
+        processBindData(context, list, hasRef, true);
+    }
+
+    private void processBindData(RequestContext context, List<GrTransactionDTO> list, boolean hasRef,
+                                 boolean withInventoryProgress) {
         if (ObjectUtils.isEmpty(list)) {
             return;
         }
@@ -383,8 +388,12 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
         entityReferenceResolver.resolveGrTransactions(context, list);
 
         Set<String> itemCodes = new HashSet<>();
+        Set<Long> headerIds = new HashSet<>();
         List<InfoExchangeDTO> exchangeDTOs = new ArrayList<>();
         list.forEach(dto -> {
+            if (withInventoryProgress && !hasRef && dto.getHeaderId() != null) {
+                headerIds.add(dto.getHeaderId());
+            }
             if (hasRef) {
                 // Bind du lieu cho FE do phai tu gan lai
                 dto.setRefHeaderCode(dto.getHeaderCode());
@@ -428,6 +437,16 @@ public class GrTransactionService extends BaseTransactionService<GrTransactionDT
             dto.setInfoExchanges(infoExchanges);
         });
         refUsagePoService.enrichGrTransactions(context, list, itemDTOByMap);
+        if (!hasRef && !headerIds.isEmpty()) {
+            Set<String> approvedCodes;
+            // Đọc header đúng tenant một batch; không dùng trạng thái line thay cho trạng thái GR.
+            try (Stream<GrHeader> headers = grHeaderRepo.findByCompanyIdAndIdIn(context.getCompanyId(), headerIds)) {
+                approvedCodes = headers.filter(header -> STATUS_APPROVED.equals(header.getStatus())
+                                && BusinessType.GR_PO.getValue().equals(header.getTransType()))
+                        .map(GrHeader::getCode).collect(Collectors.toSet());
+            }
+            refUsagePoService.enrichApprovedInventoryQuantities(context, list, itemDTOByMap, approvedCodes);
+        }
     }
 
     private void validateConfirm(
