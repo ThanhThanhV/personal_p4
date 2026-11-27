@@ -897,7 +897,8 @@ public class GrHeaderService
         if (ObjectUtils.isEmpty(grTransactions)) {
             throw new BusinessException(ApplicationConstants.ValidationCode.gr_header_not_blank_transaction);
         }
-        if (!Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType())) {
+        if (!Objects.equals(BusinessType.GI_RET.getValue(), entity.getTransType())
+                && ObjectUtils.isEmpty(entity.getRefCode())) {
             DuplicateItemStorageValidator.validateGrEntities(grTransactions, context, entityReferenceResolver);
         }
 

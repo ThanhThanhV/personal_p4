@@ -50,7 +50,7 @@ public final class DuplicateItemStorageValidator {
         Set<ItemStorageKey> seen = new HashSet<>();
         if (existingLines != null) {
             for (Z existing : existingLines) {
-                if (existing != null && !existing.isNew()
+                if (existing != null && !existing.isNew() && !hasReference(existing)
                         && (existing.getId() == null || !updatedIds.contains(existing.getId()))) {
                     ItemStorageKey key = keyOf(existing);
                     if (key != null) {
@@ -69,6 +69,9 @@ public final class DuplicateItemStorageValidator {
             Z effective = (mergedById != null && record.getId() != null)
                     ? mergedById.getOrDefault(record.getId(), record)
                     : record;
+            if (hasReference(record) || hasReference(effective)) {
+                continue;
+            }
             ItemStorageKey key = keyOf(effective);
             if (key != null && !seen.add(key)) {
                 uniqueDuplicates.putIfAbsent(key, detailOf(record, effective));
@@ -115,7 +118,9 @@ public final class DuplicateItemStorageValidator {
         Set<ItemStorageKey> seen = new HashSet<>();
         Map<ItemStorageKey, RawEntityDuplicate> dups = new LinkedHashMap<>();
         for (PoTransaction l : lines) {
-            if (l != null) collectEntity(l.getItemId(), l.getItemName(), l.getSiteId(), l.getWarehouseId(), null, seen, dups);
+            if (l != null && !hasReference(l.getRefId(), l.getRefCode(), l.getRefHeaderCode())) {
+                collectEntity(l.getItemId(), l.getItemName(), l.getSiteId(), l.getWarehouseId(), null, seen, dups);
+            }
         }
         throwIfDuplicate(dups, context, resolver);
     }
@@ -127,9 +132,21 @@ public final class DuplicateItemStorageValidator {
         Set<ItemStorageKey> seen = new HashSet<>();
         Map<ItemStorageKey, RawEntityDuplicate> dups = new LinkedHashMap<>();
         for (GrTransaction l : lines) {
-            if (l != null) collectEntity(l.getItemId(), l.getItemName(), l.getSiteId(), l.getWarehouseId(), l.getLocation(), seen, dups);
+            if (l != null && !hasReference(l.getRefId(), l.getRefCode(), l.getRefHeaderCode())) {
+                collectEntity(l.getItemId(), l.getItemName(), l.getSiteId(), l.getWarehouseId(), l.getLocation(), seen, dups);
+            }
         }
         throwIfDuplicate(dups, context, resolver);
+    }
+
+    public static boolean hasReference(BaseTransactionDTO dto) {
+        return dto != null && hasReference(dto.getRefId(), dto.getRefCode(), dto.getRefHeaderCode());
+    }
+
+    public static boolean hasReference(Long refId, String refCode, String refHeaderCode) {
+        return (refId != null && refId > 0)
+                || StringUtils.isNotBlank(refCode)
+                || StringUtils.isNotBlank(refHeaderCode);
     }
 
     private static void collectEntity(
