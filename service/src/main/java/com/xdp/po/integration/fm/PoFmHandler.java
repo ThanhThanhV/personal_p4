@@ -40,6 +40,15 @@ public class PoFmHandler extends AbstractFmHandler<PoHeaderDTO, List<PoTransacti
     }
 
     @Override
+    protected void validateInputs(PoHeaderDTO header, List<PoTransactionDTO> transactions) {
+        super.validateInputs(header, transactions);
+        // Đơn vị yêu cầu là căn cứ xác định ngân sách; chặn trước khi tra danh mục hoặc gọi FM.
+        if (transactions.stream().anyMatch(transaction -> transaction.getOrgId() == null)) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.po_transaction_not_blank_org_id);
+        }
+    }
+
+    @Override
     protected Collection<Long> extractItemIds(List<PoTransactionDTO> transactions) {
         return transactions.stream().map(PoTransactionDTO::getItemId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
