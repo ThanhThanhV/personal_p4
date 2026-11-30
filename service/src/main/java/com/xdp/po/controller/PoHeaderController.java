@@ -41,6 +41,9 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
     com.xdp.po.integration.ContractLookupClient contractLookupClient;
 
     @Autowired
+    com.xdp.po.integration.SalesOrderLookupClient salesOrderLookupClient;
+
+    @Autowired
     ExecuteCrmMdService executeCrmMdService;
 
     @Autowired
@@ -63,6 +66,24 @@ public class PoHeaderController extends BaseHeaderController<PoHeaderDTO, PoHead
         try {
             return ResponseUtils.handlerSuccess(
                     contractLookupClient.purchaseContracts(RequestContext.of(cid, uid), keyword));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("/approved-sales-orders")
+    @Operation(summary = "Đơn bán hàng (SO) đã duyệt (phân trang) — nguồn cho ô chọn Đơn bán hàng trên đơn mua")
+    @ActionMapping(action = ApplicationPermission.VIEW)
+    public ResponseEntity<?> approvedSalesOrders(
+            @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(
+                    salesOrderLookupClient.approvedSalesOrders(RequestContext.of(cid, uid), keyword, page, size));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

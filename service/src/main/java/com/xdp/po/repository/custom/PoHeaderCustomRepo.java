@@ -35,7 +35,7 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(42, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(44, "?") + ")";
         sql.append("INSERT INTO {db_schema}.po_header( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, code, name, type, trans_code, trans_type, price_list_code, supplier, contract_no, address, \n");
@@ -43,7 +43,7 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
         sql.append("order_request_date, order_date, delivery_date, latest_goods_receipt_date, close_date, \n");
         sql.append("payment_term, delivery_terms, tolerance_type, tolerance_rate, total_goods_receipt_value, \n");
         // lưu goods_mode
-        sql.append("total_amount, base_amount, requester, order_status, description, responsible_id, goods_mode, cashflow_type_id, purchase_employee_id) \n");
+        sql.append("total_amount, base_amount, requester, order_status, description, responsible_id, goods_mode, cashflow_type_id, purchase_employee_id, so_ids, so_codes) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -58,7 +58,7 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
                 pur_org_id = ?, pur_group_id = ?, currency = ?, exchange_type = ?, exchange_rate_effect_date = ?, exchange_rate = ?, \s
                 order_request_date = ?, order_date = ?, delivery_date = ?, latest_goods_receipt_date = ?, close_date = ?, \s
                 payment_term = ?, delivery_terms = ?, tolerance_type = ?, tolerance_rate = ?, total_goods_receipt_value = ?, \s
-                total_amount = ?, base_amount = ?, requester = ?, order_status = ?, description = ?, responsible_id = ?, goods_mode = ?, cashflow_type_id = ?, purchase_employee_id = ? \s
+                total_amount = ?, base_amount = ?, requester = ?, order_status = ?, description = ?, responsible_id = ?, goods_mode = ?, cashflow_type_id = ?, purchase_employee_id = ?, so_ids = ?, so_codes = ? \s
                 WHERE company_id = ? AND id = ?\s
                 """;
         return new StringBuilder(sql.replace("{db_schema}", getDBSchema()));
@@ -152,6 +152,8 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
         ps.setObject(40, DbSanitizer.clean(dto.getGoodsMode()));
         ps.setObject(41, dto.getCashflowTypeId());
         ps.setObject(42, dto.getPurchaseEmployeeId());
+        setArray(ps, 43, "bigint", dto.getSoIds() == null ? null : dto.getSoIds().stream().filter(java.util.Objects::nonNull).distinct().toArray(Long[]::new));
+        setArray(ps, 44, "text", dto.getSoCodes() == null ? null : dto.getSoCodes().stream().filter(v -> v != null && !v.isBlank()).map(DbSanitizer::clean).distinct().toArray(String[]::new));
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, PoHeaderDTO dto) throws SQLException {
@@ -194,8 +196,18 @@ public class PoHeaderCustomRepo extends BaseHeaderCustomRepo<PoHeaderDTO> {
         ps.setObject(35, DbSanitizer.clean(dto.getGoodsMode()));
         ps.setObject(36, dto.getCashflowTypeId());
         ps.setObject(37, dto.getPurchaseEmployeeId());
-        ps.setObject(38, context.getCompanyId());
-        ps.setObject(39, dto.getId());
+        setArray(ps, 38, "bigint", dto.getSoIds() == null ? null : dto.getSoIds().stream().filter(java.util.Objects::nonNull).distinct().toArray(Long[]::new));
+        setArray(ps, 39, "text", dto.getSoCodes() == null ? null : dto.getSoCodes().stream().filter(v -> v != null && !v.isBlank()).map(DbSanitizer::clean).distinct().toArray(String[]::new));
+        ps.setObject(40, context.getCompanyId());
+        ps.setObject(41, dto.getId());
+    }
+
+    private void setArray(PreparedStatement ps, int index, String sqlType, Object[] arr) throws SQLException {
+        if (arr == null || arr.length == 0) {
+            ps.setNull(index, Types.ARRAY);
+            return;
+        }
+        ps.setArray(index, ps.getConnection().createArrayOf(sqlType, arr));
     }
 
 }

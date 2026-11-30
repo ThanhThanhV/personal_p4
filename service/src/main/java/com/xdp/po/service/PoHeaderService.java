@@ -291,6 +291,11 @@ public class PoHeaderService
     public PoHeaderDTO getById(RequestContext context, Long id) {
         PoHeaderDTO dto = poHeaderRepo.getById(context.getCompanyId(), id)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, id));
+        poHeaderRepo.findByCompanyIdAndId(context.getCompanyId(), id)
+                .ifPresent(h -> {
+                    dto.setSoIds(h.getSoIds());
+                    dto.setSoCodes(h.getSoCodes());
+                });
         dto.buildConfigWorkflow();
         refUsagePoService.enrichPoHeaders(context, List.of(dto));
         Map<String, Object> extData = poHeaderExtFactory.get(context.getCompanyId()).loadExtraFields(context, id);
@@ -305,6 +310,11 @@ public class PoHeaderService
     public PoHeaderDTO getByCode(RequestContext context, String code) {
         PoHeaderDTO dto = poHeaderRepo.getByCode(context.getCompanyId(), code)
                 .orElseThrow(() -> new EntityNotFoundException(PoHeaderDTO.class, code));
+        poHeaderRepo.findByCompanyIdAndCode(context.getCompanyId(), code)
+                .ifPresent(h -> {
+                    dto.setSoIds(h.getSoIds());
+                    dto.setSoCodes(h.getSoCodes());
+                });
         refUsagePoService.enrichPoHeaders(context, List.of(dto));
         enrichPoRefCodes(context.getCompanyId(), List.of(dto));
         return dto;

@@ -12,8 +12,12 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Entity
@@ -193,6 +197,16 @@ public class PoHeader extends PersistableEntity<Long> {
     @Column(name = "purchase_employee_id")
     Long purchaseEmployeeId;
 
+    // Danh sach ID Don ban hang (SO) lien ket; 1 PO chon duoc nhieu SO, khong check trung
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "so_ids", columnDefinition = "bigint[]")
+    List<Long> soIds;
+
+    // Danh sach ma Don ban hang (SO) lien ket
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "so_codes", columnDefinition = "text[]")
+    List<String> soCodes;
+
     @PostPersist
     void markPersisted() {
         markNotNew();
@@ -246,6 +260,8 @@ public class PoHeader extends PersistableEntity<Long> {
                 .goodsMode(dto.getGoodsMode())
                 .cashflowTypeId(dto.getCashflowTypeId())
                 .purchaseEmployeeId(dto.getPurchaseEmployeeId())
+                .soIds(dto.getSoIds())
+                .soCodes(dto.getSoCodes())
                 .isNew(true)
                 .build();
     }
@@ -298,6 +314,8 @@ public class PoHeader extends PersistableEntity<Long> {
                 .goodsMode(entity.getGoodsMode())
                 .cashflowTypeId(entity.getCashflowTypeId())
                 .purchaseEmployeeId(entity.getPurchaseEmployeeId())
+                .soIds(entity.getSoIds() != null ? List.copyOf(entity.getSoIds()) : null)
+                .soCodes(entity.getSoCodes() != null ? List.copyOf(entity.getSoCodes()) : null)
                 .isNew(true)
                 .build();
     }
@@ -340,6 +358,8 @@ public class PoHeader extends PersistableEntity<Long> {
         this.setGoodsMode(dto.getGoodsMode());
         this.setCashflowTypeId(dto.getCashflowTypeId());
         this.setPurchaseEmployeeId(dto.getPurchaseEmployeeId());
+        this.setSoIds(dto.getSoIds());
+        this.setSoCodes(dto.getSoCodes());
 
         // Audit
         this.setModifiedDate(now);

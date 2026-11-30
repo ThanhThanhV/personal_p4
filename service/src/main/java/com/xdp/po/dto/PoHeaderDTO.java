@@ -194,6 +194,12 @@ public class PoHeaderDTO extends XDPBaseDTO {
     @Schema(description = "ID nhân viên mua hàng (MD Employee)", example = "1")
     Long purchaseEmployeeId;
 
+    @Schema(description = "Danh sách ID Đơn bán hàng (SO) liên kết")
+    List<Long> soIds;
+
+    @Schema(description = "Danh sách mã Đơn bán hàng (SO) liên kết")
+    List<String> soCodes;
+
     @Schema(description = "Tên người tạo", example = "Nguyễn Văn A")
     String createByName;
 
@@ -381,6 +387,8 @@ public class PoHeaderDTO extends XDPBaseDTO {
         this.setGoodsMode(dto.getGoodsMode());
         this.setCashflowTypeId(dto.getCashflowTypeId());
         this.setPurchaseEmployeeId(dto.getPurchaseEmployeeId());
+        this.setSoIds(dto.getSoIds());
+        this.setSoCodes(dto.getSoCodes());
 
         // Audit
         this.setModifiedDate(now);
