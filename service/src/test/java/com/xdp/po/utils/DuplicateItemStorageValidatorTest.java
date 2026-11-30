@@ -10,6 +10,8 @@ import com.xdp.po.model.PoTransaction;
 import com.xdp.po.model.PrTransaction;
 import com.xdp.po.utils.ApplicationConstants.ValidationCode;
 import com.xdp.scm_inv.sdk.dto.InfoMessageDTO;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -28,6 +30,68 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 
 class DuplicateItemStorageValidatorTest {
+
+    @BeforeEach
+    void enableValidation() {
+        DuplicateItemStorageValidator.setEnabled(true);
+    }
+
+    @AfterEach
+    void resetValidation() {
+        DuplicateItemStorageValidator.setEnabled(false);
+    }
+
+    @Test
+    void skipsAllValidationWhenFeatureFlagIsDisabled() {
+        DuplicateItemStorageValidator.setEnabled(false);
+
+        PrTransactionDTO first = prLine(-1L, 1001L, 10L, "VT-01", 1L, 2L);
+        PrTransactionDTO second = prLine(-2L, 1002L, 10L, "VT-01", 1L, 2L);
+        Map<Long, PrTransactionDTO> merged = Map.of(1001L, first, 1002L, second);
+        Map<Long, List<InfoMessageDTO>> infoMessages = new HashMap<>();
+
+        DuplicateItemStorageValidator.validateForSave(true, List.of(), List.of(first, second), merged, infoMessages);
+        assertThat(infoMessages).isEmpty();
+
+        assertThatCode(() -> DuplicateItemStorageValidator.validateForSave(
+                false, List.of(), List.of(first, second), merged, new HashMap<>()
+        )).doesNotThrowAnyException();
+
+        PrTransaction pr1 = new PrTransaction();
+        pr1.setItemId(10L);
+        pr1.setSiteId(1L);
+        pr1.setWarehouseId(2L);
+        PrTransaction pr2 = new PrTransaction();
+        pr2.setItemId(10L);
+        pr2.setSiteId(1L);
+        pr2.setWarehouseId(2L);
+        assertThatCode(() -> DuplicateItemStorageValidator.validatePrEntities(List.of(pr1, pr2), null, null))
+                .doesNotThrowAnyException();
+
+        PoTransaction po1 = new PoTransaction();
+        po1.setItemId(10L);
+        po1.setSiteId(1L);
+        po1.setWarehouseId(2L);
+        PoTransaction po2 = new PoTransaction();
+        po2.setItemId(10L);
+        po2.setSiteId(1L);
+        po2.setWarehouseId(2L);
+        assertThatCode(() -> DuplicateItemStorageValidator.validatePoEntities(List.of(po1, po2), null, null))
+                .doesNotThrowAnyException();
+
+        GrTransaction gr1 = new GrTransaction();
+        gr1.setItemId(10L);
+        gr1.setSiteId(1L);
+        gr1.setWarehouseId(2L);
+        gr1.setLocation("A-01");
+        GrTransaction gr2 = new GrTransaction();
+        gr2.setItemId(10L);
+        gr2.setSiteId(1L);
+        gr2.setWarehouseId(2L);
+        gr2.setLocation("A-01");
+        assertThatCode(() -> DuplicateItemStorageValidator.validateGrEntities(List.of(gr1, gr2), null, null))
+                .doesNotThrowAnyException();
+    }
 
     @Test
     void blocksDuplicateItemSameSiteWarehouseOnCreateWithShowErrorTrue() {
