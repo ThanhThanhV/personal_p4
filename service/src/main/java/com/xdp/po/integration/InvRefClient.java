@@ -2,6 +2,7 @@ package com.xdp.po.integration;
 
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.dto.RequestContext;
+import com.xdp.lib.exceptions.BusinessException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.po.dto.GrInventoryProgressDTO;
 import com.xdp.po.service.external.AbstractExternalApiClient;
@@ -108,6 +109,30 @@ public class InvRefClient extends AbstractExternalApiClient {
         return fetch(context, "Inventory", invUrl, key, path(code, "inventory-progress"), HttpMethod.GET, null,
                 new ParameterizedTypeReference<List<GrInventoryProgressDTO.Line>>() {
                 });
+    }
+
+    public Map<String, List<GrInventoryProgressDTO.Line>> approvedInventoryQuantities(
+            RequestContext context, Set<String> codes) {
+        if (codes.isEmpty()) {
+            return Map.of();
+        }
+        // Chunk theo contract Kho, không gọi HTTP theo từng GR hoặc từng dòng hàng.
+        List<String> allCodes = new ArrayList<>(codes);
+        Map<String, List<GrInventoryProgressDTO.Line>> result = new HashMap<>();
+        for (int start = 0; start < allCodes.size(); start += 200) {
+            Set<String> batch = new LinkedHashSet<>(allCodes.subList(start, Math.min(start + 200, allCodes.size())));
+            Map<String, List<GrInventoryProgressDTO.Line>> snapshot = fetch(context, "Inventory", invUrl, key,
+                    "/gr-po/inventory-approved-quantities", HttpMethod.POST, batch,
+                    new ParameterizedTypeReference<Map<String, List<GrInventoryProgressDTO.Line>>>() {
+                    });
+            // Không biến lỗi/thiếu kết quả thành lượng thực nhập bằng 0.
+            if (!snapshot.keySet().equals(batch) || snapshot.values().stream().anyMatch(Objects::isNull)) {
+                throw new BusinessException(
+                        MessageContext.getMessage("common.validate.external_service.invalid_response"));
+            }
+            result.putAll(snapshot);
+        }
+        return result;
     }
 
     public List<GrInventoryProgressDTO.Attempt> inventoryAttempts(RequestContext context, String code) {

@@ -49,6 +49,10 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     @Schema(description = "Một object INV đã dùng riêng dòng GR: quantity theo đơn vị dòng, baseQuantity theo đơn vị cơ sở; chưa dùng trả 0, không gồm nháp kho", accessMode = Schema.AccessMode.READ_ONLY)
     ReferenceQuantityDTO referenceQuantity;
 
+    @Schema(description = "Tổng Kho đã duyệt còn hiệu lực của đúng dòng GR, theo unit của GR; không gồm nháp/PENDING",
+            accessMode = Schema.AccessMode.READ_ONLY)
+    BigDecimal approvedInvQuantity;
+
     @Schema(description = "ID duy nhất của dòng giao dịch", example = "700001")
     Long id;
 

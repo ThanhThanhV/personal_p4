@@ -7,6 +7,7 @@ import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.GrTransactionDTO;
+import com.xdp.po.dto.GrInventoryProgressDTO;
 import com.xdp.po.dto.PrTransactionDTO;
 import com.xdp.scm_po.sdk.dto.ReferenceQuantityDTO;
 import com.xdp.po.model.GrTransaction;
@@ -90,6 +91,74 @@ public class RefUsagePoService {
                                       Map<String, ItemDTO> itemsByCode) {
         enrichTransactions(context, transactions, itemsByCode, BusinessType.GR.getValue(),
                 GrTransactionDTO::setReferenceQuantity);
+    }
+
+    /** Số thực nhập chỉ dùng Kho APPROVED; giữ referenceQuantity/usage nguyên nghĩa gửi duyệt. */
+    public void enrichApprovedInventoryQuantities(RequestContext context, List<GrTransactionDTO> transactions,
+            Map<String, ItemDTO> itemsByCode, Set<String> approvedCodes) {
+        if (approvedCodes.isEmpty()) {
+            return;
+        }
+        Map<SourceKey, GrTransactionDTO> sources = new HashMap<>();
+        for (GrTransactionDTO line : transactions) {
+            if (approvedCodes.contains(line.getHeaderCode())) {
+                sources.put(new SourceKey(BusinessType.GR.getValue(), line.getHeaderCode(), line.getId()), line);
+            }
+        }
+        Map<String, List<GrInventoryProgressDTO.Line>> snapshot =
+                invRefClient.approvedInventoryQuantities(context, approvedCodes);
+        Map<SourceKey, BigDecimal> receivedBase = new HashMap<>();
+        Map<Long, ItemDTO> itemsById = mapItemsById(itemsByCode);
+        Map<Long, Map<String, BigDecimal>> rates = new HashMap<>();
+        snapshot.forEach((code, quantities) -> {
+            for (GrInventoryProgressDTO.Line quantity : quantities) {
+                SourceKey key = new SourceKey(BusinessType.GR.getValue(), code, quantity.sourceTransId());
+                GrTransactionDTO source = sources.get(key);
+                // Snapshot chứa cả dòng ngoài trang hiện tại; chỉ enrich các dòng đang trả về.
+                if (source == null) {
+                    continue;
+                }
+                if (!ApplicationConstants.STATUS_APPROVED.equals(quantity.status()) || quantity.quantity() == null
+                        || quantity.quantity().signum() < 0) {
+                    throw new BusinessException(ApplicationConstants.ValidationCode.request_invalid);
+                }
+                ItemDTO item = itemsById.get(source.getItemId());
+                if (item == null) {
+                    item = itemsByCode.get(source.getItemCode());
+                }
+                BigDecimal base = quantity.quantity().multiply(inventoryUnitRate(item, quantity.unit(), rates));
+                receivedBase.merge(key, base, BigDecimal::add);
+            }
+        });
+        for (GrTransactionDTO line : transactions) {
+            if (!approvedCodes.contains(line.getHeaderCode())) {
+                continue;
+            }
+            SourceKey key = new SourceKey(BusinessType.GR.getValue(), line.getHeaderCode(), line.getId());
+            BigDecimal base = receivedBase.getOrDefault(key, BigDecimal.ZERO);
+            if (base.signum() == 0) {
+                line.setApprovedInvQuantity(BigDecimal.ZERO);
+                continue;
+            }
+            ItemDTO item = itemsById.get(line.getItemId());
+            if (item == null) {
+                item = itemsByCode.get(line.getItemCode());
+            }
+            line.setApprovedInvQuantity(base.divide(inventoryUnitRate(item, line.getUnit(), rates),
+                    8, RoundingMode.HALF_UP));
+        }
+    }
+
+    private BigDecimal inventoryUnitRate(ItemDTO item, String unit, Map<Long, Map<String, BigDecimal>> rates) {
+        if (item == null) {
+            throw new BusinessException(ApplicationConstants.ValidationCode.ref_usage_validate_not_found_item);
+        }
+        String normalized = normalizeReferenceUnit(unit);
+        if (normalized == null) {
+            throw missingItemExchange(item, unit, item.getUnit());
+        }
+        return rates.computeIfAbsent(item.getId(), ignored -> new HashMap<>()).computeIfAbsent(normalized,
+                ignored -> convertToBaseQuantity(item, normalized, BigDecimal.ONE, item.getUnit()));
     }
 
     public void enrichPrTransactions(RequestContext context, List<PrTransactionDTO> transactions,

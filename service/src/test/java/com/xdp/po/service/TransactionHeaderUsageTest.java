@@ -7,6 +7,7 @@ import com.xdp.po.dto.PoTransactionDTO;
 import com.xdp.po.dto.projection.GrTransactionProjection;
 import com.xdp.po.dto.projection.PoTransactionProjection;
 import com.xdp.po.repository.GrTransactionRepo;
+import com.xdp.po.repository.GrHeaderRepo;
 import com.xdp.po.repository.PoTransactionRepo;
 import com.xdp.po.service.support.EntityReferenceResolver;
 import com.xdp.scm_inv.sdk.api.SharedItemAPI;
@@ -32,6 +33,7 @@ import static org.mockito.Mockito.*;
 class TransactionHeaderUsageTest {
     @Mock PoTransactionRepo poTransactionRepo;
     @Mock GrTransactionRepo grTransactionRepo;
+    @Mock GrHeaderRepo grHeaderRepo;
     @Mock GrHeaderService grHeaderService;
     @Mock EntityReferenceResolver entityReferenceResolver;
     @Mock SharedItemAPI sharedItemAPI;
