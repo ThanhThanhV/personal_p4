@@ -601,6 +601,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
                 .totalAmount(amountTransactionDTO.getTotalAmount())
                 .description(dto.getDescription())
                 .data(dto.getData())
+                .isDiscountItem(dto.getIsDiscountItem())
                 .extData(dto.getExtData())
                 .companyId(context.getCompanyId())
                 .createDate(now)
@@ -657,6 +658,7 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
         this.setExtData(dto.getExtData());
+        this.setIsDiscountItem(dto.getIsDiscountItem());
 
         // Cap nhap Data
         this.mergeData(dto.getData());
