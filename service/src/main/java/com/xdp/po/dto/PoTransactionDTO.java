@@ -530,6 +530,25 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
+    // Invoice Used Quantity + isDiscountItem
+    public PoTransactionDTO(Long id, String code, Long headerId, String headerCode,
+                            Long refId, String refCode, String refHeaderCode,
+                            Long itemId, String itemName,
+                            Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
+                            String unit, BigDecimal quantity, BigDecimal invoiceUsedQuantity, BigDecimal unitCost,
+                            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
+                            String taxType, BigDecimal taxRate, BigDecimal taxAmount,
+                            BigDecimal totalAmountAfterTax, BigDecimal totalAmount, String description,
+                            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+                            String updateBy, Long version, Integer status, Boolean isDiscountItem) {
+        this(id, code, headerId, headerCode, refId, refCode, refHeaderCode, itemId, itemName,
+                siteId, warehouseId, orgId, orgCode, promiseDate, unit, quantity, invoiceUsedQuantity,
+                unitCost, discountPercent, discount, finalUnitCost, taxType, taxRate, taxAmount,
+                totalAmountAfterTax, totalAmount, description, companyId, createDate, createBy,
+                modifiedDate, updateBy, version, status);
+        this.isDiscountItem = isDiscountItem;
+    }
+
     public static PoTransactionDTO create(RequestContext context, PoHeaderDTO headerDTO, PoTransactionDTO dto) {
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(dto.getUnitCost())

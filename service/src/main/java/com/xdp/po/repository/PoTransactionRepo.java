@@ -652,12 +652,12 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
+                pot.updateBy, pot.version, pot.status, pot.isDiscountItem
             )
             FROM PoTransaction pot
             INNER JOIN PoHeader poh ON poh.id = pot.headerId
             LEFT JOIN PrTransaction prt ON prt.id = pot.refId
-            INNER JOIN PrHeader prh ON prh.id = prt.headerId
+            LEFT JOIN PrHeader prh ON prh.id = prt.headerId
             LEFT JOIN (
                 SELECT ru.sourceTransId AS sid,
                        SUM(ru.quantity) AS usedQuantity

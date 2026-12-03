@@ -125,19 +125,20 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.GrTransactionDTO(
                 grt.id, grt.code, grt.headerId, grt.headerCode, pot.refHeaderCode,
-                grt.refId, grt.refCode, grt.refHeaderCode, poh.supplier,
+                grt.refId, grt.refCode, grt.refHeaderCode, COALESCE(poh.supplier, headerPo.supplier),
                 grt.itemId, grt.itemName, grt.siteId, grt.warehouseId, grt.orgId,
                 grt.unit, pot.unit, pot.taxType, pot.orgId, grt.location, grt.quantity, COALESCE(r.usedQuantity, 0),
                 grt.unitCost, grt.totalAmount, grt.description,
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
                 grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
-                grt.manufacturedAt, grt.expiredAt, grt.data
+                grt.manufacturedAt, grt.expiredAt, grt.data, grt.isDiscountItem
             )
             FROM GrTransaction grt
             INNER JOIN GrHeader grh ON grh.id = grt.headerId
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id
-            INNER JOIN PoHeader poh ON poh.id = pot.headerId
+            LEFT JOIN PoHeader poh ON poh.id = pot.headerId
+            LEFT JOIN PoHeader headerPo ON grh.refCode IS NOT NULL AND headerPo.companyId = grh.companyId AND headerPo.code = grh.refCode
             LEFT JOIN (
                 SELECT ru.sourceTransId AS sid,
                        SUM(ru.quantity) AS usedQuantity
@@ -146,9 +147,10 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 GROUP BY ru.sourceTransId
             ) r ON r.sid = grt.id
             WHERE grt.companyId = :cid
-              AND ('#' IN (:suppliers) OR poh.supplier IN (:suppliers))
+              AND (poh.id IS NOT NULL OR (grt.isDiscountItem = true AND headerPo.id IS NOT NULL))
+              AND ('#' IN (:suppliers) OR COALESCE(poh.supplier, headerPo.supplier) IN (:suppliers))
               AND ('#' IN :grHeaderCodes OR grh.code IN :grHeaderCodes)
-              AND ('#' IN :poHeaderCodes OR poh.code IN :poHeaderCodes)
+              AND ('#' IN :poHeaderCodes OR COALESCE(poh.code, headerPo.code) IN :poHeaderCodes)
               AND (grh.documentDate >= COALESCE(:fromDocumentDate, grh.documentDate))
               AND (grh.documentDate <= COALESCE(:toDocumentDate, grh.documentDate))
               AND (-1 = :status OR grh.status = :status)
@@ -178,7 +180,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
                 grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
-                grt.manufacturedAt, grt.expiredAt, grt.data
+                grt.manufacturedAt, grt.expiredAt, grt.data, grt.isDiscountItem
             )
             FROM GrTransaction grt
             INNER JOIN GrHeader grh ON grh.id = grt.headerId

@@ -554,6 +554,27 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.data = data;
     }
 
+    public GrTransactionDTO(
+            Long id, String code, Long headerId, String headerCode, String prHeaderCode,
+            Long refId, String refCode, String refHeaderCode, String supplier,
+            Long itemId, String itemName, Long siteId, Long warehouseId, Long orgId,
+            String unit, String poUnit, String poTaxType, Long poOrgId, String location,
+            BigDecimal quantity, BigDecimal invoiceUsedQuantity, BigDecimal unitCost,
+            BigDecimal totalAmount, String description,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+            String updateBy, Long version, Integer status,
+            String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+            Instant manufacturedAt, Instant expiredAt, Map<String, Object> data,
+            Boolean isDiscountItem
+    ) {
+        this(id, code, headerId, headerCode, prHeaderCode, refId, refCode, refHeaderCode, supplier, itemId,
+                itemName, siteId, warehouseId, orgId, unit, poUnit, poTaxType, poOrgId, location, quantity,
+                invoiceUsedQuantity, unitCost, totalAmount, description, companyId, createDate, createBy,
+                modifiedDate, updateBy, version, status, taxType, taxRate, taxAmount, totalAmountAfterTax,
+                manufacturedAt, expiredAt, data);
+        this.isDiscountItem = isDiscountItem;
+    }
+
     public static GrTransactionDTO create(RequestContext context, GrHeaderDTO headerDTO, GrTransactionDTO dto) {
         Long id = SnowflakeId.getInstance().nextId();
         String code = headerDTO.getCode() + ApplicationConstants.TransactionCode._GRT_.name() + id;
