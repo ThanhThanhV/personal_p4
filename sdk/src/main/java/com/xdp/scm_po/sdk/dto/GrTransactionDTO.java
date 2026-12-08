@@ -141,6 +141,9 @@ public class GrTransactionDTO {
     @Schema(description = "ID total amount")
     BigDecimal totalAmount;
 
+    @Schema(description = "Đánh dấu dòng hàng khuyến mại")
+    Boolean isDiscountItem;
+
     @Schema(description = "Ngày hoặc thời điểm description")
     String description;
 

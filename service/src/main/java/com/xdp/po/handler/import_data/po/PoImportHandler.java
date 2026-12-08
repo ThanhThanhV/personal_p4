@@ -228,9 +228,8 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
 
     @Override
     protected void buildExtraTransaction(RequestContext context, PoHeaderDTO header, PoTransactionDTO transaction) {
-        if (Boolean.TRUE.equals(transaction.getIsDiscountItem())) {
-            transaction.setUnitCost(BigDecimal.ZERO);
-        }
+        // Hàng KM vẫn có thể có giá trị; chỉ mặc định 0 khi không nhập đơn giá.
+        transaction.setUnitCost(Optional.ofNullable(transaction.getUnitCost()).orElse(BigDecimal.ZERO));
 
         AmountTransactionDTO amountTransactionDTO = AmountTransactionDTO.builder()
                 .unitCost(Optional.ofNullable(transaction.getUnitCost()).orElse(BigDecimal.ZERO))

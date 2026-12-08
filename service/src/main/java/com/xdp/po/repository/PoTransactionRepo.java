@@ -709,7 +709,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.totalAmountAfterTax, pot.totalAmount,
                 pot.description, pot.data,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status, poh.sapPoNumber
+                pot.updateBy, pot.version, pot.status, poh.sapPoNumber, pot.isDiscountItem
             )
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id
@@ -904,7 +904,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.totalAmountAfterTax, pot.totalAmount,
                 pot.description, pot.data,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
+                pot.updateBy, pot.version, pot.status, pot.isDiscountItem
             )
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id

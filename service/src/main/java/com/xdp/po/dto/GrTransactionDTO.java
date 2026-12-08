@@ -487,6 +487,27 @@ public class GrTransactionDTO extends BaseTransactionDTO {
             String updateBy, Long version, Integer status,
             String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
             RemainingInfoDTO remainingInfo,
+            Instant manufacturedAt, Instant expiredAt, Map<String, Object> data,
+            Boolean isDiscountItem
+    ) {
+        this(id, code, headerId, headerCode, refId, refCode, refHeaderCode, itemId, itemName,
+                siteId, warehouseId, orgId, unit, location, quantity, unitCost, totalAmount,
+                description, companyId, createDate, createBy, modifiedDate, updateBy, version,
+                status, taxType, taxRate, taxAmount, totalAmountAfterTax, remainingInfo,
+                manufacturedAt, expiredAt, data);
+        this.isDiscountItem = isDiscountItem;
+    }
+
+    public GrTransactionDTO(
+            Long id, String code, Long headerId, String headerCode,
+            Long refId, String refCode, String refHeaderCode,
+            Long itemId, String itemName, Long siteId, Long warehouseId, Long orgId,
+            String unit, String location, BigDecimal quantity, BigDecimal unitCost,
+            BigDecimal totalAmount, String description,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+            String updateBy, Long version, Integer status,
+            String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+            RemainingInfoDTO remainingInfo,
             Instant manufacturedAt, Instant expiredAt, Map<String, Object> data
     ) {
         this(id, code, headerId, headerCode, refId, refCode, refHeaderCode, itemId, itemName, siteId,
@@ -704,7 +725,9 @@ public class GrTransactionDTO extends BaseTransactionDTO {
         this.setTotalAmountAfterTax(amountTransactionDTO.getTotalAmountAfterTax());
         this.setTotalAmount(amountTransactionDTO.getTotalAmount());
         this.setDescription(dto.getDescription());
-        this.setIsDiscountItem(dto.getIsDiscountItem() != null ? dto.getIsDiscountItem() : false);
+        if (dto.getIsDiscountItem() != null) {
+            this.setIsDiscountItem(dto.getIsDiscountItem());
+        }
 
         // Cap nhap Data
         this.data = MapUtils.mergeData(this.data, dto.getData());
