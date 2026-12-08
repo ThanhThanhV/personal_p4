@@ -77,14 +77,14 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(33, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(34, "?") + ")";
         sql.append("INSERT INTO {db_schema}.gr_header( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append(
                 "id, code, name, contract_no, ref_code, ref_type, trans_code, trans_type, trans_date, transaction, \n");
         sql.append(
                 "type, period, currency, exchange_type, exchange_rate, exchange_effect_date, document_date, expired_date, close_date, \n");
-        sql.append("request_status, total_amount, description, responsible_id, vendor_code, receiver, sync_auto) \n");
+        sql.append("request_status, total_amount, description, responsible_id, vendor_code, receiver, sync_auto, inventory_synced) \n");
         sql.append("VALUES ").append(textSymbol).append(" \n");
 
         return new StringBuilder(sql.toString().replace("{db_schema}", getDBSchema()));
@@ -183,6 +183,7 @@ public class GrHeaderCustomRepo extends BaseHeaderCustomRepo<GrHeaderDTO> {
         ps.setObject(31, DbSanitizer.clean(dto.getVendorCode()));
         ps.setObject(32, dto.getReceiver());
         ps.setObject(33, dto.getSyncAuto());
+        ps.setObject(34, Boolean.FALSE);
     }
 
     private void updatePrePared(PreparedStatement ps, RequestContext context, GrHeaderDTO dto) throws SQLException {
