@@ -120,6 +120,17 @@ public class RefUsageDTO extends XDPBaseDTO {
     public RefUsageDTO(
             Long id, String sourceType, String sourceCode, Long sourceTransId,
             String targetType, String targetCode, Long targetTransId,
+            BigDecimal quantity, String unit, BigDecimal baseQuantity, String baseUnit,
+            Integer status, Boolean isDiscountItem
+    ) {
+        this(id, sourceType, sourceCode, sourceTransId, targetType, targetCode, targetTransId,
+                quantity, unit, baseQuantity, baseUnit, status);
+        this.isDiscountItem = isDiscountItem;
+    }
+
+    public RefUsageDTO(
+            Long id, String sourceType, String sourceCode, Long sourceTransId,
+            String targetType, String targetCode, Long targetTransId,
             BigDecimal quantity, String unit, BigDecimal baseQuantity, String baseUnit, Integer status
     ) {
         this.id = id;

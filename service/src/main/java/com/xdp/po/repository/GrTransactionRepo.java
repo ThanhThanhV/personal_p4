@@ -101,7 +101,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 grt.companyId, grt.createDate, grt.createBy, grt.modifiedDate,
                 grt.updateBy, grt.version, grt.status,
                 grt.taxType, grt.taxRate, grt.taxAmount, grt.totalAmountAfterTax,
-                grt.manufacturedAt, grt.expiredAt, grt.data
+                grt.manufacturedAt, grt.expiredAt, grt.data, grt.isDiscountItem
             )
             FROM GrTransaction grt
             LEFT JOIN PoTransaction pot ON grt.refId = pot.id

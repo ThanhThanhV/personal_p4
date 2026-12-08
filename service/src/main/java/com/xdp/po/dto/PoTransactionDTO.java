@@ -425,6 +425,27 @@ public class PoTransactionDTO extends BaseTransactionDTO {
         setAuditFields(companyId, createDate, createBy, modifiedDate, updateBy, version, status);
     }
 
+    public PoTransactionDTO(
+            Long id, String code, Long headerId, String headerCode,
+            Long refId, String refCode, String refHeaderCode,
+            Long itemId, String itemName,
+            Long siteId, Long warehouseId, Long orgId, String orgCode, Instant promiseDate,
+            String unit, BigDecimal quantity, BigDecimal unitCost,
+            BigDecimal discountPercent, BigDecimal discount, BigDecimal finalUnitCost,
+            String taxType, BigDecimal taxRate, BigDecimal taxAmount,
+            BigDecimal totalAmountAfterTax, BigDecimal totalAmount,
+            String description, Long companyId, Instant createDate,
+            String createBy, Instant modifiedDate, String updateBy,
+            Long version, Integer status, Boolean isDiscountItem, RemainingInfoDTO remainingInfo
+    ) {
+        this(id, code, headerId, headerCode, refId, refCode, refHeaderCode, itemId, itemName,
+                siteId, warehouseId, orgId, orgCode, promiseDate, unit, quantity, unitCost,
+                discountPercent, discount, finalUnitCost, taxType, taxRate, taxAmount,
+                totalAmountAfterTax, totalAmount, description, companyId, createDate,
+                createBy, modifiedDate, updateBy, version, status, remainingInfo);
+        this.isDiscountItem = isDiscountItem;
+    }
+
     public PoTransactionDTO(Long id, String code, Long headerId, String headerCode,
                             Long refId, String refCode, String refHeaderCode,
                             Long itemId, String itemName,

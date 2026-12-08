@@ -36,7 +36,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         pot.taxType, pot.taxRate, pot.taxAmount,
                         pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                         pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                        pot.updateBy, pot.version, pot.status,
+                        pot.updateBy, pot.version, pot.status, pot.isDiscountItem,
                         NEW com.xdp.po.dto.RemainingInfoDTO(
                              pot.quantity,
                              CAST(COALESCE(g.draftQuantity, 0) AS BigDecimal),

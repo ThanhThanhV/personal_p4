@@ -47,7 +47,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.RefUsageDTO(
                 ru.id, ru.sourceType, ru.sourceCode, ru.sourceTransId, ru.targetType, ru.targetCode, ru.targetTransId,
-                ru.quantity, ru.unit, ru.baseQuantity, ru.baseUnit, ru.status
+                ru.quantity, ru.unit, ru.baseQuantity, ru.baseUnit, ru.status, ru.isDiscountItem
             )
             FROM RefUsage ru
             WHERE ru.companyId = :companyId
@@ -78,7 +78,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
     @Query("""
             SELECT NEW com.xdp.po.dto.RefUsageDTO(
                 ru.id, ru.sourceType, ru.sourceCode, ru.sourceTransId, ru.targetType, ru.targetCode, ru.targetTransId,
-                ru.quantity, ru.unit, ru.baseQuantity, ru.baseUnit, ru.status
+                ru.quantity, ru.unit, ru.baseQuantity, ru.baseUnit, ru.status, ru.isDiscountItem
             )
             FROM RefUsage ru
             WHERE ru.companyId = :companyId
