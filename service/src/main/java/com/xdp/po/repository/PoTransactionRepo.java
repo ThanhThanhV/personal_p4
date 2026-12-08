@@ -59,6 +59,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         FROM GrTransaction grt
                         JOIN GrHeader grh ON grh.id = grt.headerId
                         WHERE grt.companyId = :cid AND grh.status = 5
+                          AND COALESCE(grt.isDiscountItem, false) = false
                         GROUP BY grt.refId
                     ) g ON g.pid = pot.id
                     LEFT JOIN (
@@ -67,6 +68,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         FROM RefUsage ru
                         WHERE ru.companyId = :cid AND ru.status = 1
                           AND ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                          AND COALESCE(ru.isDiscountItem, false) = false
                         GROUP BY ru.sourceTransId
                     ) r ON r.pid = pot.id
                     WHERE pot.companyId = :cid
@@ -126,6 +128,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                                SUM(ru.quantity) AS usedQuantity
                         FROM RefUsage ru
                         WHERE ru.companyId = :cid AND ru.sourceType = 'PO' AND ru.targetType = 'GR' AND ru.status = 1
+                          AND COALESCE(ru.isDiscountItem, false) = false
                         GROUP BY ru.sourceTransId
                     ) u ON u.pid = pot.id
                     WHERE pot.companyId = :cid
@@ -735,6 +738,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             JOIN {h-schema}po_header poh
                                 ON poh.id = pot.header_id
                             WHERE poh.status = 5
+                              AND COALESCE(pot.is_discount_item, FALSE) = FALSE
                               AND EXISTS (
                                     SELECT 1
                                     FROM base_po po
@@ -753,6 +757,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             JOIN {h-schema}po_header poh
                                 ON poh.id = pot.header_id
                             WHERE poh.status = 5
+                              AND COALESCE(pot.is_discount_item, FALSE) = FALSE
                               AND pot.header_id = :headerId
                               AND EXISTS (
                                     SELECT 1
@@ -770,6 +775,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PR'
                               AND ru.target_type = 'PO'
+                              AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                               AND EXISTS (
                                     SELECT 1
                                     FROM base_po po
@@ -787,6 +793,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                             FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PR'
                               AND ru.target_type = 'PO'
+                              AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                               AND EXISTS (
                                     SELECT 1
                                     FROM base_po po
@@ -1067,6 +1074,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         JOIN base_po bp
                           ON bp.id = grt.ref_id
                         WHERE grh.status = 5
+                          AND COALESCE(grt.is_discount_item, FALSE) = FALSE
                         GROUP BY grt.ref_id
                     ),
                     
@@ -1081,6 +1089,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND ru.source_type = 'PO'
                           AND ru.target_type = 'GR'
                           AND ru.status = 1
+                          AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                         GROUP BY ru.source_trans_id
                     )
                     
@@ -1305,6 +1314,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         JOIN base_po bp
                           ON bp.id = grt.ref_id
                         WHERE grh.status = 5
+                          AND COALESCE(grt.is_discount_item, FALSE) = FALSE
                         GROUP BY grt.ref_id
                     ),
                     
@@ -1319,6 +1329,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                         JOIN base_po bp
                           ON bp.id = grt.ref_id
                         WHERE grh.status = 5
+                          AND COALESCE(grt.is_discount_item, FALSE) = FALSE
                         GROUP BY grt.ref_id
                     ),
                     
@@ -1333,6 +1344,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND ru.source_type = 'PO'
                           AND ru.target_type = 'GR'
                           AND ru.status = 1
+                          AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                         GROUP BY ru.source_trans_id
                     ),
                     
@@ -1347,6 +1359,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                           AND ru.source_type = 'PO'
                           AND ru.target_type = 'GR'
                           AND ru.status = 1
+                          AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                         GROUP BY ru.source_trans_id
                     )
                     
@@ -1577,6 +1590,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                     ON ru.source_type = 'PR' AND ru.target_type = 'PO'
                     AND ru.source_code = pot.ref_header_code
                     AND ru.source_trans_id = pot.ref_id
+                    AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                 WHERE poh.status = 5
                   AND poh.company_id = :cid
                   AND pot.ref_header_code IN (:refHeaderCodes)

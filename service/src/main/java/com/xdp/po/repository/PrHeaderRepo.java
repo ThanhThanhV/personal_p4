@@ -502,6 +502,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                 FROM {h-schema}ref_usage ru
                 WHERE ru.company_id = :cid AND ru.status = 1
                   AND ru.source_type = 'PR'
+                  AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                 GROUP BY ru.source_trans_id
             ) prUsageSum ON prUsageSum.sid = prt.id
             WHERE prh.company_id = :cid
@@ -864,6 +865,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         AND ru.targetCode = :poHeaderCode
                         AND ru.targetType = 'PO'
                         AND ru.sourceType = 'PR'
+                        AND COALESCE(ru.isDiscountItem, false) = false
                   )
             """)
     int updateRequestStatusPartialByRefUsage(
@@ -885,6 +887,7 @@ public interface PrHeaderRepo extends BaseRepo<PrHeader, Long> {
                         AND ru.targetCode = :poHeaderCode
                         AND ru.targetType = 'PO'
                         AND ru.sourceType = 'PR'
+                        AND COALESCE(ru.isDiscountItem, false) = false
                       GROUP BY ru.sourceCode
                       HAVING SUM(COALESCE(ru.quantity, 0)) = 0
                   )

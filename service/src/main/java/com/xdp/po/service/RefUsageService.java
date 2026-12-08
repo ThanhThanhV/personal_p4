@@ -131,7 +131,9 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                     key(request.getTargetType(), record.getTargetCode(), record.getTargetTransId()),
                     record
             );
-            usedQuantityByMap.merge(sourceKey, MapUtils.safe(record.getQuantity()), BigDecimal::add);
+            if (!Boolean.TRUE.equals(record.getIsDiscountItem())) {
+                usedQuantityByMap.merge(sourceKey, MapUtils.safe(record.getQuantity()), BigDecimal::add);
+            }
         }
         for (Map.Entry<String, TAR> entry : targetMap.entrySet()) {
             String targetKey = entry.getKey();
@@ -212,8 +214,9 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                 refUsageDTO = create(context, request, source, target, baseUnit);
             }
 
-            // set flag hàng KM
-            refUsageDTO.setIsDiscountItem(getIsDiscountItem(target));
+            boolean wasDiscountItem = Boolean.TRUE.equals(refUsageDTO.getIsDiscountItem());
+            boolean isDiscountItem = Boolean.TRUE.equals(getIsDiscountItem(target));
+            refUsageDTO.setIsDiscountItem(isDiscountItem);
 
             if (ObjectUtils.isNotEmpty(refUsageDTO)) {
                 BigDecimal previousQuantity = MapUtils.safe(refUsageDTO.getQuantity());
@@ -229,14 +232,13 @@ public class RefUsageService<SRC extends BaseTransactionDTO, TAR extends BaseTra
                                 .add(usedSourceUnit.multiply(factor))
                 );
 
-                // chỉ validate nếu transaction k phải hàng khuyến mãi
-                if (!Boolean.TRUE.equals(getIsDiscountItem(target))) {
-                    BigDecimal usedQuantity = usedQuantityByMap
-                            .getOrDefault(sourceKey, BigDecimal.ZERO)
-                            .subtract(previousQuantity)
-                            .add(MapUtils.safe(refUsageDTO.getQuantity()));
-                    usedQuantityByMap.put(sourceKey, usedQuantity);
+                // Hàng KM không làm giảm số lượng còn lại của chứng từ nguồn.
+                BigDecimal usedQuantity = usedQuantityByMap.getOrDefault(sourceKey, BigDecimal.ZERO)
+                        .subtract(wasDiscountItem ? BigDecimal.ZERO : previousQuantity)
+                        .add(isDiscountItem ? BigDecimal.ZERO : MapUtils.safe(refUsageDTO.getQuantity()));
+                usedQuantityByMap.put(sourceKey, usedQuantity);
 
+                if (!isDiscountItem) {
                     if (isCheckOnly
                             && usedQuantity.subtract(MapUtils.safe(source.getQuantity()))
                             .compareTo(BigDecimal.ZERO) == 0) {

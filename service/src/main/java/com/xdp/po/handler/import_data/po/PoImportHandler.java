@@ -182,7 +182,8 @@ public class PoImportHandler extends AbstractImportHandler<PoHeaderDTO, PoTransa
             }
         }
 
-        if (ObjectUtils.isEmpty(transaction.getUnitCost())) {
+        if (ObjectUtils.isEmpty(transaction.getUnitCost())
+                && !Boolean.TRUE.equals(transaction.getIsDiscountItem())) {
             errors.addTransaction(checkId, "unitCost", ValidationCode.po_transaction_not_blank_unit_cost);
             return;
         }

@@ -38,7 +38,7 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
     @Override
     public StringBuilder getInsertSql() {
         StringBuilder sql = new StringBuilder();
-        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(18, "?") + ")";
+        String textSymbol = "(" + StringUtils.generateSymbolByQuantity(19, "?") + ")";
         sql.append("INSERT INTO {db_schema}.ref_usage( \n");
         sql.append("company_id, create_by, create_date, modified_date, status, update_by, version, \n");
         sql.append("id, source_type, source_code, source_trans_id, target_type, target_code, target_trans_id, \n");
@@ -91,6 +91,7 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
                         ru.unit,
                         ru.base_quantity,
                         ru.base_unit,
+                        ru.is_discount_item,
                         ru.company_id,
                         ru.create_date,
                         ru.create_by,
@@ -182,14 +183,14 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
         ps.setObject(12, DbSanitizer.clean(dto.getUnit()));
         ps.setObject(13, dto.getBaseQuantity());
         ps.setObject(14, DbSanitizer.clean(dto.getBaseUnit()));
-        ps.setObject(15, context.getCompanyId());
-        ps.setObject(16, dto.getId());
-        ps.setObject(17, dto.getIsDiscountItem());
+        ps.setObject(15, dto.getIsDiscountItem());
+        ps.setObject(16, context.getCompanyId());
+        ps.setObject(17, dto.getId());
     }
 
     private RefUsageDTO mapRefUsageDTO(ResultSet rs) throws SQLException {
 
-        return new RefUsageDTO(
+        RefUsageDTO dto = new RefUsageDTO(
                 rs.getLong("id"),
                 rs.getString("source_type"),
                 rs.getString("source_code"),
@@ -223,6 +224,8 @@ public class RefUsageCustomRepo extends AbstractSqlProvider {
                 rs.getLong("version"),
                 rs.getInt("status")
         );
+        dto.setIsDiscountItem(rs.getObject("is_discount_item", Boolean.class));
+        return dto;
     }
 
 }

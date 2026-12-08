@@ -289,6 +289,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                 FROM GrTransaction g
                 JOIN GrHeader gh ON gh.id = g.headerId
                 WHERE g.companyId = :cid AND gh.status = 5
+                  AND COALESCE(g.isDiscountItem, false) = false
                 GROUP BY g.refId
             ) d ON d.refId = grt.refId
             LEFT JOIN (
@@ -304,6 +305,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                         SUM(ru.quantity) AS usedQuantity
                 FROM RefUsage ru
                 WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                  AND COALESCE(ru.isDiscountItem, false) = false
                 GROUP BY ru.sourceTransId
             ) u ON u.poTransId = grt.refId
             WHERE grt.companyId = :cid
@@ -331,6 +333,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             JOIN {h-schema}gr_header grh
                                 ON grh.id = grt.header_id
                             WHERE grh.status = 5
+                              AND COALESCE(grt.is_discount_item, FALSE) = FALSE
                               AND EXISTS (
                                     SELECT 1
                                     FROM base_gr gr
@@ -350,6 +353,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             JOIN {h-schema}gr_header grh
                                 ON grh.id = grt.header_id
                             WHERE grh.status = 5
+                              AND COALESCE(grt.is_discount_item, FALSE) = FALSE
                               AND grt.header_id = :headerId
                               AND EXISTS (
                                     SELECT 1
@@ -367,6 +371,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PO'
                               AND ru.target_type = 'GR'
+                              AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                               AND EXISTS (
                                     SELECT 1
                                     FROM base_gr gr
@@ -384,6 +389,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                             FROM {h-schema}ref_usage ru
                             WHERE ru.source_type = 'PR'
                               AND ru.target_type = 'PO'
+                              AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                               AND EXISTS (
                                     SELECT 1
                                     FROM base_gr gr
@@ -787,6 +793,7 @@ public interface GrTransactionRepo extends BaseRepo<GrTransaction, Long> {
                     ON ru.source_type = 'PO' AND ru.target_type = 'GR'
                     AND ru.source_code = grt.ref_header_code
                     AND ru.source_trans_id = grt.ref_id
+                    AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                 WHERE grh.status = 5
                   AND grh.company_id = :cid
                   AND grt.ref_header_code IN (:refHeaderCodes)

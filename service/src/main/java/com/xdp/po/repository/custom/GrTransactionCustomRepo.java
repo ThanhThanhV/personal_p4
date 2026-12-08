@@ -235,10 +235,10 @@ public class GrTransactionCustomRepo extends AbstractSqlProvider {
         ps.setString(25, DbSanitizer.toSafeJson(dto.getData()));
         ps.setTimestamp(26, timestamp(dto.getManufacturedAt()));
         ps.setTimestamp(27, timestamp(dto.getExpiredAt()));
-        ps.setObject(28, context.getCompanyId());
-        ps.setObject(29, dto.getId());
-        ps.setObject(30, dto.getVersion());
-        ps.setObject(31, dto.getIsDiscountItem());
+        ps.setObject(28, dto.getIsDiscountItem());
+        ps.setObject(29, context.getCompanyId());
+        ps.setObject(30, dto.getId());
+        ps.setObject(31, dto.getVersion());
     }
 
 }

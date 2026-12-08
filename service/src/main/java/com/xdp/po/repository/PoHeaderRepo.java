@@ -190,6 +190,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 FROM GrTransaction grt
                 JOIN GrHeader grh ON grh.id = grt.headerId
                 WHERE grt.companyId = :cid AND grh.status = 5
+                   AND COALESCE(grt.isDiscountItem, false) = false
                 GROUP BY grt.refId
             ) g ON g.pid = pot.id
             LEFT JOIN (
@@ -198,6 +199,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                 FROM RefUsage ru
                 WHERE ru.companyId = :cid AND ru.status = 1
                       AND ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                      AND COALESCE(ru.isDiscountItem, false) = false
                 GROUP BY ru.sourceTransId
             ) r ON r.pid = pot.id
             WHERE poh.companyId = :cid
@@ -246,6 +248,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         FROM GrTransaction grt
                         JOIN GrHeader grh ON grh.id = grt.headerId
                         WHERE grt.companyId = :cid AND grh.status = 5
+                   AND COALESCE(grt.isDiscountItem, false) = false
                         GROUP BY grt.refId
                     ) g ON g.pid = pot.id
                     LEFT JOIN (
@@ -254,6 +257,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         FROM RefUsage ru
                         WHERE ru.companyId = :cid AND ru.status = 1
                       AND ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                      AND COALESCE(ru.isDiscountItem, false) = false
                         GROUP BY ru.sourceTransId
                     ) r ON r.pid = pot.id
                     WHERE poh.companyId = :cid
@@ -616,6 +620,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                         FROM GrTransaction grt
                         JOIN GrHeader grh ON grh.id = grt.headerId
                         WHERE grt.companyId = :cid AND grh.status = 5
+                   AND COALESCE(grt.isDiscountItem, false) = false
                         GROUP BY grt.refId
                     ) g ON g.pid = pot.id
                     LEFT JOIN (
@@ -623,6 +628,7 @@ public interface PoHeaderRepo extends BaseRepo<PoHeader, Long> {
                                SUM(ru.quantity) AS usedQuantity
                         FROM RefUsage ru
                         WHERE ru.sourceType = 'PO' AND ru.targetType = 'GR'
+                          AND COALESCE(ru.isDiscountItem, false) = false
                         GROUP BY ru.sourceTransId
                     ) r ON r.pid = pot.id
                     WHERE pot.headerId = poh.id

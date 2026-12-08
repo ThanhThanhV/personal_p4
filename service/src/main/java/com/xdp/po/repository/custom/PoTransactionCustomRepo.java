@@ -61,7 +61,7 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
                 item_id = ?, item_name = ?, site_id = ?, warehouse_id = ?, org_id = ?, org_code = ?, promise_date = ?, \s
                 unit = ?, quantity = ?, used_qty_at_time = ?, remain_qty_at_time = ?, unit_cost = ?, \s
                 discount_percent = ?, discount = ?, final_unit_cost = ?, tax_type = ?, tax_rate = ?, tax_amount = ?, \s
-                total_amount_after_tax = ?, total_amount = ?, description = ?, data = ? \s
+                total_amount_after_tax = ?, total_amount = ?, description = ?, data = ?, is_discount_item = ? \s
                 WHERE company_id = ? AND id = ? \s
                 """;
 
@@ -223,8 +223,9 @@ public class PoTransactionCustomRepo extends AbstractSqlProvider {
         ps.setObject(24, dto.getTotalAmount());
         ps.setObject(25, DbSanitizer.clean(dto.getDescription()));
         ps.setString(26, DbSanitizer.toSafeJson(dto.getData()));
-        ps.setObject(27, context.getCompanyId());
-        ps.setObject(28, dto.getId());
+        ps.setObject(27, dto.getIsDiscountItem());
+        ps.setObject(28, context.getCompanyId());
+        ps.setObject(29, dto.getId());
     }
 
 }

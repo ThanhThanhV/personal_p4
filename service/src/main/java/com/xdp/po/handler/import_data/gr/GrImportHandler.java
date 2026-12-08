@@ -224,7 +224,8 @@ public class GrImportHandler extends AbstractImportHandler<GrHeaderDTO, GrTransa
             return;
         }
 
-        if (ObjectUtils.isEmpty(transaction.getUnitCost())) {
+        if (ObjectUtils.isEmpty(transaction.getUnitCost())
+                && !Boolean.TRUE.equals(transaction.getIsDiscountItem())) {
             errors.addTransaction(checkId, "unitCost", ValidationCode.gr_transaction_not_blank_unit_cost);
             return;
         }

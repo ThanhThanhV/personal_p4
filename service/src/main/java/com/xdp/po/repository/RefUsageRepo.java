@@ -139,6 +139,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             WHERE ru.companyId = :cid
               AND ru.status = 1
               AND ru.sourceType = 'PR'
+              AND COALESCE(ru.isDiscountItem, false) = false
               AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
               AND prh.status = 1
               AND poh.status = 1
@@ -174,6 +175,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                           AND ru.source_type = 'PO'
                           AND ru.target_type = 'GR'
                           AND ru.status = 1
+                          AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                           AND grh.status = 1
                           AND ('#' IN (:sourceCodes) OR ru.source_code IN (:sourceCodes))
                         GROUP BY
@@ -316,6 +318,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
             WHERE ru.companyId = :cid
               AND ru.status = 1
               AND ru.sourceType = 'PO'
+              AND COALESCE(ru.isDiscountItem, false) = false
               AND ('#' IN :sourceCodes OR ru.sourceCode IN :sourceCodes)
               AND grh.status = 1
               AND poh.status = 1
@@ -504,6 +507,7 @@ public interface RefUsageRepo extends BaseRepo<RefUsage, Long> {
                          AND ru.source_type = 'PO'
                          AND ru.target_type = 'GR'
                          AND ru.status = 1
+                         AND COALESCE(ru.is_discount_item, FALSE) = FALSE
                         GROUP BY
                             ap.company_id,
                             ap.po_header_code,
