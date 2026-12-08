@@ -519,6 +519,26 @@ public class GrTransactionDTO extends BaseTransactionDTO {
     }
 
     public GrTransactionDTO(
+            Long id, String code, Long headerId, String headerCode,
+            Long refId, String refCode, String refHeaderCode,
+            Long itemId, String itemName, Long siteId, Long warehouseId, Long orgId,
+            String unit, String location, BigDecimal quantity, BigDecimal unitCost,
+            BigDecimal totalAmount, String description,
+            Long companyId, Instant createDate, String createBy, Instant modifiedDate,
+            String updateBy, Long version, Integer status,
+            String taxType, BigDecimal taxRate, BigDecimal taxAmount, BigDecimal totalAmountAfterTax,
+            Instant manufacturedAt, Instant expiredAt, Map<String, Object> data,
+            Boolean isDiscountItem
+    ) {
+        this(id, code, headerId, headerCode, refId, refCode, refHeaderCode, itemId, itemName,
+                siteId, warehouseId, orgId, unit, location, quantity, unitCost, totalAmount,
+                description, companyId, createDate, createBy, modifiedDate, updateBy, version,
+                status, taxType, taxRate, taxAmount, totalAmountAfterTax, manufacturedAt,
+                expiredAt, data);
+        this.isDiscountItem = isDiscountItem;
+    }
+
+    public GrTransactionDTO(
             Long id, String code, Long headerId, String headerCode, String prHeaderCode,
             Long refId, String refCode, String refHeaderCode,
             Long itemId, String itemName, Long siteId, Long warehouseId, Long orgId,
