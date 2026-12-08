@@ -1473,7 +1473,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.totalAmountAfterTax, pot.totalAmount,
                 pot.description, pot.data,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
+                pot.updateBy, pot.version, pot.status, pot.isDiscountItem
             )
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id
@@ -1498,7 +1498,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.totalAmountAfterTax, pot.totalAmount,
                 pot.description, pot.data,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
+                pot.updateBy, pot.version, pot.status, pot.isDiscountItem
             )
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id
@@ -1527,7 +1527,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.totalAmountAfterTax, pot.totalAmount,
                 pot.description, pot.data,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
+                pot.updateBy, pot.version, pot.status, pot.isDiscountItem
             )
             FROM PoTransaction pot
             JOIN PoHeader poh ON pot.headerId = poh.id
@@ -1790,7 +1790,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
+                pot.updateBy, pot.version, pot.status, pot.isDiscountItem
             )
             FROM PoTransaction pot
             INNER JOIN PoHeader poh ON poh.id = pot.headerId
@@ -1820,7 +1820,7 @@ public interface PoTransactionRepo extends BaseRepo<PoTransaction, Long> {
                 pot.taxType, pot.taxRate, pot.taxAmount,
                 pot.totalAmountAfterTax, pot.totalAmount, pot.description,
                 pot.companyId, pot.createDate, pot.createBy, pot.modifiedDate,
-                pot.updateBy, pot.version, pot.status
+                pot.updateBy, pot.version, pot.status, pot.isDiscountItem
             )
             FROM PoTransaction pot
             INNER JOIN PoHeader poh ON poh.id = pot.headerId
